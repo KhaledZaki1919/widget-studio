@@ -74,3 +74,10 @@ Handoff note for the run the owner asked for in one go: every widget live and in
 - Nothing here has run on a real phone. iOS Apple Music from the extension, and whether the extension shares the app's Apple Music, calendar and reminders permission on Fast Store, are unverified.
 - Without an App Group (Fast Store), saved designs don't reach the iPhone home screen. The three new templates are how to test live controls there.
 - The compass arrow on Android moves once a minute.
+
+## Next: M8 (chosen by the owner, 2026-12-08)
+Plan in docs/reference-app-gap.md (reference app = Widgy 27.0.1, used for features and flow only; nothing copied). AI stays the differentiator: every new surface goes through the catalog, prompt, schema, auto-wire and eval.
+1. Owner test first: install the reference app with Fast Store, add its home widget and pick a design. If it renders, ADR-013's cause is something else, so retest our AppIntent widget and plan "slots" (several saved designs per size).
+2. Lock Screen widgets: accessoryCircular / accessoryRectangular / accessoryInline from the same spec (accessory canvas sizes, monochrome rendering), templates for each, AI size choice "lock".
+3. Live Activity + Dynamic Island (ActivityKit, NSSupportsLiveActivities): timer, countdown, now playing; started from the app and from widget actions; Android equivalent = ongoing notification.
+4. One IPA + one APK at the end.
