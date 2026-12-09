@@ -303,6 +303,7 @@ class LiveRepository(private val context: Context) {
         location?.let { runCatching { fetchWeather(it) } }
         runCatching { refreshHealth() }
         runCatching { Markets.refresh(context) }
+        runCatching { Feeds.refresh(context) }
     }
 
     fun hasLocationPermission() =

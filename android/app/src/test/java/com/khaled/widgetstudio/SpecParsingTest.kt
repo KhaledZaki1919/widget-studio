@@ -21,7 +21,7 @@ class SpecParsingTest {
     @Test
     fun everyTemplateAndTestSpecParses() {
         val templates = specs("Templates")
-        assertEquals("the 41 Mono templates", 41, templates.size)
+        assertEquals("the 45 Mono templates", 45, templates.size)
         for (file in templates + specs("TestSpecs")) {
             val spec = SpecParser.parse(file.readText())
             val unknown = spec.layers.flatMap { it.flattened }.filter { it.content is LayerContent.Unknown }

@@ -128,7 +128,7 @@ object IconWords {
         "flashlight" to "flashlight_on", "lock" to "lock", "key" to "key", "faceid" to "face", "touchid" to "fingerprint", "location" to "location_on",
         "map" to "map", "car" to "directions_car", "bus" to "directions_bus", "tram" to "tram", "airplane" to "flight", "bicycle" to "pedal_bike",
         "figure" to "directions_walk", "shoeprints" to "footprint", "flame" to "local_fire_department", "drop" to "water_drop", "leaf" to "eco",
-        "sun" to "sunny", "moon" to "dark_mode", "cloud" to "cloud", "snowflake" to "ac_unit", "wind" to "air", "thermometer" to "thermostat",
+        "sun" to "sunny", "moon" to "dark_mode", "moonphase" to "dark_mode", "cloud" to "cloud", "snowflake" to "ac_unit", "wind" to "air", "thermometer" to "thermostat",
         "umbrella" to "umbrella", "sparkle" to "auto_awesome", "sparkles" to "auto_awesome", "clock" to "schedule", "alarm" to "alarm",
         "timer" to "timer", "stopwatch" to "timer", "hourglass" to "hourglass_empty", "calendar" to "calendar_today", "checkmark" to "check",
         "xmark" to "close", "plus" to "add", "minus" to "remove", "arrow" to "arrow_forward", "chevron" to "chevron_right", "link" to "link",

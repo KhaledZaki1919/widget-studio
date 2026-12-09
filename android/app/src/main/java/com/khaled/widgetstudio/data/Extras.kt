@@ -158,6 +158,7 @@ object Extras {
         }
         earbuds(context)?.let { live["earbuds.level"] = Value.Number(it, (it * 100).roundToInt().toString()) }
         live += Markets.values(context)
+        live += Feeds.values(context)
         return live
     }
 

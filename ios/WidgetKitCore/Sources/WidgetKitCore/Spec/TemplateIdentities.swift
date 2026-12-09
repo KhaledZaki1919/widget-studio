@@ -14,6 +14,7 @@ public enum TemplateIDs {
     public enum DateBig: TemplateIdentity { public static let id = "mono.date.big" }
     public enum DateDayZone: TemplateIdentity { public static let id = "mono.date.dayZone" }
     public enum YearDots: TemplateIdentity { public static let id = "mono.year.dots" }
+    public enum MoonPhase: TemplateIdentity { public static let id = "mono.moon.phase" }
     // Weather
     public enum WeatherHiLo: TemplateIdentity { public static let id = "mono.weather.hiLo" }
     public enum WeatherTemp: TemplateIdentity { public static let id = "mono.weather.temp" }
@@ -54,6 +55,10 @@ public enum TemplateIDs {
     public enum TasksSmall: TemplateIdentity { public static let id = "mono.tasks.small" }
     public enum TasksMedium: TemplateIdentity { public static let id = "mono.tasks.medium" }
     public enum TasksLarge: TemplateIdentity { public static let id = "mono.tasks.large" }
+    // Data (ADR-034)
+    public enum DataValue: TemplateIdentity { public static let id = "mono.data.value" }
+    public enum DataHeadlines: TemplateIdentity { public static let id = "mono.data.headlines" }
+    public enum DataFx: TemplateIdentity { public static let id = "mono.data.fx" }
     // Lock Screen (ADR-031)
     public enum LockRing: TemplateIdentity { public static let id = "mono.lock.ring" }
     public enum LockClock: TemplateIdentity { public static let id = "mono.lock.clock" }
@@ -62,7 +67,7 @@ public enum TemplateIDs {
 
     /// Every identity, in library order. The extension's widget bundles use the same order.
     public static let all: [any TemplateIdentity.Type] = [
-        ClockAnalog.self, ClockDotAnalog.self, ClockDigital.self, DateBig.self, DateDayZone.self, YearDots.self,
+        ClockAnalog.self, ClockDotAnalog.self, ClockDigital.self, DateBig.self, DateDayZone.self, YearDots.self, MoonPhase.self,
         WeatherHiLo.self, WeatherTemp.self, WeatherForecast.self, WeatherArt.self, LocationCoords.self,
         StepsStreak.self, StepsMonth.self, SleepWeek.self,
         PrayerNext.self, PrayerDay.self, Qibla.self,
@@ -71,6 +76,7 @@ public enum TemplateIDs {
         TilesPills2.self, TilesPills4.self, TilesRound.self, TilesHero.self, MediaPlayer.self, ControlCenter.self, BatteryMood.self,
         CounterTasbeeh.self, TimerFocus.self,
         TasksSmall.self, TasksMedium.self, TasksLarge.self,
+        DataValue.self, DataHeadlines.self, DataFx.self,
         LockRing.self, LockClock.self, LockPrayer.self, LockDate.self,
     ]
 }

@@ -92,6 +92,7 @@ public struct SpecValidator: Sendable {
         case .field, .daysUntil, .timezoneTime: return true
         case .appIcon: return Capabilities.binding("app.<appField>.icon")?.ai ?? false
         case .stock: return Capabilities.binding("stock.<tickerField>.price")?.ai ?? false
+        case .feed: return Capabilities.binding("feed.<urlField>.value")?.ai ?? false
         }
     }
 
@@ -330,13 +331,14 @@ private struct Check {
                 if mode == .ai, field.type == .image || !SpecValidator.aiFieldTypes.contains(field.type) { fail(path, "AI output may only bind text, date, link and Shortcut fields") }
                 kind = Self.kind(of: field)
             }
-        case .appIcon(let key), .stock(let key, _):
+        case .appIcon(let key), .stock(let key, _), .feed(let key, _):
             guard let field = spec.field(key) else {
                 fail(path, "{{\(raw)}} refers to a missing field")
                 return
             }
             if case .appIcon = name, field.type != .app { fail(path, "{{\(raw)}} needs a field of type app") }
             if case .stock = name, field.type != .ticker { fail(path, "{{\(raw)}} needs a field of type ticker") }
+            if case .feed = name, field.type != .url { fail(path, "{{\(raw)}} needs a field of type url") }
             kind = name.builtinKind ?? .text
         case .builtin:
             if raw.trimmingCharacters(in: .whitespaces) == "counter.progress",

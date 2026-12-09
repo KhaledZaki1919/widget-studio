@@ -52,9 +52,12 @@ object BindingCatalog {
         data class AppIcon(val key: String) : Name()
         /** stock.<tickerFieldKey>.<price|change|changePct|series> (ADR-029). */
         data class Stock(val key: String, val part: String) : Name()
+        /** feed.<urlFieldKey>.<value|title|title2|title3> (ADR-034). */
+        data class Feed(val key: String, val part: String) : Name()
     }
 
     val stockParts = listOf("price", "change", "changePct", "series")
+    val feedParts = listOf("value", "title", "title2", "title3")
 
     fun parse(raw: String): Name? {
         val name = raw.trim()
@@ -66,6 +69,7 @@ object BindingCatalog {
             name.startsWith("app.") && name.endsWith(".icon") && name.length > "app..icon".length ->
                 name.drop(4).dropLast(5).takeIf(::isValidKey)?.let { Name.AppIcon(it) }
             name.startsWith("stock.") -> name.split(".").takeIf { it.size == 3 && isValidKey(it[1]) && it[2] in stockParts }?.let { Name.Stock(it[1], it[2]) }
+            name.startsWith("feed.") -> name.split(".").takeIf { it.size == 3 && isValidKey(it[1]) && it[2] in feedParts }?.let { Name.Feed(it[1], it[2]) }
             catalog.containsKey(name) -> Name.Builtin(name)
             else -> null
         }
@@ -77,6 +81,7 @@ object BindingCatalog {
         is Name.Field, is Name.DaysUntil, is Name.TimezoneTime -> true
         is Name.AppIcon -> Capabilities.binding("app.<appField>.icon")?.ai ?: false
         is Name.Stock -> Capabilities.binding("stock.<tickerField>.price")?.ai ?: false
+        is Name.Feed -> Capabilities.binding("feed.<urlField>.value")?.ai ?: false
     }
 }
 
@@ -272,6 +277,11 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                 val field = spec.field(name.key) ?: return fail(path, "{{$raw}} refers to a missing field")
                 if (field.type != "ticker") fail(path, "{{$raw}} needs a field of type ticker")
                 if (name.part == "series") BindingCatalog.Kind.LEVELS else BindingCatalog.Kind.NUMBER
+            }
+            is BindingCatalog.Name.Feed -> {
+                val field = spec.field(name.key) ?: return fail(path, "{{$raw}} refers to a missing field")
+                if (field.type != "url") fail(path, "{{$raw}} needs a field of type url")
+                BindingCatalog.Kind.TEXT
             }
             is BindingCatalog.Name.Field -> {
                 val field = spec.field(name.key) ?: return fail(path, "{{$raw}} refers to a missing field")

@@ -11,6 +11,7 @@ struct SurfaceWidgets: WidgetBundle {
     var body: some Widget {
         MyWidgets().body
         LockTemplateWidgets().body
+        DataTemplateWidgets().body
         StudioLiveActivityWidget()
     }
 }
@@ -21,6 +22,7 @@ struct WidgetStudioWidgetsBundle: WidgetBundle {
         #if WS_DEVELOPER
         DeveloperWidgets().body
         LockTemplateWidgets().body
+        DataTemplateWidgets().body
         StudioLiveActivityWidget()
         #else
         TimeTemplateWidgets().body

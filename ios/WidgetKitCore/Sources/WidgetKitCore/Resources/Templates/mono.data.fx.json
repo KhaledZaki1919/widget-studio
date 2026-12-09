@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.data.fx",
+  "category": "data",
+  "name": { "en": "Exchange Rate", "ar": "سعر الصرف" },
+  "family": "small",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": { "type": "solid", "color": "@bg" },
+  "fields": [
+    { "key": "label", "type": "text", "label": { "en": "Title", "ar": "العنوان" }, "default": { "en": "USD → EGP", "ar": "دولار ← جنيه" } },
+    { "key": "pair", "type": "ticker", "label": { "en": "Pair (USDEGP=X, EURUSD=X…)", "ar": "الزوج (USDEGP=X أو EURUSD=X…)" }, "default": "USDEGP=X" }
+  ],
+  "layers": [
+    { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 12, "weight": "semibold" }, "color": "@muted", "frame": { "x": 16, "y": 18, "w": 138, "h": 18 }, "mirror": true },
+    { "type": "text", "value": "{{stock.pair.price}}", "font": { "family": "dot", "size": 36, "weight": "bold" }, "color": "@fg", "frame": { "x": 14, "y": 46, "w": 142, "h": 48 }, "mirror": true },
+    { "type": "text", "value": "{{stock.pair.changePct}}%", "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@accent", "frame": { "x": 16, "y": 100, "w": 138, "h": 18 }, "mirror": true },
+    { "type": "chart", "kind": "line", "values": "{{stock.pair.series}}", "color": "@fg", "frame": { "x": 16, "y": 124, "w": 138, "h": 32 } }
+  ]
+}

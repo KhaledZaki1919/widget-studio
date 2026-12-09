@@ -752,3 +752,11 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **iOS** (Editor → Appearance → Transparent background): the cut comes from a table of widget positions per screen size in pixels (small side, left/right columns, top/middle/bottom rows; `WallpaperCrop`), for the 6.1", 6.7", 6.5", 5.8", 5.4" and 6.1" LCD screens. Other screens (iPhone 16 Pro and later sizes) use the closest aspect ratio scaled to the width, and two sliders move the cut by up to 80 px when it doesn't line up. A card inset (ADR-029) narrows the cut to the card.
 - **Android**: launchers place widgets on very different grids, so the user moves and sizes a frame of the widget's shape over the screenshot by hand.
 - **Limits:** the cut matches only the wallpaper and page it came from; iOS's home screen dims or tints wallpapers in some modes (dark appearance dims wallpaper, Tinted), so the edge can show. Not on Lock Screen sizes.
+
+## ADR-034: Custom data, moon and Hijri parts (M11)
+- **Feeds:** `{{feed.<urlField>.value|title|title2|title3}}` read a URL the user types in a url field: JSON with a path after `#` (`items.0.price`), CSV with `#row,column` (1-based), or the newest three RSS/Atom titles. Fetched by the widget (iOS, `FeedData`) or the refresh worker (Android, `Feeds`) at most every 15 minutes, cached; nothing is sent but the request. Parsers share test cases (`FeedDataTests`, `FeedsTest`).
+- **Moon:** `moon.phase|illumination|age|symbol` computed from the date (mean synodic month from the 2000-01-06 new moon, about half a day off at worst); no source, no permission. `moon.symbol` gives `moonphase.*` SF Symbols (Material `dark_mode` on Android).
+- **Hijri parts:** `date.hijri.day|month|year` (Umm al-Qura calendar, like `date.hijri`).
+- **Exchange rates** reuse ticker fields (`USDEGP=X` on the Yahoo chart service); world clocks were already `tz.<field>.time`.
+- New templates: Moon Phase (time), Value from a Link, Headlines, Exchange Rate (new category **Data**).
+- All new bindings are `ai: false` until prompt v8 (M12) adds them, so the exported AI files stay unchanged.

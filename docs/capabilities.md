@@ -19,6 +19,13 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 | `{{date.M}}` | Month number | Yes | Yes |  |  |  |
 | `{{date.yyyy}}` | Year | Yes | Yes |  |  |  |
 | `{{date.hijri}}` | Hijri date | Yes | Yes |  |  |  |
+| `{{date.hijri.day}}` | Hijri day | Yes | Yes |  |  |  |
+| `{{date.hijri.month}}` | Hijri month | Yes | Yes |  |  |  |
+| `{{date.hijri.year}}` | Hijri year | Yes | Yes |  |  |  |
+| `{{moon.phase}}` | Moon phase | Yes | Yes |  |  |  |
+| `{{moon.illumination}}` | Moon lit share | Yes | Yes |  |  |  |
+| `{{moon.age}}` | Moon age | Yes | Yes |  |  |  |
+| `{{moon.symbol}}` | Moon icon | Yes | Yes |  |  |  |
 | `{{tz.offset}}` | Time zone offset | Yes | Yes |  |  |  |
 | `{{tz.<timezoneField>.time}}` | Time in a city | Yes | Yes |  |  |  |
 | `{{days.<dateField>}}` | Days left | Yes | Yes |  |  |  |
@@ -55,6 +62,15 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 | `{{week.d7.EEE}}` | Week day 7, name | Yes | Yes |  |  |  |
 | `{{week.d7.d}}` | Week day 7, date | Yes | Yes |  |  |  |
 | `{{week.d7.isToday}}` | Week day 7 is today | Yes | Yes |  |  |  |
+
+## Custom data
+
+| Id | What | iOS | Android | iOS needs | Android needs | Notes |
+|---|---|---|---|---|---|---|
+| `{{feed.<urlField>.value}}` | Value from a URL | Yes | Yes |  |  |  |
+| `{{feed.<urlField>.title}}` | Newest feed title | Yes | Yes |  |  |  |
+| `{{feed.<urlField>.title2}}` | Second feed title | Yes | Yes |  |  |  |
+| `{{feed.<urlField>.title3}}` | Third feed title | Yes | Yes |  |  |  |
 
 ## Weather
 

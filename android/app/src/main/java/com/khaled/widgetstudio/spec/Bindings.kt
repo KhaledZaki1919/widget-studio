@@ -401,6 +401,12 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
                 val ticker = fieldValue(parts[1])?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
                 return context.data.live["stock.$ticker.${parts[2]}"] ?: context.data.live["stock.<tickerField>.${parts[2]}"]
             }
+            name.startsWith("feed.") -> {
+                val parts = name.split(".")
+                if (parts.size != 3) return null
+                val url = fieldValue(parts[1])?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+                return context.data.live["feed.$url.${parts[2]}"]
+            }
             name.startsWith("tz.") && name.endsWith(".time") -> {
                 val zone = fieldValue(name.drop(3).dropLast(5))?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: return null
                 return Value.Text(DateTimeFormatter.ofPattern(context.timePattern, Locale.US).format(context.now.atZone(zone)))
@@ -491,6 +497,14 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
             "date.M" -> Value.Text(format("M"))
             "date.yyyy" -> Value.Text(format("yyyy"))
             "date.hijri" -> Value.Text(hijri())
+            "date.hijri.day" -> Value.Text(hijri("d"))
+            "date.hijri.month" -> Value.Text(hijri("MMMM"))
+            "date.hijri.year" -> Value.Text(hijri("y"))
+            // ADR-034: the moon from the date alone.
+            "moon.phase" -> Value.Text(MoonPhase(context.now).name.resolved(language))
+            "moon.illumination" -> MoonPhase(context.now).illumination.let { Value.Number(it, Math.round(it * 100).toString()) }
+            "moon.age" -> number(Math.floor(MoonPhase(context.now).age), 0)
+            "moon.symbol" -> Value.Text(MoonPhase(context.now).symbol)
             "tz.offset" -> Value.Text(offset())
             "weather.temp" -> data.weather?.let { number(it.temperature, 0) }
             "weather.hi" -> data.weather?.let { number(it.high, 0) }
@@ -602,9 +616,9 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
     private fun share(value: Double) = Value.Number(value, Math.round(value * 100).toString())
 
     /** "23 Jumada I 1448" in the render language, digits Latin (Umm al-Qura). */
-    private fun hijri(): String {
+    private fun hijri(pattern: String = "d MMMM yyyy"): String {
         val date = java.time.chrono.HijrahDate.from(zoned)
-        return DateTimeFormatter.ofPattern("d MMMM yyyy", context.locale).withChronology(java.time.chrono.HijrahChronology.INSTANCE).format(date)
+        return DateTimeFormatter.ofPattern(pattern, context.locale).withChronology(java.time.chrono.HijrahChronology.INSTANCE).format(date)
     }
 
     private fun number(value: Double, digits: Int, grouped: Boolean = false): Value {

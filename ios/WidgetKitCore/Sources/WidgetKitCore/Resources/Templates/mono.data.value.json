@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.data.value",
+  "category": "data",
+  "name": { "en": "Value from a Link", "ar": "قيمة من رابط" },
+  "family": "small",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": { "type": "solid", "color": "@bg" },
+  "fields": [
+    { "key": "label", "type": "text", "label": { "en": "Title", "ar": "العنوان" }, "default": { "en": "MY DATA", "ar": "بياناتي" } },
+    { "key": "source", "type": "url", "label": { "en": "Link (JSON#path, CSV#row,column or RSS)", "ar": "الرابط (JSON#المسار أو CSV#صف,عمود أو RSS)" } }
+  ],
+  "layers": [
+    { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 11, "weight": "semibold" }, "tracking": 1, "color": "@muted", "frame": { "x": 16, "y": 18, "w": 138, "h": 16 }, "mirror": true },
+    { "type": "text", "value": "{{feed.source.value}}", "font": { "family": "dot", "size": 40, "weight": "bold" }, "color": "@fg", "frame": { "x": 14, "y": 48, "w": 142, "h": 64 }, "maxLines": 2, "mirror": true },
+    { "type": "icon", "symbol": "link", "size": 14, "color": "@accent", "frame": { "x": 16, "y": 136, "w": 18, "h": 18 }, "mirror": true }
+  ]
+}

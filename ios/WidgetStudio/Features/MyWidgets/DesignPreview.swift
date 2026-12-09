@@ -26,6 +26,10 @@ struct DesignPreview: View {
             SpecView(spec: design.spec, context: context(at: timeline.date))
         }
         .aspectRatio(canvas.width / canvas.height, contentMode: .fit)
+        // ADR-034: prices and custom data the design reads.
+        .task(id: FeedData.urls(in: design.spec, fieldValues: design.fieldValues) + MarketData.tickers(in: design.spec, fieldValues: design.fieldValues)) {
+            await live.loadExtras(for: design.spec, fieldValues: design.fieldValues)
+        }
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
         .allowsHitTesting(false)

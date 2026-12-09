@@ -60,6 +60,7 @@ struct TimeTemplateWidgets: WidgetBundle {
         TemplateWidget<TemplateIDs.DateBig>()
         TemplateWidget<TemplateIDs.DateDayZone>()
         TemplateWidget<TemplateIDs.YearDots>()
+        TemplateWidget<TemplateIDs.MoonPhase>()
     }
 }
 
@@ -126,6 +127,15 @@ struct CounterTemplateWidgets: WidgetBundle {
         TemplateWidget<TemplateIDs.TasksSmall>()
         TemplateWidget<TemplateIDs.TasksMedium>()
         TemplateWidget<TemplateIDs.TasksLarge>()
+    }
+}
+
+/// ADR-034: values from links, headlines, exchange rates.
+struct DataTemplateWidgets: WidgetBundle {
+    var body: some Widget {
+        TemplateWidget<TemplateIDs.DataValue>()
+        TemplateWidget<TemplateIDs.DataHeadlines>()
+        TemplateWidget<TemplateIDs.DataFx>()
     }
 }
 

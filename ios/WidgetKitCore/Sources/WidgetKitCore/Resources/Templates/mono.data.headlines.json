@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.data.headlines",
+  "category": "data",
+  "name": { "en": "Headlines", "ar": "العناوين" },
+  "family": "medium",
+  "theme": "light",
+  "refresh": "hourly",
+  "background": { "type": "solid", "color": "@bg" },
+  "fields": [
+    { "key": "label", "type": "text", "label": { "en": "Title", "ar": "العنوان" }, "default": { "en": "NEWS", "ar": "الأخبار" } },
+    { "key": "source", "type": "url", "label": { "en": "RSS or Atom link", "ar": "رابط RSS أو Atom" } }
+  ],
+  "layers": [
+    { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 11, "weight": "bold" }, "tracking": 1, "color": "@accent", "frame": { "x": 18, "y": 14, "w": 328, "h": 16 }, "mirror": true },
+    { "type": "text", "value": "{{feed.source.title}}", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@fg", "frame": { "x": 18, "y": 36, "w": 328, "h": 40 }, "maxLines": 2, "mirror": true },
+    { "type": "text", "value": "{{feed.source.title2}}", "font": { "family": "system", "size": 13, "weight": "regular" }, "color": "@fg", "frame": { "x": 18, "y": 82, "w": 328, "h": 36 }, "maxLines": 2, "mirror": true },
+    { "type": "text", "value": "{{feed.source.title3}}", "font": { "family": "system", "size": 13, "weight": "regular" }, "color": "@muted", "frame": { "x": 18, "y": 122, "w": 328, "h": 36 }, "maxLines": 2, "mirror": true }
+  ]
+}

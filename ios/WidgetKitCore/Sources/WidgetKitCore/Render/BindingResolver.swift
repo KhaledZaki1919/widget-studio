@@ -122,6 +122,9 @@ public struct BindingResolver {
         case .stock(let key, let part):
             guard let ticker = fieldValue(key)?.trimmingCharacters(in: .whitespaces).lowercased(), !ticker.isEmpty else { return nil }
             return context.data.live["stock.\(ticker).\(part)"]
+        case .feed(let key, let part):
+            guard let url = fieldValue(key)?.trimmingCharacters(in: .whitespaces), !url.isEmpty else { return nil }
+            return context.data.live["feed.\(url).\(part)"]
         }
     }
 
@@ -206,6 +209,16 @@ public struct BindingResolver {
         case "date.M": return .text(format("M"))
         case "date.yyyy": return .text(format("yyyy"))
         case "date.hijri": return .text(hijriDate())
+        case "date.hijri.day": return .text(hijriDate(format: "d"))
+        case "date.hijri.month": return .text(hijriDate(format: "MMMM"))
+        case "date.hijri.year": return .text(hijriDate(format: "y"))
+        // ADR-034: the moon, computed from the date alone.
+        case "moon.phase": return .text(MoonPhase(date: context.date).name.resolved(language: context.language))
+        case "moon.illumination":
+            let lit = MoonPhase(date: context.date).illumination
+            return .number(lit, display: String(Int((lit * 100).rounded())))
+        case "moon.age": return number(MoonPhase(date: context.date).age.rounded(.down), digits: 0)
+        case "moon.symbol": return .text(MoonPhase(date: context.date).symbol)
         case "tz.offset": return .text(Self.offset(context.timeZone, at: context.date))
         case "year.progress": return progress(.year)
         case "month.progress": return progress(.month)
@@ -388,12 +401,12 @@ public struct BindingResolver {
     }
 
     /// "23 Jumada I 1448" in the render language, digits Latin (Umm al-Qura).
-    private func hijriDate() -> String {
+    private func hijriDate(format: String = "d MMMM yyyy") -> String {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .islamicUmmAlQura)
         formatter.locale = Locale(identifier: context.localeIdentifier)
         formatter.timeZone = context.timeZone
-        formatter.dateFormat = "d MMMM yyyy"
+        formatter.dateFormat = format
         return formatter.string(from: context.date)
     }
 

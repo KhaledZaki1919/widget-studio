@@ -142,6 +142,8 @@ public enum SpecFamily: String, Codable, Sendable, CaseIterable {
 /// Template library sections (brief §6), in display order.
 public enum SpecCategory: String, Codable, Sendable, CaseIterable {
     case time, weather, health, prayer, countdown, photo, tiles, counters, tasks
+    /// ADR-034: values from links, headlines, exchange rates.
+    case data
     /// ADR-031: Lock Screen widgets.
     case lock
 
@@ -156,6 +158,7 @@ public enum SpecCategory: String, Codable, Sendable, CaseIterable {
         case .tiles: .localized(en: "Tiles", ar: "أزرار")
         case .counters: .localized(en: "Counters", ar: "عدّادات")
         case .tasks: .localized(en: "Tasks", ar: "المهام")
+        case .data: .localized(en: "Data", ar: "بيانات")
         case .lock: .localized(en: "Lock Screen", ar: "شاشة القفل")
         }
     }

@@ -40,8 +40,11 @@ public enum Bindings {
         case appIcon(String)
         /// `stock.<tickerFieldKey>.<part>`: price, change, changePct or series of a ticker field (ADR-029).
         case stock(String, String)
+        /// `feed.<urlFieldKey>.<part>`: a value or title read from a URL the user gives (ADR-034).
+        case feed(String, String)
 
         public static let stockParts = ["price", "change", "changePct", "series"]
+        public static let feedParts = ["value", "title", "title2", "title3"]
 
         public init?(_ raw: String) {
             let name = raw.trimmingCharacters(in: .whitespaces)
@@ -64,6 +67,9 @@ public enum Bindings {
             } else if name.hasPrefix("stock."), case let parts = name.split(separator: ".").map(String.init), parts.count == 3,
                       Bindings.isValidKey(parts[1]), Name.stockParts.contains(parts[2]) {
                 self = .stock(parts[1], parts[2])
+            } else if name.hasPrefix("feed."), case let parts = name.split(separator: ".").map(String.init), parts.count == 3,
+                      Bindings.isValidKey(parts[1]), Name.feedParts.contains(parts[2]) {
+                self = .feed(parts[1], parts[2])
             } else if Bindings.catalog[name] != nil {
                 self = .builtin(name)
             } else {
@@ -77,7 +83,7 @@ public enum Bindings {
             case .field: .field
             case .timezoneTime, .daysUntil: .time
             case .appIcon: .media
-            case .stock: .app
+            case .stock, .feed: .app
             }
         }
 
@@ -89,6 +95,7 @@ public enum Bindings {
             case .daysUntil: .number
             case .appIcon: .image
             case .stock(_, let part): part == "series" ? Kind.levels : Kind.number
+            case .feed: .text
             case .field: nil
             }
         }

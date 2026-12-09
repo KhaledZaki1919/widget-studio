@@ -80,7 +80,7 @@ public enum TemplateLibrary {
     /// Library order: `SpecCategory` order, then TEMPLATES.md order within each category.
     /// Ids not listed sort last, by id.
     static let catalogOrder = [
-        "mono.clock.analog", "mono.clock.dotAnalog", "mono.clock.digital", "mono.date.big", "mono.date.dayZone", "mono.year.dots",
+        "mono.clock.analog", "mono.clock.dotAnalog", "mono.clock.digital", "mono.date.big", "mono.date.dayZone", "mono.year.dots", "mono.moon.phase",
         "mono.weather.hiLo", "mono.weather.temp", "mono.weather.forecast", "mono.weather.art", "mono.location.coords",
         "mono.steps.streak", "mono.steps.month", "mono.sleep.week",
         "mono.prayer.next", "mono.prayer.day", "mono.qibla",
@@ -89,6 +89,7 @@ public enum TemplateLibrary {
         "mono.tiles.pills2", "mono.tiles.pills4", "mono.tiles.round", "mono.tiles.hero", "mono.media.player", "mono.control.center", "mono.battery.mood",
         "mono.counter.tasbeeh", "mono.timer.focus",
         "mono.tasks.small", "mono.tasks.medium", "mono.tasks.large",
+        "mono.data.value", "mono.data.headlines", "mono.data.fx",
         "mono.lock.ring", "mono.lock.clock", "mono.lock.prayer", "mono.lock.date",
     ]
 

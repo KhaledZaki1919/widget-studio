@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.moon.phase",
+  "category": "time",
+  "name": { "en": "Moon Phase", "ar": "طور القمر" },
+  "family": "small",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": { "type": "solid", "color": "@bg" },
+  "layers": [
+    { "type": "icon", "symbol": "{{moon.symbol}}", "size": 54, "color": "@fg", "frame": { "x": 16, "y": 14, "w": 64, "h": 64 }, "mirror": true },
+    { "type": "text", "value": "{{moon.illumination}}%", "font": { "family": "dot", "size": 22, "weight": "bold" }, "color": "@accent", "align": "trailing", "frame": { "x": 90, "y": 30, "w": 64, "h": 28 }, "mirror": true },
+    { "type": "text", "value": "{{moon.phase}}", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@fg", "frame": { "x": 16, "y": 92, "w": 138, "h": 22 }, "mirror": true },
+    { "type": "text", "value": "{{date.hijri.day}} {{date.hijri.month}} {{date.hijri.year}}", "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@muted", "frame": { "x": 16, "y": 122, "w": 138, "h": 32 }, "maxLines": 2, "mirror": true }
+  ]
+}

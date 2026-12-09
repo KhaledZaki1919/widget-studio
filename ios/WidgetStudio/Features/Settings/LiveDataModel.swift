@@ -81,6 +81,17 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
     }
 
     /// Re-reads every source. Cheap when caches are fresh.
+    /// ADR-034: prices and custom data for a design shown in the app (the widget fetches its own).
+    func loadExtras(for spec: WidgetSpec, fieldValues: [String: LocalizedText]) async {
+        let tickers = MarketData.tickers(in: spec, fieldValues: fieldValues)
+        let feeds = FeedData.urls(in: spec, fieldValues: fieldValues)
+        guard !tickers.isEmpty || !feeds.isEmpty else { return }
+        var live: [String: BindingResolver.Value] = [:]
+        if !tickers.isEmpty { live.merge(MarketData.values(await MarketData.refresh(tickers, cache: cache))) { _, new in new } }
+        if !feeds.isEmpty { live.merge(FeedData.values(await FeedData.refresh(feeds, cache: cache))) { _, new in new } }
+        inputs.device.live.merge(live) { _, new in new }
+    }
+
     func refresh() async {
         guard !isRefreshing else { return }
         isRefreshing = true

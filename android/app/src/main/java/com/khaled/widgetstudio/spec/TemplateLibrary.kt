@@ -25,6 +25,7 @@ class TemplateLibrary(private val assets: AssetManager) {
             "health" to LText.Localized("Health", "الصحة"), "prayer" to LText.Localized("Prayer", "الصلاة"),
             "countdown" to LText.Localized("Countdown", "العد التنازلي"), "photo" to LText.Localized("Photo", "صور"),
             "tiles" to LText.Localized("Tiles", "أزرار"), "counters" to LText.Localized("Counters", "عدّادات"), "tasks" to LText.Localized("Tasks", "المهام"),
+            "data" to LText.Localized("Data", "بيانات"),
             "lock" to LText.Localized("Lock Screen (iPhone)", "شاشة القفل (آيفون)"),
         )
     }
