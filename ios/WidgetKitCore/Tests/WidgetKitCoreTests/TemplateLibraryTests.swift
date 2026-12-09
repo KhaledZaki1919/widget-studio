@@ -6,7 +6,7 @@ import Testing
 struct TemplateLibraryTests {
     @Test func everyTemplateIsValid() {
         let entries = TemplateLibrary.load()
-        #expect(entries.count == 37)
+        #expect(entries.count == 41)
         for entry in entries {
             if case .failure(let failure) = entry.result {
                 Issue.record("\(entry.fileName): \(failure.description)")
@@ -135,7 +135,7 @@ struct TemplateLibraryTests {
     @Test func defaultTemplatesExistAndFit() throws {
         for size in SpecFamily.allCases {
             let spec = try TemplateLibrary.load(id: TemplateLibrary.defaultID(for: size)).get()
-            #expect(spec.family.rank <= size.rank, "\(size)")
+            #expect(spec.family.fits(in: size), "\(size)")
         }
     }
 

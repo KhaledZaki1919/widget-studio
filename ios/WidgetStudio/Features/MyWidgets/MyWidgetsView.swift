@@ -226,6 +226,9 @@ struct MyWidgetsView: View {
         case .medium: language == "ar" ? "متوسط" : "Medium"
         case .large: language == "ar" ? "كبير" : "Large"
         case .xlarge: language == "ar" ? "كبير جدًا" : "Extra large"
+        case .circular: language == "ar" ? "دائري للقفل" : "Lock circular"
+        case .rectangular: language == "ar" ? "مستطيل للقفل" : "Lock rectangular"
+        case .inline: language == "ar" ? "سطر للقفل" : "Lock inline"
         }
         return [design.spec.category?.title.resolved(language: language), size].compactMap { $0 }.joined(separator: " · ")
     }

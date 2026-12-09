@@ -68,7 +68,7 @@ final class SpecRenderTests: XCTestCase {
                 XCTFail("\(entry.fileName) is invalid")
                 continue
             }
-            for family in SpecFamily.allCases {
+            for family in SpecFamily.homeScreen {
                 for language in languages {
                     let image = Snapshot.render(SpecWidgetContent(spec: spec, context: Snapshot.context(language: language)),
                                                 size: family.canvas)
@@ -83,7 +83,7 @@ final class SpecRenderTests: XCTestCase {
     /// languages and both themes, and the result isn't blank (M2).
     func testEveryTemplateRendersThroughTheWidgetView() throws {
         let templates = TemplateLibrary.all()
-        XCTAssertEqual(templates.count, 37)
+        XCTAssertEqual(templates.count, 41)
         for spec in templates {
             for family in spec.family.supportedFamilies {
                 for language in languages {

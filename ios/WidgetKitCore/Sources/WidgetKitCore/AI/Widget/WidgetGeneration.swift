@@ -275,7 +275,7 @@ public enum AIWidgetSchema {
                 "states": nullableEnum(Capabilities.stateSets.map(\.id)), "decorative": nullableString,
             ])),
             "name": JSONSchema.object(["en": JSONSchema.string, "ar": JSONSchema.string]),
-            "family": JSONSchema.enumeration(SpecFamily.allCases.map(\.rawValue)),
+            "family": JSONSchema.enumeration(SpecFamily.homeScreen.map(\.rawValue)),
             "theme": JSONSchema.enumeration(SpecTheme.allCases.map(\.rawValue)),
             "palette": JSONSchema.object(["bg": JSONSchema.string, "fg": JSONSchema.string, "accent": JSONSchema.string]),
             // ADR-029: the card's own shape, ratio and corners; layer frames are in its canvas.

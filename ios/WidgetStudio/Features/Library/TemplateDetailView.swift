@@ -90,6 +90,9 @@ struct TemplateDetailView: View {
         case .medium: "detail.size.medium"
         case .large: "detail.size.large"
         case .xlarge: "detail.size.xlarge"
+        case .circular: "detail.size.circular"
+        case .rectangular: "detail.size.rectangular"
+        case .inline: "detail.size.inline"
         }
     }
 }

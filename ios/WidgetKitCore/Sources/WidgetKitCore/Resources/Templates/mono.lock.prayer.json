@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.lock.prayer",
+  "category": "lock",
+  "name": { "en": "Next Prayer (Lock)", "ar": "الصلاة القادمة (القفل)" },
+  "family": "rectangular",
+  "theme": "dark",
+  "refresh": "minute",
+  "background": { "type": "solid", "color": "@bg" },
+  "layers": [
+    { "type": "text", "value": { "en": "NEXT PRAYER", "ar": "الصلاة القادمة" }, "font": { "family": "system", "size": 11, "weight": "semibold" }, "color": "@muted", "frame": { "x": 4, "y": 2, "w": 164, "h": 16 }, "mirror": true },
+    { "type": "text", "value": "{{prayer.next.name}} {{prayer.next.time}}", "font": { "family": "system", "size": 20, "weight": "bold" }, "color": "@fg", "frame": { "x": 4, "y": 20, "w": 164, "h": 28 }, "mirror": true },
+    { "type": "text", "value": "", "live": { "kind": "relative", "target": "{{prayer.next.time}}" }, "font": { "family": "system", "size": 13, "weight": "medium" }, "color": "@fg", "frame": { "x": 4, "y": 52, "w": 164, "h": 20 }, "mirror": true }
+  ]
+}

@@ -154,5 +154,10 @@ struct RotationAndBindingTests {
         #expect(SpecFamily.medium.supportedFamilies == [.medium, .large, .xlarge])
         #expect(SpecFamily.large.supportedFamilies == [.large, .xlarge])
         #expect(SpecFamily.xlarge.supportedFamilies == [.xlarge])
+        #expect(SpecFamily.circular.supportedFamilies == [.circular])
+        #expect(SpecFamily.small.fits(in: .large))
+        #expect(!SpecFamily.small.fits(in: .circular))
+        #expect(!SpecFamily.rectangular.fits(in: .xlarge))
+        #expect(SpecFamily.inline.fits(in: .inline))
     }
 }

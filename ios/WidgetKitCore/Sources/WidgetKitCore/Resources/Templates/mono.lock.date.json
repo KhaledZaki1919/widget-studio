@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.lock.date",
+  "category": "lock",
+  "name": { "en": "Hijri Date (Lock)", "ar": "التاريخ الهجري (القفل)" },
+  "family": "inline",
+  "theme": "dark",
+  "refresh": "daily",
+  "background": { "type": "solid", "color": "@bg" },
+  "layers": [
+    { "type": "text", "value": "{{date.EEE}} · {{date.hijri}}", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@fg", "frame": { "x": 0, "y": 2, "w": 240, "h": 20 }, "mirror": true }
+  ]
+}

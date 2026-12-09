@@ -96,7 +96,7 @@ struct RootView: View {
                 showDiagnostics = true
             case "mywidgets":
                 appState.tab = .myWidgets
-            case "settings":
+            case "settings", "activity":
                 appState.tab = .settings
             case "qibla":
                 showQibla = true

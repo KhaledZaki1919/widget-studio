@@ -121,6 +121,8 @@ fun SettingsScreen(onQibla: () -> Unit, onIntroduction: () -> Unit, onDiagnostic
 
             LiveWidgetsSection()
 
+            LiveActivitySection()
+
             SectionTitle(tr("Display", "العرض"))
             SectionCard {
                 Dropdown(tr("Clock", "الساعة"), listOf(ClockFormat.DEVICE to tr("Device", "حسب الجهاز"), ClockFormat.H12 to tr("12-hour", "12 ساعة"), ClockFormat.H24 to tr("24-hour", "24 ساعة")), clock) {

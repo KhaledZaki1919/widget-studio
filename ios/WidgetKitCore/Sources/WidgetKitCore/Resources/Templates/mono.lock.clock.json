@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.lock.clock",
+  "category": "lock",
+  "name": { "en": "Lock Clock", "ar": "ساعة القفل" },
+  "family": "circular",
+  "theme": "dark",
+  "refresh": "minute",
+  "background": { "type": "solid", "color": "@bg" },
+  "layers": [
+    { "type": "analogClock", "style": "classic", "faceColor": "@bg", "tickColor": "@fg", "hourColor": "@fg", "minuteColor": "@fg", "accentColor": "@fg", "frame": { "x": 2, "y": 2, "w": 72, "h": 72 } }
+  ]
+}

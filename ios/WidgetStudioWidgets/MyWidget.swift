@@ -62,6 +62,9 @@ extension WidgetFamily {
         case .medium: self = .systemMedium
         case .large: self = .systemLarge
         case .xlarge: self = WidgetFamily.extraLargePortrait.first ?? .systemLarge
+        case .circular: self = .accessoryCircular
+        case .rectangular: self = .accessoryRectangular
+        case .inline: self = .accessoryInline
         }
     }
 

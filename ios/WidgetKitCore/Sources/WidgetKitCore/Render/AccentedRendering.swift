@@ -83,7 +83,8 @@ struct AccentedModeReader: ViewModifier {
 
     func body(content: Content) -> some View {
         #if canImport(WidgetKit)
-        content.environment(\.specAccented, forced || mode == .accented)
+        // ADR-031: the Lock Screen (vibrant) also keeps only luminance, so it draws the same variant.
+        content.environment(\.specAccented, forced || mode == .accented || mode == .vibrant)
         #else
         content.environment(\.specAccented, forced)
         #endif

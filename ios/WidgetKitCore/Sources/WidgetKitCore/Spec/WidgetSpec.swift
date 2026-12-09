@@ -90,6 +90,9 @@ public struct WidgetSpec: Codable, Sendable, Equatable {
 public enum SpecFamily: String, Codable, Sendable, CaseIterable {
     /// `xlarge` (ADR-030): the 4 × 6 portrait widget of iOS 27 (systemExtraLargePortrait) and Android's XL size.
     case small, medium, large, xlarge
+    /// Lock Screen widgets (ADR-031): accessoryCircular, accessoryRectangular, accessoryInline.
+    /// Drawn in one tint by the system; inline shows only the first text (and icon).
+    case circular, rectangular, inline
 
     public var canvas: CGSize {
         switch self {
@@ -97,22 +100,41 @@ public enum SpecFamily: String, Codable, Sendable, CaseIterable {
         case .medium: CGSize(width: 364, height: 170)
         case .large: CGSize(width: 364, height: 382)
         case .xlarge: CGSize(width: 364, height: 570)
+        case .circular: CGSize(width: 76, height: 76)
+        case .rectangular: CGSize(width: 172, height: 76)
+        case .inline: CGSize(width: 240, height: 24)
         }
     }
 
+    /// The home screen sizes, smallest first.
+    public static let homeScreen: [SpecFamily] = [.small, .medium, .large, .xlarge]
+    /// The Lock Screen sizes (ADR-031).
+    public static let lockScreen: [SpecFamily] = [.circular, .rectangular, .inline]
+
+    public var isLockScreen: Bool { SpecFamily.lockScreen.contains(self) }
+
     /// Widget sizes a spec can fill (ADR-011): its own and every larger one. A spec drawn in a
-    /// larger widget is scaled uniformly and centered on its background.
+    /// larger widget is scaled uniformly and centered on its background. A Lock Screen spec fills
+    /// only its own size.
     public var supportedFamilies: [SpecFamily] {
-        SpecFamily.allCases.filter { $0.rank >= rank }
+        isLockScreen ? [self] : SpecFamily.homeScreen.filter { $0.rank >= rank }
     }
 
-    /// small 0, medium 1, large 2, xlarge 3.
+    /// Whether a spec of this size can be shown in a widget of `size`.
+    public func fits(in size: SpecFamily) -> Bool {
+        isLockScreen || size.isLockScreen ? self == size : rank <= size.rank
+    }
+
+    /// small 0, medium 1, large 2, xlarge 3; Lock Screen sizes 10–12 (never compared with home sizes).
     public var rank: Int {
         switch self {
         case .small: 0
         case .medium: 1
         case .large: 2
         case .xlarge: 3
+        case .circular: 10
+        case .rectangular: 11
+        case .inline: 12
         }
     }
 }
@@ -120,6 +142,8 @@ public enum SpecFamily: String, Codable, Sendable, CaseIterable {
 /// Template library sections (brief §6), in display order.
 public enum SpecCategory: String, Codable, Sendable, CaseIterable {
     case time, weather, health, prayer, countdown, photo, tiles, counters, tasks
+    /// ADR-031: Lock Screen widgets.
+    case lock
 
     public var title: LocalizedText {
         switch self {
@@ -132,6 +156,7 @@ public enum SpecCategory: String, Codable, Sendable, CaseIterable {
         case .tiles: .localized(en: "Tiles", ar: "أزرار")
         case .counters: .localized(en: "Counters", ar: "عدّادات")
         case .tasks: .localized(en: "Tasks", ar: "المهام")
+        case .lock: .localized(en: "Lock Screen", ar: "شاشة القفل")
         }
     }
 }

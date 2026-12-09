@@ -82,13 +82,20 @@ data class DecorativeNote(val element: String, val reason: String)
 
 enum class Family(val width: Double, val height: Double) {
     /** XLARGE (ADR-030): iOS 27's 4 × 6 portrait widget and Android's XL size. */
-    SMALL(170.0, 170.0), MEDIUM(364.0, 170.0), LARGE(364.0, 382.0), XLARGE(364.0, 570.0);
+    SMALL(170.0, 170.0), MEDIUM(364.0, 170.0), LARGE(364.0, 382.0), XLARGE(364.0, 570.0),
+    /** ADR-031: iPhone Lock Screen sizes. Android has no Lock Screen widgets; they preview and fill the original widget. */
+    CIRCULAR(76.0, 76.0), RECTANGULAR(172.0, 76.0), INLINE(240.0, 24.0);
+
+    val isLockScreen: Boolean get() = this == CIRCULAR || this == RECTANGULAR || this == INLINE
 
     companion object {
         fun of(raw: String): Family = when (raw) {
             "medium" -> MEDIUM
             "large" -> LARGE
             "xlarge" -> XLARGE
+            "circular" -> CIRCULAR
+            "rectangular" -> RECTANGULAR
+            "inline" -> INLINE
             else -> SMALL
         }
     }

@@ -54,6 +54,11 @@ public enum TemplateIDs {
     public enum TasksSmall: TemplateIdentity { public static let id = "mono.tasks.small" }
     public enum TasksMedium: TemplateIdentity { public static let id = "mono.tasks.medium" }
     public enum TasksLarge: TemplateIdentity { public static let id = "mono.tasks.large" }
+    // Lock Screen (ADR-031)
+    public enum LockRing: TemplateIdentity { public static let id = "mono.lock.ring" }
+    public enum LockClock: TemplateIdentity { public static let id = "mono.lock.clock" }
+    public enum LockPrayer: TemplateIdentity { public static let id = "mono.lock.prayer" }
+    public enum LockDate: TemplateIdentity { public static let id = "mono.lock.date" }
 
     /// Every identity, in library order. The extension's widget bundles use the same order.
     public static let all: [any TemplateIdentity.Type] = [
@@ -66,5 +71,6 @@ public enum TemplateIDs {
         TilesPills2.self, TilesPills4.self, TilesRound.self, TilesHero.self, MediaPlayer.self, ControlCenter.self, BatteryMood.self,
         CounterTasbeeh.self, TimerFocus.self,
         TasksSmall.self, TasksMedium.self, TasksLarge.self,
+        LockRing.self, LockClock.self, LockPrayer.self, LockDate.self,
     ]
 }

@@ -58,7 +58,7 @@ public enum TemplateLibrary {
 
     /// Templates that fit a widget of `size` (own size or smaller, never shrunk), in library order.
     public static func fitting(_ size: SpecFamily) -> [WidgetSpec] {
-        all().filter { $0.family.rank <= size.rank }
+        all().filter { $0.family.fits(in: size) }
     }
 
     /// The template a new widget of `size` shows before the user picks one.
@@ -67,6 +67,9 @@ public enum TemplateLibrary {
         case .small: "mono.clock.digital"
         case .medium: "mono.weather.forecast"
         case .large, .xlarge: "mono.prayer.day"
+        case .circular: "mono.lock.ring"
+        case .rectangular: "mono.lock.prayer"
+        case .inline: "mono.lock.date"
         }
     }
 
@@ -86,6 +89,7 @@ public enum TemplateLibrary {
         "mono.tiles.pills2", "mono.tiles.pills4", "mono.tiles.round", "mono.tiles.hero", "mono.media.player", "mono.control.center", "mono.battery.mood",
         "mono.counter.tasbeeh", "mono.timer.focus",
         "mono.tasks.small", "mono.tasks.medium", "mono.tasks.large",
+        "mono.lock.ring", "mono.lock.clock", "mono.lock.prayer", "mono.lock.date",
     ]
 
     static func order(_ id: String) -> String {

@@ -22,7 +22,7 @@ struct TestSpecsTests {
         let specs = TestSpecs.all()
         let types = Set(specs.flatMap { $0.allLayers.map(\.content.typeName) })
         #expect(types == Set(LayerContent.knownTypes))
-        #expect(Set(specs.map(\.family)) == Set(SpecFamily.allCases))
+        #expect(Set(specs.map(\.family)) == Set(SpecFamily.homeScreen))
         #expect(Set(specs.map(\.theme)) == Set(SpecTheme.allCases))
     }
 

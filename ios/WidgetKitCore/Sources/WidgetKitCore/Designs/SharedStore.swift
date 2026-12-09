@@ -41,7 +41,7 @@ public struct SharedStore: Sendable {
 
     /// Designs that fit a widget of `size` (same size or smaller), newest first.
     public func designs(fitting size: SpecFamily) -> [SavedDesign] {
-        designs().filter { $0.spec.family.rank <= size.rank }
+        designs().filter { $0.spec.family.fits(in: size) }
     }
 
     /// Inserts or replaces by id, stamping `updated`.

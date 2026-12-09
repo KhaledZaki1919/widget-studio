@@ -15,7 +15,14 @@ public struct SpecWidgetContent: View {
     }
 
     public var body: some View {
-        if let spec {
+        if let spec, spec.family == .inline {
+            // ADR-031: one line of text; the Lock Screen draws no background.
+            InlineSpecView(spec: spec, context: context)
+                .widgetBackground { Color.clear }
+        } else if let spec, spec.family.isLockScreen {
+            SpecView(spec: spec, context: context, drawsBackground: false)
+                .widgetBackground { Color.clear }
+        } else if let spec {
             SpecView(spec: spec, context: context, drawsBackground: false)
                 .widgetBackground { SpecBackground(spec: spec, theme: context.theme, overrides: context.tokenOverrides) }
         } else {

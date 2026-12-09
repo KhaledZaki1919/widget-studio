@@ -88,6 +88,12 @@ struct SettingsView: View {
             Section {
                 NavigationLink("tiles.list.title") { TilesListView() }
                     .accessibilityIdentifier("ax.settings.tiles")
+                NavigationLink {
+                    LiveActivityView()
+                } label: {
+                    Label("live.title.screen", systemImage: "timer")
+                }
+                .accessibilityIdentifier("ax.settings.live")
                 NavigationLink("settings.shortcuts.guide") { ShortcutGuideView() }
                     .accessibilityIdentifier("ax.settings.shortcutGuide")
             }

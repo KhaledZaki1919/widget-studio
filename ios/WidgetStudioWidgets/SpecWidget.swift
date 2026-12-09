@@ -41,6 +41,10 @@ struct TemplateWidget<ID: TemplateIdentity>: Widget {
         case .medium?: [.systemMedium]
         case .large?: [.systemLarge] + WidgetFamily.extraLargePortrait
         case .xlarge?: WidgetFamily.extraLargePortrait.isEmpty ? [.systemLarge] : WidgetFamily.extraLargePortrait
+        // ADR-031: Lock Screen templates.
+        case .circular?: [.accessoryCircular]
+        case .rectangular?: [.accessoryRectangular]
+        case .inline?: [.accessoryInline]
         default: [.systemSmall]
         }
     }
@@ -122,6 +126,16 @@ struct CounterTemplateWidgets: WidgetBundle {
         TemplateWidget<TemplateIDs.TasksSmall>()
         TemplateWidget<TemplateIDs.TasksMedium>()
         TemplateWidget<TemplateIDs.TasksLarge>()
+    }
+}
+
+/// ADR-031: Lock Screen widgets, drawn by the same spec renderer in the system's one tint.
+struct LockTemplateWidgets: WidgetBundle {
+    var body: some Widget {
+        TemplateWidget<TemplateIDs.LockRing>()
+        TemplateWidget<TemplateIDs.LockClock>()
+        TemplateWidget<TemplateIDs.LockPrayer>()
+        TemplateWidget<TemplateIDs.LockDate>()
     }
 }
 

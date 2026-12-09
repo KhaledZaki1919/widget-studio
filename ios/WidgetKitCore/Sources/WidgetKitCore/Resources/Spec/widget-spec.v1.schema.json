@@ -46,7 +46,10 @@
         "small",
         "medium",
         "large",
-        "xlarge"
+        "xlarge",
+        "circular",
+        "rectangular",
+        "inline"
       ]
     },
     "theme": {
