@@ -71,3 +71,16 @@ class CanvasArrangeTest {
         assertEquals(emptyList<String>(), com.khaled.widgetstudio.design.SpecValidator(ai = false).validate(spec))
     }
 }
+
+class WallpaperCropTest {
+    @Test fun backgroundLayerIsAddedOnceAndRemoved() {
+        val json = """{"schemaVersion":1,"id":"t","name":{"en":"T","ar":"ت"},"family":"small","background":{"type":"solid","color":"#000000"},
+            "layers":[{"type":"text","value":"Hi","font":{"family":"system","size":14},"color":"#FFFFFF","frame":{"x":0,"y":0,"w":100,"h":20}}]}"""
+        val design = com.khaled.widgetstudio.design.SavedDesign(name = "x", templateId = "t", spec = SpecParser.parse(json))
+        val added = com.khaled.widgetstudio.design.WallpaperCrop.addingBackgroundLayer(design)!!
+        assertEquals(2, added.spec.layers.size)
+        assertTrue(com.khaled.widgetstudio.design.WallpaperCrop.hasBackground(added))
+        assertEquals(2, com.khaled.widgetstudio.design.WallpaperCrop.addingBackgroundLayer(added)!!.spec.layers.size)
+        assertEquals(1, com.khaled.widgetstudio.design.WallpaperCrop.removingBackground(added).spec.layers.size)
+    }
+}

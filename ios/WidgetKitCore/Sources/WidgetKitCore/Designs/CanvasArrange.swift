@@ -18,7 +18,7 @@ public enum CanvasArrange {
         let valid = indexes.filter { layers.indices.contains($0) }
         guard !valid.isEmpty else { return }
         let bounds = valid.count == 1
-            ? Frame(x: 0, y: 0, w: canvas.width, h: canvas.height)
+            ? Frame(x: 0, y: 0, w: Double(canvas.width), h: Double(canvas.height))
             : union(valid.map { layers[$0].frame })
         for index in valid {
             var frame = layers[index].frame
@@ -63,8 +63,8 @@ public enum CanvasArrange {
     }
 
     public static func snap(_ frame: Frame, others: [Frame], canvas: CGSize, threshold: Double = 4) -> Snap {
-        let xs = [0, canvas.width / 2, canvas.width] + others.flatMap { [$0.x, $0.x + $0.w / 2, $0.x + $0.w] }
-        let ys = [0, canvas.height / 2, canvas.height] + others.flatMap { [$0.y, $0.y + $0.h / 2, $0.y + $0.h] }
+        let xs: [Double] = [0, Double(canvas.width) / 2, Double(canvas.width)] + others.flatMap { [$0.x, $0.x + $0.w / 2, $0.x + $0.w] }
+        let ys: [Double] = [0, Double(canvas.height) / 2, Double(canvas.height)] + others.flatMap { [$0.y, $0.y + $0.h / 2, $0.y + $0.h] }
         var result = clamped(frame, canvas: canvas)
         let (dx, gx) = best([result.x, result.x + result.w / 2, result.x + result.w], lines: xs, threshold: threshold)
         let (dy, gy) = best([result.y, result.y + result.h / 2, result.y + result.h], lines: ys, threshold: threshold)
@@ -96,15 +96,15 @@ public enum CanvasArrange {
 
     /// Resizes from the bottom-trailing corner, at least 4 units, inside the canvas.
     public static func resized(_ frame: Frame, dw: Double, dh: Double, canvas: CGSize) -> Frame {
-        let w = min(max(frame.w + dw, 4), canvas.width - frame.x)
-        let h = min(max(frame.h + dh, 4), canvas.height - frame.y)
+        let w = min(max(frame.w + dw, 4), Double(canvas.width) - frame.x)
+        let h = min(max(frame.h + dh, 4), Double(canvas.height) - frame.y)
         return rounded(Frame(x: frame.x, y: frame.y, w: w, h: h))
     }
 
     public static func clamped(_ frame: Frame, canvas: CGSize) -> Frame {
-        let w = min(max(frame.w, 0), canvas.width)
-        let h = min(max(frame.h, 0), canvas.height)
-        return Frame(x: min(max(frame.x, 0), canvas.width - w), y: min(max(frame.y, 0), canvas.height - h), w: w, h: h)
+        let w = min(max(frame.w, 0), Double(canvas.width))
+        let h = min(max(frame.h, 0), Double(canvas.height))
+        return Frame(x: min(max(frame.x, 0), Double(canvas.width) - w), y: min(max(frame.y, 0), Double(canvas.height) - h), w: w, h: h)
     }
 
     /// Half units: enough precision, short JSON.

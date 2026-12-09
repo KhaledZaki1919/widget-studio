@@ -349,6 +349,11 @@ private fun MainForm(state: EditorState, layout: LayoutRepair?, onRegenerate: ((
         Text(tr("Mode", "الوضع"))
         Segmented(listOf(null to tr("Template", "حسب القالب"), Theme.LIGHT to tr("Light", "فاتح"), Theme.DARK to tr("Dark", "داكن")), design.theme, { value -> state.update { it.copy(theme = value) } })
         PaletteRow(design) { palette -> state.update { it.copy(theme = palette.theme, colors = palette.colors) } }
+        var wallpaper by remember { mutableStateOf(false) }
+        if (!design.spec.family.isLockScreen) TextButton(onClick = { wallpaper = true }) {
+            Text(if (com.khaled.widgetstudio.design.WallpaperCrop.hasBackground(design)) tr("Edit transparent background", "تعديل الخلفية الشفافة") else tr("Transparent background", "خلفية شفافة"))
+        }
+        if (wallpaper) WallpaperDialog(state) { wallpaper = false }
         Dropdown(tr("Clock", "الساعة"), listOf(null to tr("As in Settings", "كما في الإعدادات"), ClockFormat.DEVICE to tr("Device", "حسب الجهاز"), ClockFormat.H12 to tr("12-hour", "12 ساعة"), ClockFormat.H24 to tr("24-hour", "24 ساعة")), design.clockFormat) { value -> state.update { it.copy(clockFormat = value) } }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
             Text(tr("Glass background", "خلفية زجاجية"), modifier = Modifier.weight(1f))

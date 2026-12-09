@@ -211,6 +211,30 @@ final class EditorModel {
         design.spec = AILayoutFix.fix(design.spec)
     }
 
+    // MARK: Transparent background (ADR-033)
+
+    var hasWallpaperBackground: Bool {
+        guard let first = design.spec.layers.first, case .image(let image) = first.content else { return false }
+        return image.source == "user_image" && WallpaperCrop.isBackground(first, spec: design.spec)
+    }
+
+    /// Adds the bottom photo layer (once) and uses `photo` for it; false when the design shows a photo of its own.
+    func useWallpaperBackground(_ photo: CGImage) -> Bool {
+        guard let updated = WallpaperCrop.addingBackgroundLayer(to: design) else { return false }
+        commitStep()
+        design = updated
+        newPhoto = photo
+        return true
+    }
+
+    func removeWallpaperBackground() {
+        guard hasWallpaperBackground else { return }
+        commitStep()
+        design.spec.layers.removeFirst()
+        newPhoto = nil
+        design.imageFile = nil
+    }
+
     // MARK: Photo
 
     /// Loads the picked photo, applies its orientation, and processes it for the image layer.

@@ -13,6 +13,7 @@ struct EditorView: View {
     @Environment(AppState.self) private var appState
     @Environment(LiveDataModel.self) private var live
     @Environment(\.dismiss) private var dismiss
+    @State private var showsWallpaper = false
     @State private var confirmingDelete = false
     @State private var model: EditorModel
     @State private var saveError: String?
@@ -111,6 +112,7 @@ struct EditorView: View {
                     dismiss()
                 }
             }
+            .sheet(isPresented: $showsWallpaper) { WallpaperBackgroundView(model: model) }
             .onChange(of: model.photoItem) { _, item in
                 if let item { Task { await model.loadPhoto(item) } }
             }
@@ -251,6 +253,14 @@ struct EditorView: View {
             .accessibilityIdentifier("ax.editor.clock")
             Toggle("editor.glass", isOn: $model.glassBackground)
                 .accessibilityIdentifier("ax.editor.glass")
+            if !model.design.spec.family.isLockScreen {
+                Button {
+                    showsWallpaper = true
+                } label: {
+                    Label(model.hasWallpaperBackground ? "wallpaper.edit" : "wallpaper.title", systemImage: "rectangle.dashed")
+                }
+                .accessibilityIdentifier("ax.editor.wallpaper")
+            }
             colorRow("editor.color.accent", token: "accent")
             colorRow("editor.color.bg", token: "bg")
             colorRow("editor.color.fg", token: "fg")
