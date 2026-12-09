@@ -9,6 +9,9 @@ The owner asked for M8 to M13 in one go with one IPA and one APK at the end.
 - **M12** (ADR-035): gauges (ring sweep, ticks, needle), timelines (progressBar markers), shape presets (heart, drop, arrow, plus), icon browser with search, prompt v8 (new bindings ai:true), Battery Gauge and Day Timeline templates. Font import not done (ADR-010).
 - **M13** (ADR-036): share a design (file, picture, QR), backup/import, QR from a photo, bin (30 days), photo stash.
 
+## AI eval for prompt v8 (run 48276870461)
+gemini-3.5-flash-lite: wiring 95% on 18 cases (model alone 95%; baseline 94%), live/interactive/alive/correct 100%. 27 of 41 widgets returned; the other 14 were Gemini 503 "high demand", not prompt failures. The gate (`wiring-best.json`, `recorded/`) is unchanged.
+
 ## Owner test (one IPA + one APK)
 - Lock Screen: add the 4 lock widgets; Live Activity: Settings → Live Activity → start a 5-minute timer, lock the phone.
 - Editor: Canvas (drag, snap, undo), Effects, palettes, Wallpaper background (screenshot of an empty home screen page), gauge/ticks/needle on a ring, shape presets, icon search.
