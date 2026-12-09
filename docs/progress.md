@@ -1,3 +1,20 @@
+# Progress: M8–M13 in one run (ADR-031 … ADR-036), 2026-12-09
+The owner asked for M8 to M13 in one go with one IPA and one APK at the end.
+
+## Done
+- **M8** (ADR-031): Lock Screen sizes (circular, rectangular, inline) with 4 templates; Live Activity + Dynamic Island (Settings → Live Activity); Android ongoing notification. Owner task left: the Fast Store test of the reference app's configurable widget (ADR-031).
+- **M9** (ADR-032): canvas editor (drag, snap guides, align, distribute, nudge, copy frame), undo/redo on iOS, layer shadow/blur/blend, 10 palettes.
+- **M10** (ADR-033): transparent background from a home-screen screenshot (iOS position table by screen size; Android manual frame).
+- **M11** (ADR-034): custom data from links (JSON path, CSV cell, RSS/Atom titles), moon phase, Hijri day/month/year, Data templates (value, headlines, exchange rate) and Moon Phase.
+- **M12** (ADR-035): gauges (ring sweep, ticks, needle), timelines (progressBar markers), shape presets (heart, drop, arrow, plus), icon browser with search, prompt v8 (new bindings ai:true), Battery Gauge and Day Timeline templates. Font import not done (ADR-010).
+- **M13** (ADR-036): share a design (file, picture, QR), backup/import, QR from a photo, bin (30 days), photo stash.
+
+## Owner test (one IPA + one APK)
+- Lock Screen: add the 4 lock widgets; Live Activity: Settings → Live Activity → start a 5-minute timer, lock the phone.
+- Editor: Canvas (drag, snap, undo), Effects, palettes, Wallpaper background (screenshot of an empty home screen page), gauge/ticks/needle on a ring, shape presets, icon search.
+- Data: Value from a Link (e.g. a JSON URL with `#path`), Headlines (an RSS URL), Exchange Rate, Moon Phase.
+- Sharing: My widgets → Share (file, picture, QR); Settings → Backup and sharing (export, import, scan a QR screenshot, bin).
+
 # Progress: image fidelity + fast updates run (ADR-029, ADR-030)
 
 Handoff note for the one-go run (PDF docs/feedback/image-to-widget-issues.pdf + fast widget updates). One IPA and one signed APK at the very end.
@@ -75,9 +92,3 @@ Handoff note for the run the owner asked for in one go: every widget live and in
 - Without an App Group (Fast Store), saved designs don't reach the iPhone home screen. The three new templates are how to test live controls there.
 - The compass arrow on Android moves once a minute.
 
-## Next: M8 (chosen by the owner, 2026-12-08)
-Plan in docs/reference-app-gap.md (reference app = Widgy 27.0.1, used for features and flow only; nothing copied). AI stays the differentiator: every new surface goes through the catalog, prompt, schema, auto-wire and eval.
-1. Owner test first: install the reference app with Fast Store, add its home widget and pick a design. If it renders, ADR-013's cause is something else, so retest our AppIntent widget and plan "slots" (several saved designs per size).
-2. Lock Screen widgets: accessoryCircular / accessoryRectangular / accessoryInline from the same spec (accessory canvas sizes, monochrome rendering), templates for each, AI size choice "lock".
-3. Live Activity + Dynamic Island (ActivityKit, NSSupportsLiveActivities): timer, countdown, now playing; started from the app and from widget actions; Android equivalent = ongoing notification.
-4. One IPA + one APK at the end.

@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 /// Group starts working with the owner's own Apple account.
 ///
 /// Layout: `<container>/Designs/designs.json` (all designs, newest first),
-/// `<container>/Designs/Images/<file>`, the bin `<container>/Designs/bin.json` (deleted designs, kept
+/// `<container>/Designs/Images/<file>`, the bin `<container>/Designs/trash.json` (deleted designs, kept
 /// 30 days with their photos) and the photo stash `<container>/Designs/Stash/` (ADR-036).
 public struct SharedStore: Sendable {
     public let location: StoreLocation
@@ -24,7 +24,7 @@ public struct SharedStore: Sendable {
     var folder: URL { location.directory.appendingPathComponent("Designs", isDirectory: true) }
     var designsURL: URL { folder.appendingPathComponent("designs.json") }
     var imagesFolder: URL { folder.appendingPathComponent("Images", isDirectory: true) }
-    var binURL: URL { folder.appendingPathComponent("bin.json") }
+    var binURL: URL { folder.appendingPathComponent("trash.json") }
     var stashFolder: URL { folder.appendingPathComponent("Stash", isDirectory: true) }
 
     // MARK: Designs
