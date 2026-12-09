@@ -1,0 +1,15 @@
+{
+  "comment": "ADR-032: color palettes the editor applies to a whole design (tokens @bg @fg @muted @accent @line @dim). Shared by iOS and Android.",
+  "palettes": [
+    { "id": "mono.light", "name": { "en": "Mono light", "ar": "أحادي فاتح" }, "theme": "light", "colors": { "bg": "#FFFFFF", "fg": "#0E0E0E", "muted": "#8A8A8A", "accent": "#E2231A" } },
+    { "id": "mono.dark", "name": { "en": "Mono dark", "ar": "أحادي داكن" }, "theme": "dark", "colors": { "bg": "#0E0E0E", "fg": "#FFFFFF", "muted": "#7A7A7A", "accent": "#E2231A" } },
+    { "id": "paper", "name": { "en": "Paper", "ar": "ورق" }, "theme": "light", "colors": { "bg": "#F4EFE6", "fg": "#2B2620", "muted": "#9A8F80", "accent": "#C0532B" } },
+    { "id": "midnight", "name": { "en": "Midnight", "ar": "منتصف الليل" }, "theme": "dark", "colors": { "bg": "#0F1A2E", "fg": "#EAF0FF", "muted": "#7D8BA8", "accent": "#5B8CFF" } },
+    { "id": "sand", "name": { "en": "Sand", "ar": "رمل" }, "theme": "light", "colors": { "bg": "#EAD9BF", "fg": "#3A2C1A", "muted": "#8C7656", "accent": "#B5651D" } },
+    { "id": "mint", "name": { "en": "Mint", "ar": "نعناع" }, "theme": "light", "colors": { "bg": "#E3F4EC", "fg": "#123829", "muted": "#6B9182", "accent": "#1E9E6A" } },
+    { "id": "rose", "name": { "en": "Rose", "ar": "وردي" }, "theme": "light", "colors": { "bg": "#FBE7EA", "fg": "#3B1820", "muted": "#A07780", "accent": "#D6336C" } },
+    { "id": "forest", "name": { "en": "Forest", "ar": "غابة" }, "theme": "dark", "colors": { "bg": "#14251C", "fg": "#E6F2EA", "muted": "#7F9C8B", "accent": "#7CC46E" } },
+    { "id": "ember", "name": { "en": "Ember", "ar": "جمر" }, "theme": "dark", "colors": { "bg": "#1C1210", "fg": "#FFEDE5", "muted": "#9C7D73", "accent": "#FF6B35" } },
+    { "id": "ocean", "name": { "en": "Ocean", "ar": "محيط" }, "theme": "dark", "colors": { "bg": "#062C3A", "fg": "#E4F7FF", "muted": "#6FA3B5", "accent": "#2EC4D6" } }
+  ]
+}

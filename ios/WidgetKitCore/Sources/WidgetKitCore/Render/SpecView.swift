@@ -189,6 +189,10 @@ struct LayerView: View {
     let mirrored: Bool
 
     var body: some View {
+        content.modifier(LayerEffectsModifier(layer: layer, scale: scale))
+    }
+
+    @ViewBuilder private var content: some View {
         switch layer.content {
         case .text(let text): TextLayerView(layer: text, resolver: resolver, scale: scale, mirrored: mirrored)
         case .image(let image):

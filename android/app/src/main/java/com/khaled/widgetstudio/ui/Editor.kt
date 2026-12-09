@@ -6,7 +6,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -231,8 +238,46 @@ private fun EditorPreview(state: EditorState, language: String, onPick: (List<In
     val context = LocalContext.current
     val design = state.design
     val photo = state.newPhoto ?: remember(design.imageFile) { DesignStore.get(context).image(design) }
+    var dragging by remember { mutableStateOf(false) }
+    val current by androidx.compose.runtime.rememberUpdatedState(state)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Box(Modifier.widthIn(max = (design.spec.family.width * 1.15).dp).pointerInput(design, language) {
+        Box(Modifier.widthIn(max = (design.spec.family.width * 1.15).dp).then(
+            // ADR-032: with "Drag to move" on, a drag moves the layer under the finger, snapping to edges and centers.
+            if (!dragging) Modifier else Modifier.pointerInput(language) {
+                var index: Int? = null
+                var start: com.khaled.widgetstudio.spec.Frame? = null
+                var total = androidx.compose.ui.geometry.Offset.Zero
+                detectDragGestures(
+                    onDragStart = { offset ->
+                        val spec = current.design.spec
+                        val x = offset.x / size.width * spec.family.width
+                        val y = offset.y / size.height * spec.family.height
+                        index = spec.layers.indices.reversed().firstOrNull { i ->
+                            val layer = spec.layers[i]
+                            val f = if (language == "ar" && layer.mirror == true) layer.frame.mirrored(spec.family.width) else layer.frame
+                            layer.content !is LayerContent.Button && x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h
+                        }
+                        start = index?.let { spec.layers[it].frame }
+                        total = androidx.compose.ui.geometry.Offset.Zero
+                    },
+                    onDrag = { change, amount ->
+                        val i = index ?: return@detectDragGestures
+                        val from = start ?: return@detectDragGestures
+                        change.consume()
+                        total += amount
+                        val spec = current.design.spec
+                        val mirrored = language == "ar" && spec.layers.getOrNull(i)?.mirror == true
+                        val dx = total.x / size.width * spec.family.width * (if (mirrored) -1 else 1)
+                        val dy = total.y / size.height * spec.family.height
+                        val moved = com.khaled.widgetstudio.design.CanvasArrange.moved(from, dx, dy, spec.family.width, spec.family.height)
+                        val others = spec.layers.filterIndexed { j, _ -> j != i }.map { it.frame }
+                        val snapped = com.khaled.widgetstudio.design.CanvasArrange.snap(moved, others, spec.family.width, spec.family.height).frame
+                        current.update("drag.$i") { d -> d.copy(spec = d.spec.copy(layers = d.spec.layers.mapIndexed { j, l -> if (j == i) l.copy(frame = snapped) else l })) }
+                    },
+                    onDragEnd = { index = null; start = null },
+                )
+            }
+        ).pointerInput(design, language) {
             detectTapGestures { offset ->
                 val x = offset.x / size.width * design.spec.family.width
                 val y = offset.y / size.height * design.spec.family.height
@@ -248,6 +293,10 @@ private fun EditorPreview(state: EditorState, language: String, onPick: (List<In
         }) {
             DesignPreview(design, language, photo, Modifier.fillMaxWidth(), state.previewForced, state.previewOverrides)
         }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(tr("Drag to move layers", "اسحب لتحريك الطبقات"), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+        Switch(checked = dragging, onCheckedChange = { dragging = it })
     }
 }
 
@@ -299,6 +348,7 @@ private fun MainForm(state: EditorState, layout: LayoutRepair?, onRegenerate: ((
     SectionCard {
         Text(tr("Mode", "الوضع"))
         Segmented(listOf(null to tr("Template", "حسب القالب"), Theme.LIGHT to tr("Light", "فاتح"), Theme.DARK to tr("Dark", "داكن")), design.theme, { value -> state.update { it.copy(theme = value) } })
+        PaletteRow(design) { palette -> state.update { it.copy(theme = palette.theme, colors = palette.colors) } }
         Dropdown(tr("Clock", "الساعة"), listOf(null to tr("As in Settings", "كما في الإعدادات"), ClockFormat.DEVICE to tr("Device", "حسب الجهاز"), ClockFormat.H12 to tr("12-hour", "12 ساعة"), ClockFormat.H24 to tr("24-hour", "24 ساعة")), design.clockFormat) { value -> state.update { it.copy(clockFormat = value) } }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
             Text(tr("Glass background", "خلفية زجاجية"), modifier = Modifier.weight(1f))
@@ -462,4 +512,28 @@ private fun sharePreview(context: android.content.Context, state: EditorState) {
     val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png").putExtra(android.content.Intent.EXTRA_STREAM, uri)
         .putExtra(android.content.Intent.EXTRA_TEXT, text).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     context.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** ADR-032: one tap gives the whole design a palette (palettes.json, shared with iOS). */
+@Composable
+private fun PaletteRow(design: SavedDesign, onPick: (com.khaled.widgetstudio.design.Palette) -> Unit) {
+    val context = LocalContext.current
+    val language = appLanguage()
+    val palettes = remember { com.khaled.widgetstudio.design.Palette.load(context) }
+    Text(tr("Palette", "لوحة الألوان"), modifier = Modifier.padding(top = 8.dp))
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        palettes.forEach { palette ->
+            val selected = design.theme == palette.theme && design.colors == palette.colors
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp).clickable { onPick(palette) }) {
+                Box(Modifier.size(56.dp, 40.dp).background(composeColor(palette.colors["bg"] ?: "#000000"), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                    .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Gray.copy(alpha = 0.3f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.BottomStart) {
+                    Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        listOf("fg", "accent", "muted").forEach { token -> Box(Modifier.size(10.dp).background(composeColor(palette.colors[token] ?: "#888888"), androidx.compose.foundation.shape.CircleShape)) }
+                    }
+                }
+                Text(palette.name.resolved(language), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+        }
+    }
 }

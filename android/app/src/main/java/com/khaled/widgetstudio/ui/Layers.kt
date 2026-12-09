@@ -39,6 +39,8 @@ import com.khaled.widgetstudio.spec.FontSpec
 import com.khaled.widgetstudio.spec.LText
 import com.khaled.widgetstudio.spec.Layer
 import com.khaled.widgetstudio.spec.LayerContent
+import com.khaled.widgetstudio.spec.LayerEffects
+import com.khaled.widgetstudio.spec.LayerShadow
 import com.khaled.widgetstudio.spec.SpecExpression
 import com.khaled.widgetstudio.spec.SpecTokens
 import com.khaled.widgetstudio.spec.StateVariant
@@ -153,6 +155,8 @@ fun LayerDetail(state: EditorState, path: List<Int>, onOpenItems: (List<Int>) ->
         }
         Footnote(tr("Positions are widget points from the top left. Mirrored layers move to the other side in Arabic; text never flips.", "المواضع بنقاط الويدجت من أعلى اليسار. الطبقات المعكوسة تنتقل إلى الجهة الأخرى بالعربية، ولا تنقلب النصوص."))
     }
+    if (top) ArrangeCard(state, path[0])
+    EffectsCard(layer) { change -> edit("effects") { l -> l.copy(effects = change(l.effects ?: LayerEffects()).takeUnless { it.isEmpty }) } }
     when (val c = layer.content) {
         is LayerContent.Text -> TextSettings(c) { field, change -> edit(field) { it.copy(content = change(it.content as? LayerContent.Text ?: c)) } }
         is LayerContent.States -> StatesSettings(state, c) { change -> edit("states") { l -> l.copy(content = change(l.content as LayerContent.States)) } }
@@ -319,5 +323,67 @@ private fun StatesSettings(state: EditorState, states: LayerContent.States, chan
             }
         }
         Footnote(tr("The first state whose condition holds is shown. Leave a condition empty for the default. Editing a state makes a copy for this design.", "يُعرض أول شكل يتحقق شرطه. اترك الشرط فارغًا ليكون الافتراضي. تعديل أي حالة ينشئ نسخة خاصة بهذا التصميم."))
+    }
+}
+
+/** ADR-032: align to the widget, nudge, copy and paste a frame (CanvasArrange). */
+@Composable
+private fun ArrangeCard(state: EditorState, index: Int) {
+    val family = state.design.spec.family
+    fun align(edge: com.khaled.widgetstudio.design.CanvasArrange.Edge) = state.update {
+        it.copy(spec = it.spec.copy(layers = com.khaled.widgetstudio.design.CanvasArrange.align(listOf(index), edge, it.spec.layers, family.width, family.height)))
+    }
+    fun nudge(dx: Double, dy: Double) = state.update("nudge.$index") {
+        it.copy(spec = it.spec.copy(layers = it.spec.layers.mapIndexed { i, l -> if (i == index) l.copy(frame = com.khaled.widgetstudio.design.CanvasArrange.moved(l.frame, dx, dy, family.width, family.height)) else l }))
+    }
+    SectionTitle(tr("Align", "المحاذاة"))
+    SectionCard {
+        val edges = com.khaled.widgetstudio.design.CanvasArrange.Edge.entries
+        val names = listOf(tr("Left", "يسار"), tr("Center", "وسط"), tr("Right", "يمين"), tr("Top", "أعلى"), tr("Middle", "منتصف"), tr("Bottom", "أسفل"))
+        Row { edges.take(3).forEachIndexed { i, e -> TextButton(onClick = { align(e) }, modifier = Modifier.weight(1f)) { Text(names[i]) } } }
+        Row { edges.drop(3).forEachIndexed { i, e -> TextButton(onClick = { align(e) }, modifier = Modifier.weight(1f)) { Text(names[i + 3]) } } }
+        Row {
+            TextButton(onClick = { nudge(-1.0, 0.0) }, modifier = Modifier.weight(1f)) { Text("←") }
+            TextButton(onClick = { nudge(1.0, 0.0) }, modifier = Modifier.weight(1f)) { Text("→") }
+            TextButton(onClick = { nudge(0.0, -1.0) }, modifier = Modifier.weight(1f)) { Text("↑") }
+            TextButton(onClick = { nudge(0.0, 1.0) }, modifier = Modifier.weight(1f)) { Text("↓") }
+        }
+        Row {
+            TextButton(onClick = { CopiedFrame.frame = state.design.spec.layers.getOrNull(index)?.frame }) { Text(tr("Copy frame", "نسخ الإطار")) }
+            TextButton(enabled = CopiedFrame.frame != null, onClick = {
+                val frame = CopiedFrame.frame ?: return@TextButton
+                state.update { d -> d.copy(spec = d.spec.copy(layers = d.spec.layers.mapIndexed { i, l -> if (i == index) l.copy(frame = com.khaled.widgetstudio.design.CanvasArrange.clamped(frame, family.width, family.height)) else l })) }
+            }) { Text(tr("Paste frame", "لصق الإطار")) }
+        }
+        Footnote(tr("Drag a layer on the preview to move it; it snaps to edges and centers.", "اسحب أي طبقة في المعاينة لتحريكها؛ تلتصق بالحواف والمنتصف."))
+    }
+}
+
+/** A frame copied from one layer, pasted on another (kept while the app runs). */
+object CopiedFrame {
+    var frame by androidx.compose.runtime.mutableStateOf<com.khaled.widgetstudio.spec.Frame?>(null)
+}
+
+/** ADR-032: shadow, blur and blend mode. */
+@Composable
+private fun EffectsCard(layer: Layer, change: ((LayerEffects) -> LayerEffects) -> Unit) {
+    val effects = layer.effects ?: LayerEffects()
+    SectionTitle(tr("Effects", "التأثيرات"))
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Shadow", "ظل"), modifier = Modifier.weight(1f))
+            Switch(checked = effects.shadow != null, onCheckedChange = { on -> change { it.copy(shadow = if (on) LayerShadow("#00000066", 6.0, 0.0, 3.0) else null) } })
+        }
+        effects.shadow?.let { shadow ->
+            Text(tr("Shadow softness", "نعومة الظل"))
+            Slider(value = shadow.radius.toFloat(), valueRange = 0f..40f, onValueChange = { v -> change { it.copy(shadow = it.shadow?.copy(radius = Math.round(v * 2) / 2.0)) } })
+            Text(tr("Shadow offset", "إزاحة الظل"))
+            Slider(value = (shadow.y ?: 0.0).toFloat(), valueRange = -20f..20f, onValueChange = { v -> change { it.copy(shadow = it.shadow?.copy(y = Math.round(v * 2) / 2.0)) } })
+            TokenColor(tr("Shadow color", "لون الظل"), shadow.color) { v -> change { it.copy(shadow = it.shadow?.copy(color = v)) } }
+        }
+        Text(tr("Blur", "تمويه"))
+        Slider(value = (effects.blur ?: 0.0).toFloat(), valueRange = 0f..30f, onValueChange = { v -> change { it.copy(blur = if (v < 0.25f) null else Math.round(v * 2) / 2.0) } })
+        val blendNames = listOf(tr("Normal", "عادي"), tr("Multiply", "ضرب"), tr("Screen", "تفتيح الشاشة"), tr("Overlay", "تراكب"), tr("Darken", "تغميق"), tr("Lighten", "تفتيح"), tr("Difference", "فرق"), tr("Plus lighter", "إضافة الضوء"))
+        Dropdown(tr("Blend", "الدمج"), LayerEffects.blends.zip(blendNames), effects.blend ?: "normal") { v -> change { it.copy(blend = if (v == "normal") null else v) } }
     }
 }

@@ -10,7 +10,9 @@ import WidgetKitCore
 @MainActor
 @Observable
 final class EditorModel {
-    var design: SavedDesign
+    var design: SavedDesign {
+        didSet { recordChange(from: oldValue) }
+    }
     let isNew: Bool
     /// The processed photo picked in this session (stored on save).
     private(set) var newPhoto: CGImage?
@@ -27,6 +29,43 @@ final class EditorModel {
         self.design = design
         self.isNew = isNew
         newPhoto = photo
+    }
+
+    // MARK: Undo (ADR-032)
+
+    private(set) var history = EditHistory<SavedDesign>()
+    @ObservationIgnored private var lastChange = Date.distantPast
+    @ObservationIgnored private var isRestoring = false
+    /// A frame copied on the canvas, pasted on another layer.
+    var copiedFrame: Frame?
+
+    /// Changes less than a second apart (a slider, a drag) are one step.
+    private func recordChange(from old: SavedDesign) {
+        guard !isRestoring, old != design else { return }
+        if Date.now.timeIntervalSince(lastChange) > 0.8 { history.record(old) }
+        lastChange = .now
+    }
+
+    func undo() {
+        guard let previous = history.undo(from: design) else { return }
+        restore(previous)
+    }
+
+    func redo() {
+        guard let next = history.redo(from: design) else { return }
+        restore(next)
+    }
+
+    private func restore(_ value: SavedDesign) {
+        isRestoring = true
+        design = value
+        isRestoring = false
+        lastChange = .distantPast
+    }
+
+    /// Ends the current step, so the next change can be undone on its own.
+    func commitStep() {
+        lastChange = .distantPast
     }
 
     var issues: [SpecIssue] { DesignEditing.validate(design) }

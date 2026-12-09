@@ -96,6 +96,11 @@ object SpecWriter {
         set("mirror", layer.mirror)
         set("when", layer.condition)
         set("rotation", layer.rotation)
+        layer.effects?.let { e ->
+            e.shadow?.let { s -> set("shadow", buildJsonObject { put("color", s.color); put("radius", s.radius); s.x?.let { put("x", it) }; s.y?.let { put("y", it) } }) }
+            set("blur", e.blur)
+            set("blend", e.blend)
+        }
         when (val c = layer.content) {
             is LayerContent.Text -> {
                 set("value", ltext(c.value)); set("font", font(c.font)); set("color", c.color); set("align", c.align)

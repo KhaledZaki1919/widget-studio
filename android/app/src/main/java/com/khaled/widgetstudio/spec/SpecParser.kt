@@ -76,7 +76,9 @@ object SpecParser {
         val frame = o.obj("frame")?.let { Frame(it.num("x") ?: 0.0, it.num("y") ?: 0.0, it.num("w") ?: 0.0, it.num("h") ?: 0.0) }
             ?: Frame(0.0, 0.0, o.num("width") ?: 0.0, o.num("height") ?: 0.0)
         val rotation = o["rotation"]?.let { (it as? JsonPrimitive)?.let { p -> p.doubleOrNull?.let(::formatNumber) ?: p.content } }
-        return Layer(frame, o.num("opacity"), o.bool("mirror"), o.str("when"), rotation, content(o))
+        val shadow = o.obj("shadow")?.let { LayerShadow(it.str("color") ?: "#00000066", it.num("radius") ?: 0.0, it.num("x"), it.num("y")) }
+        val effects = LayerEffects(shadow, o.num("blur"), o.str("blend")).takeIf { shadow != null || o["blur"] != null || o["blend"] != null }
+        return Layer(frame, o.num("opacity"), o.bool("mirror"), o.str("when"), rotation, content(o), effects)
     }
 
     private fun formatNumber(value: Double): String = if (value == Math.rint(value)) value.toLong().toString() else value.toString()

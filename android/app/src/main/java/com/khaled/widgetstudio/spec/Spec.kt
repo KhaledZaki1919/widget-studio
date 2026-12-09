@@ -78,6 +78,16 @@ data class TextPath(val arc: Double? = null, val start: Double? = null, val insi
 data class SpecGradient(val type: String, val colors: List<String>, val angle: Double? = null)
 data class Knob(val size: Double? = null, val color: String? = null)
 
+/** ADR-032: a drop shadow in canvas units, a blur (0…30) and a blend mode with the layers below. */
+data class LayerShadow(val color: String, val radius: Double, val x: Double? = null, val y: Double? = null)
+data class LayerEffects(val shadow: LayerShadow? = null, val blur: Double? = null, val blend: String? = null) {
+    val isEmpty: Boolean get() = shadow == null && (blur ?: 0.0) <= 0.0 && (blend == null || blend == "normal")
+
+    companion object {
+        val blends = listOf("normal", "multiply", "screen", "overlay", "darken", "lighten", "difference", "plusLighter")
+    }
+}
+
 data class DecorativeNote(val element: String, val reason: String)
 
 enum class Family(val width: Double, val height: Double) {
@@ -145,6 +155,8 @@ data class Layer(
     val condition: String?,
     val rotation: String?,
     val content: LayerContent,
+    /** ADR-032: shadow, blur and blend mode (Layer.swift). */
+    val effects: LayerEffects? = null,
 ) {
     /** This layer, every layer inside a stack, and every look of a state layer. */
     val flattened: List<Layer>

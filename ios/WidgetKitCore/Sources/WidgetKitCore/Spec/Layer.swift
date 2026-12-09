@@ -11,6 +11,10 @@ public struct Layer: Codable, Sendable, Equatable {
     public var when: String?
     /// Degrees clockwise: a number literal or a number binding (`{{qibla.bearing}}`).
     public var rotation: String?
+    /// ADR-032: a drop shadow, a blur (canvas units) and a blend mode with the layers below.
+    public var shadow: LayerShadow?
+    public var blur: Double?
+    public var blend: BlendName?
     public var content: LayerContent
 
     public init(frame: Frame, opacity: Double? = nil, mirror: Bool? = nil, when: String? = nil,
@@ -24,7 +28,7 @@ public struct Layer: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case type, frame, opacity, mirror, when, rotation, width, height
+        case type, frame, opacity, mirror, when, rotation, width, height, shadow, blur, blend
     }
 
     public init(from decoder: Decoder) throws {
@@ -41,6 +45,9 @@ public struct Layer: Codable, Sendable, Equatable {
         mirror = try container.decodeIfPresent(Bool.self, forKey: .mirror)
         when = try container.decodeIfPresent(String.self, forKey: .when)
         rotation = try Self.decodeNumberOrString(container, .rotation)
+        shadow = try container.decodeIfPresent(LayerShadow.self, forKey: .shadow)
+        blur = try container.decodeIfPresent(Double.self, forKey: .blur)
+        blend = try container.decodeIfPresent(BlendName.self, forKey: .blend)
         switch type {
         case "text": content = .text(try TextLayer(from: decoder))
         case "image": content = .image(try ImageLayer(from: decoder))
@@ -81,6 +88,9 @@ public struct Layer: Codable, Sendable, Equatable {
         try container.encodeIfPresent(mirror, forKey: .mirror)
         try container.encodeIfPresent(when, forKey: .when)
         try container.encodeIfPresent(rotation, forKey: .rotation)
+        try container.encodeIfPresent(shadow, forKey: .shadow)
+        try container.encodeIfPresent(blur, forKey: .blur)
+        try container.encodeIfPresent(blend, forKey: .blend)
         switch content {
         case .text(let layer): try layer.encode(to: encoder)
         case .image(let layer): try layer.encode(to: encoder)
@@ -112,6 +122,26 @@ extension Layer {
         }
         return try container.decodeIfPresent(String.self, forKey: key)
     }
+}
+
+/// ADR-032: a layer's drop shadow, in canvas units.
+public struct LayerShadow: Codable, Sendable, Equatable {
+    public var color: String
+    public var radius: Double
+    public var x: Double?
+    public var y: Double?
+
+    public init(color: String, radius: Double, x: Double? = nil, y: Double? = nil) {
+        self.color = color
+        self.radius = radius
+        self.x = x
+        self.y = y
+    }
+}
+
+/// ADR-032: how a layer mixes with the layers below it.
+public enum BlendName: String, Codable, Sendable, CaseIterable {
+    case normal, multiply, screen, overlay, darken, lighten, difference, plusLighter
 }
 
 public enum LayerContent: Sendable, Equatable {

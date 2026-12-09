@@ -87,6 +87,18 @@ struct EditorView: View {
                     Button("common.cancel") { dismiss() }
                         .accessibilityIdentifier("ax.editor.cancel")
                 }
+                ToolbarItemGroup(placement: .bottomBar) {
+                    // ADR-032: undo and redo every change in the editor.
+                    Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward") }
+                        .disabled(!model.history.canUndo)
+                        .accessibilityLabel(Text("canvas.undo"))
+                        .accessibilityIdentifier("ax.editor.undo")
+                    Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward") }
+                        .disabled(!model.history.canRedo)
+                        .accessibilityLabel(Text("canvas.redo"))
+                        .accessibilityIdentifier("ax.editor.redo")
+                    Spacer()
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("common.save", action: save)
                         .disabled(!model.canSave)
@@ -186,6 +198,12 @@ struct EditorView: View {
                 }
             }
             .accessibilityIdentifier("ax.editor.layers")
+            NavigationLink {
+                CanvasEditorView(model: model)
+            } label: {
+                Label("canvas.title", systemImage: "rectangle.and.hand.point.up.left")
+            }
+            .accessibilityIdentifier("ax.editor.canvas")
         } footer: {
             Text("editor.layers.entry.footer")
         }
@@ -223,6 +241,7 @@ struct EditorView: View {
                 Text("detail.dark").tag("dark")
             }
             .accessibilityIdentifier("ax.editor.theme")
+            PalettePicker(model: model)
             Picker("editor.clock", selection: $model.clockChoice) {
                 Text("editor.clock.default").tag("default")
                 Text("settings.clock.device").tag(ClockFormat.device.rawValue)

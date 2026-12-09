@@ -7,6 +7,7 @@ import com.khaled.widgetstudio.spec.Family
 import com.khaled.widgetstudio.spec.Frame
 import com.khaled.widgetstudio.spec.Layer
 import com.khaled.widgetstudio.spec.LayerContent
+import com.khaled.widgetstudio.spec.LayerEffects
 import com.khaled.widgetstudio.spec.LText
 import com.khaled.widgetstudio.spec.SpecCondition
 import com.khaled.widgetstudio.spec.SpecTokens
@@ -427,6 +428,16 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
         number("$path.opacity", layer.opacity, 0.0..1.0)
         layer.condition?.let { condition("$path.when", it) }
         layer.rotation?.let { rotation -> bindingOrLiteral("$path.rotation", rotation, setOf(BindingCatalog.Kind.NUMBER)) { v -> v.toDoubleOrNull()?.let { it in -360.0..360.0 } ?: false } }
+        layer.effects?.let { e ->
+            number("$path.blur", e.blur, 0.0..30.0)
+            e.blend?.let { if (it !in LayerEffects.blends) fail("$path.blend", "unknown blend \"$it\"; use ${LayerEffects.blends.joinToString(", ")}") }
+            e.shadow?.let { s ->
+                color("$path.shadow.color", s.color)
+                number("$path.shadow.radius", s.radius, 0.0..40.0)
+                number("$path.shadow.x", s.x, -40.0..40.0)
+                number("$path.shadow.y", s.y, -40.0..40.0)
+            }
+        }
         val number1 = setOf(BindingCatalog.Kind.NUMBER)
         val fraction: (String) -> Boolean = { v -> v.toDoubleOrNull()?.let { it in 0.0..1.0 } ?: false }
         when (val c = layer.content) {

@@ -122,7 +122,8 @@ struct TemplateLibraryTests {
     @Test func widgetSizesListOnlyTemplatesThatFit() {
         #expect(TemplateLibrary.fitting(.small).allSatisfy { $0.family == .small })
         #expect(TemplateLibrary.fitting(.medium).allSatisfy { $0.family != .large })
-        #expect(TemplateLibrary.fitting(.large).count == TemplateLibrary.all().count)
+        #expect(TemplateLibrary.fitting(.large).count == TemplateLibrary.all().filter { !$0.family.isLockScreen }.count)
+        #expect(TemplateLibrary.fitting(.circular).allSatisfy { $0.family == .circular })
         #expect(TemplateLibrary.fitting(.medium).contains { $0.family == .medium })
     }
 

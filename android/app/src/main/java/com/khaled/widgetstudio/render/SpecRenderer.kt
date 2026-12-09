@@ -174,6 +174,18 @@ internal class Drawing(val renderer: SpecRenderer, val spec: WidgetSpec, val con
         val degrees = layer.rotation?.let(resolver::number)
         val opacity = layer.opacity ?: 1.0
         val saved = if (opacity < 1.0) canvas.saveLayerAlpha(null, (opacity * 255).toInt()) else canvas.save()
+        val effects = layer.effects?.takeUnless { it.isEmpty }
+        if (effects != null) {
+            // ADR-032: the layer is drawn off screen, then its shadow, its blurred copy and its blend mode.
+            LayerEffectsDrawer.draw(canvas, effects, rect, scale, this) { offscreen -> layerContent(offscreen, layer, rect, scale, mirrored, degrees, stackTextAlign, fillWidth) }
+        } else {
+            layerContent(canvas, layer, rect, scale, mirrored, degrees, stackTextAlign, fillWidth)
+        }
+        canvas.restoreToCount(saved)
+    }
+
+    private fun layerContent(canvas: Canvas, layer: Layer, rect: RectF, scale: Float, mirrored: Boolean, degrees: Double?, stackTextAlign: String?, fillWidth: Boolean) {
+        val saved = canvas.save()
         if (degrees != null) canvas.rotate(degrees.toFloat(), rect.centerX(), rect.centerY())
         when (val content = layer.content) {
             is LayerContent.Text -> text.draw(canvas, content, rect, scale, mirrored, stackTextAlign, fillWidth)
