@@ -121,6 +121,7 @@ fun SettingsScreen(onQibla: () -> Unit, onIntroduction: () -> Unit, onDiagnostic
 
             LiveWidgetsSection()
 
+            BackupSection()
             LiveActivitySection()
 
             SectionTitle(tr("Display", "العرض"))

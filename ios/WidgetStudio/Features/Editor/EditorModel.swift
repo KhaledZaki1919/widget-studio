@@ -245,6 +245,20 @@ final class EditorModel {
         guard let data = try? await item.loadTransferable(type: Data.self), let picked = UIImage(data: data),
               let upright = Self.upright(picked, maxSide: 2048) else { return }
         newPhoto = ImageProcessing.prepare(upright, frame: slot.frame, layer: slot.layer)
+        // ADR-036: keep a smaller copy for other designs.
+        if let small = Self.upright(picked, maxSide: 1024), let jpeg = UIImage(cgImage: small).jpegData(compressionQuality: 0.8) {
+            try? SharedStore().stash(jpeg)
+            stashed = SharedStore().stashedPhotos()
+        }
+    }
+
+    /// Recently picked photos (ADR-036), newest first.
+    var stashed: [String] = SharedStore().stashedPhotos()
+
+    func useStashed(_ name: String) {
+        guard let slot = design.imageLayer, let data = SharedStore().stashedPhoto(name), let picked = UIImage(data: data),
+              let upright = Self.upright(picked, maxSide: 2048) else { return }
+        newPhoto = ImageProcessing.prepare(upright, frame: slot.frame, layer: slot.layer)
     }
 
     /// Redraws with the photo's orientation applied, at most `maxSide` px, so CGImage is upright.

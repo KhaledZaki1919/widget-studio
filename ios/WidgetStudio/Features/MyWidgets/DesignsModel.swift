@@ -53,6 +53,22 @@ final class DesignsModel {
         changed()
     }
 
+    /// An imported design (ADR-036) with its already processed photo.
+    func add(_ design: SavedDesign, imageData: Data?) {
+        var design = design
+        if let imageData, design.imageLayer != nil {
+            let isPNG = imageData.starts(with: [0x89, 0x50, 0x4E, 0x47])
+            design.imageFile = try? store.storeImageData(imageData, designID: design.id, fileExtension: isPNG ? "png" : "jpg")
+        }
+        try? store.save(design)
+        changed()
+    }
+
+    /// After the bin gives a design back.
+    func reloadAndNotify() {
+        changed()
+    }
+
     func rename(_ design: SavedDesign, to name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -94,9 +110,10 @@ final class DesignsModel {
         changed()
     }
 
-    /// UI tests start from an empty list.
+    /// UI tests start from an empty list (and an empty bin).
     func deleteAll() {
         for design in store.designs() { try? store.delete(id: design.id) }
+        try? store.removeFromBin(id: nil)
         changed()
     }
 

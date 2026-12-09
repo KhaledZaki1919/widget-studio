@@ -89,6 +89,12 @@ struct SettingsView: View {
                 NavigationLink("tiles.list.title") { TilesListView() }
                     .accessibilityIdentifier("ax.settings.tiles")
                 NavigationLink {
+                    BackupView()
+                } label: {
+                    Label("share.backup.title", systemImage: "externaldrive")
+                }
+                .accessibilityIdentifier("ax.settings.backup")
+                NavigationLink {
                     LiveActivityView()
                 } label: {
                     Label("live.title.screen", systemImage: "timer")

@@ -119,13 +119,14 @@ Every top-level layer has `frame {x, y, w, h}` inside the card canvas, and may h
   - `triangle`: `direction` `up` (default), `down`, `left`, `right`; any other triangle is a `polygon`;
   - `polygon`: `points` `[[x, y], …]` as fractions of the frame (0–1, 3 to 16 points; `[[0,1],[1,1],[0,0]]` is a right triangle), or `sides` for a regular polygon;
   - `sector`: a pie slice from `startAngle` to `endAngle` (degrees clockwise from 12 o'clock), or from `startAngle` over a share given by `progress` (a binding like `{{day.progress}}`); `innerRatio` (0–0.95) makes it a donut slice;
-  - `star`: `sides` rays (default 5), `innerRatio` (default 0.45); `scallop`: a wavy circle with `sides` bumps.
+  - `star`: `sides` rays (default 5), `innerRatio` (default 0.45); `scallop`: a wavy circle with `sides` bumps;
+  - `heart`, `drop` (a water drop), `cross` (a plus sign) and `arrow` (pointing along `direction`: right by default, or left, up, down): preset outlines that fill the frame.
 - `icon`: `symbol` (any SF Symbol name, like `cart.fill`, `airpods`, `waveform.path.ecg`; or a symbol binding such as `{{weather.symbol}}`; the app maps it on Android; common ones are listed below), `size`, `color`, `style` (`fill` | `outline`: the same symbol filled or outlined, e.g. an outlined cloud). Put the icon's frame exactly around it.
 - `image`: `source` (one of the four sources in the wiring rules), `fit` (fill | fit), `mask` (rect | roundedRect | circle), `cornerRadius`, `filter` (none | mono | halftone).
 - `calendarMonth`: `rows` (`month` default, `week`: the current week, `2weeks`: this week and the next), `font` and `color` for day numbers; `titleFormat` (none | MMM | MMMM | MMM yyyy | MMMM yyyy), `titleCase` (upper | lower | natural), `titleFont`, `titleColor`, `titleAlign`; `weekdays` (none | narrow "M T W" | two "Mo Tu" | short "Mon"), `weekdayFont`, `weekdayColor`; `weekStart` (monday | sunday | saturday | locale; read it from the first column); `weekendDays` (e.g. ["sat", "sun"]) with `weekendColor`; `todayStyle` (filled | circle | ring | dot | none) with `todayColor` and `todayTextColor`; `otherDays` (hidden | dimmed). The frame covers title, weekday row and days.
 - `list`: up to 8 rows sharing the frame's height. `items` (each `title`, optional `subtitle` under it, `detail` on the trailing side, `detail2` under the detail, `icon`, `color` (a color or `{{calendar.N.color}}`), `done`), `font`, `color`, `detailColor` (also subtitles), `marker` (none | dot | circle | check | icon | bar), `markerColor`, `dividerColor`.
-- `progressBar`: `progress` (a binding; a literal 0…1 only for something that never changes), `color`, `trackColor`, `segments` (2–20), `cornerRadius`, `vertical`, `knob` `{"size": 10, "color": "#FFFFFF"}` (a round knob at the fill's end, a music scrubber).
-- `ring`: `progress`, `color`, `trackColor`, `lineWidth`.
+- `progressBar`: `progress` (a binding; a literal 0…1 only for something that never changes), `color`, `trackColor`, `segments` (2–20), `cornerRadius`, `vertical`, `knob` `{"size": 10, "color": "#FFFFFF"}` (a round knob at the fill's end, a music scrubber), `markers` (shares such as `"0.25,0.5,0.75"`: thin marks across the bar, for a day timeline with hour labels under it), `markerColor`.
+- `ring`: `progress`, `color`, `trackColor`, `lineWidth`, `sweep` (30–360 degrees, default 360; a speedometer-style gauge is a ring with `sweep` 240–270, open at the bottom), `ticks` (2–60 marks along the arc), `needle` (a color: a needle from the center to the value).
 - `analogClock`: a square frame. `faceColor`, `tickColor`, `hourColor`, `minuteColor`, `accentColor` (the center cap and the seconds), `style` (`classic`: line marks; `dot`: twelve round dots instead of marks), `ticks` (`60` lines, `12` lines, `dots`, `none`; default from `style`), `hourWidth` and `minuteWidth` (hand thickness as a share of the radius, default 0.07 and 0.045; thick rounded hands are 0.15), `hourLength` and `minuteLength` (share of the radius, default 0.5 and 0.75), `handCap` (round | flat), `seconds` (`none`, `hand`: a thin hand, `dot`: a dot on the rim; widgets redraw about once a minute, so seconds move only on Android), `centerDot` (default true).
 - `dotGrid`: `rows`, `cols` (1–60 each, at most 1600 dots), `dotSize`, `gap`, `onColor`, `offColor`, `highlightColor`, `values`: a number binding lights that share of the dots in `order` (`rows`: left to right, row by row from the top; right to left in Arabic when `mirror` is true; `columns`: top to bottom, column by column; `bottomUp`: each column from the bottom, like bars), a levels binding, or a literal string of digits row by row (`0`/`1` off and on, or `0`–`9` levels). `levelColors` (up to 10) colors levels in bands instead of fading `onColor`; `mask` (`circle`, `cloud`, `sun`, `moon`, `drop`, `heart`, `bolt`, or `weather` for the current condition) hides dots outside that shape; `sizeByLevel` true makes each dot's size follow its level (halftone); `fade` (`left`, `right`, `up`, `down`) shrinks dots toward that side.
 - `dotBars`: a dot-matrix bar chart: `bars` (1–31), `maxDots` (1–24), `values` (a levels binding or `"0.2,0.5,1"`), `color`, `offColor`, `labels` (comma-separated), `highlightColor`.
@@ -158,6 +159,13 @@ Live values, Time and date:
 - `{{date.M}}` (text): month number
 - `{{date.yyyy}}` (text): four-digit year
 - `{{date.hijri}}` (text): Hijri date (day month year)
+- `{{date.hijri.day}}` (text): day of the Hijri month (Umm al-Qura), e.g. 23
+- `{{date.hijri.month}}` (text): Hijri month name (Umm al-Qura), e.g. Ramadan
+- `{{date.hijri.year}}` (text): Hijri year (Umm al-Qura), e.g. 1448
+- `{{moon.phase}}` (text): moon phase name, computed on the phone
+- `{{moon.illumination}}` (number): lit share of the moon 0…1 (ring or progress bar); shows 42 in text, add %
+- `{{moon.age}}` (number): days since the new moon, 0…29
+- `{{moon.symbol}}` (symbol): moon phase icon (for icon.symbol)
 - `{{tz.offset}}` (text): time zone offset like GMT+3
 - `{{tz.<timezoneField>.time}}` (text): current time in a timezone field, e.g. {{tz.city1.time}} (add a field of type timezone with an IANA default like Europe/London)
 - `{{days.<dateField>}}` (number): whole days left until a date field, e.g. {{days.event}}
@@ -194,6 +202,12 @@ Live values, Time and date:
 - `{{week.d7.EEE}}` (text): short name of day 7 of this week (from the week's first day)
 - `{{week.d7.d}}` (text): day of the month of day 7 of this week
 - `{{week.d7.isToday}}` (bool): 1 when day 7 of this week is today (for its highlight)
+
+Live values, Custom data:
+- `{{feed.<urlField>.value}}` (text): a value read from a url field: JSON with the path after #, e.g. https://api.example.com/data.json#items.0.price; CSV with #row,column; RSS gives the newest title
+- `{{feed.<urlField>.title}}` (text): the newest item title of an RSS or Atom feed in a url field
+- `{{feed.<urlField>.title2}}` (text): the second item title of an RSS or Atom feed in a url field
+- `{{feed.<urlField>.title3}}` (text): the third item title of an RSS or Atom feed in a url field
 
 Live values, Weather:
 - `{{weather.temp}}` (number): current temperature (a number; add °)

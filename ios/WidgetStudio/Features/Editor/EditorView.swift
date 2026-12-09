@@ -223,6 +223,21 @@ struct EditorView: View {
             if model.isProcessingPhoto {
                 ProgressView()
             }
+            if !model.stashed.isEmpty {
+                // ADR-036: recent photos, one tap to reuse.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(model.stashed, id: \.self) { name in
+                            Button { model.useStashed(name) } label: {
+                                StashThumbnail(name: name)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("stash.use"))
+                        }
+                    }
+                }
+                .accessibilityIdentifier("ax.editor.stash")
+            }
         } header: {
             Text("editor.photo")
         } footer: {
@@ -335,5 +350,26 @@ private struct PreviewRequestSection: View {
         let text = ExternalAI.previewRequest(names: [design.name], notes: notes)
         UIPasteboard.general.setItems([[UTType.png.identifier: png, UTType.utf8PlainText.identifier: text]])
         copied = true
+    }
+}
+
+/// A stashed photo as a small square (ADR-036).
+private struct StashThumbnail: View {
+    let name: String
+    @State private var image: UIImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                Color.secondary.opacity(0.2)
+            }
+        }
+        .frame(width: 56, height: 56)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .task {
+            if let data = SharedStore().stashedPhoto(name) { image = UIImage(data: data)?.preparingThumbnail(of: CGSize(width: 112, height: 112)) }
+        }
     }
 }

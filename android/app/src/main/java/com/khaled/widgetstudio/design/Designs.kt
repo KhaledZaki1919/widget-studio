@@ -134,6 +134,10 @@ class DesignStore private constructor(private val root: File) {
     private val json = Json { prettyPrint = false }
     private val designsDir = File(root, "designs").apply { mkdirs() }
     private val imagesDir = File(root, "images").apply { mkdirs() }
+    /** ADR-036: deleted designs (`<id>.json` with a `deleted` time), kept 30 days with their photos. */
+    private val binDir = File(root, "bin").apply { mkdirs() }
+    /** ADR-036: recently picked photos for reuse, newest first by file name. */
+    private val stashDir = File(root, "stash").apply { mkdirs() }
     private val state = MutableStateFlow(load())
 
     /** Newest first. */
@@ -165,13 +169,74 @@ class DesignStore private constructor(private val root: File) {
     fun restore(design: SavedDesign, image: ByteArray?) {
         val file = design.imageFile
         if (file != null && image != null) File(imagesDir, file).writeBytes(image)
+        File(binDir, design.id + ".json").delete()
         save(design)
     }
 
-    fun delete(id: String) {
-        design(id)?.imageFile?.let { File(imagesDir, it).delete() }
+    /** Moves the design into the bin (ADR-036); its photo stays until the bin lets go. */
+    fun delete(id: String, now: Long = System.currentTimeMillis()) {
+        design(id)?.let { design ->
+            val entry = buildJsonObject { put("design", design.toJson()); put("deleted", now) }
+            File(binDir, "$id.json").writeText(entry.toString())
+        }
         File(designsDir, "$id.json").delete()
         state.value = load()
+    }
+
+    data class BinEntry(val design: SavedDesign, val deleted: Long)
+
+    /** Deleted designs, newest deletion first; older than 30 days are dropped (and their photos). */
+    fun bin(now: Long = System.currentTimeMillis()): List<BinEntry> {
+        val limit = now - BIN_DAYS * 86_400_000L
+        val entries = binDir.listFiles { f -> f.extension == "json" }.orEmpty().mapNotNull { file ->
+            runCatching {
+                val o = json.parseToJsonElement(file.readText()).jsonObject
+                BinEntry(SavedDesign.fromJson(o["design"]!!.jsonObject), o["deleted"]!!.jsonPrimitive.content.toLong())
+            }.getOrNull()
+        }
+        entries.filter { it.deleted <= limit }.forEach { removeFromBin(it.design.id) }
+        return entries.filter { it.deleted > limit }.sortedByDescending { it.deleted }
+    }
+
+    fun restoreFromBin(id: String) {
+        val entry = bin().firstOrNull { it.design.id == id } ?: return
+        File(binDir, "$id.json").delete()
+        save(entry.design)
+    }
+
+    /** Deletes for good (one design, or all with null), with the photos. */
+    fun removeFromBin(id: String?) {
+        val files = if (id == null) binDir.listFiles().orEmpty().toList() else listOf(File(binDir, "$id.json"))
+        for (file in files) {
+            runCatching { SavedDesign.fromJson(json.parseToJsonElement(file.readText()).jsonObject["design"]!!.jsonObject).imageFile }
+                .getOrNull()?.let { image -> if (state.value.none { it.imageFile == image }) File(imagesDir, image).delete() }
+            file.delete()
+        }
+    }
+
+    /** An imported design (ADR-036) with its already processed photo. */
+    fun add(design: SavedDesign, image: ByteArray?): SavedDesign {
+        var stored = design
+        if (image != null && design.imageLayer != null) {
+            val file = "${design.id}.png"
+            File(imagesDir, file).writeBytes(image)
+            stored = stored.copy(imageFile = file)
+        }
+        return save(stored)
+    }
+
+    fun stash(bytes: ByteArray, now: Long = System.currentTimeMillis()) {
+        File(stashDir, "$now-${UUID.randomUUID().toString().take(6)}.jpg").writeBytes(bytes)
+        stashed().drop(STASH_LIMIT).forEach { File(stashDir, it).delete() }
+    }
+
+    fun stashed(): List<String> = stashDir.list().orEmpty().filter { !it.startsWith(".") }
+        .sortedByDescending { it.substringBefore("-").toLongOrNull() ?: 0 }
+
+    fun stashedPhoto(name: String): ByteArray? = File(stashDir, name).takeIf { it.exists() }?.readBytes()
+
+    fun removeFromStash(name: String) {
+        File(stashDir, name).delete()
     }
 
     fun duplicate(design: SavedDesign, copySuffix: String): SavedDesign {
@@ -194,6 +259,8 @@ class DesignStore private constructor(private val root: File) {
 
         /** For tests: a store in any folder. */
         fun at(folder: File) = DesignStore(folder)
+        const val BIN_DAYS = 30
+        const val STASH_LIMIT = 24
     }
 }
 

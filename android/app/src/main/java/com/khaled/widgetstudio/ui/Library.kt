@@ -278,6 +278,7 @@ fun MyWidgetsScreen(onEdit: (SavedDesign) -> Unit, onBrowse: () -> Unit, onCreat
     val language = appLanguage()
     val copySuffix = tr(" copy", " (نسخة)")
     var renaming by remember { mutableStateOf<SavedDesign?>(null) }
+    var sharing by remember { mutableStateOf<SavedDesign?>(null) }
     var deleting by remember { mutableStateOf<List<SavedDesign>>(emptyList()) }
     /** Select mode: delete many at once (ADR-028). */
     var selecting by remember { mutableStateOf(false) }
@@ -353,6 +354,7 @@ fun MyWidgetsScreen(onEdit: (SavedDesign) -> Unit, onBrowse: () -> Unit, onCreat
                                         DropdownMenuItem(text = { Text(tr("Edit", "تعديل")) }, onClick = { menu = false; onEdit(design) })
                                         DropdownMenuItem(text = { Text(tr("Rename", "إعادة التسمية")) }, onClick = { menu = false; renaming = design })
                                         DropdownMenuItem(text = { Text(tr("Duplicate", "تكرار")) }, onClick = { menu = false; store.duplicate(design, copySuffix) })
+                                        DropdownMenuItem(text = { Text(tr("Share", "مشاركة")) }, onClick = { menu = false; sharing = design })
                                         DropdownMenuItem(text = { Text(tr("Delete", "حذف"), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; deleting = listOf(design) })
                                     }
                                 }
@@ -364,6 +366,7 @@ fun MyWidgetsScreen(onEdit: (SavedDesign) -> Unit, onBrowse: () -> Unit, onCreat
             }
         }
     }
+    sharing?.let { design -> ShareDesignDialog(design) { sharing = null } }
     renaming?.let { design ->
         var name by remember(design.id) { mutableStateOf(design.name) }
         AlertDialog(

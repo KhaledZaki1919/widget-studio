@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -325,20 +327,52 @@ private fun MainForm(state: EditorState, layout: LayoutRepair?, onRegenerate: ((
     OutlinedTextField(design.name, { value -> state.update("name") { it.copy(name = value.take(SavedDesign.MAX_NAME_LENGTH)) } }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
     design.imageLayer?.let { (frame, layer) ->
+        val store = remember { DesignStore.get(context) }
+        var stashed by remember { mutableStateOf(store.stashed()) }
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) scope.launch {
                 val processed = withContext(Dispatchers.Default) {
                     context.contentResolver.openInputStream(uri)?.use { stream ->
                         BitmapFactory.decodeStream(stream, null, BitmapFactory.Options().apply { inSampleSize = 1 })
-                    }?.let { full -> ImageProcessing.prepare(downscale(full, 2048), frame, layer) }
+                    }?.let { full ->
+                        // ADR-036: keep a smaller copy for other designs.
+                        val small = java.io.ByteArrayOutputStream()
+                        downscale(full, 1024).compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, small)
+                        store.stash(small.toByteArray())
+                        ImageProcessing.prepare(downscale(full, 2048), frame, layer)
+                    }
                 }
                 if (processed != null) state.newPhoto = processed
+                stashed = store.stashed()
             }
         }
         SectionTitle(tr("Photo", "الصورة"))
         SectionCard {
             Button(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
                 Text(if (design.imageFile == null && state.newPhoto == null) tr("Pick a photo", "اختر صورة") else tr("Change photo", "غيّر الصورة"))
+            }
+            if (stashed.isNotEmpty()) {
+                // ADR-036: recent photos, one tap to reuse.
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(stashed.size) { index ->
+                        val name = stashed[index]
+                        val thumb = remember(name) {
+                            store.stashedPhoto(name)?.let { BitmapFactory.decodeByteArray(it, 0, it.size, BitmapFactory.Options().apply { inSampleSize = 4 }) }
+                        }
+                        thumb?.let { bitmap ->
+                            androidx.compose.foundation.Image(bitmap.asImageBitmap(), contentDescription = tr("Use this photo", "استخدم هذه الصورة"),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.size(56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).clickable {
+                                    scope.launch {
+                                        val processed = withContext(Dispatchers.Default) {
+                                            store.stashedPhoto(name)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.let { ImageProcessing.prepare(downscale(it, 2048), frame, layer) }
+                                        }
+                                        if (processed != null) state.newPhoto = processed
+                                    }
+                                })
+                        }
+                    }
+                }
             }
             Footnote(if (layer.filter == "halftone") tr("The photo becomes dots for this design.", "تتحول الصورة إلى نقاط في هذا التصميم.") else tr("The photo is resized to the widget and stays on your phone.", "يُصغَّر حجم الصورة لتناسب الويدجت وتبقى على هاتفك."))
         }

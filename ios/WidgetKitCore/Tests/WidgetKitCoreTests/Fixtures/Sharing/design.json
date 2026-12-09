@@ -1,0 +1,24 @@
+{
+  "format": "widgetstudio.design",
+  "version": 1,
+  "name": "Fixture",
+  "templateID": "fixture.sharing",
+  "spec": {
+    "schemaVersion": 1,
+    "id": "fixture.sharing",
+    "name": { "en": "Fixture", "ar": "عينة" },
+    "family": "small",
+    "theme": "dark",
+    "background": { "type": "solid", "color": "@bg" },
+    "fields": [
+      { "key": "title", "type": "text", "label": { "en": "Title", "ar": "العنوان" }, "default": { "en": "Hi", "ar": "أهلًا" } }
+    ],
+    "layers": [
+      { "type": "text", "value": "{{field.title}}", "font": { "family": "system", "size": 18, "weight": "bold" }, "color": "@fg", "frame": { "x": 16, "y": 60, "w": 138, "h": 40 }, "mirror": true }
+    ]
+  },
+  "fieldValues": { "title": { "en": "Hello", "ar": "مرحبا" } },
+  "theme": "light",
+  "colors": { "accent": "#FF9500" },
+  "clockFormat": "h24"
+}

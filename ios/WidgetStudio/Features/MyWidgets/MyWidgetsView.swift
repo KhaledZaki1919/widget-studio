@@ -11,6 +11,7 @@ struct MyWidgetsView: View {
     @State private var renaming: SavedDesign?
     @State private var newName = ""
     @State private var deleting: SavedDesign?
+    @State private var sharing: SavedDesign?
     /// Select mode: delete many at once (ADR-028).
     @State private var selecting = false
     @State private var selected = Set<String>()
@@ -126,6 +127,9 @@ struct MyWidgetsView: View {
         .sheet(item: $editing) { design in
             EditorView(design: design, isNew: false)
         }
+        .sheet(item: $sharing) { design in
+            ShareDesignView(design: design, language: language)
+        }
         .alert("mywidgets.rename.title", isPresented: renameBinding) {
             TextField("mywidgets.rename.placeholder", text: $newName)
                 .accessibilityIdentifier("ax.mywidgets.rename.field")
@@ -215,6 +219,7 @@ struct MyWidgetsView: View {
             Button { designs.duplicate(design, name: copyName(design)) } label: {
                 Label("mywidgets.duplicate", systemImage: "plus.square.on.square")
             }
+            Button { sharing = design } label: { Label("share.action", systemImage: "square.and.arrow.up") }
             Button(role: .destructive) { deleting = design } label: { Label("mywidgets.delete", systemImage: "trash") }
         }
     }

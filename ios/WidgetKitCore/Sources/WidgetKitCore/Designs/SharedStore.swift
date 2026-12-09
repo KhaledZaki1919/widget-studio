@@ -8,8 +8,9 @@ import UniformTypeIdentifiers
 /// own container. All app and widget code goes through it, so nothing changes when the App
 /// Group starts working with the owner's own Apple account.
 ///
-/// Layout: `<container>/Designs/designs.json` (all designs, newest first) and
-/// `<container>/Designs/Images/<file>`.
+/// Layout: `<container>/Designs/designs.json` (all designs, newest first),
+/// `<container>/Designs/Images/<file>`, the bin `<container>/Designs/bin.json` (deleted designs, kept
+/// 30 days with their photos) and the photo stash `<container>/Designs/Stash/` (ADR-036).
 public struct SharedStore: Sendable {
     public let location: StoreLocation
 
@@ -23,6 +24,8 @@ public struct SharedStore: Sendable {
     var folder: URL { location.directory.appendingPathComponent("Designs", isDirectory: true) }
     var designsURL: URL { folder.appendingPathComponent("designs.json") }
     var imagesFolder: URL { folder.appendingPathComponent("Images", isDirectory: true) }
+    var binURL: URL { folder.appendingPathComponent("bin.json") }
+    var stashFolder: URL { folder.appendingPathComponent("Stash", isDirectory: true) }
 
     // MARK: Designs
 
@@ -86,7 +89,48 @@ public struct SharedStore: Sendable {
         var all = designs().filter { $0.id != design.id }
         all.append(design)
         try write(all)
+        try writeBin(bin().filter { $0.design.id != design.id })
         try? FileManager.default.removeItem(at: deletedMark)
+    }
+
+    // MARK: Bin (ADR-036)
+
+    public struct BinEntry: Codable, Sendable, Equatable, Identifiable {
+        public var design: SavedDesign
+        public var deleted: Date
+        public var id: String { design.id }
+    }
+
+    public static let binDays = 30
+
+    /// Deleted designs, newest deletion first; entries older than `binDays` are dropped on read.
+    public func bin(now: Date = .now) -> [BinEntry] {
+        guard let data = try? Data(contentsOf: binURL) else { return [] }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let entries = (try? decoder.decode([BinEntry].self, from: data)) ?? []
+        let limit = now.addingTimeInterval(-Double(Self.binDays) * 86_400)
+        return entries.filter { $0.deleted > limit }.sorted { $0.deleted > $1.deleted }
+    }
+
+    /// Moves a design from the bin back to the list.
+    public func restoreFromBin(id: String, now: Date = .now) throws {
+        guard let entry = bin(now: now).first(where: { $0.id == id }) else { return }
+        try writeBin(bin(now: now).filter { $0.id != id })
+        try save(entry.design, now: now)
+    }
+
+    /// Deletes for good (one design, or all with `nil`), with the photos.
+    public func removeFromBin(id: String?, now: Date = .now) throws {
+        try writeBin(id.map { id in bin(now: now).filter { $0.id != id } } ?? [])
+        removeUnusedImages()
+    }
+
+    private func writeBin(_ entries: [BinEntry]) throws {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys]
+        try FileProtection.write(try encoder.encode(entries), to: binURL)
     }
 
     private var deletedMark: URL { folder.appendingPathComponent("deleted") }
@@ -94,13 +138,14 @@ public struct SharedStore: Sendable {
     /// A design was deleted, so a widget with nothing to show says so instead of looking empty.
     public var hasDeletedDesign: Bool { FileManager.default.fileExists(atPath: deletedMark.path) }
 
-    /// Removes the design and its photo.
-    public func delete(id: String) throws {
+    /// Removes the design from the list into the bin (ADR-036); its photo stays until the bin lets go.
+    public func delete(id: String, now: Date = .now) throws {
         let all = designs()
-        if let file = all.first(where: { $0.id == id })?.imageFile {
-            try? FileManager.default.removeItem(at: imagesFolder.appendingPathComponent(file))
+        if let design = all.first(where: { $0.id == id }) {
+            try writeBin([BinEntry(design: design, deleted: now)] + bin(now: now).filter { $0.id != id })
         }
         try write(all.filter { $0.id != id })
+        removeUnusedImages()
         try? FileProtection.write(Data(), to: deletedMark)
     }
 
@@ -120,7 +165,7 @@ public struct SharedStore: Sendable {
         return try storeImageData(data, designID: designID, fileExtension: lossless ? "png" : "jpg")
     }
 
-    func storeImageData(_ data: Data, designID: String, fileExtension: String) throws -> String {
+    public func storeImageData(_ data: Data, designID: String, fileExtension: String) throws -> String {
         // A fresh name per save, so a widget never shows a half-written file.
         let name = "\(designID)-\(UUID().uuidString.prefix(8)).\(fileExtension)"
         try FileProtection.write(data, to: imagesFolder.appendingPathComponent(name))
@@ -133,13 +178,39 @@ public struct SharedStore: Sendable {
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
-    /// Deletes photos no design refers to (after edits replace a photo).
+    /// Deletes photos no design (or binned design) refers to (after edits replace a photo).
     public func removeUnusedImages() {
-        let used = Set(designs().compactMap(\.imageFile))
+        let used = Set(designs().compactMap(\.imageFile) + bin().compactMap(\.design.imageFile))
         let files = (try? FileManager.default.contentsOfDirectory(atPath: imagesFolder.path)) ?? []
         for file in files where !used.contains(file) {
             try? FileManager.default.removeItem(at: imagesFolder.appendingPathComponent(file))
         }
+    }
+
+    // MARK: Photo stash (ADR-036)
+
+    public static let stashLimit = 24
+
+    /// Keeps a copy of a photo the user picked, for reuse in other designs (newest first, at most `stashLimit`).
+    public func stash(_ data: Data, fileExtension: String = "jpg", now: Date = .now) throws {
+        let name = "\(Int(now.timeIntervalSince1970 * 1000))-\(UUID().uuidString.prefix(6)).\(fileExtension)"
+        try FileProtection.write(data, to: stashFolder.appendingPathComponent(name))
+        for old in stashedPhotos().dropFirst(Self.stashLimit) { removeFromStash(old) }
+    }
+
+    /// Stashed photo names, newest first.
+    public func stashedPhotos() -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: stashFolder.path)) ?? [])
+            .filter { !$0.hasPrefix(".") }
+            .sorted { (Int($0.prefix { $0 != "-" }) ?? 0) > (Int($1.prefix { $0 != "-" }) ?? 0) }
+    }
+
+    public func stashedPhoto(_ name: String) -> Data? {
+        try? Data(contentsOf: stashFolder.appendingPathComponent(name))
+    }
+
+    public func removeFromStash(_ name: String) {
+        try? FileManager.default.removeItem(at: stashFolder.appendingPathComponent(name))
     }
 
     static func encode(_ image: CGImage, lossless: Bool) -> Data? {

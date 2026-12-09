@@ -78,8 +78,38 @@ struct SharedStoreTests {
 
         try store.delete(id: design.id)
         #expect(store.designs().map(\.id) == [copy.id])
+        // ADR-036: the bin keeps the design and its photo until it's emptied.
+        #expect(store.bin().map(\.id) == [design.id])
+        #expect(store.image(named: design.imageFile ?? "") != nil)
+        try store.restoreFromBin(id: design.id)
+        #expect(Set(store.designs().map(\.id)) == [design.id, copy.id])
+        #expect(store.bin().isEmpty)
+        try store.delete(id: design.id)
+        try store.removeFromBin(id: nil)
+        #expect(store.bin().isEmpty)
         #expect(store.image(named: design.imageFile ?? "") == nil)
         #expect(store.image(named: copy.imageFile ?? "") != nil)
+    }
+
+    @Test func binForgetsAfterThirtyDays() throws {
+        let store = SharedStore(location: try tempLocation(shared: false))
+        let design = try store.save(SavedDesign(name: "A", template: try #require(TemplateLibrary.template(id: TemplateLibrary.catalogOrder[0]))))
+        let then = Date(timeIntervalSince1970: 1_000_000)
+        try store.delete(id: design.id, now: then)
+        #expect(store.bin(now: then.addingTimeInterval(29 * 86_400)).count == 1)
+        #expect(store.bin(now: then.addingTimeInterval(31 * 86_400)).isEmpty)
+    }
+
+    @Test func stashKeepsTheNewestPhotos() throws {
+        let store = SharedStore(location: try tempLocation(shared: false))
+        for index in 0..<(SharedStore.stashLimit + 3) {
+            try store.stash(Data([UInt8(index)]), now: Date(timeIntervalSince1970: Double(1_000 + index)))
+        }
+        let names = store.stashedPhotos()
+        #expect(names.count == SharedStore.stashLimit)
+        #expect(store.stashedPhoto(names[0]) == Data([UInt8(SharedStore.stashLimit + 2)]))
+        store.removeFromStash(names[0])
+        #expect(store.stashedPhotos().count == SharedStore.stashLimit - 1)
     }
 
     @Test func imagesRoundTripInBothFormats() throws {
