@@ -760,3 +760,12 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **Exchange rates** reuse ticker fields (`USDEGP=X` on the Yahoo chart service); world clocks were already `tz.<field>.time`.
 - New templates: Moon Phase (time), Value from a Link, Headlines, Exchange Rate (new category **Data**).
 - All new bindings are `ai: false` until prompt v8 (M12) adds them, so the exported AI files stay unchanged.
+
+## ADR-035: Gauges, timelines, shape presets, icon browser, prompt v8 (M12)
+- **Gauge = ring options**, not a new layer type: `sweep` (30–360°, open at the bottom), `ticks` (2–60) and `needle` (a color). **Timeline = progressBar `markers`** (shares or a levels binding) and `markerColor`. Reusing layers keeps stacks, auto-wire, design rules and the accented mode working unchanged.
+- **Shape presets** `heart`, `drop`, `arrow` (along `direction`), `cross`: unit-square outlines in `ShapePresets.swift` / `ShapePresets.kt`, same points on both platforms (tests compare them).
+- **Icon browser:** the icon layer's symbol opens a searchable grid of the whitelist (SF Symbol or Material name); a typed SF Symbol name outside the list can be used (iOS checks it exists; Android draws its closest Material icon).
+- **Font import is not done:** ADR-010 forbids runtime font registration (the widget extension can't load a user font reliably on a Fast Store install). Revisit with the developer build.
+- **Prompt v8** = v7 + gauges, timelines and shape presets; the M11 bindings (moon, Hijri parts, feeds) are now `ai: true`, so the generated catalog section lists them. Exports refreshed from `package-renders/ai-export`.
+- New templates: Battery Gauge (tiles), Day Timeline (time).
+- Previews: parametric `stock.*` and `feed.*` catalog examples are kept in the sample data under their catalog id; the resolver falls back to them only when the real key is missing (real data never has them).

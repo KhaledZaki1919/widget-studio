@@ -542,6 +542,8 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                 bindingOrLiteral("$path.progress", c.progress, number1, fraction)
                 color("$path.color", c.color); color("$path.trackColor", c.trackColor)
                 number("$path.lineWidth", c.lineWidth, 0.5..60.0)
+                number("$path.sweep", c.sweep, 30.0..360.0); color("$path.needle", c.needle)
+                c.ticks?.let { count("$path.ticks", it, 2..60) }
             }
             is LayerContent.ForecastRow -> {
                 count("$path.days", c.days, if (c.mode == "hourly") 1..8 else 1..7)
@@ -588,6 +590,8 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                 c.segments?.let { count("$path.segments", it, 1..20) }
                 number("$path.cornerRadius", c.cornerRadius, 0.0..200.0)
                 c.knob?.let { k -> number("$path.knob.size", k.size, 0.0..80.0); color("$path.knob.color", k.color) }
+                c.markers?.let { m -> bindingOrLiteral("$path.markers", m, setOf(BindingCatalog.Kind.LEVELS)) { v -> v.split(",").map { it.trim().toDoubleOrNull() }.let { p -> p.isNotEmpty() && p.size <= 31 && p.all { it != null && it in 0.0..1.0 } } } }
+                color("$path.markerColor", c.markerColor)
             }
             is LayerContent.Button -> {
                 val capability = Capabilities.action(c.action) ?: return fail("$path.action", "unknown action \"${c.action}\"; use an id from the allowed list")

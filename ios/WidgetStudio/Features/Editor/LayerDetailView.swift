@@ -82,10 +82,28 @@ struct LayerDetailView: View {
             TextSettings(text: Binding(get: { text }, set: { layer.wrappedValue.content = .text($0) }), model: model)
         case .icon(let icon):
             Section("editor.layer.kind.icon") {
-                LabeledContent {
-                    Text(verbatim: icon.symbol).foregroundStyle(.secondary)
-                } label: {
-                    Text("editor.layer.symbol")
+                if Bindings.soleBinding(icon.symbol) == nil {
+                    // ADR-035: the icon browser.
+                    NavigationLink {
+                        IconPicker(selection: Binding(get: { icon.symbol }, set: {
+                            var changed = icon
+                            changed.symbol = $0
+                            layer.wrappedValue.content = .icon(changed)
+                        }))
+                    } label: {
+                        LabeledContent {
+                            Image(systemName: icon.symbol)
+                        } label: {
+                            Text("editor.layer.symbol")
+                        }
+                    }
+                    .accessibilityIdentifier("ax.editor.layer.symbol")
+                } else {
+                    LabeledContent {
+                        Text(verbatim: icon.symbol).foregroundStyle(.secondary)
+                    } label: {
+                        Text("editor.layer.symbol")
+                    }
                 }
                 NumberRow(title: "editor.layer.iconSize", value: Binding(get: { icon.size }, set: {
                     var changed = icon
@@ -109,6 +127,12 @@ struct LayerDetailView: View {
                     Text("editor.layer.shape.roundedRect").tag(ShapeLayer.Kind.roundedRect)
                     Text("editor.layer.shape.circle").tag(ShapeLayer.Kind.circle)
                     Text("editor.layer.shape.capsule").tag(ShapeLayer.Kind.capsule)
+                    Text("editor.layer.shape.star").tag(ShapeLayer.Kind.star)
+                    Text("editor.layer.shape.scallop").tag(ShapeLayer.Kind.scallop)
+                    Text("editor.layer.shape.heart").tag(ShapeLayer.Kind.heart)
+                    Text("editor.layer.shape.drop").tag(ShapeLayer.Kind.drop)
+                    Text("editor.layer.shape.arrow").tag(ShapeLayer.Kind.arrow)
+                    Text("editor.layer.shape.cross").tag(ShapeLayer.Kind.cross)
                 }
                 ColorTokenPicker(title: "editor.layer.fill", value: Binding(get: { shape.fill ?? "@accent" }, set: {
                     var changed = shape
@@ -138,6 +162,28 @@ struct LayerDetailView: View {
             }
         case .states(let states):
             StatesSettings(states: Binding(get: { states }, set: { layer.wrappedValue.content = .states($0) }), model: model)
+        case .ring(let ring):
+            // ADR-035: a ring becomes a gauge with a shorter arc, ticks and a needle.
+            Section("editor.layer.kind.ring") {
+                NumberRow(title: "editor.gauge.sweep", value: Binding(get: { ring.sweep ?? 360 }, set: {
+                    var changed = ring
+                    changed.sweep = $0 >= 360 ? nil : $0
+                    layer.wrappedValue.content = .ring(changed)
+                }), range: 30...360)
+                Stepper(value: Binding(get: { ring.ticks ?? 0 }, set: {
+                    var changed = ring
+                    changed.ticks = $0 < 2 ? nil : $0
+                    layer.wrappedValue.content = .ring(changed)
+                }), in: 0...60) {
+                    LabeledContent { Text(verbatim: "\(ring.ticks ?? 0)") } label: { Text("editor.gauge.ticks") }
+                }
+                Toggle("editor.gauge.needle", isOn: Binding(get: { ring.needle != nil }, set: {
+                    var changed = ring
+                    changed.needle = $0 ? "@fg" : nil
+                    layer.wrappedValue.content = .ring(changed)
+                }))
+                .accessibilityIdentifier("ax.editor.gauge.needle")
+            }
         default:
             EmptyView()
         }

@@ -47,3 +47,35 @@ class FeedsTest {
         assertTrue(MoonPhase(Instant.ofEpochSecond(MoonPhase.REFERENCE - 86_400)).age > 28)
     }
 }
+
+/** ADR-035: the same cases as ShapePresetsTests.swift, plus the gauge and timeline fields round trip. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ShapePresetsTest {
+    @Test fun presetsFillTheUnitSquare() {
+        for (kind in listOf("heart", "drop", "arrow", "cross")) {
+            val points = com.khaled.widgetstudio.render.ShapePresets.points(kind)
+            assertTrue(kind, points.size >= 7)
+            assertEquals(kind, 0.0, points.minOf { it.first }, 1e-6)
+            assertEquals(kind, 1.0, points.maxOf { it.first }, 1e-6)
+            assertEquals(kind, 1.0, points.maxOf { it.second }, 1e-6)
+        }
+        assertEquals(0.5 to 0.0, com.khaled.widgetstudio.render.ShapePresets.points("arrow", "up")[3])
+        assertEquals(0.0 to 0.5, com.khaled.widgetstudio.render.ShapePresets.points("arrow", "left")[3])
+    }
+
+    @Test fun gaugeAndMarkersRoundTrip() {
+        val json = """{"schemaVersion":1,"id":"t","name":{"en":"T","ar":"ت"},"family":"small","background":{"type":"solid","color":"#000000"},"layers":[
+            {"type":"ring","progress":0.5,"color":"#FFFFFF","lineWidth":8,"sweep":240,"needle":"#FF0000","ticks":5,"frame":{"x":10,"y":10,"w":100,"h":100}},
+            {"type":"progressBar","progress":"0.3","color":"#FFFFFF","markers":"0.25,0.5","markerColor":"#000000","frame":{"x":10,"y":120,"w":100,"h":8}},
+            {"type":"shape","kind":"heart","fill":"#FF0000","frame":{"x":120,"y":10,"w":40,"h":40}}]}"""
+        val spec = com.khaled.widgetstudio.spec.SpecParser.parse(json)
+        val again = com.khaled.widgetstudio.spec.SpecParser.parse(com.khaled.widgetstudio.spec.SpecWriter.write(spec).toString())
+        assertEquals(spec, again)
+        val ring = spec.layers[0].content as com.khaled.widgetstudio.spec.LayerContent.Ring
+        assertEquals(240.0, ring.sweep!!, 0.0)
+        assertEquals(5, ring.ticks)
+        assertEquals("0.25,0.5", (spec.layers[1].content as com.khaled.widgetstudio.spec.LayerContent.ProgressBar).markers)
+        assertEquals(emptyList<String>(), com.khaled.widgetstudio.design.SpecValidator(ai = false).validate(spec))
+    }
+}

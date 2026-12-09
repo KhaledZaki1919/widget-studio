@@ -223,7 +223,11 @@ sealed class LayerContent {
         val labels: LText?, val highlightColor: String?,
     ) : LayerContent()
 
-    data class Ring(val progress: String, val color: String, val trackColor: String?, val lineWidth: Double) : LayerContent()
+    /** ADR-035: [sweep] < 360 makes a gauge open at the bottom, with [ticks] and a [needle] color. */
+    data class Ring(
+        val progress: String, val color: String, val trackColor: String?, val lineWidth: Double,
+        val sweep: Double? = null, val needle: String? = null, val ticks: Int? = null,
+    ) : LayerContent()
 
     data class ForecastRow(
         val days: Int, val color: String, val mode: String? = null, val font: FontSpec? = null, val iconStyle: String? = null,
@@ -253,6 +257,8 @@ sealed class LayerContent {
     data class ProgressBar(
         val progress: String, val color: String, val trackColor: String?, val segments: Int?, val cornerRadius: Double?, val vertical: Boolean? = null,
         val knob: Knob? = null,
+        /** ADR-035 timeline: marks at these shares (a list or a levels binding). */
+        val markers: String? = null, val markerColor: String? = null,
     ) : LayerContent()
 
     /** axis `radial` (ADR-029): children around a circle. */

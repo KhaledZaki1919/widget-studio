@@ -149,7 +149,10 @@ object SpecWriter {
                 set("bars", c.bars); set("maxDots", c.maxDots); set("values", c.values); set("color", c.color); set("offColor", c.offColor)
                 c.labels?.let { set("labels", ltext(it)) }; set("highlightColor", c.highlightColor)
             }
-            is LayerContent.Ring -> { set("progress", c.progress); set("color", c.color); set("trackColor", c.trackColor); set("lineWidth", c.lineWidth) }
+            is LayerContent.Ring -> {
+                set("progress", c.progress); set("color", c.color); set("trackColor", c.trackColor); set("lineWidth", c.lineWidth)
+                set("sweep", c.sweep); set("needle", c.needle); set("ticks", c.ticks)
+            }
             is LayerContent.ForecastRow -> {
                 set("days", c.days); set("color", c.color); set("mode", c.mode); c.font?.let { set("font", font(it)) }; set("iconStyle", c.iconStyle)
                 set("showLow", c.showLow); set("dividerColor", c.dividerColor); set("labelColor", c.labelColor); set("showIcons", c.showIcons)
@@ -176,6 +179,7 @@ object SpecWriter {
             }
             is LayerContent.ProgressBar -> { set("progress", c.progress); set("color", c.color); set("trackColor", c.trackColor); set("segments", c.segments); set("cornerRadius", c.cornerRadius); set("vertical", c.vertical)
                 c.knob?.let { k -> set("knob", buildJsonObject { k.size?.let { put("size", it) }; k.color?.let { put("color", it) } }) }
+                set("markers", c.markers); set("markerColor", c.markerColor)
             }
             is LayerContent.Stack -> {
                 set("axis", c.axis); set("spacing", c.spacing); set("padding", c.padding); set("alignItems", c.alignItems)

@@ -103,7 +103,7 @@ public struct GeneratedWidget: Sendable, Equatable {
 /// text with mode, size and the user's instructions, the image, and the AI schema. Also the one
 /// self-review request (`Prompts/review_v1.md`).
 public enum WidgetPrompt {
-    public static let version = "generate_v7"
+    public static let version = "generate_v8"
     public static let reviewVersion = "review_v1"
     /// Room for 30 layers with their nulls; thinking providers get extra on top.
     public static let maxOutputTokens = 16000
@@ -409,12 +409,16 @@ public enum AIWidgetSchema {
     static let ringProperties: [String: JSONValue] = [
         "progress": JSONSchema.string, "color": JSONSchema.string, "trackColor": nullableString,
         "lineWidth": JSONSchema.number,
+        // ADR-035: gauges.
+        "sweep": nullableNumber, "ticks": JSONSchema.nullable(JSONSchema.integer(minimum: 2, maximum: 60)), "needle": nullableString,
     ]
     static let progressBarProperties: [String: JSONValue] = [
         "progress": JSONSchema.string, "color": JSONSchema.string, "trackColor": nullableString,
         "segments": JSONSchema.nullable(JSONSchema.integer(minimum: 1, maximum: 20)), "cornerRadius": nullableNumber,
         "vertical": JSONSchema.nullable(JSONSchema.boolean),
         "knob": JSONSchema.nullable(JSONSchema.object(["size": nullableNumber, "color": nullableString])),
+        // ADR-035: timelines.
+        "markers": nullableString, "markerColor": nullableString,
     ]
 
     static func stackProperties(children: [JSONValue]) -> [String: JSONValue] {

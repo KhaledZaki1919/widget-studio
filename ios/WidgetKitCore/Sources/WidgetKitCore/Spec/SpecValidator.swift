@@ -604,6 +604,9 @@ private struct Check {
             color("\(path).color", ring.color)
             color("\(path).trackColor", ring.trackColor)
             number("\(path).lineWidth", ring.lineWidth, in: 0.5...60)
+            number("\(path).sweep", ring.sweep, in: 30...360)
+            color("\(path).needle", ring.needle)
+            if let ticks = ring.ticks { count("\(path).ticks", ticks, in: 2...60) }
         case .forecastRow(let row):
             count("\(path).days", row.days, in: row.mode == .hourly ? 1...8 : 1...7)
             color("\(path).color", row.color)
@@ -652,6 +655,10 @@ private struct Check {
                 number("\(path).knob.size", knob.size, in: 0...80)
                 color("\(path).knob.color", knob.color)
             }
+            if let markers = bar.markers {
+                bindingOrLiteral(path: "\(path).markers", markers, kinds: [.levels]) { SpecLiterals.levels($0) != nil }
+            }
+            color("\(path).markerColor", bar.markerColor)
         case .button(let button):
             checkButton(button, path: path)
         case .stack(let stack):

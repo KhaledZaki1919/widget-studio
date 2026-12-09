@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.battery.gauge",
+  "category": "tiles",
+  "name": { "en": "Battery Gauge", "ar": "عدّاد البطارية" },
+  "family": "small",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": { "type": "solid", "color": "@bg" },
+  "layers": [
+    { "type": "ring", "progress": "{{battery.level}}", "color": "@accent", "trackColor": "@dim", "lineWidth": 10, "sweep": 240, "ticks": 9, "needle": "@fg", "frame": { "x": 15, "y": 12, "w": 140, "h": 140 } },
+    { "type": "text", "value": "{{battery.level}}%", "font": { "family": "dot", "size": 20, "weight": "bold" }, "color": "@fg", "align": "center", "frame": { "x": 45, "y": 112, "w": 80, "h": 26 } },
+    { "type": "icon", "symbol": "{{battery.symbol}}", "size": 16, "color": "@muted", "frame": { "x": 75, "y": 140, "w": 20, "h": 20 } }
+  ]
+}

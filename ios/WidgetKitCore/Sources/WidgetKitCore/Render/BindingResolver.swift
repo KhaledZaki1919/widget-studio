@@ -120,11 +120,14 @@ public struct BindingResolver {
         case .appIcon:
             return nil
         case .stock(let key, let part):
-            guard let ticker = fieldValue(key)?.trimmingCharacters(in: .whitespaces).lowercased(), !ticker.isEmpty else { return nil }
-            return context.data.live["stock.\(ticker).\(part)"]
+            let sample = context.data.live["stock.<tickerField>.\(part)"]
+            guard let ticker = fieldValue(key)?.trimmingCharacters(in: .whitespaces).lowercased(), !ticker.isEmpty else { return sample }
+            return context.data.live["stock.\(ticker).\(part)"] ?? sample
         case .feed(let key, let part):
-            guard let url = fieldValue(key)?.trimmingCharacters(in: .whitespaces), !url.isEmpty else { return nil }
-            return context.data.live["feed.\(url).\(part)"]
+            // The catalog example (previews only; real data never has it).
+            let sample = context.data.live["feed.<urlField>.\(part)"]
+            guard let url = fieldValue(key)?.trimmingCharacters(in: .whitespaces), !url.isEmpty else { return sample }
+            return context.data.live["feed.\(url).\(part)"] ?? sample
         }
     }
 

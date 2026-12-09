@@ -210,7 +210,8 @@ struct LayerView: View {
         case .calendarMonth(let calendar): CalendarMonthView(layer: calendar, resolver: resolver, scale: scale, mirrored: mirrored)
         case .list(let list): ListLayerView(layer: list, resolver: resolver, scale: scale, mirrored: mirrored)
         case .progressBar(let bar):
-            ProgressBarView(layer: bar, progress: resolver.number(bar.progress) ?? 0, scale: scale, mirrored: mirrored)
+            ProgressBarView(layer: bar, progress: resolver.number(bar.progress) ?? 0, scale: scale, mirrored: mirrored,
+                            markers: bar.markers.map(resolver.levels) ?? [])
         case .stack(let stack): StackLayerView(layer: stack, resolver: resolver, scale: scale, mirrored: mirrored)
         case .states(let states): StatesLayerView(layer: states, frame: layer.frame, resolver: resolver)
         case .chart(let chart): ChartView(layer: chart, resolver: resolver, scale: scale, mirrored: mirrored)

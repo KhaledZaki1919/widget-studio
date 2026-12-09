@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.day.timeline",
+  "category": "time",
+  "name": { "en": "Day Timeline", "ar": "خط اليوم" },
+  "family": "medium",
+  "theme": "dark",
+  "refresh": "minute",
+  "background": { "type": "solid", "color": "@bg" },
+  "layers": [
+    { "type": "text", "value": "{{date.EEEE}}", "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@muted", "frame": { "x": 18, "y": 18, "w": 200, "h": 18 }, "mirror": true },
+    { "type": "text", "value": "{{time.hh}}:{{time.mm}}", "font": { "family": "dot", "size": 40, "weight": "bold" }, "color": "@fg", "frame": { "x": 18, "y": 40, "w": 220, "h": 50 }, "mirror": true },
+    { "type": "text", "value": "{{day.progress}}%", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@accent", "align": "trailing", "frame": { "x": 250, "y": 56, "w": 96, "h": 22 }, "mirror": true },
+    { "type": "progressBar", "progress": "{{day.progress}}", "color": "@accent", "trackColor": "@dim", "markers": "0.25,0.5,0.75", "markerColor": "@fg", "frame": { "x": 18, "y": 110, "w": 328, "h": 10 } },
+    { "type": "text", "value": { "en": "6 AM", "ar": "٦ ص" }, "font": { "family": "system", "size": 11, "weight": "medium" }, "color": "@muted", "align": "center", "frame": { "x": 76, "y": 130, "w": 48, "h": 16 } },
+    { "type": "text", "value": { "en": "NOON", "ar": "الظهر" }, "font": { "family": "system", "size": 11, "weight": "medium" }, "color": "@muted", "align": "center", "frame": { "x": 158, "y": 130, "w": 48, "h": 16 } },
+    { "type": "text", "value": { "en": "6 PM", "ar": "٦ م" }, "font": { "family": "system", "size": 11, "weight": "medium" }, "color": "@muted", "align": "center", "frame": { "x": 240, "y": 130, "w": 48, "h": 16 } }
+  ]
+}

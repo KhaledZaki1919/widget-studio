@@ -179,6 +179,9 @@ public struct ProgressBarLayer: Codable, Sendable, Equatable {
     public var vertical: Bool?
     /// A round knob at the fill's end (ADR-029).
     public var knob: ProgressKnob?
+    /// ADR-035 timeline: marks at these shares (`0.25,0.5` or a levels binding such as prayer times of the day).
+    public var markers: String?
+    public var markerColor: String?
 
     public init(progress: String, color: String, trackColor: String? = nil, segments: Int? = nil, cornerRadius: Double? = nil,
                 vertical: Bool? = nil) {

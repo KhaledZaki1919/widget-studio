@@ -189,11 +189,27 @@ struct ProgressBarView: View {
     let progress: Double
     let scale: CGFloat
     let mirrored: Bool
+    var markers: [Double] = []
     @Environment(\.specAccented) private var accented
 
     var body: some View {
         GeometryReader { proxy in
-            let value = min(max(progress, 0), 1)
+            bar(proxy: proxy, value: min(max(progress, 0), 1))
+            // ADR-035: timeline marks across the bar.
+            let vertical = layer.vertical == true
+            let thin = max(1, 1.5 * scale)
+            ForEach(Array(markers.enumerated()), id: \.offset) { _, share in
+                let at = min(max(share, 0), 1)
+                Capsule().fill(Color(hex: layer.markerColor ?? "#FFFFFF"))
+                    .frame(width: vertical ? proxy.size.width * 1.6 : thin, height: vertical ? thin : proxy.size.height * 1.6)
+                    .position(x: vertical ? proxy.size.width / 2 : proxy.size.width * (mirrored ? 1 - at : at),
+                              y: vertical ? proxy.size.height * (1 - at) : proxy.size.height / 2)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func bar(proxy: GeometryProxy, value: Double) -> some View {
             let vertical = layer.vertical == true
             let radius = layer.cornerRadius.map { $0 * scale } ?? (vertical ? proxy.size.width : proxy.size.height) / 2
             let fill = Color(hex: layer.color)
@@ -239,6 +255,5 @@ struct ProgressBarView: View {
                 let y = vertical ? proxy.size.height * (1 - value) : proxy.size.height / 2
                 Circle().fill(Color(hex: knob.color ?? layer.color)).frame(width: side, height: side).position(x: x, y: y)
             }
-        }
     }
 }

@@ -162,9 +162,10 @@ public struct DataSnapshot: Sendable, Equatable {
     }
 
     /// The catalog's examples for bindings without a field above: previews show every capability.
+    /// Parametric ones (stock, feed) are kept under their catalog id, the resolver's fallback.
     static func sampleLive(now: Date, calendar: Calendar) -> [String: BindingResolver.Value] {
         var live: [String: BindingResolver.Value] = [:]
-        for binding in Capabilities.bindings where !binding.parametric {
+        for binding in Capabilities.bindings where !binding.parametric || binding.id.hasPrefix("stock.") || binding.id.hasPrefix("feed.") {
             guard let example = binding.example, !example.isEmpty else { continue }
             switch binding.type {
             case "number":

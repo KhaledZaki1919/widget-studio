@@ -61,6 +61,7 @@ struct TimeTemplateWidgets: WidgetBundle {
         TemplateWidget<TemplateIDs.DateDayZone>()
         TemplateWidget<TemplateIDs.YearDots>()
         TemplateWidget<TemplateIDs.MoonPhase>()
+        TemplateWidget<TemplateIDs.DayTimeline>()
     }
 }
 
@@ -117,6 +118,7 @@ struct TilesTemplateWidgets: WidgetBundle {
         TemplateWidget<TemplateIDs.MediaPlayer>()
         TemplateWidget<TemplateIDs.ControlCenter>()
         TemplateWidget<TemplateIDs.BatteryMood>()
+        TemplateWidget<TemplateIDs.BatteryGauge>()
     }
 }
 

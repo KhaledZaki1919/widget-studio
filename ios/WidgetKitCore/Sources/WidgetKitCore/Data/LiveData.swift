@@ -40,7 +40,7 @@ public enum DataRequirements {
                     strings += item.detail2?.allValues ?? []
                     if let done = item.done { strings.append(done) }
                 }
-            case .progressBar(let bar): strings.append(bar.progress)
+            case .progressBar(let bar): strings += [bar.progress, bar.markers].compactMap { $0 }
             case .image(let image): strings.append(image.source)
             case .states(let states): strings += states.expanded.compactMap(\.when) + [states.value].compactMap { $0 }
             case .chart(let chart): strings.append(chart.values)

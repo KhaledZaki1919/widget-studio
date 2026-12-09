@@ -548,7 +548,7 @@ object DataRequirements {
                 is LayerContent.Text -> c.value.allValues + listOfNotNull(c.liveTarget)
                 is LayerContent.Icon -> listOf(c.symbol)
                 is LayerContent.Ring -> listOf(c.progress)
-                is LayerContent.ProgressBar -> listOf(c.progress)
+                is LayerContent.ProgressBar -> listOfNotNull(c.progress, c.markers)
                 is LayerContent.DotGrid -> listOf(c.values)
                 is LayerContent.DotBars -> listOf(c.values) + (c.labels?.allValues ?: emptyList())
                 is LayerContent.ListL -> c.items.flatMap { it.title.allValues + (it.detail?.allValues ?: emptyList()) }

@@ -122,6 +122,10 @@ public enum ShapeGeometry {
             let start = layer.startAngle ?? 0
             let end = progress.map { start + 360 * min(max($0, 0), 1) } ?? layer.endAngle ?? start + 90
             return sector(in: rect, start: start, end: end, inner: layer.innerRatio ?? 0)
+        case .heart, .drop, .arrow, .cross:
+            return polygon(ShapePresets.points(layer.kind.rawValue, direction: layer.direction?.rawValue).map {
+                CGPoint(x: rect.minX + CGFloat($0.x) * rect.width, y: rect.minY + CGFloat($0.y) * rect.height)
+            })
         }
     }
 

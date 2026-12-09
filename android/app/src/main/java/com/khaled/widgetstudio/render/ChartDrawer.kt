@@ -149,15 +149,62 @@ internal class ChartDrawer(private val d: Drawing) {
         val width = (ring.lineWidth * scale).toFloat()
         val side = min(rect.width(), rect.height()) - width
         val box = RectF(rect.centerX() - side / 2, rect.centerY() - side / 2, rect.centerX() + side / 2, rect.centerY() + side / 2)
-        canvas.drawOval(box, d.paint(d.color(ring.trackColor ?: "#FFFFFF33"), Paint.Style.STROKE).apply { strokeWidth = width })
+        // ADR-035: a gauge is an arc open at the bottom (angles clockwise from 12 o'clock, as in Swift).
+        val sweep = (ring.sweep ?: 360.0).coerceIn(30.0, 360.0)
+        val start = if (sweep >= 360) 0.0 else 180 + (360 - sweep) / 2
+        canvas.drawArc(box, (start - 90).toFloat(), sweep.toFloat(), false, d.paint(d.color(ring.trackColor ?: "#FFFFFF33"), Paint.Style.STROKE).apply {
+            strokeWidth = width
+            if (sweep < 360) strokeCap = Paint.Cap.ROUND
+        })
         val p = d.paint(d.color(ring.color), Paint.Style.STROKE).apply {
             strokeWidth = width
             strokeCap = Paint.Cap.ROUND
         }
-        if (progress > 0) canvas.drawArc(box, -90f, (progress * 360).toFloat(), false, p)
+        if (progress > 0) canvas.drawArc(box, (start - 90).toFloat(), (progress * sweep).toFloat(), false, p)
+        val radius = side / 2 - width / 2
+        fun at(degrees: Double, share: Float) = android.graphics.PointF(
+            box.centerX() + (kotlin.math.sin(Math.toRadians(degrees)) * radius * share).toFloat(),
+            box.centerY() - (kotlin.math.cos(Math.toRadians(degrees)) * radius * share).toFloat(),
+        )
+        val ticks = ring.ticks ?: 0
+        if (ticks >= 2) {
+            val steps = if (sweep >= 360) ticks else ticks - 1
+            val tick = d.paint(d.color(ring.trackColor ?: "#FFFFFF66"), Paint.Style.STROKE).apply { strokeWidth = maxOf(1f, 1.5f * scale); strokeCap = Paint.Cap.ROUND }
+            for (index in 0 until ticks) {
+                val angle = start + sweep * index / steps
+                val a = at(angle, 0.78f); val b = at(angle, 0.9f)
+                canvas.drawLine(a.x, a.y, b.x, b.y, tick)
+            }
+        }
+        ring.needle?.let { needle ->
+            val color = d.color(needle)
+            val tip = at(start + sweep * progress, 0.82f)
+            canvas.drawLine(box.centerX(), box.centerY(), tip.x, tip.y, d.paint(color, Paint.Style.STROKE).apply { strokeWidth = maxOf(1.5f, 2.5f * scale); strokeCap = Paint.Cap.ROUND })
+            canvas.drawCircle(box.centerX(), box.centerY(), maxOf(3f, 4f * scale), d.paint(color))
+        }
     }
 
     fun progress(canvas: Canvas, bar: LayerContent.ProgressBar, rect: RectF, scale: Float, mirrored: Boolean) {
+        progressBar(canvas, bar, rect, scale, mirrored)
+        // ADR-035: timeline marks across the bar.
+        val markers = bar.markers?.let { d.resolver.levels(it) } ?: return
+        val thin = maxOf(1f, 1.5f * scale)
+        val paint = d.paint(d.color(bar.markerColor ?: "#FFFFFF"))
+        for (share in markers) {
+            val at = share.coerceIn(0.0, 1.0).toFloat()
+            if (bar.vertical == true) {
+                val y = rect.bottom - rect.height() * at
+                val half = rect.width() * 0.8f
+                canvas.drawRoundRect(RectF(rect.centerX() - half, y - thin / 2, rect.centerX() + half, y + thin / 2), thin / 2, thin / 2, paint)
+            } else {
+                val x = if (mirrored) rect.right - rect.width() * at else rect.left + rect.width() * at
+                val half = rect.height() * 0.8f
+                canvas.drawRoundRect(RectF(x - thin / 2, rect.centerY() - half, x + thin / 2, rect.centerY() + half), thin / 2, thin / 2, paint)
+            }
+        }
+    }
+
+    private fun progressBar(canvas: Canvas, bar: LayerContent.ProgressBar, rect: RectF, scale: Float, mirrored: Boolean) {
         val value = (d.resolver.number(bar.progress) ?: 0.0).coerceIn(0.0, 1.0)
         val vertical = bar.vertical == true
         val radius = bar.cornerRadius?.let { (it * scale).toFloat() } ?: ((if (vertical) rect.width() else rect.height()) / 2)

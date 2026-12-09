@@ -135,7 +135,10 @@ object SpecParser {
             o.int("bars") ?: 7, o.int("maxDots") ?: 8, o.str("values") ?: "", o.str("color") ?: "#FFFFFF", o.str("offColor"),
             o.ltext("labels"), o.str("highlightColor"),
         )
-        "ring" -> LayerContent.Ring(o.str("progress") ?: "0", o.str("color") ?: "#FFFFFF", o.str("trackColor"), o.num("lineWidth") ?: 6.0)
+        "ring" -> LayerContent.Ring(
+            numberOrString(o, "progress") ?: "0", o.str("color") ?: "#FFFFFF", o.str("trackColor"), o.num("lineWidth") ?: 6.0,
+            o.num("sweep"), o.str("needle"), o.int("ticks"),
+        )
         "forecastRow" -> LayerContent.ForecastRow(
             o.int("days") ?: 5, o.str("color") ?: "#FFFFFF", o.str("mode"), font(o.obj("font")), o.str("iconStyle"), o.bool("showLow"),
             o.str("dividerColor"), o.str("labelColor"), o.bool("showIcons"),
@@ -157,7 +160,7 @@ object SpecParser {
         )
         "progressBar" -> LayerContent.ProgressBar(
             numberOrString(o, "progress") ?: "0", o.str("color") ?: "#FFFFFF", o.str("trackColor"), o.int("segments"), o.num("cornerRadius"), o.bool("vertical"),
-            o.obj("knob")?.let { Knob(it.num("size"), it.str("color")) },
+            o.obj("knob")?.let { Knob(it.num("size"), it.str("color")) }, numberOrString(o, "markers"), o.str("markerColor"),
         )
         "stack" -> LayerContent.Stack(
             o.str("axis") ?: "vertical", o.num("spacing"), o.num("padding"), o.str("alignItems"), o.str("justify"), o.int("columns"),

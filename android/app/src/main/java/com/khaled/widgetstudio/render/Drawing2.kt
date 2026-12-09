@@ -92,6 +92,7 @@ object ShapeGeometry {
             ?: regular(rect, shape.sides ?: 6)
         "star" -> star(rect, shape.sides ?: 5, shape.innerRatio ?: 0.45)
         "scallop" -> scallop(rect, shape.sides ?: 12)
+        "heart", "drop", "arrow", "cross" -> polygon(ShapePresets.points(shape.kind, shape.direction).map { PointF(rect.left + it.first.toFloat() * rect.width(), rect.top + it.second.toFloat() * rect.height()) })
         "sector" -> {
             val start = shape.startAngle ?: 0.0
             val end = progress?.let { start + 360 * it.coerceIn(0.0, 1.0) } ?: shape.endAngle ?: (start + 90)

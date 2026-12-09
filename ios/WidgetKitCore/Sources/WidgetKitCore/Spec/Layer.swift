@@ -335,6 +335,8 @@ public struct ShapeLayer: Codable, Sendable, Equatable {
     /// ADR-029 adds `line`, `triangle`, `polygon`, `sector`, `star` and `scallop` (see `ShapeGeometry`).
     public enum Kind: String, Codable, Sendable, CaseIterable {
         case rect, roundedRect, circle, capsule, line, triangle, polygon, sector, star, scallop
+        /// ADR-035 presets; `arrow` points along `direction` (default right).
+        case heart, drop, arrow, cross
     }
     /// Where a `line` runs or a `triangle` points.
     public enum Direction: String, Codable, Sendable, CaseIterable {
@@ -546,6 +548,12 @@ public struct RingLayer: Codable, Sendable, Equatable {
     public var color: String
     public var trackColor: String?
     public var lineWidth: Double
+    /// ADR-035 gauge: the arc's length in degrees (30…360, default 360), open at the bottom.
+    public var sweep: Double?
+    /// A needle from the center to the value, in this color.
+    public var needle: String?
+    /// Tick marks along the arc (2…60).
+    public var ticks: Int?
 
     public init(progress: String, color: String, trackColor: String? = nil, lineWidth: Double) {
         self.progress = progress

@@ -137,16 +137,46 @@ struct TimeZonePicker: View {
     }
 }
 
-/// The icon whitelist as a grid.
+/// The icon browser (ADR-035): the whitelist as a grid, searchable by word; a typed SF Symbol
+/// name outside the list can be used too (Android draws its closest Material icon).
 struct IconPicker: View {
     @Binding var selection: String
     @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
     private let icons = Icons.whitelist.keys.sorted()
+
+    private var shown: [String] {
+        let words = query.lowercased().split(separator: " ").map(String.init)
+        guard !words.isEmpty else { return icons }
+        return icons.filter { icon in words.allSatisfy { icon.contains($0) || (Icons.whitelist[icon] ?? "").contains($0) } }
+    }
+
+    private var typedName: String? {
+        let name = query.lowercased().trimmingCharacters(in: .whitespaces)
+        return Icons.isSymbolName(name) && !Icons.isAllowed(name) && UIImage(systemName: name) != nil ? name : nil
+    }
 
     var body: some View {
         ScrollView {
+            if let typedName {
+                Button {
+                    selection = typedName
+                    dismiss()
+                } label: {
+                    Label { Text("icons.useTyped \(typedName)") } icon: { Image(systemName: typedName) }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(uiColor: .secondarySystemBackground)))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 16)
+                .accessibilityIdentifier("ax.icons.useTyped")
+            }
+            if shown.isEmpty && typedName == nil {
+                Text("icons.none").foregroundStyle(.secondary).padding(24)
+            }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: 12)], spacing: 12) {
-                ForEach(icons, id: \.self) { icon in
+                ForEach(shown, id: \.self) { icon in
                     Button {
                         selection = icon
                         dismiss()
@@ -164,6 +194,7 @@ struct IconPicker: View {
             }
             .padding(16)
         }
+        .searchable(text: $query, prompt: Text("icons.search"))
         .navigationTitle("editor.icon")
     }
 

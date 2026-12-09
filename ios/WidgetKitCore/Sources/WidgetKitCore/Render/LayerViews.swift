@@ -299,18 +299,72 @@ struct RingView: View {
 
     var body: some View {
         let width = layer.lineWidth * scale
+        let value = min(max(progress, 0), 1)
+        // ADR-035: a gauge is an arc open at the bottom; the full ring starts at 12 o'clock.
+        let sweep = min(max(layer.sweep ?? 360, 30), 360)
+        let start = sweep >= 360 ? 0 : 180 + (360 - sweep) / 2
         ZStack {
             Circle()
-                .stroke(Accented.fill(layer.trackColor ?? "#FFFFFF33", accented: accented), lineWidth: width)
+                .trim(from: 0, to: sweep / 360)
+                .stroke(Accented.fill(layer.trackColor ?? "#FFFFFF33", accented: accented),
+                        style: StrokeStyle(lineWidth: width, lineCap: sweep >= 360 ? .butt : .round))
+                .rotationEffect(.degrees(start - 90))
             Circle()
-                .trim(from: 0, to: min(max(progress, 0), 1))
+                .trim(from: 0, to: value * sweep / 360)
                 .stroke(Color(hex: layer.color), style: StrokeStyle(lineWidth: width, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+                .rotationEffect(.degrees(start - 90))
                 .widgetAccentableIf(accented)
+            if layer.ticks != nil || layer.needle != nil {
+                GaugeMarks(ticks: layer.ticks ?? 0, start: start, sweep: sweep, value: value, inset: width,
+                           tickColor: Color(hex: layer.trackColor ?? "#FFFFFF66").opacity(1), needle: layer.needle.map { Color(hex: $0) },
+                           scale: scale)
+                    .widgetAccentableIf(accented)
+            }
         }
         .padding(width / 2)
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// ADR-035: ticks inside a gauge's arc and a needle to the value (angles clockwise from 12 o'clock).
+struct GaugeMarks: View {
+    let ticks: Int
+    let start: Double
+    let sweep: Double
+    let value: Double
+    let inset: CGFloat
+    let tickColor: Color
+    let needle: Color?
+    let scale: CGFloat
+
+    var body: some View {
+        Canvas { context, size in
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let radius = min(size.width, size.height) / 2 - inset / 2
+            func point(_ degrees: Double, _ share: CGFloat) -> CGPoint {
+                let radians = degrees * .pi / 180
+                return CGPoint(x: center.x + CGFloat(sin(radians)) * radius * share, y: center.y - CGFloat(cos(radians)) * radius * share)
+            }
+            if ticks >= 2 {
+                let steps = sweep >= 360 ? ticks : ticks - 1
+                for index in 0..<ticks {
+                    let angle = start + sweep * Double(index) / Double(steps)
+                    var path = Path()
+                    path.move(to: point(angle, 0.78))
+                    path.addLine(to: point(angle, 0.9))
+                    context.stroke(path, with: .color(tickColor), style: StrokeStyle(lineWidth: max(1, 1.5 * scale), lineCap: .round))
+                }
+            }
+            if let needle {
+                var path = Path()
+                path.move(to: center)
+                path.addLine(to: point(start + sweep * value, 0.82))
+                context.stroke(path, with: .color(needle), style: StrokeStyle(lineWidth: max(1.5, 2.5 * scale), lineCap: .round))
+                let hub = max(3, 4 * scale)
+                context.fill(Path(ellipseIn: CGRect(x: center.x - hub, y: center.y - hub, width: hub * 2, height: hub * 2)), with: .color(needle))
+            }
+        }
     }
 }
 

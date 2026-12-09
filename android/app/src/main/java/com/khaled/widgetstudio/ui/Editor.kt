@@ -542,3 +542,33 @@ private fun PaletteRow(design: SavedDesign, onPick: (com.khaled.widgetstudio.des
         }
     }
 }
+
+/**
+ * ADR-035: the icon browser for an icon layer: the whitelist searchable by its SF Symbol or
+ * Material name, plus any typed SF Symbol name (drawn with its closest Material icon).
+ */
+@Composable
+fun IconBrowserButton(symbol: String, onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    TextButton(onClick = { open = true }) { Text(tr("Icon", "الأيقونة") + ": ", maxLines = 1); SymbolText(symbol) }
+    if (!open) return
+    val words = query.lowercase().split(" ").filter { it.isNotBlank() }
+    val shown = IconWhitelist.names.keys.sorted().filter { name -> words.all { name.contains(it) || (IconWhitelist.names[name] ?: "").contains(it) } }
+    val typed = query.lowercase().trim().takeIf { IconWhitelist.isSymbolName(it) && !IconWhitelist.isAllowed(it) }
+    AlertDialog(onDismissRequest = { open = false }, confirmButton = { TextButton(onClick = { open = false }) { Text(tr("Done", "تم")) } },
+        title = { Text(tr("Icon", "الأيقونة")) }, text = {
+            Column {
+                OutlinedTextField(query, { query = it }, label = { Text(tr("Search icons", "ابحث عن أيقونة (بالإنجليزية)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                typed?.let { name -> TextButton(onClick = { onPick(name); open = false }) { Text(tr("Use “$name”", "استخدم «$name»")) } }
+                if (shown.isEmpty() && typed == null) Text(tr("No icon with that name", "لا توجد أيقونة بهذا الاسم"), modifier = Modifier.padding(8.dp))
+                Column(Modifier.height(320.dp).verticalScroll(rememberScrollState())) {
+                    shown.chunked(5).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+                            row.forEach { name -> TextButton(onClick = { onPick(name); open = false }) { SymbolText(name) } }
+                        }
+                    }
+                }
+            }
+        })
+}

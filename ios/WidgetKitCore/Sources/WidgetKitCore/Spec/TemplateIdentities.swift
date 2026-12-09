@@ -15,6 +15,7 @@ public enum TemplateIDs {
     public enum DateDayZone: TemplateIdentity { public static let id = "mono.date.dayZone" }
     public enum YearDots: TemplateIdentity { public static let id = "mono.year.dots" }
     public enum MoonPhase: TemplateIdentity { public static let id = "mono.moon.phase" }
+    public enum DayTimeline: TemplateIdentity { public static let id = "mono.day.timeline" }
     // Weather
     public enum WeatherHiLo: TemplateIdentity { public static let id = "mono.weather.hiLo" }
     public enum WeatherTemp: TemplateIdentity { public static let id = "mono.weather.temp" }
@@ -48,6 +49,7 @@ public enum TemplateIDs {
     public enum MediaPlayer: TemplateIdentity { public static let id = "mono.media.player" }
     public enum ControlCenter: TemplateIdentity { public static let id = "mono.control.center" }
     public enum BatteryMood: TemplateIdentity { public static let id = "mono.battery.mood" }
+    public enum BatteryGauge: TemplateIdentity { public static let id = "mono.battery.gauge" }
     // Counters
     public enum CounterTasbeeh: TemplateIdentity { public static let id = "mono.counter.tasbeeh" }
     public enum TimerFocus: TemplateIdentity { public static let id = "mono.timer.focus" }
@@ -67,13 +69,13 @@ public enum TemplateIDs {
 
     /// Every identity, in library order. The extension's widget bundles use the same order.
     public static let all: [any TemplateIdentity.Type] = [
-        ClockAnalog.self, ClockDotAnalog.self, ClockDigital.self, DateBig.self, DateDayZone.self, YearDots.self, MoonPhase.self,
+        ClockAnalog.self, ClockDotAnalog.self, ClockDigital.self, DateBig.self, DateDayZone.self, YearDots.self, MoonPhase.self, DayTimeline.self,
         WeatherHiLo.self, WeatherTemp.self, WeatherForecast.self, WeatherArt.self, LocationCoords.self,
         StepsStreak.self, StepsMonth.self, SleepWeek.self,
         PrayerNext.self, PrayerDay.self, Qibla.self,
         FocusToday.self, CountdownRed.self, CountdownTrip.self, Stopwatch.self,
         PhotoSquare.self, PhotoCircle.self, PhotoHalftone.self, MusicCard.self,
-        TilesPills2.self, TilesPills4.self, TilesRound.self, TilesHero.self, MediaPlayer.self, ControlCenter.self, BatteryMood.self,
+        TilesPills2.self, TilesPills4.self, TilesRound.self, TilesHero.self, MediaPlayer.self, ControlCenter.self, BatteryMood.self, BatteryGauge.self,
         CounterTasbeeh.self, TimerFocus.self,
         TasksSmall.self, TasksMedium.self, TasksLarge.self,
         DataValue.self, DataHeadlines.self, DataFx.self,

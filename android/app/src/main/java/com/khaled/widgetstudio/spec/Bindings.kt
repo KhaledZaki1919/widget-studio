@@ -88,7 +88,7 @@ data class DataSnapshot(
             val live = mutableMapOf<String, BindingResolver.Value>()
             for (binding in Capabilities.bindings) {
                 val example = binding.example?.takeIf { it.isNotEmpty() } ?: continue
-                if (binding.parametric) continue
+                if (binding.parametric && !binding.id.startsWith("stock.") && !binding.id.startsWith("feed.")) continue
                 live[binding.id] = when (binding.type) {
                     "number" -> {
                         val value = example.replace(",", "").toDoubleOrNull() ?: 0.0
@@ -404,8 +404,9 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
             name.startsWith("feed.") -> {
                 val parts = name.split(".")
                 if (parts.size != 3) return null
-                val url = fieldValue(parts[1])?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-                return context.data.live["feed.$url.${parts[2]}"]
+                val sample = context.data.live["feed.<urlField>.${parts[2]}"]
+                val url = fieldValue(parts[1])?.trim()?.takeIf { it.isNotEmpty() } ?: return sample
+                return context.data.live["feed.$url.${parts[2]}"] ?: sample
             }
             name.startsWith("tz.") && name.endsWith(".time") -> {
                 val zone = fieldValue(name.drop(3).dropLast(5))?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: return null

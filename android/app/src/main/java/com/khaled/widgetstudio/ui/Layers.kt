@@ -161,11 +161,12 @@ fun LayerDetail(state: EditorState, path: List<Int>, onOpenItems: (List<Int>) ->
         is LayerContent.Text -> TextSettings(c) { field, change -> edit(field) { it.copy(content = change(it.content as? LayerContent.Text ?: c)) } }
         is LayerContent.States -> StatesSettings(state, c) { change -> edit("states") { l -> l.copy(content = change(l.content as LayerContent.States)) } }
         is LayerContent.Icon -> SectionCard {
+            if (Bindings.soleBinding(c.symbol) == null) IconBrowserButton(c.symbol) { v -> edit("symbol") { it.copy(content = (it.content as LayerContent.Icon).copy(symbol = v)) } }
             NumberField(tr("Size", "الحجم"), c.size) { v -> edit("size") { it.copy(content = (it.content as LayerContent.Icon).copy(size = v)) } }
             TokenColor(tr("Color", "اللون"), c.color) { v -> edit("color") { it.copy(content = (it.content as LayerContent.Icon).copy(color = v)) } }
         }
         is LayerContent.Shape -> SectionCard {
-            Dropdown(tr("Shape", "الشكل"), listOf("rect" to tr("Rectangle", "مستطيل"), "roundedRect" to tr("Rounded rectangle", "مستطيل بحواف دائرية"), "circle" to tr("Circle", "دائرة"), "capsule" to tr("Capsule", "كبسولة")), c.kind) { v ->
+            Dropdown(tr("Shape", "الشكل"), listOf("rect" to tr("Rectangle", "مستطيل"), "roundedRect" to tr("Rounded rectangle", "مستطيل بحواف دائرية"), "circle" to tr("Circle", "دائرة"), "capsule" to tr("Capsule", "كبسولة"), "star" to tr("Star", "نجمة"), "scallop" to tr("Scallop", "متموّج"), "heart" to tr("Heart", "قلب"), "drop" to tr("Drop", "قطرة"), "arrow" to tr("Arrow", "سهم"), "cross" to tr("Plus", "علامة زائد")), c.kind) { v ->
                 edit("kind") { it.copy(content = (it.content as LayerContent.Shape).copy(kind = v)) }
             }
             TokenColor(tr("Fill", "التعبئة"), c.fill ?: "@accent") { v -> edit("fill") { it.copy(content = (it.content as LayerContent.Shape).copy(fill = v)) } }
@@ -178,6 +179,15 @@ fun LayerDetail(state: EditorState, path: List<Int>, onOpenItems: (List<Int>) ->
                         l.copy(content = s.copy(glass = if (on) true else null, fill = if (on && opaque) "#FFFFFF2E" else s.fill))
                     }
                 })
+            }
+        }
+        is LayerContent.Ring -> SectionCard {
+            // ADR-035: a ring becomes a gauge with a shorter arc, ticks and a needle.
+            NumberField(tr("Arc length (degrees)", "طول القوس (درجة)"), c.sweep ?: 360.0) { v -> edit("sweep") { it.copy(content = (it.content as LayerContent.Ring).copy(sweep = v.coerceIn(30.0, 360.0).takeIf { s -> s < 360 })) } }
+            NumberField(tr("Ticks", "علامات"), (c.ticks ?: 0).toDouble()) { v -> edit("ticks") { it.copy(content = (it.content as LayerContent.Ring).copy(ticks = v.toInt().coerceIn(0, 60).takeIf { t -> t >= 2 })) } }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Needle", "مؤشر إبرة"), modifier = Modifier.weight(1f))
+                Switch(checked = c.needle != null, onCheckedChange = { on -> edit("needle") { it.copy(content = (it.content as LayerContent.Ring).copy(needle = if (on) "@fg" else null)) } })
             }
         }
         is LayerContent.Stack -> SectionCard {

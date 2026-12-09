@@ -42,7 +42,7 @@ class TemplateRenderTest {
     fun everyTemplateRendersAndIsComparedWithIos() {
         val renderer = SpecRenderer(app)
         val templates = TemplateLibrary(app.assets).all
-        assertEquals("all 45 templates load from the shared assets", 45, templates.size)
+        assertEquals("all 47 templates load from the shared assets", 47, templates.size)
         val zone = ZoneId.of("Africa/Cairo")
         val now = Instant.ofEpochSecond(1_792_580_700)
         val summary = mutableListOf("| Template | Language | Similarity to iOS |", "|---|---|---|")
