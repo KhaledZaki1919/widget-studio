@@ -48,9 +48,12 @@ struct DesignRulesTests {
 
     /// Every template meets the rules (ADR-028): the audit, kept forever.
     @Test func everyTemplatePasses() {
+        // ADR-037: every size's layout.
         for spec in TemplateLibrary.all() {
-            let findings = DesignRules.check(spec).findings
-            #expect(findings.isEmpty, "\(spec.id): \(findings.map { "\($0.rule.rawValue) \($0.element)" })")
+            for layout in spec.allLayouts {
+                let findings = DesignRules.check(layout).findings
+                #expect(findings.isEmpty, "\(spec.id) \(layout.family): \(findings.map { "\($0.rule.rawValue) \($0.element)" })")
+            }
         }
     }
 }

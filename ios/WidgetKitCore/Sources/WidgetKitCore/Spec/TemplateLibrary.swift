@@ -58,7 +58,7 @@ public enum TemplateLibrary {
 
     /// Templates that fit a widget of `size` (own size or smaller, never shrunk), in library order.
     public static func fitting(_ size: SpecFamily) -> [WidgetSpec] {
-        all().filter { $0.family.fits(in: size) }
+        all().filter { $0.fits(in: size) }
     }
 
     /// The template a new widget of `size` shows before the user picks one.

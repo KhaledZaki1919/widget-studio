@@ -85,12 +85,13 @@ final class SpecRenderTests: XCTestCase {
         let templates = TemplateLibrary.all()
         XCTAssertEqual(templates.count, 47)
         for spec in templates {
-            for family in spec.family.supportedFamilies {
+            // ADR-037: every size the template fills, each through its own layout.
+            for family in spec.fillableFamilies {
                 for language in languages {
                     for theme in SpecTheme.allCases {
                         var context = Snapshot.context(language: language)
                         context.theme = theme
-                        let image = Snapshot.render(SpecWidgetContent(spec: spec, context: context), size: family.canvas)
+                        let image = Snapshot.render(SpecWidgetContent(spec: spec, context: context, size: family), size: family.canvas)
                         let rendered = try XCTUnwrap(image, "\(spec.id) didn't render (\(family), \(language), \(theme))")
                         XCTAssertGreaterThan(Pixels.distinctColors(rendered), 1,
                                              "\(spec.id) rendered blank (\(family), \(language), \(theme))")
@@ -114,16 +115,19 @@ final class SpecRenderTests: XCTestCase {
 
     private func assertSnapshots(_ specs: [WidgetSpec]) throws {
         var missing: [String] = []
+        // ADR-037: extra size layouts are recorded as <id>.<size>.<lang>.png.
         for spec in specs {
+            for layout in spec.allLayouts {
             for language in languages {
-                let name = "\(spec.id).\(language)"
-                let image = try XCTUnwrap(Snapshot.render(SpecView(spec: spec, context: Snapshot.context(language: language)),
-                                                          size: spec.family.canvas))
+                let name = layout.family == spec.family ? "\(spec.id).\(language)" : "\(spec.id).\(layout.family.rawValue).\(language)"
+                let image = try XCTUnwrap(Snapshot.render(SpecView(spec: layout, context: Snapshot.context(language: language)),
+                                                          size: layout.family.canvas))
                 do {
                     try Snapshot.assertMatches(image, name: name)
                 } catch is XCTSkip {
                     missing.append(name)
                 }
+            }
             }
         }
         if !missing.isEmpty {

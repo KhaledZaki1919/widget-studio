@@ -47,16 +47,18 @@ class TemplateRenderTest {
         val now = Instant.ofEpochSecond(1_792_580_700)
         val summary = mutableListOf("| Template | Language | Similarity to iOS |", "|---|---|---|")
         File(out, "templates").mkdirs()
-        for (spec in templates) for (language in listOf("ar", "en")) {
+        // ADR-037: every size layout, named <id>.<size>.<lang> beside the main <id>.<lang>.
+        for (template in templates) for (spec in template.allLayouts) for (language in listOf("ar", "en")) {
+            val name = if (spec.family == template.family) "${template.id}.$language" else "${template.id}.${spec.family.raw}.$language"
             val context = RenderContext(now = now, language = language, zone = zone, data = DataSnapshot.sample(now, zone))
             val width = (spec.family.width * 2).toInt()
             val height = (spec.family.height * 2).toInt()
             val bitmap = renderer.render(spec, context, width, height).bitmap
-            assertTrue("${spec.id} $language renders something", distinctColors(bitmap) > 1)
-            val reference = File(references, "${spec.id}.$language.png").takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+            assertTrue("$name renders something", distinctColors(bitmap) > 1)
+            val reference = File(references, "$name.png").takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
             val score = reference?.let { similarity(it, bitmap) }
-            summary += "| ${spec.id} | $language | ${score?.let { "%.0f %%".format(it * 100) } ?: "no reference"} |"
-            write(if (reference != null) sideBySide(reference, bitmap) else bitmap, File(out, "templates/${spec.id}.$language.png"))
+            summary += "| $name | $language | ${score?.let { "%.0f %%".format(it * 100) } ?: "no reference"} |"
+            write(if (reference != null) sideBySide(reference, bitmap) else bitmap, File(out, "templates/$name.png"))
         }
         File(out, "templates/summary.md").writeText(summary.joinToString("\n") + "\n")
     }

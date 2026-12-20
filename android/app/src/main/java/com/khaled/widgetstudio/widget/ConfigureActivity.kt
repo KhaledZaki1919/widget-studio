@@ -101,7 +101,7 @@ private fun Picker(family: String?, onPick: (String, Theme?) -> Unit) {
     var theme by rememberSaveable { mutableStateOf<String?>(null) }
     fun matches(vararg names: String) = query.isBlank() || names.any { it.contains(query.trim(), ignoreCase = true) }
     /** A size widget lists only that size (ADR-027); the original widget lists everything. */
-    fun fits(spec: com.khaled.widgetstudio.spec.WidgetSpec) = family == null || spec.family.name.lowercase() == family
+    fun fits(spec: com.khaled.widgetstudio.spec.WidgetSpec) = family == null || spec.hasLayout(com.khaled.widgetstudio.spec.Family.of(family))
     val shownDesigns = designs.filter { matches(it.name) && fits(it.spec) }
     val shownTemplates = templates.filter { matches(it.name.resolved("en"), it.name.resolved("ar")) && fits(it) }
     Scaffold(topBar = { TopAppBar(title = { Text(tr("Choose a design", "اختر تصميمًا للويدجت")) }) }) { padding ->

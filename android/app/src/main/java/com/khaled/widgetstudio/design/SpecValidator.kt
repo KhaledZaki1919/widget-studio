@@ -184,8 +184,20 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
     private lateinit var spec: WidgetSpec
     private val issues = mutableListOf<String>()
 
-    /** Every issue as "path: message"; empty when the spec is valid. */
+    /** Every issue as "path: message"; empty when the spec is valid. ADR-037: each size's layout too. */
     fun validate(spec: WidgetSpec): List<String> {
+        val all = validateOne(spec.layout(spec.family)).toMutableList()
+        for ((size, _) in spec.sizes.entries.sortedBy { it.key.raw }) {
+            when {
+                size.isLockScreen -> all += "sizes.${size.raw}: unknown home screen size"
+                spec.family.isLockScreen -> all += "sizes.${size.raw}: Lock Screen widgets have one size"
+                else -> all += validateOne(spec.layout(size)).map { "sizes.${size.raw}.$it" }
+            }
+        }
+        return all
+    }
+
+    private fun validateOne(spec: WidgetSpec): List<String> {
         this.spec = spec
         issues.clear()
         if (spec.schemaVersion > WidgetSpec.CURRENT_VERSION) fail("specVersion", "made for a newer version of Widget Studio (${spec.schemaVersion}); update the app")

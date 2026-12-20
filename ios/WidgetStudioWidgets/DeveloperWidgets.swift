@@ -323,10 +323,11 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
         case .none:
             return PickEntry(date: date, spec: nil, design: nil, image: nil, problem: nil, appearance: appearance, needsChoice: true)
         case .design(let design):
-            return PickEntry(date: date, spec: design.spec, design: design, image: design.imageFile.flatMap(store.image(named:)),
+            // ADR-037: the design's own layout for this size, when it has one.
+            return PickEntry(date: date, spec: design.spec.layout(for: Configuration.size), design: design, image: design.imageFile.flatMap(store.image(named:)),
                              problem: nil, appearance: appearance)
         case .template(let spec):
-            return PickEntry(date: date, spec: spec, design: nil, image: nil, problem: nil, appearance: appearance)
+            return PickEntry(date: date, spec: spec.layout(for: Configuration.size), design: nil, image: nil, problem: nil, appearance: appearance)
         case .missingDesign:
             return PickEntry(date: date, spec: nil, design: nil, image: nil,
                              problem: String(localized: "widget.pick.deleted"), appearance: appearance)

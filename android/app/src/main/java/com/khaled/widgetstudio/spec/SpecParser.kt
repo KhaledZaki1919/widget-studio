@@ -36,12 +36,21 @@ object SpecParser {
             val note = item as? JsonObject ?: return@mapNotNull null
             DecorativeNote(note.str("element") ?: return@mapNotNull null, note.str("reason") ?: "")
         } ?: emptyList(),
-        card = o.obj("card")?.let { c ->
-            CardSpec(
-                c.str("shape"), c.num("aspect"), c.obj("inset")?.let { Frame(it.num("x") ?: 0.0, it.num("y") ?: 0.0, it.num("w") ?: 0.0, it.num("h") ?: 0.0) },
-                c.num("cornerRadius"), c.str("orientation"), c.int("bumps"), c.str("outerColor"),
+        card = o.obj("card")?.let(::card),
+        sizes = o.obj("sizes")?.entries?.mapNotNull { (key, value) ->
+            val size = Family.ofOrNull(key) ?: throw SpecException("sizes.$key: unknown size")
+            val v = value as? JsonObject ?: throw SpecException("sizes.$key: not an object")
+            size to SizeLayout(
+                background = v.obj("background")?.let(::background),
+                card = v.obj("card")?.let(::card),
+                layers = v.arr("layers")?.map { layer(it.jsonObject, child = false) } ?: throw SpecException("sizes.$key: missing layers"),
             )
-        },
+        }?.toMap() ?: emptyMap(),
+    )
+
+    private fun card(c: JsonObject) = CardSpec(
+        c.str("shape"), c.num("aspect"), c.obj("inset")?.let { Frame(it.num("x") ?: 0.0, it.num("y") ?: 0.0, it.num("w") ?: 0.0, it.num("h") ?: 0.0) },
+        c.num("cornerRadius"), c.str("orientation"), c.int("bumps"), c.str("outerColor"),
     )
 
     /** `fill` as a gradient object (ADR-029), else null. */

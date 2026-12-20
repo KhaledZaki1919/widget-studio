@@ -55,7 +55,7 @@ class DesignRulesTest {
     /** Every template meets the rules: the audit, kept forever. */
     @Test
     fun everyTemplatePasses() {
-        val problems = library.all.flatMap { spec -> DesignRules.check(spec).findings.map { spec.id + ": " + it.rule.name + " " + it.element } }
+        val problems = library.all.flatMap { spec -> spec.allLayouts.flatMap { layout -> DesignRules.check(layout).findings.map { spec.id + " " + layout.family.raw + ": " + it.rule.name + " " + it.element } } }
         assertEquals(emptyList<String>(), problems)
     }
 }

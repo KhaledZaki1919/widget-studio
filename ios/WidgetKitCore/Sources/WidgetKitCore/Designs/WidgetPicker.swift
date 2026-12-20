@@ -28,11 +28,11 @@ public enum WidgetPicker {
     public static func items(size: SpecFamily, store: SharedStore = SharedStore(),
                              templates: [WidgetSpec]? = nil) -> [Item] {
         let designs = store.designs(fitting: size).map {
-            Item(id: "design:\($0.id)", name: .plain($0.name), category: $0.spec.category, family: $0.spec.family, isDesign: true)
+            Item(id: "design:\($0.id)", name: .plain($0.name), category: $0.spec.category, family: $0.spec.layout(for: size).family, isDesign: true)
         }
         let specs = templates ?? TemplateLibrary.fitting(size)
         let library = specs.map {
-            Item(id: "template:\($0.id)", name: $0.name, category: $0.category, family: $0.family, isDesign: false)
+            Item(id: "template:\($0.id)", name: $0.name, category: $0.category, family: $0.layout(for: size).family, isDesign: false)
         }
         return designs + library
     }

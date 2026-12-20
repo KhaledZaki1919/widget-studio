@@ -55,6 +55,28 @@ enum MyWidgetConfiguration {
     }
 }
 
+extension SpecFamily {
+    /// The spec size drawn in a widget of `family` (ADR-037); nil for sizes we don't draw.
+    init?(_ family: WidgetFamily) {
+        switch family {
+        case .systemSmall: self = .small
+        case .systemMedium: self = .medium
+        case .systemLarge: self = .large
+        case .accessoryCircular: self = .circular
+        case .accessoryRectangular: self = .rectangular
+        case .accessoryInline: self = .inline
+        default:
+            if WidgetFamily.extraLargePortrait.contains(family) {
+                self = .xlarge
+            } else if family == .systemExtraLarge {
+                self = .large
+            } else {
+                return nil
+            }
+        }
+    }
+}
+
 extension WidgetFamily {
     init(_ size: SpecFamily) {
         switch size {
@@ -92,6 +114,8 @@ struct MyWidgetEntry: TimelineEntry {
 
     let date: Date
     let content: Content
+    /// The widget's size: a design with a layout for it draws that one (ADR-037).
+    var size: SpecFamily = .small
     /// Real data for a design (ADR-016).
     var inputs = LiveInputs()
     var gap: DataGap?
@@ -118,12 +142,13 @@ struct MyWidgetProvider: TimelineProvider {
                 completion(Timeline(entries: [first], policy: .after(now.addingTimeInterval(3600))))
                 return
             }
-            let inputs = await WidgetData.inputs(for: DataRequirements.groups(for: design.spec), tickers: MarketData.tickers(in: design.spec, fieldValues: design.fieldValues),
-                                                 feeds: FeedData.urls(in: design.spec, fieldValues: design.fieldValues), now: now)
-            let gap = LiveData.gap(for: design.spec, inputs)
-            let (dates, reload) = LiveSchedule.make(for: design.spec, inputs: inputs, now: now)
+            let spec = design.spec.layout(for: size)
+            let inputs = await WidgetData.inputs(for: DataRequirements.groups(for: spec), tickers: MarketData.tickers(in: spec, fieldValues: design.fieldValues),
+                                                 feeds: FeedData.urls(in: spec, fieldValues: design.fieldValues), now: now)
+            let gap = LiveData.gap(for: spec, inputs)
+            let (dates, reload) = LiveSchedule.make(for: spec, inputs: inputs, now: now)
             ReloadLog.record(kind: "my.\(size.rawValue)", reason: "timeline", entries: dates.count, next: reload, now: now)
-            let entries = dates.map { MyWidgetEntry(date: $0, content: first.content, inputs: inputs, gap: gap) }
+            let entries = dates.map { MyWidgetEntry(date: $0, content: first.content, size: size, inputs: inputs, gap: gap) }
             WidgetLog.add("my \(size.rawValue): \(Self.describe(first.content)), \(entries.count) entries")
             completion(Timeline(entries: entries, policy: .after(min(reload, now.addingTimeInterval(3600)))))
         }
@@ -131,12 +156,12 @@ struct MyWidgetProvider: TimelineProvider {
 
     static func entry(size: SpecFamily, date: Date) -> MyWidgetEntry {
         let store = SharedStore()
-        guard store.isShared else { return MyWidgetEntry(date: date, content: .noAppGroup) }
+        guard store.isShared else { return MyWidgetEntry(date: date, content: .noAppGroup, size: size) }
         guard let design = store.designs(fitting: size).first else {
-            return MyWidgetEntry(date: date, content: store.hasDeletedDesign ? .deleted : .noDesign)
+            return MyWidgetEntry(date: date, content: store.hasDeletedDesign ? .deleted : .noDesign, size: size)
         }
         let image = design.imageFile.flatMap(store.image(named:))
-        return MyWidgetEntry(date: date, content: .design(design, image))
+        return MyWidgetEntry(date: date, content: .design(design, image), size: size)
     }
 
     static func describe(_ content: MyWidgetEntry.Content) -> String {
@@ -162,7 +187,7 @@ struct MyWidgetView: View {
                     date: entry.date, language: RenderContext.preferredLanguage,
                     data: LiveData.snapshot(entry.inputs, now: entry.date), image: image,
                     defaultClock: entry.inputs.settings.clockFormat
-                ).with(artwork: entry.inputs.device.artwork))
+                ).with(artwork: entry.inputs.device.artwork), size: entry.size)
                 .environment(\.specActionButton, WidgetActionButtons.make)
             }
         case .noAppGroup:

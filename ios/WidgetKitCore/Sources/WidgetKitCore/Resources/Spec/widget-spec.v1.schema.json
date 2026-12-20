@@ -166,6 +166,35 @@
     "card": {
       "type": "object",
       "description": "ADR-029: the card inside the widget: shape (roundedRect, circle, capsule, scallop, none), aspect, inset, cornerRadius, orientation, bumps, outerColor"
+    },
+    "sizes": {
+      "type": "object",
+      "description": "ADR-037: layouts for other home screen sizes, keyed by small, medium, large or xlarge. Each has layers and may override background and card; fields, theme and refresh are shared.",
+      "propertyNames": {
+        "enum": [
+          "small",
+          "medium",
+          "large",
+          "xlarge"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "layers"
+        ],
+        "properties": {
+          "background": {
+            "type": "object"
+          },
+          "card": {
+            "type": "object"
+          },
+          "layers": {
+            "type": "array"
+          }
+        }
+      }
     }
   },
   "$defs": {

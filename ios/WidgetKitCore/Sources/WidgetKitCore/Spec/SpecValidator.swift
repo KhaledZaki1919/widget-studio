@@ -72,14 +72,37 @@ public struct SpecValidator: Sendable {
     }
 
     public func validate(_ spec: WidgetSpec) -> Result<WidgetSpec, SpecIssues> {
-        var check = Check(spec: spec, mode: mode, checksTextOverlaps: checksTextOverlaps)
+        var check = Check(spec: spec.layout(for: spec.family), mode: mode, checksTextOverlaps: checksTextOverlaps)
         check.run()
-        guard check.issues.isEmpty else { return .failure(SpecIssues(check.issues)) }
+        var issues = check.issues
+        // ADR-037: every other size's layout follows the same rules, with its own canvas.
+        for (key, _) in (spec.sizes ?? [:]).sorted(by: { $0.key < $1.key }) {
+            guard let size = SpecFamily(rawValue: key), SpecFamily.homeScreen.contains(size) else {
+                issues.append(SpecIssue("sizes.\(key)", "unknown home screen size"))
+                continue
+            }
+            if spec.family.isLockScreen {
+                issues.append(SpecIssue("sizes.\(key)", "Lock Screen widgets have one size"))
+                continue
+            }
+            var sizeCheck = Check(spec: spec.layout(for: size), mode: mode, checksTextOverlaps: checksTextOverlaps)
+            sizeCheck.run()
+            issues += sizeCheck.issues.map { SpecIssue("sizes.\(key).\($0.path)", $0.message) }
+        }
+        guard issues.isEmpty else { return .failure(SpecIssues(issues)) }
         var normalized = spec
         // ADR-029: frames are in the card's canvas when the spec has a card.
         let canvas = spec.canvas
         for index in normalized.layers.indices {
             normalized.layers[index].frame = normalized.layers[index].frame.clamped(to: canvas)
+        }
+        for size in spec.layoutFamilies where size != spec.family {
+            var layout = spec.layout(for: size)
+            let sizeCanvas = layout.canvas
+            for index in layout.layers.indices {
+                layout.layers[index].frame = layout.layers[index].frame.clamped(to: sizeCanvas)
+            }
+            normalized.setLayout(layout, for: size)
         }
         return .success(normalized)
     }

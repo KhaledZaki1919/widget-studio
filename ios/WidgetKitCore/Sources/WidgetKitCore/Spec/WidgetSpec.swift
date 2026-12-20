@@ -19,6 +19,9 @@ public struct WidgetSpec: Codable, Sendable, Equatable {
     public var decorative: [DecorativeNote]?
     /// The card inside the widget (ADR-029); layer frames are in its canvas.
     public var card: CardSpec?
+    /// ADR-037: layouts for other home screen sizes, keyed by family ("medium", "large"…). The
+    /// spec itself is the layout of `family`; fields, theme and refresh are shared by every size.
+    public var sizes: [String: SizeLayout]?
 
     /// The newest spec version this app reads (ADR-029). Version 1 files still open unchanged.
     public static let currentVersion = 2
@@ -39,7 +42,7 @@ public struct WidgetSpec: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case schemaVersion, specVersion, id, name, family, theme, refresh, background, fields, layers, category, decorative, card
+        case schemaVersion, specVersion, id, name, family, theme, refresh, background, fields, layers, category, decorative, card, sizes
     }
 
     public init(from decoder: Decoder) throws {
@@ -63,6 +66,7 @@ public struct WidgetSpec: Codable, Sendable, Equatable {
         category = try container.decodeIfPresent(SpecCategory.self, forKey: .category)
         decorative = try container.decodeIfPresent([DecorativeNote].self, forKey: .decorative)
         card = try container.decodeIfPresent(CardSpec.self, forKey: .card)
+        sizes = try container.decodeIfPresent([String: SizeLayout].self, forKey: .sizes)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -79,10 +83,89 @@ public struct WidgetSpec: Codable, Sendable, Equatable {
         try container.encodeIfPresent(category, forKey: .category)
         try container.encodeIfPresent(decorative, forKey: .decorative)
         try container.encodeIfPresent(card, forKey: .card)
+        if let sizes, !sizes.isEmpty { try container.encode(sizes, forKey: .sizes) }
     }
 
     public func field(_ key: String) -> FieldSpec? {
         fields.first { $0.key == key }
+    }
+}
+
+/// ADR-037: one size's own layout. Background and card fall back to the main layout's.
+public struct SizeLayout: Codable, Sendable, Equatable {
+    public var background: Background?
+    public var card: CardSpec?
+    public var layers: [Layer]
+
+    public init(background: Background? = nil, card: CardSpec? = nil, layers: [Layer]) {
+        self.background = background
+        self.card = card
+        self.layers = layers
+    }
+}
+
+extension WidgetSpec {
+    /// Home screen sizes with a layout of their own (ADR-037), smallest first: `family` plus `sizes`.
+    public var layoutFamilies: [SpecFamily] {
+        guard !family.isLockScreen else { return [family] }
+        let extra = (sizes ?? [:]).keys.compactMap(SpecFamily.init(rawValue:)).filter { !$0.isLockScreen && $0 != family }
+        return Array(Set([family] + extra)).sorted { $0.rank < $1.rank }
+    }
+
+    /// Every size this spec can fill: sizes with a layout, plus larger sizes the nearest smaller
+    /// layout fills scaled and centered (ADR-011).
+    public var fillableFamilies: [SpecFamily] {
+        guard !family.isLockScreen else { return [family] }
+        let smallest = layoutFamilies.first ?? family
+        return SpecFamily.homeScreen.filter { $0.rank >= smallest.rank }
+    }
+
+    public func hasLayout(for size: SpecFamily) -> Bool { layoutFamilies.contains(size) }
+
+    /// Whether a widget of `size` can show this spec: one of its layouts, or a larger size one fills.
+    public func fits(in size: SpecFamily) -> Bool {
+        family.isLockScreen || size.isLockScreen ? family == size : fillableFamilies.contains(size)
+    }
+
+    /// The spec as drawn in a widget of `size` (ADR-037): that size's own layout, else the
+    /// largest layout that fits (scaled and centered by the renderer). The result has no `sizes`.
+    public func layout(for size: SpecFamily) -> WidgetSpec {
+        var result = self
+        result.sizes = nil
+        guard !family.isLockScreen, size != family else { return result }
+        let chosen = layoutFamilies.last { $0.rank <= size.rank } ?? family
+        guard chosen != family, let variant = sizes?[chosen.rawValue] else { return result }
+        result.family = chosen
+        result.layers = variant.layers
+        if let background = variant.background { result.background = background }
+        result.card = variant.card
+        return result
+    }
+
+    /// Each size's layout as its own spec, `family` first (validation, rules and tests).
+    public var allLayouts: [WidgetSpec] {
+        layoutFamilies.map { layout(for: $0) }
+    }
+
+    /// Stores `layout` (a spec drawn at `size`) as this spec's layout for that size.
+    public mutating func setLayout(_ layout: WidgetSpec, for size: SpecFamily) {
+        if size == family {
+            layers = layout.layers
+            background = layout.background
+            card = layout.card
+        } else {
+            var all = sizes ?? [:]
+            all[size.rawValue] = SizeLayout(background: layout.background == background ? nil : layout.background,
+                                            card: layout.card, layers: layout.layers)
+            sizes = all
+        }
+    }
+
+    /// Removes one extra size's layout; the main size can't be removed.
+    public mutating func removeLayout(for size: SpecFamily) {
+        guard size != family else { return }
+        sizes?[size.rawValue] = nil
+        if sizes?.isEmpty == true { sizes = nil }
     }
 }
 

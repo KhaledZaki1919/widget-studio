@@ -34,19 +34,21 @@ struct TemplateWidget<ID: TemplateIdentity>: Widget {
             .joined(separator: " · ")
     }
 
-    /// The template's own size only: nothing is shrunk or stretched.
+    /// ADR-037: every size the template has a layout for, so one gallery entry offers small, medium
+    /// and large, each drawn with its own layout (nothing is stretched). ADR-030: a large layout also
+    /// fills iOS 27's 4 × 6 widget, scaled and centered.
     static var families: [WidgetFamily] {
-        // ADR-030: tall templates also fill iOS 27's 4 × 6 widget, scaled and centered.
-        switch spec?.family {
-        case .medium?: [.systemMedium]
-        case .large?: [.systemLarge] + WidgetFamily.extraLargePortrait
-        case .xlarge?: WidgetFamily.extraLargePortrait.isEmpty ? [.systemLarge] : WidgetFamily.extraLargePortrait
-        // ADR-031: Lock Screen templates.
-        case .circular?: [.accessoryCircular]
-        case .rectangular?: [.accessoryRectangular]
-        case .inline?: [.accessoryInline]
-        default: [.systemSmall]
+        guard let spec else { return [.systemSmall] }
+        var result: [WidgetFamily] = []
+        for size in spec.layoutFamilies {
+            switch size {
+            case .large: result += [.systemLarge] + WidgetFamily.extraLargePortrait
+            case .xlarge: result += WidgetFamily.extraLargePortrait.isEmpty ? [.systemLarge] : WidgetFamily.extraLargePortrait
+            default: result.append(WidgetFamily(size))
+            }
         }
+        var seen = Set<WidgetFamily>()
+        return result.filter { seen.insert($0).inserted }
     }
 }
 
@@ -171,13 +173,13 @@ struct TemplateProvider: TimelineProvider {
     let templateID: String
 
     func placeholder(in context: Context) -> TemplateEntry {
-        var entry = entry(date: .now)
+        var entry = entry(date: .now, family: context.family)
         entry.sample = true
         return entry
     }
 
     func getSnapshot(in context: Context, completion: @escaping (TemplateEntry) -> Void) {
-        var entry = entry(date: .now)
+        var entry = entry(date: .now, family: context.family)
         if context.isPreview {
             entry.sample = true
         } else if let spec = entry.spec {
@@ -191,7 +193,7 @@ struct TemplateProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<TemplateEntry>) -> Void) {
         Task {
             let start = Date.now
-            let first = entry(date: start)
+            let first = entry(date: start, family: context.family)
             guard let spec = first.spec else {
                 completion(Timeline(entries: [first], policy: .never))
                 return
@@ -209,11 +211,12 @@ struct TemplateProvider: TimelineProvider {
         }
     }
 
-    /// Loads only this template; failures become `problem`.
-    func entry(date: Date) -> TemplateEntry {
+    /// Loads only this template, in the layout for the widget's size (ADR-037); failures become `problem`.
+    func entry(date: Date, family: WidgetFamily) -> TemplateEntry {
         switch TemplateLibrary.load(id: templateID) {
         case .success(let spec):
-            return TemplateEntry(date: date, templateID: templateID, spec: spec, problem: nil)
+            let layout = SpecFamily(family).map { spec.layout(for: $0) } ?? spec.layout(for: spec.family)
+            return TemplateEntry(date: date, templateID: templateID, spec: layout, problem: nil)
         case .failure(let issues):
             return TemplateEntry(date: date, templateID: templateID, spec: nil, problem: issues.description)
         }

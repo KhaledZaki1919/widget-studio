@@ -19,8 +19,44 @@ data class WidgetSpec(
     val decorative: List<DecorativeNote> = emptyList(),
     /** The card inside the widget (ADR-029); layer frames are in its canvas. */
     val card: CardSpec? = null,
+    /** ADR-037: layouts for other home screen sizes; this spec is the layout of [family]. */
+    val sizes: Map<Family, SizeLayout> = emptyMap(),
 ) {
     fun field(key: String): FieldSpec? = fields.firstOrNull { it.key == key }
+
+    /** Home screen sizes with a layout of their own, smallest first (WidgetSpec.layoutFamilies). */
+    val layoutFamilies: List<Family>
+        get() = if (family.isLockScreen) listOf(family)
+        else (listOf(family) + sizes.keys.filter { !it.isLockScreen }).distinct().sortedBy { it.ordinal }
+
+    /** Every home size this spec can fill: its layouts and larger sizes, scaled (ADR-011). */
+    val fillableFamilies: List<Family>
+        get() = if (family.isLockScreen) listOf(family)
+        else Family.HOME.filter { it.ordinal >= (layoutFamilies.firstOrNull() ?: family).ordinal }
+
+    fun hasLayout(size: Family): Boolean = size in layoutFamilies
+
+    fun fits(size: Family): Boolean =
+        if (family.isLockScreen || size.isLockScreen) family == size else size in fillableFamilies
+
+    /** The spec drawn in a widget of [size]: that size's layout, else the largest that fits (WidgetSpec.layout(for:)). */
+    fun layout(size: Family): WidgetSpec {
+        val plain = copy(sizes = emptyMap())
+        if (family.isLockScreen || size == family) return plain
+        val chosen = layoutFamilies.lastOrNull { it.ordinal <= size.ordinal } ?: family
+        val variant = sizes[chosen] ?: return plain
+        return plain.copy(family = chosen, layers = variant.layers, background = variant.background ?: background, card = variant.card)
+    }
+
+    /** Each size's layout as its own spec, [family] first. */
+    val allLayouts: List<WidgetSpec> get() = layoutFamilies.map { layout(it) }
+
+    /** This spec with [layout] (drawn at [size]) stored as that size's layout. */
+    fun withLayout(layout: WidgetSpec, size: Family): WidgetSpec =
+        if (size == family) copy(layers = layout.layers, background = layout.background, card = layout.card)
+        else copy(sizes = sizes + (size to SizeLayout(layout.background.takeIf { it != background }, layout.card, layout.layers)))
+
+    fun withoutLayout(size: Family): WidgetSpec = if (size == family) this else copy(sizes = sizes - size)
 
     /** The card in the family canvas: the whole canvas without a card (WidgetSpec.cardFrame). */
     val cardFrame: Frame get() = card?.frame(family) ?: Frame(0.0, 0.0, family.width, family.height)
@@ -33,6 +69,9 @@ data class WidgetSpec(
         const val CURRENT_VERSION = 2
     }
 }
+
+/** ADR-037: one size's own layout (SizeLayout in WidgetSpec.swift). */
+data class SizeLayout(val background: Background? = null, val card: CardSpec? = null, val layers: List<Layer>)
 
 /** The card of ADR-029 (CardSpec in SpecDrawing.swift). */
 data class CardSpec(
@@ -97,8 +136,14 @@ enum class Family(val width: Double, val height: Double) {
     CIRCULAR(76.0, 76.0), RECTANGULAR(172.0, 76.0), INLINE(240.0, 24.0);
 
     val isLockScreen: Boolean get() = this == CIRCULAR || this == RECTANGULAR || this == INLINE
+    val raw: String get() = name.lowercase()
 
     companion object {
+        val HOME = listOf(SMALL, MEDIUM, LARGE, XLARGE)
+
+        /** Null for an unknown name (size keys must be known). */
+        fun ofOrNull(raw: String): Family? = entries.firstOrNull { it.raw == raw }
+
         fun of(raw: String): Family = when (raw) {
             "medium" -> MEDIUM
             "large" -> LARGE

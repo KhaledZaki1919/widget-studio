@@ -120,11 +120,12 @@ struct TemplateLibraryTests {
     }
 
     @Test func widgetSizesListOnlyTemplatesThatFit() {
-        #expect(TemplateLibrary.fitting(.small).allSatisfy { $0.family == .small })
-        #expect(TemplateLibrary.fitting(.medium).allSatisfy { $0.family != .large })
+        // ADR-037: a template fits a size it has a layout for, or a larger one.
+        #expect(TemplateLibrary.fitting(.small).allSatisfy { $0.hasLayout(for: .small) })
+        #expect(TemplateLibrary.fitting(.medium).allSatisfy { $0.layoutFamilies.first.map { $0.rank <= 1 } == true })
         #expect(TemplateLibrary.fitting(.large).count == TemplateLibrary.all().filter { !$0.family.isLockScreen }.count)
         #expect(TemplateLibrary.fitting(.circular).allSatisfy { $0.family == .circular })
-        #expect(TemplateLibrary.fitting(.medium).contains { $0.family == .medium })
+        #expect(TemplateLibrary.fitting(.medium).contains { $0.hasLayout(for: .medium) })
     }
 
     /// Every template has a widget identity (ADR-013), in library order.
@@ -136,7 +137,7 @@ struct TemplateLibraryTests {
     @Test func defaultTemplatesExistAndFit() throws {
         for size in SpecFamily.allCases {
             let spec = try TemplateLibrary.load(id: TemplateLibrary.defaultID(for: size)).get()
-            #expect(spec.family.fits(in: size), "\(size)")
+            #expect(spec.fits(in: size), "\(size)")
         }
     }
 

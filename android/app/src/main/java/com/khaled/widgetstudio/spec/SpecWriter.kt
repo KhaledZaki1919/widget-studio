@@ -20,17 +20,29 @@ object SpecWriter {
         put("background", background(spec.background))
         if (spec.fields.isNotEmpty()) put("fields", JsonArray(spec.fields.map(::field)))
         put("layers", JsonArray(spec.layers.map { layer(it, child = false) }))
-        spec.card?.let { card ->
-            put("card", buildJsonObject {
-                card.shape?.let { put("shape", it) }; card.aspect?.let { put("aspect", it) }
-                card.inset?.let { f -> put("inset", buildJsonObject { put("x", f.x); put("y", f.y); put("w", f.w); put("h", f.h) }) }
-                card.cornerRadius?.let { put("cornerRadius", it) }; card.orientation?.let { put("orientation", it) }
-                card.bumps?.let { put("bumps", it) }; card.outerColor?.let { put("outerColor", it) }
-            })
-        }
+        spec.card?.let { put("card", card(it)) }
         if (spec.decorative.isNotEmpty()) {
             put("decorative", JsonArray(spec.decorative.map { note -> buildJsonObject { put("element", note.element); put("reason", note.reason) } }))
         }
+        // ADR-037: other sizes' layouts.
+        if (spec.sizes.isNotEmpty()) {
+            put("sizes", buildJsonObject {
+                for ((size, layout) in spec.sizes.entries.sortedBy { it.key.ordinal }) {
+                    put(size.raw, buildJsonObject {
+                        layout.background?.let { put("background", background(it)) }
+                        layout.card?.let { put("card", card(it)) }
+                        put("layers", JsonArray(layout.layers.map { layer(it, child = false) }))
+                    })
+                }
+            })
+        }
+    }
+
+    private fun card(card: CardSpec) = buildJsonObject {
+        card.shape?.let { put("shape", it) }; card.aspect?.let { put("aspect", it) }
+        card.inset?.let { f -> put("inset", buildJsonObject { put("x", f.x); put("y", f.y); put("w", f.w); put("h", f.h) }) }
+        card.cornerRadius?.let { put("cornerRadius", it) }; card.orientation?.let { put("orientation", it) }
+        card.bumps?.let { put("bumps", it) }; card.outerColor?.let { put("outerColor", it) }
     }
 
     fun ltext(text: LText): JsonElement = when (text) {

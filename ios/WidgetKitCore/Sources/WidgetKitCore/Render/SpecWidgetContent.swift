@@ -9,8 +9,9 @@ public struct SpecWidgetContent: View {
     let spec: WidgetSpec?
     let context: RenderContext
 
-    public init(spec: WidgetSpec?, context: RenderContext) {
-        self.spec = spec
+    /// `size`: the widget's size; its own layout is drawn when the spec has one (ADR-037).
+    public init(spec: WidgetSpec?, context: RenderContext, size: SpecFamily? = nil) {
+        self.spec = spec.map { $0.layout(for: size ?? $0.family) }
         self.context = context
     }
 

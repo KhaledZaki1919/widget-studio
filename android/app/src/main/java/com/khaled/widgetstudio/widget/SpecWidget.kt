@@ -139,10 +139,24 @@ object Widgets {
             else -> null
         }
 
+    /** The spec size drawn in a placed widget (ADR-037): its receiver's size, else by its shape in dp. */
+    fun layoutSize(context: Context, appWidgetId: Int, widthDp: Float, heightDp: Float): com.khaled.widgetstudio.spec.Family {
+        family(context, appWidgetId)?.let { return com.khaled.widgetstudio.spec.Family.of(it) }
+        val wide = widthDp >= 220f
+        return when {
+            wide && heightDp >= 360f -> com.khaled.widgetstudio.spec.Family.XLARGE
+            wide && heightDp >= 220f -> com.khaled.widgetstudio.spec.Family.LARGE
+            wide -> com.khaled.widgetstudio.spec.Family.MEDIUM
+            else -> com.khaled.widgetstudio.spec.Family.SMALL
+        }
+    }
+
     private fun spec(context: Context, appWidgetId: Int): com.khaled.widgetstudio.spec.WidgetSpec? {
         val choice = WidgetStore(context).choice(appWidgetId) ?: return null
-        return if (choice.startsWith("design:")) DesignStore.get(context).design(choice.removePrefix("design:"))?.spec
+        val spec = if (choice.startsWith("design:")) DesignStore.get(context).design(choice.removePrefix("design:"))?.spec
         else WidgetEnvironment.library(context).template(choice.removePrefix("template:"))
+        // Every size's bindings and actions, so a change redraws whichever layout is shown.
+        return spec?.let { s -> s.copy(layers = s.allLayouts.flatMap { it.layers }, sizes = emptyMap()) }
     }
 
     fun showsCompass(context: Context): Boolean = placedIds(context).any { id ->
@@ -176,7 +190,8 @@ class SpecGlanceWidget : GlanceAppWidget() {
         val data = live.snapshot(now, language)
         val design = choice?.takeIf { it.startsWith("design:") }?.let { DesignStore.get(context).design(it.removePrefix("design:")) }
         val template = choice?.takeIf { it.startsWith("template:") }?.let { WidgetEnvironment.library(context).template(it.removePrefix("template:")) }
-        val spec = design?.spec ?: template
+        // ADR-037: the layout for this widget's size (its receiver, else its shape on the home screen).
+        val spec = (design?.spec ?: template)?.let { it.layout(Widgets.layoutSize(context, appWidgetId, LocalSize.current.width.value, LocalSize.current.height.value)) }
         if (spec == null) {
             Message(context, appWidgetId, context.getString(if (choice == null) R.string.widget_choose else R.string.widget_missing))
             return
