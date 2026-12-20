@@ -15,7 +15,8 @@ struct DeveloperWidgets: WidgetBundle {
         SmallPickWidget()
         MediumPickWidget()
         LargePickWidget()
-        #if WS_XL27
+        #if WS_XL27 && !WS_APPSTORE
+        // Not in the App Store build (ADR-040): push updates need a server and the push entitlement.
         // ADR-030: with a real Apple account, a large widget that takes WidgetKit push updates (iOS 26+).
         // Widget bundles accept "if #available" without an else, so it is a second kind next to the first.
         if #available(iOS 26.0, *) {

@@ -72,7 +72,8 @@ Docs-only commits (`**.md`, `docs/**`) skip CI. SwiftLint is a separate, non-blo
 
 **Build modes (ADR-014):** one Swift condition, `WS_DEVELOPER`, set through the build setting `WS_EXTRA_CONDITIONS` (`project.yml`, empty by default).
 - **Store mode** (default, what CI ships): the 41 fixed home-screen template widgets (each in small, medium and large, ADR-037), 4 Lock Screen widgets, the Live Activity + one "My widget" per size reading `SharedStore`. Works on the owner's Fast Store install without an App Group or AppIntents.
-- **Developer mode** (with the owner's own Apple account, later): the configurable widget (Edit Widget picks any saved design or template, Appearance, search). CI only *compiles* it (job "Compile", step "Build developer mode"); it never ships an IPA from CI.
+- **App Store build (ADR-040):** developer mode + `WS_APPSTORE` (no check widget, no push widget), made on the owner's Mac with `ios/scripts/appstore.sh TEAM_ID` (steps: `docs/app-store/upload-from-mac.md`).
+- **Developer mode** (with the owner's own Apple account): the configurable widget (Edit Widget picks any saved design or template, Appearance, search). CI only *compiles* it (job "Compile", step "Build developer mode"); it never ships an IPA from CI.
 - **Switching to developer mode later:**
   1. In `ios/project.yml`, set `WS_EXTRA_CONDITIONS: "WS_DEVELOPER"` (or pass `WS_EXTRA_CONDITIONS=WS_DEVELOPER` to `xcodebuild`).
   2. Set `DEVELOPMENT_TEAM` and `CODE_SIGN_STYLE: Automatic` for the account, and register the App Group `group.com.khaled.widgetstudio` for the app and the widget extension.

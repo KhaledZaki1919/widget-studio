@@ -9,8 +9,8 @@ Thank you for reviewing Widget Studio.
 **No login.** The app has no account and no server. Everything works offline except the weather and the optional "Create from image" feature.
 
 **How to see the app's main function**
-1. Open the app → Templates → tap any template → Customize → Save. The design appears in "My widgets".
-2. Add widgets from the Home Screen: touch and hold → Edit → Add Widget → Widget Studio. Each template is offered as its own widget in the gallery (swipe through the sizes and designs).
+1. Open the app → Templates → tap any template → Customize → Save. The design appears in "My widgets". Every template has its own layout for small, medium and large; the editor switches between them at the top.
+2. Add a widget from the Home Screen: touch and hold → Edit → Add Widget → Widget Studio → pick a size → Add Widget. Then touch and hold the widget → Edit Widget → Design: choose any saved design or template (searchable, with a Light/Dark appearance option). A new widget asks to choose a design until one is picked.
 3. Location (weather, prayer times, Qibla) and Health (steps, sleep) are optional. Without them the widgets show "--" and the app explains how to allow access.
 
 **Create from image (optional, bring your own key).** The app has no built-in AI account. The user pastes their own API key in Settings → AI (Google Gemini, Anthropic, OpenAI or OpenRouter). A free Google Gemini key works: https://aistudio.google.com/apikey. Before the first upload to a provider, the app shows a consent sheet naming the provider; consent can be withdrawn in Settings → AI. The image (downscaled, metadata removed) goes directly from the device to that provider; the AI returns a JSON description of a widget that the app validates and draws with its own native renderer. **No code is downloaded or executed.** All other features work without a key. If you'd like to try it, any free Gemini key will do; we can't include one because keys are personal.
@@ -19,7 +19,7 @@ Thank you for reviewing Widget Studio.
 
 **Interactive widgets.** The tasbeeh counter and the stopwatch use App Intents buttons (`Button(intent:)`) inside the widget.
 
-**Support screen.** For user support, long-pressing the version number (bottom of Templates, or Settings) opens a Diagnostics screen that shows permissions and storage status and can share a plain-text report. It doesn't unlock any feature.
+**Support screen.** For user support, long-pressing the version number (bottom of Templates, or the Version row in Settings) opens a Diagnostics screen that shows permissions and storage status and can share a plain-text report. It doesn't unlock any feature.
 
 **Privacy.** No analytics, ads or tracking. Health data is read on the device only and never transmitted. Weather requests send coordinates rounded to about 1 km to Open-Meteo. Privacy policy: https://khaledzaki1919.github.io/widget-studio/privacy.html
 
@@ -29,7 +29,7 @@ Contact: khaled96960@gmail.com
 
 ## Before submitting (checklist)
 
-- [ ] The build is from the account-signed pipeline in `when-account.md` (developer mode, App Group working).
+- [ ] The build comes from `ios/scripts/appstore.sh` on the Mac (developer mode + WS_APPSTORE: no check widget; ADR-040), and Diagnostics → App Group says Shared ✓ on a test install.
 - [ ] App Privacy answers entered from `privacy-label.md`.
 - [ ] Screenshots uploaded from `screenshots/ar` and `screenshots/en` (6.9").
 - [ ] Open-Meteo terms re-checked for commercial use (brief §2); the app is free.

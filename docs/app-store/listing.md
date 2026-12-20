@@ -29,6 +29,9 @@ Clean, minimal templates in black and white with one accent color: analog and di
 **Make it yours**
 Change the text in Arabic and English, colors, light or dark, 12- or 24-hour time, and your photo. Every preview shows your real data at the real size.
 
+**Every size, its own design**
+Each widget comes with a layout made for small, medium and large, not a stretched copy. Edit each size on its own and add the one you want.
+
 **Create from an image**
 Pick a screenshot of a widget you like — or one of your photos — and AI turns it into an editable widget: month calendars, lists, clocks, weather and more, with live data. It uses your own API key (a free Google Gemini key is enough), and your image goes only to the provider you choose.
 
@@ -47,6 +50,9 @@ No account, no ads, no tracking, no analytics, no servers. Your designs, photos 
 
 **اجعله على ذوقك**
 غيّر النصوص بالعربية والإنجليزية، والألوان، والوضع الفاتح أو الداكن، ونظام ١٢ أو ٢٤ ساعة، وصورتك. كل معاينة تعرض بياناتك الحقيقية بالحجم الحقيقي.
+
+**لكل مقاس تصميمه**
+كل ويدجت له تصميم خاص بالمقاس الصغير والمتوسط والكبير، وليس نسخة مكبّرة. عدّل كل مقاس وحده وأضف ما يناسبك.
 
 **صمّم من صورة**
 اختر لقطة شاشة لويدجت يعجبك، أو صورة من صورك، وسيحوّلها الذكاء الاصطناعي إلى ويدجت قابل للتعديل: تقويم شهري، قوائم، ساعات، طقس وغيرها، ببيانات حيّة. يعمل بمفتاحك الخاص (مفتاح Gemini المجاني من Google يكفي)، ولا تُرسل صورتك إلا إلى المزوّد الذي تختاره.

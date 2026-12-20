@@ -805,3 +805,11 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **My widgets:** a two-column grid of live previews with a context menu; import actions in a + menu; an empty state with Browse and Create.
 - **Settings:** grouped rows with colored SF Symbol icons (General, Prayer, Health, Widgets, Permissions, About).
 - Accessibility identifiers kept where the UI tests use them; new ones: `ax.editor.pane`, `ax.editor.size`, `ax.create.hub.*`, `ax.mywidgets.add`.
+
+## ADR-040: App Store build from the owner's Mac (2026-12-20)
+**Context:** the owner is submitting straight to the App Store from a MacBook.
+**Decision:**
+- New compilation condition **`WS_APPSTORE`**, used with `WS_DEVELOPER`: drops the check widget (ADR-021) and the large push-update widget (ADR-030, needs a server and the push entitlement). CI compiles this mode on every push (job "Compile with Xcode 27").
+- `ios/scripts/appstore.sh TEAM_ID`: XcodeGen, archive with automatic signing through the Apple ID signed in to Xcode (`-allowProvisioningUpdates`), `WS_XL27` only with Xcode 27 or later, build number = date and time, then opens the archive in the Organizer for Distribute App → App Store Connect.
+- Version 1.0.0. Steps in Arabic: `docs/app-store/upload-from-mac.md`.
+- The TestFlight job (ADR-038) stays for later CI uploads; it still includes the check widget for testing.

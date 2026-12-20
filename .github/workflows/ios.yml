@@ -178,10 +178,10 @@ jobs:
             exit "$status"
           fi
 
-      - name: Build developer mode with push updates (unsigned)
+      - name: Build the App Store mode (developer + WS_APPSTORE, unsigned, ADR-040)
         run: |
           status=0
-          xcodebuild build "WS_EXTRA_CONDITIONS=WS_XL27 WS_DEVELOPER" \
+          xcodebuild build "WS_EXTRA_CONDITIONS=WS_XL27 WS_DEVELOPER WS_APPSTORE" \
             -project WidgetStudio.xcodeproj -scheme WidgetStudio \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedDataDev \

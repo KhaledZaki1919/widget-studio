@@ -35,9 +35,9 @@ struct WidgetStudioWidgetsBundle: WidgetBundle {
         CounterTemplateWidgets().body
         SurfaceWidgets().body
         #endif
-        #if DEBUG || WS_DEVELOPER
+        #if DEBUG || (WS_DEVELOPER && !WS_APPSTORE)
         // Install checks (Diagnostics, ADR-005); large shows the widget step log. Not in release
-        // builds (M6): the gallery shows only real widgets.
+        // builds (M6) nor in the App Store build (WS_APPSTORE, ADR-040): the gallery shows only real widgets.
         ProbeWidget()
         #endif
     }
