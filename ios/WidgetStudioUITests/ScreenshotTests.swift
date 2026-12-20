@@ -56,10 +56,10 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["ax.editor.cancel"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        // 4. Create from image: the result in the editor
-        app.buttons["ax.library.chip.all"].tap()
-        let create = app.buttons["ax.library.create"]
-        for _ in 0..<4 where !create.isHittable { app.swipeDown() }
+        // 4. Create from image (from the Create tab): the result in the editor
+        app.tabBars.firstMatch.buttons.element(boundBy: 2).tap()
+        let create = app.buttons["ax.create.hub.ai"]
+        XCTAssertTrue(create.waitForExistence(timeout: 10))
         create.tap()
         let sample = app.buttons["ax.create.sample"]
         XCTAssertTrue(sample.waitForExistence(timeout: 10))

@@ -63,7 +63,8 @@ struct PermissionNotices: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        let groups = DataRequirements.groups(for: spec)
+        // App Store screenshots draw sample data, so nothing is missing there.
+        let groups = LiveDataModel.usesSampleData ? Set<Bindings.Group>() : DataRequirements.groups(for: spec)
         VStack(spacing: 10) {
             if !groups.isDisjoint(with: [.weather, .prayer, .location]) && !live.isLocationAllowed {
                 NoticeRow(symbol: "location.slash", title: "notice.location.title", message: "notice.location.body",
