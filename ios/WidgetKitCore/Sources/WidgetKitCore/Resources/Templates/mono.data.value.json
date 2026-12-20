@@ -15,5 +15,23 @@
     { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 11, "weight": "semibold" }, "tracking": 1, "color": "@muted", "frame": { "x": 16, "y": 18, "w": 138, "h": 16 }, "mirror": true },
     { "type": "text", "value": "{{feed.source.value}}", "font": { "family": "dot", "size": 40, "weight": "bold" }, "color": "@fg", "frame": { "x": 14, "y": 48, "w": 142, "h": 64 }, "maxLines": 2, "mirror": true },
     { "type": "icon", "symbol": "link", "size": 14, "color": "@accent", "frame": { "x": 16, "y": 136, "w": 18, "h": 18 }, "mirror": true }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 12, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 20, "w": 324, "h": 16 }, "mirror": true },
+        { "type": "text", "value": "{{feed.source.value}}", "font": { "family": "dot", "size": 52, "weight": "bold" }, "color": "@fg", "maxLines": 2, "frame": { "x": 18, "y": 46, "w": 328, "h": 84 }, "mirror": true },
+        { "type": "icon", "symbol": "link", "size": 14, "color": "@accent", "frame": { "x": 20, "y": 136, "w": 18, "h": 18 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 14, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 22, "y": 24, "w": 320, "h": 18 }, "mirror": true },
+        { "type": "text", "value": "{{feed.source.value}}", "font": { "family": "dot", "size": 72, "weight": "bold" }, "color": "@fg", "maxLines": 3, "frame": { "x": 20, "y": 70, "w": 324, "h": 220 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 22, "y": 310, "w": 320, "h": 1.5 } },
+        { "type": "icon", "symbol": "link", "size": 16, "color": "@accent", "frame": { "x": 22, "y": 330, "w": 22, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Updates from your link", "ar": "يتحدث من رابطك" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@muted", "frame": { "x": 50, "y": 333, "w": 290, "h": 16 }, "mirror": true }
+      ]
+    }
+  }
 }

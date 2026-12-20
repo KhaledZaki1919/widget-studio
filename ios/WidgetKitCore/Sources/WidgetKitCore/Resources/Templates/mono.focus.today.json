@@ -11,5 +11,27 @@
     { "type": "dotBars", "bars": 7, "maxDots": 4, "values": "{{focus.week}}", "color": "@accent", "offColor": "@dim", "frame": { "x": 16, "y": 16, "w": 138, "h": 40 }, "mirror": true },
     { "type": "text", "value": "{{focus.today}}", "font": { "family": "dot", "size": 32, "weight": "bold" }, "color": "@fg", "frame": { "x": 14, "y": 82, "w": 142, "h": 42 }, "mirror": true },
     { "type": "text", "value": { "en": "TOTAL TIME", "ar": "إجمالي الوقت" }, "font": { "family": "system", "size": 9, "weight": "semibold" }, "tracking": 1, "color": "@muted", "frame": { "x": 16, "y": 128, "w": 138, "h": 12 }, "mirror": true }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "text", "value": { "en": "TOTAL TIME", "ar": "إجمالي الوقت" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 18, "y": 24, "w": 150, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{focus.today}}", "font": { "family": "dot", "size": 38, "weight": "bold" }, "color": "@fg", "frame": { "x": 16, "y": 42, "w": 160, "h": 50 }, "mirror": true },
+        { "type": "icon", "symbol": "scope", "size": 18, "color": "@accent", "frame": { "x": 18, "y": 118, "w": 24, "h": 24 }, "mirror": true },
+        { "type": "text", "value": { "en": "Focus today", "ar": "تركيز اليوم" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@muted", "frame": { "x": 48, "y": 122, "w": 130, "h": 16 }, "mirror": true },
+        { "type": "dotBars", "bars": 7, "maxDots": 6, "values": "{{focus.week}}", "color": "@accent", "offColor": "@dim", "labels": { "en": "S,M,T,W,T,F,S", "ar": "ح,ن,ث,ر,خ,ج,س" }, "frame": { "x": 190, "y": 18, "w": 156, "h": 134 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "icon", "symbol": "scope", "size": 24, "color": "@accent", "frame": { "x": 20, "y": 22, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "text", "value": { "en": "FOCUS", "ar": "التركيز" }, "font": { "family": "system", "size": 12, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 56, "y": 30, "w": 200, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{focus.today}}", "font": { "family": "dot", "size": 54, "weight": "bold" }, "color": "@fg", "frame": { "x": 18, "y": 64, "w": 324, "h": 64 }, "mirror": true },
+        { "type": "text", "value": { "en": "TODAY", "ar": "اليوم" }, "font": { "family": "system", "size": 11, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 130, "w": 150, "h": 14 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 160, "w": 324, "h": 1.5 } },
+        { "type": "text", "value": { "en": "THIS WEEK", "ar": "هذا الأسبوع" }, "font": { "family": "system", "size": 11, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 176, "w": 324, "h": 14 }, "mirror": true },
+        { "type": "dotBars", "bars": 7, "maxDots": 8, "values": "{{focus.week}}", "color": "@accent", "offColor": "@dim", "labels": { "en": "S,M,T,W,T,F,S", "ar": "ح,ن,ث,ر,خ,ج,س" }, "frame": { "x": 20, "y": 198, "w": 324, "h": 168 }, "mirror": true }
+      ]
+    }
+  }
 }

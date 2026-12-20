@@ -14,5 +14,31 @@
     { "type": "shape", "kind": "circle", "fill": "@accent", "when": "{{stopwatch.running}}", "frame": { "x": 79, "y": 46, "w": 12, "h": 12 } },
     { "type": "text", "value": "", "live": { "kind": "timer", "target": "{{stopwatch.start}}" }, "when": "{{stopwatch.running}}", "font": { "family": "dot", "size": 22, "weight": "bold" }, "color": "@fg", "align": "center", "frame": { "x": 18, "y": 70, "w": 134, "h": 32 } },
     { "type": "button", "action": "stopwatch.toggle", "frame": { "x": 0, "y": 0, "w": 170, "h": 170 } }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "shape", "kind": "roundedRect", "fill": "@bg", "cornerRadius": 30, "frame": { "x": 8, "y": 8, "w": 348, "h": 154 } },
+        { "type": "shape", "kind": "circle", "fill": "@accent", "when": "!{{stopwatch.running}}", "mirror": true, "frame": { "x": 24, "y": 25, "w": 120, "h": 120 } },
+        { "type": "text", "value": { "en": "REC", "ar": "ابدأ" }, "font": { "family": "dot", "size": 24, "weight": "black" }, "color": "@onAccent", "align": "center", "when": "!{{stopwatch.running}}", "frame": { "x": 24, "y": 68, "w": 120, "h": 34 }, "mirror": true },
+        { "type": "shape", "kind": "circle", "fill": "@dim", "when": "{{stopwatch.running}}", "mirror": true, "frame": { "x": 24, "y": 25, "w": 120, "h": 120 } },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 6, "when": "{{stopwatch.running}}", "mirror": true, "frame": { "x": 66, "y": 67, "w": 36, "h": 36 } },
+        { "type": "text", "value": { "en": "STOPWATCH", "ar": "ساعة إيقاف" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 164, "y": 44, "w": 180, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "", "font": { "family": "dot", "size": 30, "weight": "bold" }, "color": "@fg", "live": { "kind": "timer", "target": "{{stopwatch.start}}" }, "when": "{{stopwatch.running}}", "frame": { "x": 164, "y": 66, "w": 180, "h": 40 }, "mirror": true },
+        { "type": "text", "value": { "en": "Tap to start", "ar": "اضغط للبدء" }, "font": { "family": "system", "size": 14, "weight": "medium" }, "color": "@fg", "when": "!{{stopwatch.running}}", "frame": { "x": 164, "y": 74, "w": 180, "h": 22 }, "mirror": true },
+        { "type": "button", "action": "stopwatch.toggle", "frame": { "x": 0, "y": 0, "w": 364, "h": 170 } }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "shape", "kind": "circle", "fill": "@accent", "when": "!{{stopwatch.running}}", "frame": { "x": 42, "y": 30, "w": 280, "h": 280 } },
+        { "type": "text", "value": { "en": "REC", "ar": "ابدأ" }, "font": { "family": "dot", "size": 48, "weight": "black" }, "color": "@onAccent", "align": "center", "when": "!{{stopwatch.running}}", "mirror": false, "frame": { "x": 42, "y": 140, "w": 280, "h": 60 } },
+        { "type": "shape", "kind": "circle", "fill": "@bg", "when": "{{stopwatch.running}}", "frame": { "x": 42, "y": 30, "w": 280, "h": 280 } },
+        { "type": "shape", "kind": "circle", "fill": "@accent", "when": "{{stopwatch.running}}", "frame": { "x": 172, "y": 100, "w": 20, "h": 20 } },
+        { "type": "text", "value": "", "font": { "family": "dot", "size": 40, "weight": "bold" }, "color": "@fg", "align": "center", "live": { "kind": "timer", "target": "{{stopwatch.start}}" }, "when": "{{stopwatch.running}}", "mirror": false, "frame": { "x": 52, "y": 146, "w": 260, "h": 52 } },
+        { "type": "text", "value": { "en": "Tap to start or stop", "ar": "اضغط للبدء أو الإيقاف" }, "font": { "family": "system", "size": 13, "weight": "medium" }, "color": "@muted", "align": "center", "mirror": false, "frame": { "x": 20, "y": 330, "w": 324, "h": 18 } },
+        { "type": "button", "action": "stopwatch.toggle", "frame": { "x": 0, "y": 0, "w": 364, "h": 382 } }
+      ]
+    }
+  }
 }

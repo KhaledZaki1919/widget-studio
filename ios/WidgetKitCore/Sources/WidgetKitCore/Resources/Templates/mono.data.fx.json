@@ -16,5 +16,23 @@
     { "type": "text", "value": "{{stock.pair.price}}", "font": { "family": "dot", "size": 36, "weight": "bold" }, "color": "@fg", "frame": { "x": 14, "y": 46, "w": 142, "h": 48 }, "mirror": true },
     { "type": "text", "value": "{{stock.pair.changePct}}%", "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@accent", "frame": { "x": 16, "y": 100, "w": 138, "h": 18 }, "mirror": true },
     { "type": "chart", "kind": "line", "values": "{{stock.pair.series}}", "color": "@fg", "frame": { "x": 16, "y": 124, "w": 138, "h": 32 } }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@muted", "frame": { "x": 20, "y": 22, "w": 160, "h": 18 }, "mirror": true },
+        { "type": "text", "value": "{{stock.pair.price}}", "font": { "family": "dot", "size": 40, "weight": "bold" }, "color": "@fg", "frame": { "x": 18, "y": 50, "w": 170, "h": 52 }, "mirror": true },
+        { "type": "text", "value": "{{stock.pair.changePct}}%", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@accent", "frame": { "x": 20, "y": 110, "w": 160, "h": 20 }, "mirror": true },
+        { "type": "chart", "kind": "area", "values": "{{stock.pair.series}}", "color": "@fg", "fill": "@dim", "highlight": "last", "highlightColor": "@accent", "frame": { "x": 196, "y": 30, "w": 152, "h": 110 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@muted", "frame": { "x": 22, "y": 24, "w": 320, "h": 20 }, "mirror": true },
+        { "type": "text", "value": "{{stock.pair.price}}", "font": { "family": "dot", "size": 56, "weight": "bold" }, "color": "@fg", "frame": { "x": 20, "y": 54, "w": 324, "h": 66 }, "mirror": true },
+        { "type": "text", "value": "{{stock.pair.change}} ({{stock.pair.changePct}}%)", "font": { "family": "system", "size": 16, "weight": "semibold" }, "color": "@accent", "frame": { "x": 22, "y": 124, "w": 320, "h": 22 }, "mirror": true },
+        { "type": "chart", "kind": "area", "values": "{{stock.pair.series}}", "color": "@fg", "fill": "@dim", "highlight": "last", "highlightColor": "@accent", "frame": { "x": 22, "y": 170, "w": 320, "h": 190 }, "mirror": true }
+      ]
+    }
+  }
 }

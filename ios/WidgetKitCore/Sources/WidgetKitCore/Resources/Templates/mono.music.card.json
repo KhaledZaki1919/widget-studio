@@ -110,5 +110,39 @@
    },
    "mirror": true
   }
- ]
+ ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "image", "source": "{{media.artwork}}", "fit": "fill", "mask": "roundedRect", "cornerRadius": 16, "frame": { "x": 14, "y": 14, "w": 142, "h": 142 }, "mirror": true },
+        { "type": "text", "value": "{{media.title}}", "font": { "family": "system", "size": 16, "weight": "semibold" }, "color": "@fg", "maxLines": 1, "frame": { "x": 172, "y": 20, "w": 176, "h": 22 }, "mirror": true },
+        { "type": "text", "value": "{{media.artist}}", "font": { "family": "system", "size": 12 }, "color": "@muted", "maxLines": 1, "frame": { "x": 172, "y": 44, "w": 176, "h": 16 }, "mirror": true },
+        { "type": "progressBar", "progress": "{{media.progress}}", "color": "@fg", "trackColor": "@dim", "frame": { "x": 172, "y": 76, "w": 176, "h": 4 }, "mirror": true },
+        { "type": "button", "action": "media.open", "mirror": true, "frame": { "x": 156, "y": 0, "w": 208, "h": 90 } },
+        { "type": "icon", "symbol": "backward.fill", "size": 22, "color": "@fg", "frame": { "x": 176, "y": 100, "w": 44, "h": 44 }, "mirror": true },
+        { "type": "button", "action": "media.previous", "mirror": true, "frame": { "x": 176, "y": 100, "w": 44, "h": 44 } },
+        { "type": "shape", "kind": "circle", "fill": "@accent", "mirror": true, "frame": { "x": 238, "y": 100, "w": 44, "h": 44 } },
+        { "type": "icon", "symbol": "{{media.symbol}}", "size": 17.6, "color": "@onAccent", "frame": { "x": 238, "y": 100, "w": 44, "h": 44 }, "mirror": true },
+        { "type": "button", "action": "media.playPause", "mirror": true, "frame": { "x": 238, "y": 100, "w": 44, "h": 44 } },
+        { "type": "icon", "symbol": "forward.fill", "size": 22, "color": "@fg", "frame": { "x": 300, "y": 100, "w": 44, "h": 44 }, "mirror": true },
+        { "type": "button", "action": "media.next", "mirror": true, "frame": { "x": 300, "y": 100, "w": 44, "h": 44 } }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "image", "source": "{{media.artwork}}", "fit": "fill", "mask": "roundedRect", "cornerRadius": 20, "frame": { "x": 82, "y": 18, "w": 200, "h": 200 } },
+        { "type": "text", "value": "{{media.title}}", "font": { "family": "system", "size": 18, "weight": "semibold" }, "color": "@fg", "align": "center", "maxLines": 1, "mirror": false, "frame": { "x": 20, "y": 232, "w": 324, "h": 24 } },
+        { "type": "text", "value": "{{media.artist}}", "font": { "family": "system", "size": 13 }, "color": "@muted", "align": "center", "maxLines": 1, "mirror": false, "frame": { "x": 20, "y": 258, "w": 324, "h": 18 } },
+        { "type": "progressBar", "progress": "{{media.progress}}", "color": "@fg", "trackColor": "@dim", "frame": { "x": 30, "y": 290, "w": 304, "h": 4 }, "mirror": true },
+        { "type": "button", "action": "media.open", "frame": { "x": 0, "y": 0, "w": 364, "h": 280 } },
+        { "type": "icon", "symbol": "backward.fill", "size": 26, "color": "@fg", "frame": { "x": 76, "y": 310, "w": 52, "h": 52 }, "mirror": true },
+        { "type": "button", "action": "media.previous", "mirror": true, "frame": { "x": 76, "y": 310, "w": 52, "h": 52 } },
+        { "type": "shape", "kind": "circle", "fill": "@accent", "mirror": true, "frame": { "x": 156, "y": 306, "w": 60, "h": 60 } },
+        { "type": "icon", "symbol": "{{media.symbol}}", "size": 24, "color": "@onAccent", "frame": { "x": 156, "y": 306, "w": 60, "h": 60 }, "mirror": true },
+        { "type": "button", "action": "media.playPause", "mirror": true, "frame": { "x": 156, "y": 306, "w": 60, "h": 60 } },
+        { "type": "icon", "symbol": "forward.fill", "size": 26, "color": "@fg", "frame": { "x": 244, "y": 310, "w": 52, "h": 52 }, "mirror": true },
+        { "type": "button", "action": "media.next", "mirror": true, "frame": { "x": 244, "y": 310, "w": 52, "h": 52 } }
+      ]
+    }
+  }
 }

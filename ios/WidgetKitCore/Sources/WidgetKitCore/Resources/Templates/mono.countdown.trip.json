@@ -24,5 +24,33 @@
     { "type": "icon", "symbol": "airplane", "size": 13, "color": "@fg", "frame": { "x": 14, "y": 128, "w": 22, "h": 22 }, "mirror": true },
     { "type": "text", "value": "{{field.line1}}", "font": { "family": "system", "size": 11, "weight": "medium" }, "color": "@muted", "frame": { "x": 40, "y": 132, "w": 180, "h": 14 }, "mirror": true },
     { "type": "text", "value": "{{field.start}} – {{field.end}}", "font": { "family": "system-mono", "size": 11, "weight": "medium" }, "color": "@fg", "align": "trailing", "frame": { "x": 228, "y": 132, "w": 120, "h": 14 }, "mirror": true }
-  ]
+  ],
+  "sizes": {
+    "small": {
+      "layers": [
+        { "type": "icon", "symbol": "airplane", "size": 18, "color": "@accent", "frame": { "x": 14, "y": 14, "w": 26, "h": 26 }, "mirror": true },
+        { "type": "text", "value": "{{field.line3}}", "font": { "family": "system-mono", "size": 12, "weight": "bold" }, "color": "@fg", "maxLines": 2, "frame": { "x": 14, "y": 48, "w": 142, "h": 34 }, "mirror": true },
+        { "type": "text", "value": "{{field.line2}}", "font": { "family": "system-mono", "size": 11, "weight": "medium" }, "color": "@muted", "maxLines": 1, "frame": { "x": 14, "y": 86, "w": 142, "h": 16 }, "mirror": true },
+        { "type": "text", "value": "", "font": { "family": "system-mono", "size": 13, "weight": "bold" }, "color": "@accent", "live": { "kind": "relative", "target": "{{field.date}}" }, "frame": { "x": 14, "y": 112, "w": 142, "h": 18 }, "mirror": true },
+        { "type": "text", "value": "{{field.start}} – {{field.end}}", "font": { "family": "system-mono", "size": 11, "weight": "medium" }, "color": "@fg", "frame": { "x": 14, "y": 136, "w": 142, "h": 16 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "icon", "symbol": "airplane", "size": 22, "color": "@accent", "frame": { "x": 20, "y": 22, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "text", "value": "{{field.line2}}", "font": { "family": "system-mono", "size": 14, "weight": "bold" }, "color": "@fg", "maxLines": 1, "frame": { "x": 58, "y": 28, "w": 286, "h": 20 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 66, "w": 324, "h": 1.5 } },
+        { "type": "text", "value": { "en": "FROM / TO", "ar": "من / إلى" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 84, "w": 324, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{field.line3}}", "font": { "family": "system-mono", "size": 26, "weight": "bold" }, "color": "@fg", "maxLines": 1, "frame": { "x": 20, "y": 102, "w": 324, "h": 36 }, "mirror": true },
+        { "type": "text", "value": { "en": "PLACE", "ar": "المكان" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 154, "w": 324, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{field.line1}}", "font": { "family": "system-mono", "size": 15, "weight": "medium" }, "color": "@fg", "maxLines": 1, "frame": { "x": 20, "y": 172, "w": 324, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "DEPARTS", "ar": "الإقلاع" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 214, "w": 150, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{field.start}}", "font": { "family": "dot", "size": 30, "weight": "bold" }, "color": "@fg", "frame": { "x": 20, "y": 232, "w": 150, "h": 40 }, "mirror": true },
+        { "type": "text", "value": { "en": "ARRIVES", "ar": "الوصول" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "align": "trailing", "frame": { "x": 194, "y": 214, "w": 150, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{field.end}}", "font": { "family": "dot", "size": 30, "weight": "bold" }, "color": "@fg", "align": "trailing", "frame": { "x": 194, "y": 232, "w": 150, "h": 40 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 296, "w": 324, "h": 1.5 } },
+        { "type": "text", "value": "", "font": { "family": "system-mono", "size": 18, "weight": "bold" }, "color": "@accent", "live": { "kind": "relative", "target": "{{field.date}}" }, "frame": { "x": 20, "y": 318, "w": 324, "h": 26 }, "mirror": true }
+      ]
+    }
+  }
 }

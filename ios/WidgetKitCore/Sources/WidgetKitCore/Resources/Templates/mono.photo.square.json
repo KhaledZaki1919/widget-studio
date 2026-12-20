@@ -12,5 +12,17 @@
   ],
   "layers": [
     { "type": "image", "source": "user_image", "fit": "fill", "mask": "rect", "frame": { "x": 0, "y": 0, "w": 170, "h": 170 } }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "image", "source": "user_image", "fit": "fill", "mask": "rect", "frame": { "x": 0, "y": 0, "w": 364, "h": 170 } }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "image", "source": "user_image", "fit": "fill", "mask": "rect", "frame": { "x": 0, "y": 0, "w": 364, "h": 382 } }
+      ]
+    }
+  }
 }

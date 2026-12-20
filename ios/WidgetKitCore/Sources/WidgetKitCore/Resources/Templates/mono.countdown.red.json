@@ -17,5 +17,28 @@
     { "type": "text", "value": "{{days.date}}", "font": { "family": "dot", "size": 48, "weight": "black" }, "color": "@onAccent", "frame": { "x": 12, "y": 86, "w": 146, "h": 52 }, "mirror": true },
     { "type": "text", "value": { "en": "DAYS LEFT", "ar": "يوم متبقٍ" }, "font": { "family": "system", "size": 9, "weight": "semibold" }, "tracking": 1, "color": "@onAccent", "opacity": 0.8, "frame": { "x": 16, "y": 140, "w": 138, "h": 12 }, "mirror": true },
     { "type": "button", "action": "open.app", "frame": { "x": 0, "y": 0, "w": 170, "h": 170 } }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "text", "value": { "en": "COUNTDOWN", "ar": "عد تنازلي" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@onAccent", "tracking": 1, "opacity": 0.8, "frame": { "x": 20, "y": 20, "w": 180, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{field.title}}", "font": { "family": "system", "size": 20, "weight": "bold" }, "color": "@onAccent", "maxLines": 2, "frame": { "x": 20, "y": 40, "w": 180, "h": 56 }, "mirror": true },
+        { "type": "text", "value": "", "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@onAccent", "live": { "kind": "relative", "target": "{{field.date}}" }, "opacity": 0.85, "frame": { "x": 20, "y": 124, "w": 180, "h": 18 }, "mirror": true },
+        { "type": "text", "value": "{{days.date}}", "font": { "family": "dot", "size": 70, "weight": "black" }, "color": "@onAccent", "align": "trailing", "frame": { "x": 196, "y": 30, "w": 152, "h": 82 }, "mirror": true },
+        { "type": "text", "value": { "en": "DAYS LEFT", "ar": "يوم متبقٍ" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@onAccent", "align": "trailing", "tracking": 1, "opacity": 0.8, "frame": { "x": 196, "y": 118, "w": 152, "h": 14 }, "mirror": true },
+        { "type": "button", "action": "open.app", "frame": { "x": 0, "y": 0, "w": 364, "h": 170 } }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "text", "value": { "en": "COUNTDOWN", "ar": "عد تنازلي" }, "font": { "family": "system", "size": 11, "weight": "semibold" }, "color": "@onAccent", "tracking": 1, "opacity": 0.8, "frame": { "x": 22, "y": 24, "w": 320, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{field.title}}", "font": { "family": "system", "size": 28, "weight": "bold" }, "color": "@onAccent", "maxLines": 2, "frame": { "x": 22, "y": 44, "w": 320, "h": 70 }, "mirror": true },
+        { "type": "text", "value": "{{days.date}}", "font": { "family": "dot", "size": 120, "weight": "black" }, "color": "@onAccent", "frame": { "x": 18, "y": 130, "w": 328, "h": 140 }, "mirror": true },
+        { "type": "text", "value": { "en": "DAYS LEFT", "ar": "يوم متبقٍ" }, "font": { "family": "system", "size": 12, "weight": "semibold" }, "color": "@onAccent", "tracking": 1, "opacity": 0.8, "frame": { "x": 22, "y": 274, "w": 320, "h": 16 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@onAccent", "opacity": 0.4, "frame": { "x": 22, "y": 310, "w": 320, "h": 1.5 } },
+        { "type": "text", "value": "", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@onAccent", "live": { "kind": "relative", "target": "{{field.date}}" }, "frame": { "x": 22, "y": 326, "w": 320, "h": 22 }, "mirror": true },
+        { "type": "button", "action": "open.app", "frame": { "x": 0, "y": 0, "w": 364, "h": 382 } }
+      ]
+    }
+  }
 }

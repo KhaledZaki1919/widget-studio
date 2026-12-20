@@ -12,5 +12,19 @@
   ],
   "layers": [
     { "type": "image", "source": "user_image", "fit": "fill", "mask": "circle", "frame": { "x": 6, "y": 6, "w": 158, "h": 158 } }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "image", "source": "user_image", "fit": "fill", "mask": "circle", "frame": { "x": 14, "y": 10, "w": 150, "h": 150 }, "mirror": true },
+        { "type": "text", "value": "{{date.EEEE}}", "font": { "family": "system", "size": 14, "weight": "semibold" }, "color": "@muted", "frame": { "x": 184, "y": 46, "w": 166, "h": 20 }, "mirror": true },
+        { "type": "text", "value": "{{date.d}} {{date.MMMM}}", "font": { "family": "system-serif", "size": 26 }, "color": "@fg", "frame": { "x": 184, "y": 70, "w": 166, "h": 34 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "image", "source": "user_image", "fit": "fill", "mask": "circle", "frame": { "x": 22, "y": 31, "w": 320, "h": 320 } }
+      ]
+    }
+  }
 }

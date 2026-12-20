@@ -14,5 +14,21 @@
     { "type": "image", "source": "user_image", "fit": "fill", "mask": "rect", "filter": "halftone", "frame": { "x": 0, "y": 0, "w": 170, "h": 170 } },
     { "type": "shape", "kind": "circle", "fill": "@fg", "frame": { "x": 128, "y": 128, "w": 30, "h": 30 }, "mirror": true },
     { "type": "icon", "symbol": "music.note", "size": 12, "color": "@bg", "frame": { "x": 128, "y": 128, "w": 30, "h": 30 }, "mirror": true }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "image", "source": "user_image", "fit": "fill", "mask": "rect", "filter": "halftone", "frame": { "x": 0, "y": 0, "w": 364, "h": 170 } },
+        { "type": "shape", "kind": "circle", "fill": "@fg", "mirror": true, "frame": { "x": 318, "y": 124, "w": 34, "h": 34 } },
+        { "type": "icon", "symbol": "music.note", "size": 14, "color": "@bg", "frame": { "x": 318, "y": 124, "w": 34, "h": 34 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "image", "source": "user_image", "fit": "fill", "mask": "rect", "filter": "halftone", "frame": { "x": 0, "y": 0, "w": 364, "h": 382 } },
+        { "type": "shape", "kind": "circle", "fill": "@fg", "mirror": true, "frame": { "x": 314, "y": 332, "w": 38, "h": 38 } },
+        { "type": "icon", "symbol": "music.note", "size": 15, "color": "@bg", "frame": { "x": 314, "y": 332, "w": 38, "h": 38 }, "mirror": true }
+      ]
+    }
+  }
 }

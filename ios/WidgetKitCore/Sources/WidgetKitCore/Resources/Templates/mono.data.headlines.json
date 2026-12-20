@@ -16,5 +16,24 @@
     { "type": "text", "value": "{{feed.source.title}}", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@fg", "frame": { "x": 18, "y": 36, "w": 328, "h": 40 }, "maxLines": 2, "mirror": true },
     { "type": "text", "value": "{{feed.source.title2}}", "font": { "family": "system", "size": 13, "weight": "regular" }, "color": "@fg", "frame": { "x": 18, "y": 82, "w": 328, "h": 36 }, "maxLines": 2, "mirror": true },
     { "type": "text", "value": "{{feed.source.title3}}", "font": { "family": "system", "size": 13, "weight": "regular" }, "color": "@muted", "frame": { "x": 18, "y": 122, "w": 328, "h": 36 }, "maxLines": 2, "mirror": true }
-  ]
+  ],
+  "sizes": {
+    "small": {
+      "layers": [
+        { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 10, "weight": "bold" }, "color": "@accent", "tracking": 1, "frame": { "x": 14, "y": 14, "w": 142, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{feed.source.title}}", "font": { "family": "system", "size": 14, "weight": "semibold" }, "color": "@fg", "maxLines": 4, "frame": { "x": 14, "y": 34, "w": 142, "h": 80 }, "mirror": true },
+        { "type": "text", "value": "{{feed.source.title2}}", "font": { "family": "system", "size": 11 }, "color": "@muted", "maxLines": 2, "frame": { "x": 14, "y": 120, "w": 142, "h": 34 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 12, "weight": "bold" }, "color": "@accent", "tracking": 1, "frame": { "x": 20, "y": 20, "w": 324, "h": 16 }, "mirror": true },
+        { "type": "text", "value": "{{feed.source.title}}", "font": { "family": "system", "size": 20, "weight": "semibold" }, "color": "@fg", "maxLines": 4, "frame": { "x": 20, "y": 44, "w": 324, "h": 106 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 164, "w": 324, "h": 1.5 } },
+        { "type": "text", "value": "{{feed.source.title2}}", "font": { "family": "system", "size": 15 }, "color": "@fg", "maxLines": 3, "frame": { "x": 20, "y": 180, "w": 324, "h": 80 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 272, "w": 324, "h": 1.5 } },
+        { "type": "text", "value": "{{feed.source.title3}}", "font": { "family": "system", "size": 15 }, "color": "@muted", "maxLines": 3, "frame": { "x": 20, "y": 288, "w": 324, "h": 80 }, "mirror": true }
+      ]
+    }
+  }
 }
