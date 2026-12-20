@@ -128,7 +128,7 @@ final class DesignsModel {
 @MainActor
 @Observable
 final class AppState {
-    enum Tab: Hashable { case library, myWidgets, tasks, settings }
+    enum Tab: Hashable { case library, myWidgets, create, tasks, settings }
     var tab: Tab = .library
     /// Create from image (M5), opened from the Library and My widgets.
     var isCreatingFromImage = false

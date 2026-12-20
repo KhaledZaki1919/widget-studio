@@ -31,76 +31,68 @@ struct MyWidgetsView: View {
     }
 
     var body: some View {
-        List {
-            if !designs.isShared {
-                Section {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if !designs.isShared {
                     Label("mywidgets.storeMode", systemImage: "info.circle")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(uiColor: .secondarySystemGroupedBackground)))
                         .accessibilityIdentifier("ax.mywidgets.storeMode")
                 }
-            }
-            if designs.designs.isEmpty {
-                Section {
-                    VStack(spacing: 12) {
-                        LogoMark(onDark: true)
-                            .frame(width: 72, height: 72)
-                            .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(Color(red: 0.055, green: 0.055, blue: 0.055)))
-                            .accessibilityHidden(true)
-                        Text("mywidgets.empty.title").font(.headline).multilineTextAlignment(.center)
-                        Text("mywidgets.empty.body").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                        Button {
-                            appState.tab = .library
-                        } label: {
-                            Label("mywidgets.empty.browse", systemImage: "square.grid.2x2")
+                if designs.designs.isEmpty {
+                    emptyState
+                } else {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 14, alignment: .top), GridItem(.flexible(), spacing: 14, alignment: .top)],
+                              spacing: 18) {
+                        ForEach(designs.designs) { design in
+                            card(design)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("ax.mywidgets.empty.browse")
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("ax.mywidgets.empty")
                 }
             }
-            Section {
-                Button {
-                    appState.isCreatingFromImage = true
-                } label: {
-                    Label("create.button", systemImage: "sparkles")
-                }
-                .accessibilityIdentifier("ax.mywidgets.create")
-                Button {
-                    DocumentPicker.present { bulk = BulkRequest(urls: $0) }
-                } label: {
-                    Label("mywidgets.import", systemImage: "square.and.arrow.down")
-                }
-                .accessibilityIdentifier("ax.mywidgets.import")
-                Button {
-                    DocumentPicker.present(folder: true) { bulk = BulkRequest(urls: $0) }
-                } label: {
-                    Label("mywidgets.importFolder", systemImage: "folder")
-                }
-                .accessibilityIdentifier("ax.mywidgets.importFolder")
-                Button {
-                    importClipboard()
-                } label: {
-                    Label("mywidgets.importClipboard", systemImage: "doc.on.clipboard")
-                }
-                .accessibilityIdentifier("ax.mywidgets.importClipboard")
-            } footer: {
-                Text("bulk.pick.hint")
-            }
-            ForEach(designs.designs) { design in
-                row(design)
-            }
+            .padding(16)
         }
+        .background(Color(uiColor: .systemGroupedBackground))
         .accessibilityIdentifier("ax.mywidgets.list")
         .navigationTitle("mywidgets.title")
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button {
+                        appState.isCreatingFromImage = true
+                    } label: {
+                        Label("create.button", systemImage: "wand.and.stars")
+                    }
+                    .accessibilityIdentifier("ax.mywidgets.create")
+                    Button {
+                        DocumentPicker.present { bulk = BulkRequest(urls: $0) }
+                    } label: {
+                        Label("mywidgets.import", systemImage: "square.and.arrow.down")
+                    }
+                    .accessibilityIdentifier("ax.mywidgets.import")
+                    Button {
+                        DocumentPicker.present(folder: true) { bulk = BulkRequest(urls: $0) }
+                    } label: {
+                        Label("mywidgets.importFolder", systemImage: "folder")
+                    }
+                    .accessibilityIdentifier("ax.mywidgets.importFolder")
+                    Button {
+                        importClipboard()
+                    } label: {
+                        Label("mywidgets.importClipboard", systemImage: "doc.on.clipboard")
+                    }
+                    .accessibilityIdentifier("ax.mywidgets.importClipboard")
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(Text("tab.create"))
+                .accessibilityIdentifier("ax.mywidgets.add")
+            }
             if !designs.designs.isEmpty {
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: .topBarLeading) {
                     Button(selecting ? "common.done" : "mywidgets.select") {
                         selecting.toggle()
                         selected = []
@@ -147,6 +139,40 @@ struct MyWidgetsView: View {
         }
     }
 
+    private var emptyState: some View {
+        VStack(spacing: 14) {
+            LogoMark(onDark: true)
+                .frame(width: 84, height: 84)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(Color(red: 0.055, green: 0.055, blue: 0.055)))
+                .accessibilityHidden(true)
+            Text("mywidgets.empty.title").font(.title3.weight(.semibold)).multilineTextAlignment(.center)
+            Text("mywidgets.empty.body").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            HStack(spacing: 10) {
+                Button {
+                    appState.tab = .library
+                } label: {
+                    Label("mywidgets.empty.browse", systemImage: "square.grid.2x2")
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("ax.mywidgets.empty.browse")
+                Button {
+                    appState.isCreatingFromImage = true
+                } label: {
+                    Label("create.button", systemImage: "wand.and.stars")
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("ax.mywidgets.empty.create")
+            }
+            .controlSize(.large)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 48)
+        .padding(.horizontal, 16)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("ax.mywidgets.empty")
+    }
+
     /// Delete for the selection, or Undo after a delete.
     @ViewBuilder private var bottomBar: some View {
         if selecting {
@@ -177,42 +203,43 @@ struct MyWidgetsView: View {
         if selected.contains(design.id) { selected.remove(design.id) } else { selected.insert(design.id) }
     }
 
-    private func row(_ design: SavedDesign) -> some View {
+    private func card(_ design: SavedDesign) -> some View {
         Button {
             if selecting { toggleSelection(design) } else { editing = design }
         } label: {
-            HStack(spacing: 14) {
-                if selecting {
-                    Image(systemName: selected.contains(design.id) ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(selected.contains(design.id) ? Color.accentColor : .secondary)
-                        .accessibilityHidden(true)
-                }
+            VStack(alignment: .leading, spacing: 8) {
                 DesignPreview(design: design, image: designs.image(for: design), language: language)
-                    .frame(width: design.spec.family == .small ? 76 : 150)
-                VStack(alignment: .leading, spacing: 4) {
+                    .overlay(alignment: .topTrailing) {
+                        if selecting {
+                            Image(systemName: selected.contains(design.id) ? "checkmark.circle.fill" : "circle")
+                                .font(.title3)
+                                .symbolRenderingMode(.multicolor)
+                                .foregroundStyle(selected.contains(design.id) ? Color.accentColor : .white)
+                                .shadow(radius: 2)
+                                .padding(6)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: design.name)
-                        .font(.body.weight(.medium))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
+                        .lineLimit(1)
                     Text(verbatim: subtitle(design))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                Spacer(minLength: 0)
             }
-            .padding(.vertical, 6)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: design.name))
         .accessibilityValue(Text(verbatim: subtitle(design)))
         .accessibilityHint(Text("mywidgets.row.hint"))
+        .accessibilityAddTraits(selecting && selected.contains(design.id) ? .isSelected : [])
         .accessibilityIdentifier("ax.mywidgets.design")
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { deleting = design } label: { Label("mywidgets.delete", systemImage: "trash") }
-            Button { startRename(design) } label: { Label("mywidgets.rename", systemImage: "pencil") }
-                .tint(.orange)
-        }
         .contextMenu {
             Button { editing = design } label: { Label("mywidgets.edit", systemImage: "slider.horizontal.3") }
             Button { startRename(design) } label: { Label("mywidgets.rename", systemImage: "pencil") }
@@ -235,7 +262,8 @@ struct MyWidgetsView: View {
         case .rectangular: language == "ar" ? "مستطيل للقفل" : "Lock rectangular"
         case .inline: language == "ar" ? "سطر للقفل" : "Lock inline"
         }
-        return [design.spec.category?.title.resolved(language: language), size].compactMap { $0 }.joined(separator: " · ")
+        let extra = design.spec.layoutFamilies.count > 1 ? design.spec.layoutFamilies.map(SizeBadges.letter).joined(separator: " ") : nil
+        return [design.spec.category?.title.resolved(language: language), extra ?? size].compactMap { $0 }.joined(separator: " · ")
     }
 
     private func copyName(_ design: SavedDesign) -> String {

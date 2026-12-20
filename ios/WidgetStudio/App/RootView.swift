@@ -3,7 +3,7 @@ import UIKit
 import WidgetKit
 import WidgetKitCore
 
-/// Four tabs: the template library, My widgets (M3), Tasks (ADR-028) and Settings (M4). Diagnostics (with the M1 test designs)
+/// Five tabs: the gallery, My widgets (M3), Create (2026-12 redesign), Tasks (ADR-028) and Settings (M4). Diagnostics (with the M1 test designs)
 /// opens from the Library toolbar button (until M6), a long press on the version, or the check
 /// widget (`widgetstudio://diagnostics`).
 struct RootView: View {
@@ -27,14 +27,20 @@ struct RootView: View {
                         DiagnosticsView()
                     }
             }
-            .tabItem { Label("tab.library", systemImage: "square.grid.2x2") }
+            .tabItem { Label("tab.library", systemImage: "square.grid.2x2.fill") }
             .tag(AppState.Tab.library)
 
             NavigationStack {
                 MyWidgetsView()
             }
-            .tabItem { Label("tab.myWidgets", systemImage: "rectangle.stack") }
+            .tabItem { Label("tab.myWidgets", systemImage: "rectangle.stack.fill") }
             .tag(AppState.Tab.myWidgets)
+
+            NavigationStack {
+                CreateView()
+            }
+            .tabItem { Label("tab.create", systemImage: "plus.app.fill") }
+            .tag(AppState.Tab.create)
 
             NavigationStack {
                 TasksView()
@@ -45,7 +51,7 @@ struct RootView: View {
             NavigationStack {
                 SettingsView()
             }
-            .tabItem { Label("tab.settings", systemImage: "gearshape") }
+            .tabItem { Label("tab.settings", systemImage: "gearshape.fill") }
             .tag(AppState.Tab.settings)
         }
         .fullScreenCover(isPresented: $appState.isShowingOnboarding) {

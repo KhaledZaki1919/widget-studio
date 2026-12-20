@@ -17,19 +17,9 @@ struct TemplateDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Button {
-                    customizing = SavedDesign.new(from: spec, language: language)
-                } label: {
-                    Label("detail.customize", systemImage: "slider.horizontal.3")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .accessibilityIdentifier("ax.detail.customize")
-
+            VStack(alignment: .leading, spacing: 18) {
+                header
                 PermissionNotices(spec: spec)
-
                 Picker("detail.appearance", selection: $theme) {
                     Text("detail.light").tag(SpecTheme.light)
                     Text("detail.dark").tag(SpecTheme.dark)
@@ -37,51 +27,108 @@ struct TemplateDetailView: View {
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("ax.detail.theme")
 
-                ForEach(spec.family.supportedFamilies, id: \.self) { family in
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(Self.sizeName(family))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                // ADR-037: every size, each with its own layout.
+                ForEach(sizes, id: \.self) { family in
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text(Self.sizeName(family))
+                                .font(.subheadline.weight(.semibold))
+                            Spacer()
+                            if spec.hasLayout(for: family) || family.isLockScreen {
+                                Text("detail.ownLayout")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                         SpecPreview(spec: spec, language: language, family: family, theme: theme)
-                            .frame(maxWidth: family == .small ? 180 : .infinity)
+                            .frame(maxWidth: family == .small || family.isLockScreen ? 170 : .infinity)
+                            .frame(maxWidth: .infinity)
                             .id("\(family.rawValue).\(theme.rawValue)")
                             .accessibilityLabel(Text("detail.preview.label \(spec.name.resolved(language: language))"))
                             .accessibilityValue(Text(Self.sizeName(family)))
                             .accessibilityIdentifier("ax.detail.preview.\(family.rawValue)")
                     }
+                    .padding(16)
+                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(uiColor: .secondarySystemGroupedBackground)))
                 }
 
                 if !spec.fields.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("detail.fields")
-                            .font(.subheadline.weight(.semibold))
+                    infoCard(title: "detail.fields", symbol: "slider.horizontal.3") {
                         Text(verbatim: spec.fields.map { $0.label.resolved(language: language) }.joined(separator: " · "))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
                         Text("detail.fields.footer")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
                     }
                 }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("detail.howTo.title")
-                        .font(.subheadline.weight(.semibold))
+                infoCard(title: "detail.howTo.title", symbol: "plus.square.on.square") {
                     Text("detail.howTo.body")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
                 Text("detail.sampleData")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
             .padding(16)
+            .padding(.bottom, 70)
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                customizing = SavedDesign.new(from: spec, language: language)
+            } label: {
+                Label("detail.customize", systemImage: "slider.horizontal.3")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.bar)
+            .accessibilityIdentifier("ax.detail.customize")
         }
         .navigationTitle(Text(verbatim: spec.name.resolved(language: language)))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $customizing) { design in
             EditorView(design: design, isNew: true)
         }
+    }
+
+    /// Lock Screen templates have one size; home templates every size they fill.
+    private var sizes: [SpecFamily] {
+        spec.family.isLockScreen ? [spec.family] : spec.layoutFamilies
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            Image(systemName: spec.category.map(LibraryView.symbol) ?? "square.grid.2x2")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.accentColor))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: spec.name.resolved(language: language))
+                    .font(.title2.weight(.bold))
+                if let category = spec.category {
+                    Text(verbatim: category.title.resolved(language: language))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            SizeBadges(families: sizes)
+        }
+    }
+
+    private func infoCard<Content: View>(title: LocalizedStringKey, symbol: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: symbol)
+                .font(.subheadline.weight(.semibold))
+            VStack(alignment: .leading, spacing: 6) { content() }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(uiColor: .secondarySystemGroupedBackground)))
     }
 
     static func sizeName(_ family: SpecFamily) -> LocalizedStringKey {

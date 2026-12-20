@@ -121,6 +121,16 @@ struct EditorView: View {
     /// Name, the template's fields and the photo.
     @ViewBuilder private var contentPane: some View {
         @Bindable var model = model
+        if let onRegenerate {
+            Section {
+                Button(action: onRegenerate) {
+                    Label("create.regenerate", systemImage: "arrow.clockwise")
+                }
+                .accessibilityIdentifier("ax.editor.regenerate")
+            } footer: {
+                Text("create.regenerate.footer")
+            }
+        }
         Section("editor.name") {
             TextField("editor.name", text: $model.design.name)
                 .accessibilityIdentifier("ax.editor.name")
@@ -136,18 +146,8 @@ struct EditorView: View {
         InteractiveSection(model: model)
     }
 
-    /// AI tools, this size's layout, delete.
+    /// Preview requests, this size's layout, delete.
     @ViewBuilder private var morePane: some View {
-        if let onRegenerate {
-            Section {
-                Button(action: onRegenerate) {
-                    Label("create.regenerate", systemImage: "arrow.clockwise")
-                }
-                .accessibilityIdentifier("ax.editor.regenerate")
-            } footer: {
-                Text("create.regenerate.footer")
-            }
-        }
         PreviewRequestSection(model: model)
         if model.editingSize != model.primaryFamily {
             Section {

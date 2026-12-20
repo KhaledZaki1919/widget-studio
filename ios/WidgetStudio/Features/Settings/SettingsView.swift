@@ -27,38 +27,54 @@ struct SettingsView: View {
                 NavigationLink {
                     AISettingsView()
                 } label: {
-                    Label("ai.title", systemImage: "sparkles")
+                    SettingsIcon(symbol: "sparkles", color: .purple) { Text("ai.title") }
                 }
                 .accessibilityIdentifier("ax.settings.ai")
-            } footer: {
-                Text("ai.settings.footer")
-            }
-            Section {
-                Picker("settings.clock", selection: binding(\.clockFormat)) {
+                Picker(selection: binding(\.clockFormat)) {
                     Text("settings.clock.device").tag(ClockFormat.device)
                     Text("settings.clock.h12").tag(ClockFormat.h12)
                     Text("settings.clock.h24").tag(ClockFormat.h24)
+                } label: {
+                    SettingsIcon(symbol: "clock.fill", color: .gray) { Text("settings.clock") }
                 }
                 .accessibilityIdentifier("ax.settings.clock")
+                Picker(selection: binding(\.temperatureUnit)) {
+                    Text("settings.units.celsius").tag(AppSettings.TemperatureUnit.celsius)
+                    Text("settings.units.fahrenheit").tag(AppSettings.TemperatureUnit.fahrenheit)
+                } label: {
+                    SettingsIcon(symbol: "thermometer.medium", color: .cyan) { Text("settings.units") }
+                }
+                .accessibilityIdentifier("ax.settings.units")
+            } header: {
+                Text("settings.general")
             } footer: {
                 Text("settings.clock.footer")
             }
-            Section("settings.weather") {
-                Picker("settings.units", selection: binding(\.temperatureUnit)) {
-                    Text("settings.units.celsius").tag(AppSettings.TemperatureUnit.celsius)
-                    Text("settings.units.fahrenheit").tag(AppSettings.TemperatureUnit.fahrenheit)
-                }
-                .accessibilityIdentifier("ax.settings.units")
-            }
             Section {
-                Picker("settings.prayer.method", selection: binding(\.prayerMethod)) {
+                Picker(selection: binding(\.prayerMethod)) {
                     ForEach(PrayerCalculator.methods, id: \.self) { method in
                         Text(verbatim: Self.methodName(method, language: language)).tag(method)
                     }
+                } label: {
+                    SettingsIcon(symbol: "moon.stars.fill", color: .indigo) { Text("settings.prayer.method") }
                 }
                 .accessibilityIdentifier("ax.settings.method")
-                NavigationLink("compass.title") { QiblaView() }
-                    .accessibilityIdentifier("ax.settings.qibla")
+                NavigationLink { QiblaView() } label: {
+                    SettingsIcon(symbol: "location.north.circle.fill", color: .green) { Text("compass.title") }
+                }
+                .accessibilityIdentifier("ax.settings.qibla")
+                Toggle(isOn: binding(\.tasbeehAutoAdvance)) {
+                    SettingsIcon(symbol: "arrow.triangle.2.circlepath", color: .teal) { Text("tasbeeh.autoAdvance") }
+                }
+                .accessibilityIdentifier("ax.settings.autoAdvance")
+                NavigationLink {
+                    DhikrListView()
+                } label: {
+                    SettingsIcon(symbol: "list.bullet", color: .teal) {
+                        LabeledContent("tasbeeh.list", value: "\(live.settings.dhikrList.count)")
+                    }
+                }
+                .accessibilityIdentifier("ax.settings.dhikrs")
             } header: {
                 Text("settings.prayer")
             } footer: {
@@ -66,52 +82,42 @@ struct SettingsView: View {
             }
             Section("settings.health") {
                 Stepper(value: binding(\.stepGoal), in: 1000...40000, step: 500) {
-                    LabeledContent("settings.steps.goal", value: "\(live.settings.stepGoal)")
+                    SettingsIcon(symbol: "figure.walk", color: .pink) {
+                        LabeledContent("settings.steps.goal", value: "\(live.settings.stepGoal)")
+                    }
                 }
                 .accessibilityIdentifier("ax.settings.stepGoal")
             }
-            Section {
-                Toggle("tasbeeh.autoAdvance", isOn: binding(\.tasbeehAutoAdvance))
-                    .accessibilityIdentifier("ax.settings.autoAdvance")
-                NavigationLink {
-                    DhikrListView()
-                } label: {
-                    LabeledContent("tasbeeh.list", value: "\(live.settings.dhikrList.count)")
+            Section("settings.widgets") {
+                NavigationLink { TilesListView() } label: {
+                    SettingsIcon(symbol: "square.grid.2x2.fill", color: .orange) { Text("tiles.list.title") }
                 }
-                .accessibilityIdentifier("ax.settings.dhikrs")
-            } header: {
-                Text("tasbeeh.title")
-            } footer: {
-                Text(designs.isShared ? "tasbeeh.footer" : "tasbeeh.footer.storeMode")
-            }
-            permissionsSection
-            Section {
-                NavigationLink("tiles.list.title") { TilesListView() }
-                    .accessibilityIdentifier("ax.settings.tiles")
-                NavigationLink {
-                    BackupView()
-                } label: {
-                    Label("share.backup.title", systemImage: "externaldrive")
-                }
-                .accessibilityIdentifier("ax.settings.backup")
-                NavigationLink {
-                    LiveActivityView()
-                } label: {
-                    Label("live.title.screen", systemImage: "timer")
+                .accessibilityIdentifier("ax.settings.tiles")
+                NavigationLink { LiveActivityView() } label: {
+                    SettingsIcon(symbol: "timer", color: .red) { Text("live.title.screen") }
                 }
                 .accessibilityIdentifier("ax.settings.live")
-                NavigationLink("settings.shortcuts.guide") { ShortcutGuideView() }
-                    .accessibilityIdentifier("ax.settings.shortcutGuide")
+                NavigationLink { BackupView() } label: {
+                    SettingsIcon(symbol: "externaldrive.fill", color: .blue) { Text("share.backup.title") }
+                }
+                .accessibilityIdentifier("ax.settings.backup")
+                NavigationLink { ShortcutGuideView() } label: {
+                    SettingsIcon(symbol: "square.stack.3d.up.fill", color: .mint) { Text("settings.shortcuts.guide") }
+                }
+                .accessibilityIdentifier("ax.settings.shortcutGuide")
             }
-            Section {
-                Button("settings.intro") { appState.showIntroduction() }
-                    .accessibilityIdentifier("ax.settings.intro")
+            permissionsSection
+            Section("settings.about") {
+                Button { appState.showIntroduction() } label: {
+                    SettingsIcon(symbol: "sparkles.rectangle.stack.fill", color: .accentColor) { Text("settings.intro").foregroundStyle(.primary) }
+                }
+                .accessibilityIdentifier("ax.settings.intro")
                 Link(destination: AppInfo.privacyURL) {
-                    Label("settings.privacy", systemImage: "hand.raised")
+                    SettingsIcon(symbol: "hand.raised.fill", color: .blue) { Text("settings.privacy").foregroundStyle(.primary) }
                 }
                 .accessibilityIdentifier("ax.settings.privacy")
                 Link(destination: AppInfo.supportURL) {
-                    Label("settings.support", systemImage: "questionmark.circle")
+                    SettingsIcon(symbol: "questionmark.circle.fill", color: .gray) { Text("settings.support").foregroundStyle(.primary) }
                 }
                 .accessibilityIdentifier("ax.settings.support")
                 // Long-press opens the hidden Diagnostics (M6).

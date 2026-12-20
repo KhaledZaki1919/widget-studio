@@ -43,7 +43,10 @@ final class CreateFromImageUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ax.editor.regenerate"].exists, "Regenerate missing on the result")
         XCTAssertTrue(save.isEnabled, "Save is disabled for the generated design")
 
-        // The layer editor (M6.1): open the list and the first layer, then come back.
+        // The layer editor (M6.1): the Layers pane, the list and the first layer, then back.
+        let pane = app.segmentedControls["ax.editor.pane"]
+        XCTAssertTrue(pane.waitForExistence(timeout: 5), "editor panes missing")
+        pane.buttons["Layers"].tap()
         let layers = app.buttons["ax.editor.layers"]
         for _ in 0..<8 where !(layers.exists && layers.isHittable) { app.swipeUp() }
         XCTAssertTrue(layers.exists, "Layers entry missing in the editor")

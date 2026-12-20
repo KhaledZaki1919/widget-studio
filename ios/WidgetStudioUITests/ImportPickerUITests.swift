@@ -76,11 +76,12 @@ final class ImportPickerUITests: XCTestCase {
         return app
     }
 
+    /// The Create tab's Import files row (2026-12 redesign); the result lists in My widgets.
     private func openFromMyWidgets(_ app: XCUIApplication) {
-        app.tabBars.buttons.element(boundBy: 1).tap()
-        let open = app.buttons["ax.mywidgets.import"]
+        app.tabBars.buttons.element(boundBy: 2).tap()
+        let open = app.buttons["ax.create.hub.files"]
         for _ in 0..<6 where !(open.exists && open.isHittable) { app.swipeUp() }
-        XCTAssertTrue(open.waitForExistence(timeout: 10), "Import button missing in My widgets")
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "Import files missing in Create")
         open.tap()
     }
 

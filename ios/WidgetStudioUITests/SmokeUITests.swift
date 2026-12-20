@@ -20,7 +20,7 @@ final class SmokeUITests: XCTestCase {
     func openDiagnostics(_ app: XCUIApplication) {
         let tabs = app.tabBars.firstMatch
         XCTAssertTrue(tabs.waitForExistence(timeout: 15), "tab bar not found")
-        tabs.buttons.element(boundBy: 3).tap()
+        tabs.buttons.element(boundBy: 4).tap()
         let version = app.descendants(matching: .any)["ax.settings.version"]
         for _ in 0..<12 where !(version.exists && version.isHittable) {
             app.swipeUp()
@@ -58,8 +58,11 @@ final class SmokeUITests: XCTestCase {
         template.tap()
         let medium = app.descendants(matching: .any)["ax.detail.preview.medium"]
         XCTAssertTrue(medium.waitForExistence(timeout: 10), "medium preview missing in detail")
-        XCTAssertTrue(app.descendants(matching: .any)["ax.detail.preview.large"].exists, "large preview missing in detail")
-        XCTAssertFalse(app.descendants(matching: .any)["ax.detail.preview.small"].exists, "small preview shown for a medium template")
+        let large = app.descendants(matching: .any)["ax.detail.preview.large"]
+        for _ in 0..<4 where !large.exists { app.swipeUp() }
+        XCTAssertTrue(large.exists, "large preview missing in detail")
+        // ADR-037: the medium template also has its own small layout.
+        XCTAssertTrue(app.descendants(matching: .any)["ax.detail.preview.small"].exists, "small layout missing in detail")
     }
 
     /// M3: Customize a template, rename it, save, and find it in My widgets.
@@ -98,7 +101,7 @@ final class SmokeUITests: XCTestCase {
         let app = launch(language: "ar")
         let tabs = app.tabBars.firstMatch
         XCTAssertTrue(tabs.waitForExistence(timeout: 15), "tab bar not found")
-        tabs.buttons.element(boundBy: 3).tap()
+        tabs.buttons.element(boundBy: 4).tap()
         XCTAssertTrue(app.descendants(matching: .any)["ax.settings.units"].waitForExistence(timeout: 10), "units picker missing")
         XCTAssertTrue(app.descendants(matching: .any)["ax.settings.method"].exists, "prayer method missing")
         XCTAssertTrue(app.descendants(matching: .any)["ax.settings.stepGoal"].exists, "step goal missing")
