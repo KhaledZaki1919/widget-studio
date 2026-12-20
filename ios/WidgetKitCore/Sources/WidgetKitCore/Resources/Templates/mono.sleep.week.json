@@ -13,5 +13,28 @@
     { "type": "icon", "symbol": "moon.stars.fill", "size": 16, "color": "@accent", "frame": { "x": 14, "y": 130, "w": 24, "h": 24 }, "mirror": true },
     { "type": "text", "value": { "en": "BEST NIGHT IN RED", "ar": "أفضل ليلة بالأحمر" }, "font": { "family": "system", "size": 8, "weight": "medium" }, "tracking": 1, "color": "@muted", "frame": { "x": 42, "y": 136, "w": 110, "h": 12 }, "mirror": true },
     { "type": "dotBars", "bars": 7, "maxDots": 9, "values": "{{sleep.week}}", "color": "@fg", "offColor": "@dim", "highlightColor": "@accent", "labels": { "en": "S,M,T,W,T,F,S", "ar": "ح,ن,ث,ر,خ,ج,س" }, "frame": { "x": 160, "y": 14, "w": 190, "h": 142 }, "mirror": true }
-  ]
+  ],
+  "sizes": {
+    "small": {
+      "layers": [
+        { "type": "text", "value": { "en": "LAST NIGHT", "ar": "الليلة الماضية" }, "font": { "family": "system", "size": 9, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 16, "y": 14, "w": 138, "h": 12 }, "mirror": true },
+        { "type": "text", "value": "{{sleep.lastNight}}", "font": { "family": "dot", "size": 24, "weight": "bold" }, "color": "@fg", "frame": { "x": 14, "y": 28, "w": 142, "h": 32 }, "mirror": true },
+        { "type": "dotBars", "bars": 7, "maxDots": 7, "values": "{{sleep.week}}", "color": "@fg", "offColor": "@dim", "highlightColor": "@accent", "labels": { "en": "S,M,T,W,T,F,S", "ar": "ح,ن,ث,ر,خ,ج,س" }, "frame": { "x": 14, "y": 66, "w": 142, "h": 92 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "icon", "symbol": "moon.stars.fill", "size": 22, "color": "@accent", "frame": { "x": 20, "y": 20, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "text", "value": { "en": "LAST NIGHT", "ar": "الليلة الماضية" }, "font": { "family": "system", "size": 11, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 56, "y": 28, "w": 200, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{sleep.lastNight}}", "font": { "family": "dot", "size": 46, "weight": "bold" }, "color": "@fg", "frame": { "x": 18, "y": 56, "w": 240, "h": 56 }, "mirror": true },
+        { "type": "text", "value": { "en": "BED", "ar": "النوم" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 124, "w": 150, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{sleep.bedtime}}", "font": { "family": "dot", "size": 20, "weight": "bold" }, "color": "@fg", "frame": { "x": 20, "y": 140, "w": 150, "h": 28 }, "mirror": true },
+        { "type": "text", "value": { "en": "WAKE", "ar": "الاستيقاظ" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 190, "y": 124, "w": 150, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{sleep.wake}}", "font": { "family": "dot", "size": 20, "weight": "bold" }, "color": "@fg", "frame": { "x": 190, "y": 140, "w": 150, "h": 28 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 184, "w": 324, "h": 1.5 } },
+        { "type": "dotBars", "bars": 7, "maxDots": 9, "values": "{{sleep.week}}", "color": "@fg", "offColor": "@dim", "highlightColor": "@accent", "labels": { "en": "S,M,T,W,T,F,S", "ar": "ح,ن,ث,ر,خ,ج,س" }, "frame": { "x": 20, "y": 196, "w": 324, "h": 150 }, "mirror": true },
+        { "type": "text", "value": { "en": "BEST NIGHT IN RED", "ar": "أفضل ليلة بالأحمر" }, "font": { "family": "system", "size": 9, "weight": "medium" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 354, "w": 324, "h": 14 }, "mirror": true }
+      ]
+    }
+  }
 }

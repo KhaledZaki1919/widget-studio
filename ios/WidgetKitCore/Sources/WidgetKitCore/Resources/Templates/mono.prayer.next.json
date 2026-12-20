@@ -12,5 +12,59 @@
     { "type": "text", "value": "{{prayer.next.name}}", "font": { "family": "arabic", "size": 24, "weight": "bold" }, "color": "@fg", "frame": { "x": 16, "y": 32, "w": 138, "h": 34 }, "mirror": true },
     { "type": "text", "value": "{{prayer.next.time}}", "font": { "family": "dot", "size": 34, "weight": "bold" }, "color": "@fg", "frame": { "x": 14, "y": 72, "w": 142, "h": 44 }, "mirror": true },
     { "type": "text", "value": "", "live": { "kind": "relative", "target": "{{prayer.next.time}}" }, "font": { "family": "system", "size": 12, "weight": "semibold" }, "color": "@accent", "frame": { "x": 16, "y": 130, "w": 138, "h": 18 }, "mirror": true }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "text", "value": { "en": "NEXT PRAYER", "ar": "الصلاة القادمة" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 18, "y": 18, "w": 160, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.next.name}}", "font": { "family": "arabic", "size": 26, "weight": "bold" }, "color": "@fg", "frame": { "x": 18, "y": 36, "w": 160, "h": 36 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.next.time}}", "font": { "family": "dot", "size": 32, "weight": "bold" }, "color": "@fg", "frame": { "x": 16, "y": 78, "w": 162, "h": 42 }, "mirror": true },
+        { "type": "text", "value": "", "font": { "family": "system", "size": 12, "weight": "semibold" }, "color": "@accent", "live": { "kind": "relative", "target": "{{prayer.next.time}}" }, "frame": { "x": 18, "y": 128, "w": 160, "h": 18 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "mirror": true, "frame": { "x": 190, "y": 20, "w": 1.5, "h": 130 } },
+        { "type": "text", "value": { "en": "Fajr", "ar": "الفجر" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@fg", "when": "{{prayer.next.key}} != fajr", "frame": { "x": 206, "y": 20, "w": 70, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Fajr", "ar": "الفجر" }, "font": { "family": "system", "size": 12, "weight": "bold" }, "color": "@accent", "when": "{{prayer.next.key}} == fajr", "frame": { "x": 206, "y": 20, "w": 70, "h": 22 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.fajr}}", "font": { "family": "dot", "size": 14, "weight": "bold" }, "color": "@fg", "align": "trailing", "frame": { "x": 276, "y": 20, "w": 72, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Dhuhr", "ar": "الظهر" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@fg", "when": "{{prayer.next.key}} != dhuhr", "frame": { "x": 206, "y": 47, "w": 70, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Dhuhr", "ar": "الظهر" }, "font": { "family": "system", "size": 12, "weight": "bold" }, "color": "@accent", "when": "{{prayer.next.key}} == dhuhr", "frame": { "x": 206, "y": 47, "w": 70, "h": 22 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.dhuhr}}", "font": { "family": "dot", "size": 14, "weight": "bold" }, "color": "@fg", "align": "trailing", "frame": { "x": 276, "y": 47, "w": 72, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Asr", "ar": "العصر" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@fg", "when": "{{prayer.next.key}} != asr", "frame": { "x": 206, "y": 74, "w": 70, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Asr", "ar": "العصر" }, "font": { "family": "system", "size": 12, "weight": "bold" }, "color": "@accent", "when": "{{prayer.next.key}} == asr", "frame": { "x": 206, "y": 74, "w": 70, "h": 22 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.asr}}", "font": { "family": "dot", "size": 14, "weight": "bold" }, "color": "@fg", "align": "trailing", "frame": { "x": 276, "y": 74, "w": 72, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Maghrib", "ar": "المغرب" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@fg", "when": "{{prayer.next.key}} != maghrib", "frame": { "x": 206, "y": 101, "w": 70, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Maghrib", "ar": "المغرب" }, "font": { "family": "system", "size": 12, "weight": "bold" }, "color": "@accent", "when": "{{prayer.next.key}} == maghrib", "frame": { "x": 206, "y": 101, "w": 70, "h": 22 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.maghrib}}", "font": { "family": "dot", "size": 14, "weight": "bold" }, "color": "@fg", "align": "trailing", "frame": { "x": 276, "y": 101, "w": 72, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Isha", "ar": "العشاء" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@fg", "when": "{{prayer.next.key}} != isha", "frame": { "x": 206, "y": 128, "w": 70, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Isha", "ar": "العشاء" }, "font": { "family": "system", "size": 12, "weight": "bold" }, "color": "@accent", "when": "{{prayer.next.key}} == isha", "frame": { "x": 206, "y": 128, "w": 70, "h": 22 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.isha}}", "font": { "family": "dot", "size": 14, "weight": "bold" }, "color": "@fg", "align": "trailing", "frame": { "x": 276, "y": 128, "w": 72, "h": 22 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "text", "value": { "en": "NEXT PRAYER", "ar": "الصلاة القادمة" }, "font": { "family": "system", "size": 11, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 22, "w": 200, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.next.name}}", "font": { "family": "arabic", "size": 30, "weight": "bold" }, "color": "@fg", "frame": { "x": 20, "y": 40, "w": 200, "h": 42 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.next.time}}", "font": { "family": "dot", "size": 34, "weight": "bold" }, "color": "@fg", "align": "trailing", "frame": { "x": 200, "y": 42, "w": 144, "h": 44 }, "mirror": true },
+        { "type": "text", "value": "", "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@accent", "live": { "kind": "relative", "target": "{{prayer.next.time}}" }, "frame": { "x": 20, "y": 88, "w": 324, "h": 18 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 14, "when": "{{prayer.next.key}} == fajr", "mirror": true, "frame": { "x": 16, "y": 122, "w": 332, "h": 44 } },
+        { "type": "icon", "symbol": "sunrise.fill", "size": 16, "color": "@fg", "frame": { "x": 30, "y": 133, "w": 22, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Fajr", "ar": "الفجر" }, "font": { "family": "system", "size": 15, "weight": "medium" }, "color": "@fg", "frame": { "x": 62, "y": 134, "w": 160, "h": 20 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.fajr}}", "font": { "family": "dot", "size": 18, "weight": "bold" }, "color": "@fg", "align": "trailing", "frame": { "x": 220, "y": 132, "w": 114, "h": 24 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 14, "when": "{{prayer.next.key}} == dhuhr", "mirror": true, "frame": { "x": 16, "y": 172, "w": 332, "h": 44 } },
+        { "type": "icon", "symbol": "sun.max.fill", "size": 16, "color": "@fg", "frame": { "x": 30, "y": 183, "w": 22, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Dhuhr", "ar": "الظهر" }, "font": { "family": "system", "size": 15, "weight": "medium" }, "color": "@fg", "frame": { "x": 62, "y": 184, "w": 160, "h": 20 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.dhuhr}}", "font": { "family": "dot", "size": 18, "weight": "bold" }, "color": "@fg", "align": "trailing", "frame": { "x": 220, "y": 182, "w": 114, "h": 24 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 14, "when": "{{prayer.next.key}} == asr", "mirror": true, "frame": { "x": 16, "y": 222, "w": 332, "h": 44 } },
+        { "type": "icon", "symbol": "sun.haze.fill", "size": 16, "color": "@fg", "frame": { "x": 30, "y": 233, "w": 22, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Asr", "ar": "العصر" }, "font": { "family": "system", "size": 15, "weight": "medium" }, "color": "@fg", "frame": { "x": 62, "y": 234, "w": 160, "h": 20 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.asr}}", "font": { "family": "dot", "size": 18, "weight": "bold" }, "color": "@fg", "align": "trailing", "frame": { "x": 220, "y": 232, "w": 114, "h": 24 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 14, "when": "{{prayer.next.key}} == maghrib", "mirror": true, "frame": { "x": 16, "y": 272, "w": 332, "h": 44 } },
+        { "type": "icon", "symbol": "sunset.fill", "size": 16, "color": "@fg", "frame": { "x": 30, "y": 283, "w": 22, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Maghrib", "ar": "المغرب" }, "font": { "family": "system", "size": 15, "weight": "medium" }, "color": "@fg", "frame": { "x": 62, "y": 284, "w": 160, "h": 20 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.maghrib}}", "font": { "family": "dot", "size": 18, "weight": "bold" }, "color": "@fg", "align": "trailing", "frame": { "x": 220, "y": 282, "w": 114, "h": 24 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 14, "when": "{{prayer.next.key}} == isha", "mirror": true, "frame": { "x": 16, "y": 322, "w": 332, "h": 44 } },
+        { "type": "icon", "symbol": "moon.stars.fill", "size": 16, "color": "@fg", "frame": { "x": 30, "y": 333, "w": 22, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "Isha", "ar": "العشاء" }, "font": { "family": "system", "size": 15, "weight": "medium" }, "color": "@fg", "frame": { "x": 62, "y": 334, "w": 160, "h": 20 }, "mirror": true },
+        { "type": "text", "value": "{{prayer.isha}}", "font": { "family": "dot", "size": 18, "weight": "bold" }, "color": "@fg", "align": "trailing", "frame": { "x": 220, "y": 332, "w": 114, "h": 24 }, "mirror": true }
+      ]
+    }
+  }
 }

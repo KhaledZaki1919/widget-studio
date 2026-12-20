@@ -88,5 +88,30 @@
    },
    "mirror": true
   }
- ]
+ ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "text", "value": { "en": "Year", "ar": "السنة" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@fg", "frame": { "x": 18, "y": 14, "w": 100, "h": 20 }, "mirror": true },
+        { "type": "text", "value": "{{year.progress}}%", "font": { "family": "dot", "size": 18, "weight": "bold" }, "color": "@accent", "frame": { "x": 18, "y": 136, "w": 160, "h": 22 }, "mirror": true },
+        { "type": "dotGrid", "rows": 6, "cols": 20, "dotSize": 11, "gap": 5, "onColor": "@fg", "offColor": "@dim", "values": "{{year.progress}}", "frame": { "x": 18, "y": 40, "w": 315, "h": 91 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{year.daysLeft}} days left", "ar": "متبقي {{year.daysLeft}} يومًا" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@muted", "align": "trailing", "frame": { "x": 186, "y": 138, "w": 160, "h": 18 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "text", "value": { "en": "Year", "ar": "السنة" }, "font": { "family": "system", "size": 16, "weight": "semibold" }, "color": "@fg", "frame": { "x": 20, "y": 18, "w": 160, "h": 22 }, "mirror": true },
+        { "type": "text", "value": "{{year.progress}}%", "font": { "family": "dot", "size": 22, "weight": "bold" }, "color": "@accent", "align": "trailing", "frame": { "x": 184, "y": 16, "w": 160, "h": 26 }, "mirror": true },
+        { "type": "dotGrid", "rows": 10, "cols": 20, "dotSize": 11, "gap": 5, "onColor": "@fg", "offColor": "@dim", "values": "{{year.progress}}", "frame": { "x": 23, "y": 52, "w": 315, "h": 155 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{year.daysLeft}} days left", "ar": "متبقي {{year.daysLeft}} يومًا" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@muted", "frame": { "x": 20, "y": 214, "w": 324, "h": 18 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 244, "w": 324, "h": 1.5 } },
+        { "type": "text", "value": { "en": "Month", "ar": "الشهر" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@fg", "frame": { "x": 20, "y": 258, "w": 160, "h": 18 }, "mirror": true },
+        { "type": "text", "value": "{{month.progress}}%", "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@accent", "align": "trailing", "frame": { "x": 184, "y": 258, "w": 160, "h": 18 }, "mirror": true },
+        { "type": "progressBar", "progress": "{{month.progress}}", "color": "@fg", "trackColor": "@dim", "frame": { "x": 20, "y": 282, "w": 324, "h": 8 }, "mirror": true },
+        { "type": "text", "value": { "en": "Week", "ar": "الأسبوع" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@fg", "frame": { "x": 20, "y": 306, "w": 160, "h": 18 }, "mirror": true },
+        { "type": "text", "value": "{{week.progress}}%", "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@accent", "align": "trailing", "frame": { "x": 184, "y": 306, "w": 160, "h": 18 }, "mirror": true },
+        { "type": "progressBar", "progress": "{{week.progress}}", "color": "@fg", "trackColor": "@dim", "frame": { "x": 20, "y": 330, "w": 324, "h": 8 }, "mirror": true }
+      ]
+    }
+  }
 }

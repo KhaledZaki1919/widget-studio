@@ -12,5 +12,24 @@
     { "type": "text", "value": "{{moon.illumination}}%", "font": { "family": "dot", "size": 22, "weight": "bold" }, "color": "@accent", "align": "trailing", "frame": { "x": 90, "y": 30, "w": 64, "h": 28 }, "mirror": true },
     { "type": "text", "value": "{{moon.phase}}", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@fg", "frame": { "x": 16, "y": 92, "w": 138, "h": 22 }, "mirror": true },
     { "type": "text", "value": "{{date.hijri.day}} {{date.hijri.month}} {{date.hijri.year}}", "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@muted", "frame": { "x": 16, "y": 122, "w": 138, "h": 32 }, "maxLines": 2, "mirror": true }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "icon", "symbol": "{{moon.symbol}}", "size": 96, "color": "@fg", "frame": { "x": 20, "y": 25, "w": 120, "h": 120 }, "mirror": true },
+        { "type": "text", "value": "{{moon.phase}}", "font": { "family": "system", "size": 18, "weight": "semibold" }, "color": "@fg", "frame": { "x": 160, "y": 28, "w": 186, "h": 24 }, "mirror": true },
+        { "type": "text", "value": "{{moon.illumination}}%", "font": { "family": "dot", "size": 30, "weight": "bold" }, "color": "@accent", "frame": { "x": 160, "y": 58, "w": 186, "h": 38 }, "mirror": true },
+        { "type": "text", "value": "{{date.hijri.day}} {{date.hijri.month}} {{date.hijri.year}}", "font": { "family": "system", "size": 13, "weight": "medium" }, "color": "@muted", "maxLines": 2, "frame": { "x": 160, "y": 108, "w": 186, "h": 36 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "icon", "symbol": "{{moon.symbol}}", "size": 170, "color": "@fg", "mirror": false, "frame": { "x": 82, "y": 24, "w": 200, "h": 200 } },
+        { "type": "text", "value": "{{moon.phase}}", "font": { "family": "system", "size": 22, "weight": "semibold" }, "color": "@fg", "align": "center", "mirror": false, "frame": { "x": 20, "y": 240, "w": 324, "h": 28 } },
+        { "type": "text", "value": "{{moon.illumination}}%", "font": { "family": "dot", "size": 30, "weight": "bold" }, "color": "@accent", "align": "center", "mirror": false, "frame": { "x": 20, "y": 272, "w": 324, "h": 38 } },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 60, "y": 320, "w": 244, "h": 1.5 } },
+        { "type": "text", "value": "{{date.hijri.day}} {{date.hijri.month}} {{date.hijri.year}}", "font": { "family": "system", "size": 14, "weight": "medium" }, "color": "@muted", "align": "center", "mirror": false, "frame": { "x": 20, "y": 334, "w": 324, "h": 20 } }
+      ]
+    }
+  }
 }

@@ -11,5 +11,32 @@
     { "type": "icon", "symbol": "{{weather.symbol}}", "size": 22, "color": "@onAccent", "frame": { "x": 69, "y": 32, "w": 32, "h": 30 } },
     { "type": "text", "value": "{{weather.temp}}°", "font": { "family": "dot", "size": 46, "weight": "black" }, "color": "@onAccent", "align": "center", "frame": { "x": 20, "y": 62, "w": 130, "h": 52 } },
     { "type": "text", "value": "{{weather.cond}}", "font": { "family": "system", "size": 10, "weight": "medium" }, "color": "@onAccent", "opacity": 0.85, "align": "center", "frame": { "x": 30, "y": 116, "w": 110, "h": 14 } }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "background": { "type": "solid", "color": "@accent" },
+      "layers": [
+        { "type": "icon", "symbol": "{{weather.symbol}}", "size": 26, "color": "@onAccent", "frame": { "x": 18, "y": 18, "w": 34, "h": 34 }, "mirror": true },
+        { "type": "text", "value": "{{weather.temp}}°", "font": { "family": "dot", "size": 50, "weight": "black" }, "color": "@onAccent", "frame": { "x": 16, "y": 56, "w": 150, "h": 60 }, "mirror": true },
+        { "type": "text", "value": "{{weather.cond}}", "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@onAccent", "opacity": 0.85, "maxLines": 2, "frame": { "x": 18, "y": 120, "w": 150, "h": 30 }, "mirror": true },
+        { "type": "forecastRow", "mode": "hourly", "days": 4, "color": "@onAccent", "frame": { "x": 176, "y": 22, "w": 172, "h": 126 }, "mirror": true },
+        { "type": "button", "action": "weather.open", "frame": { "x": 0, "y": 0, "w": 364, "h": 170 } }
+      ]
+    },
+    "large": {
+      "background": { "type": "solid", "color": "@accent" },
+      "layers": [
+        { "type": "icon", "symbol": "{{weather.symbol}}", "size": 30, "color": "@onAccent", "frame": { "x": 20, "y": 22, "w": 40, "h": 40 }, "mirror": true },
+        { "type": "text", "value": "{{weather.city}}", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@onAccent", "align": "trailing", "maxLines": 1, "frame": { "x": 70, "y": 30, "w": 274, "h": 22 }, "mirror": true },
+        { "type": "text", "value": "{{weather.temp}}°", "font": { "family": "dot", "size": 76, "weight": "black" }, "color": "@onAccent", "frame": { "x": 18, "y": 70, "w": 220, "h": 86 }, "mirror": true },
+        { "type": "text", "value": "{{weather.cond}}", "font": { "family": "system", "size": 14, "weight": "medium" }, "color": "@onAccent", "opacity": 0.85, "frame": { "x": 20, "y": 160, "w": 200, "h": 20 }, "mirror": true },
+        { "type": "text", "value": { "en": "H {{weather.hi}}°  L {{weather.lo}}°", "ar": "ع {{weather.hi}}°  ص {{weather.lo}}°" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@onAccent", "align": "trailing", "opacity": 0.85, "frame": { "x": 200, "y": 160, "w": 144, "h": 20 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@onAccent", "opacity": 0.4, "frame": { "x": 20, "y": 196, "w": 324, "h": 1.5 } },
+        { "type": "forecastRow", "mode": "hourly", "days": 6, "color": "@onAccent", "frame": { "x": 14, "y": 206, "w": 336, "h": 76 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@onAccent", "opacity": 0.4, "frame": { "x": 20, "y": 290, "w": 324, "h": 1.5 } },
+        { "type": "forecastRow", "days": 6, "color": "@onAccent", "frame": { "x": 14, "y": 298, "w": 336, "h": 72 }, "mirror": true },
+        { "type": "button", "action": "weather.open", "frame": { "x": 0, "y": 0, "w": 364, "h": 382 } }
+      ]
+    }
+  }
 }

@@ -14,5 +14,34 @@
     { "type": "text", "value": { "en": "{{location.lon}}° E", "ar": "{{location.lon}}° ق" }, "font": { "family": "system-mono", "size": 12, "weight": "medium" }, "color": "@fg", "frame": { "x": 52, "y": 76, "w": 96, "h": 18 }, "mirror": true },
     { "type": "icon", "symbol": "mountain.2.fill", "size": 10, "color": "@fg", "frame": { "x": 30, "y": 102, "w": 18, "h": 18 }, "mirror": true },
     { "type": "text", "value": { "en": "{{location.alt}} m", "ar": "{{location.alt}} م" }, "font": { "family": "system-mono", "size": 12, "weight": "medium" }, "color": "@fg", "frame": { "x": 52, "y": 102, "w": 96, "h": 18 }, "mirror": true }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "background": { "type": "solid", "color": "@bg" },
+      "layers": [
+        { "type": "text", "value": "{{location.city}}", "font": { "family": "system", "size": 20, "weight": "semibold" }, "color": "@fg", "maxLines": 1, "frame": { "x": 20, "y": 20, "w": 324, "h": 26 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 54, "w": 324, "h": 1.5 } },
+        { "type": "icon", "symbol": "location.north.fill", "size": 12, "color": "@accent", "frame": { "x": 20, "y": 70, "w": 22, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{location.lat}}° N", "ar": "{{location.lat}}° ش" }, "font": { "family": "system-mono", "size": 14, "weight": "medium" }, "color": "@fg", "frame": { "x": 50, "y": 70, "w": 280, "h": 22 }, "mirror": true },
+        { "type": "icon", "symbol": "globe", "size": 12, "color": "@accent", "frame": { "x": 20, "y": 98, "w": 22, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{location.lon}}° E", "ar": "{{location.lon}}° ق" }, "font": { "family": "system-mono", "size": 14, "weight": "medium" }, "color": "@fg", "frame": { "x": 50, "y": 98, "w": 280, "h": 22 }, "mirror": true },
+        { "type": "icon", "symbol": "mountain.2.fill", "size": 12, "color": "@accent", "frame": { "x": 20, "y": 126, "w": 22, "h": 22 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{location.alt}} m", "ar": "{{location.alt}} م" }, "font": { "family": "system-mono", "size": 14, "weight": "medium" }, "color": "@fg", "frame": { "x": 50, "y": 126, "w": 280, "h": 22 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "background": { "type": "solid", "color": "@bg" },
+      "layers": [
+        { "type": "icon", "symbol": "mappin.and.ellipse", "size": 40, "color": "@accent", "frame": { "x": 20, "y": 24, "w": 48, "h": 48 }, "mirror": true },
+        { "type": "text", "value": "{{location.city}}", "font": { "family": "system", "size": 26, "weight": "bold" }, "color": "@fg", "maxLines": 1, "frame": { "x": 20, "y": 84, "w": 324, "h": 34 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 134, "w": 324, "h": 1.5 } },
+        { "type": "text", "value": { "en": "LATITUDE", "ar": "خط العرض" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 154, "w": 324, "h": 14 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{location.lat}}° N", "ar": "{{location.lat}}° ش" }, "font": { "family": "dot", "size": 28, "weight": "bold" }, "color": "@fg", "frame": { "x": 20, "y": 170, "w": 324, "h": 36 }, "mirror": true },
+        { "type": "text", "value": { "en": "LONGITUDE", "ar": "خط الطول" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 222, "w": 324, "h": 14 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{location.lon}}° E", "ar": "{{location.lon}}° ق" }, "font": { "family": "dot", "size": 28, "weight": "bold" }, "color": "@fg", "frame": { "x": 20, "y": 238, "w": 324, "h": 36 }, "mirror": true },
+        { "type": "text", "value": { "en": "ALTITUDE", "ar": "الارتفاع" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 290, "w": 324, "h": 14 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{location.alt}} m", "ar": "{{location.alt}} م" }, "font": { "family": "dot", "size": 28, "weight": "bold" }, "color": "@fg", "frame": { "x": 20, "y": 306, "w": 324, "h": 36 }, "mirror": true }
+      ]
+    }
+  }
 }

@@ -9,5 +9,26 @@
   "background": { "type": "solid", "color": "@bg", "outerColor": "@outer" },
   "layers": [
     { "type": "analogClock", "style": "classic", "faceColor": "@bg", "tickColor": "@fg", "hourColor": "@fg", "minuteColor": "@fg", "accentColor": "@accent", "frame": { "x": 6, "y": 6, "w": 158, "h": 158 } }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "background": { "type": "solid", "color": "@bg" },
+      "layers": [
+        { "type": "analogClock", "style": "classic", "faceColor": "@bg", "tickColor": "@fg", "hourColor": "@fg", "minuteColor": "@fg", "accentColor": "@accent", "frame": { "x": 10, "y": 10, "w": 150, "h": 150 }, "mirror": true },
+        { "type": "text", "value": "{{date.EEEE}}", "font": { "family": "system", "size": 14, "weight": "semibold" }, "color": "@muted", "frame": { "x": 180, "y": 30, "w": 166, "h": 20 }, "mirror": true },
+        { "type": "text", "value": "{{date.d}}", "font": { "family": "system-serif", "size": 58 }, "color": "@fg", "frame": { "x": 178, "y": 50, "w": 168, "h": 66 }, "mirror": true },
+        { "type": "text", "value": "{{date.MMMM}} {{date.yyyy}}", "font": { "family": "system", "size": 13, "weight": "medium" }, "color": "@accent", "frame": { "x": 180, "y": 120, "w": 166, "h": 18 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "background": { "type": "solid", "color": "@bg" },
+      "layers": [
+        { "type": "analogClock", "style": "classic", "faceColor": "@bg", "tickColor": "@fg", "hourColor": "@fg", "minuteColor": "@fg", "accentColor": "@accent", "frame": { "x": 57, "y": 18, "w": 250, "h": 250 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 24, "y": 286, "w": 316, "h": 1.5 } },
+        { "type": "text", "value": "{{date.EEEE}}", "font": { "family": "system", "size": 16, "weight": "semibold" }, "color": "@fg", "frame": { "x": 24, "y": 300, "w": 200, "h": 22 }, "mirror": true },
+        { "type": "text", "value": "{{date.d}} {{date.MMM}}", "font": { "family": "system-serif", "size": 22 }, "color": "@accent", "align": "trailing", "frame": { "x": 220, "y": 298, "w": 120, "h": 26 }, "mirror": true },
+        { "type": "text", "value": "{{date.hijri.day}} {{date.hijri.month}} {{date.hijri.year}}", "font": { "family": "system", "size": 13, "weight": "medium" }, "color": "@muted", "frame": { "x": 24, "y": 334, "w": 316, "h": 20 }, "mirror": true }
+      ]
+    }
+  }
 }

@@ -17,5 +17,38 @@
     { "type": "text", "value": "{{tz.offset}}", "when": "!{{field.zone}}", "font": { "family": "dot", "size": 32, "weight": "bold" }, "color": "@fg", "frame": { "x": 14, "y": 114, "w": 142, "h": 40 }, "mirror": true },
     { "type": "text", "value": "{{field.zone}}", "when": "{{field.zone}}", "font": { "family": "system", "size": 9, "weight": "semibold" }, "color": "@muted", "frame": { "x": 16, "y": 100, "w": 138, "h": 12 }, "mirror": true },
     { "type": "text", "value": "{{tz.zone.time}}", "when": "{{field.zone}}", "font": { "family": "dot", "size": 32, "weight": "bold" }, "color": "@fg", "frame": { "x": 14, "y": 114, "w": 142, "h": 40 }, "mirror": true }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "text", "value": "{{date.EEEE}}", "font": { "family": "system", "size": 18, "weight": "semibold" }, "color": "@fg", "frame": { "x": 18, "y": 22, "w": 160, "h": 24 }, "mirror": true },
+        { "type": "text", "value": "{{date.d}} {{date.MMMM}}", "font": { "family": "system", "size": 14, "weight": "medium" }, "color": "@muted", "frame": { "x": 18, "y": 50, "w": 160, "h": 20 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "mirror": true, "frame": { "x": 18, "y": 84, "w": 160, "h": 1.5 } },
+        { "type": "text", "value": "{{time.hh}}:{{time.mm}}", "font": { "family": "dot", "size": 34, "weight": "bold" }, "color": "@fg", "frame": { "x": 18, "y": 98, "w": 160, "h": 44 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "mirror": true, "frame": { "x": 194, "y": 22, "w": 1.5, "h": 126 } },
+        { "type": "text", "value": { "en": "LOCAL TIME", "ar": "التوقيت المحلي" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "when": "!{{field.zone}}", "tracking": 1, "frame": { "x": 212, "y": 70, "w": 136, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{tz.offset}}", "font": { "family": "dot", "size": 34, "weight": "bold" }, "color": "@fg", "when": "!{{field.zone}}", "frame": { "x": 212, "y": 86, "w": 136, "h": 44 }, "mirror": true },
+        { "type": "text", "value": "{{field.zone}}", "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "when": "{{field.zone}}", "frame": { "x": 212, "y": 70, "w": 136, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{tz.zone.time}}", "font": { "family": "dot", "size": 34, "weight": "bold" }, "color": "@fg", "when": "{{field.zone}}", "frame": { "x": 212, "y": 86, "w": 136, "h": 44 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "text", "value": "{{date.EEEE}}", "font": { "family": "system", "size": 22, "weight": "semibold" }, "color": "@fg", "frame": { "x": 20, "y": 22, "w": 324, "h": 28 }, "mirror": true },
+        { "type": "text", "value": "{{date.d}} {{date.MMMM}} {{date.yyyy}}", "font": { "family": "system", "size": 15, "weight": "medium" }, "color": "@muted", "frame": { "x": 20, "y": 54, "w": 324, "h": 20 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 90, "w": 324, "h": 1.5 } },
+        { "type": "calendarMonth", "rows": "week", "font": { "family": "system", "size": 14, "weight": "medium" }, "color": "@fg", "titleFormat": "none", "weekdayColor": "@muted", "todayStyle": "filled", "todayColor": "@accent", "todayTextColor": "@onAccent", "frame": { "x": 16, "y": 100, "w": 332, "h": 70 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 176, "w": 324, "h": 1.5 } },
+        { "type": "text", "value": { "en": "HERE", "ar": "هنا" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 196, "w": 150, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{time.hh}}:{{time.mm}}", "font": { "family": "dot", "size": 44, "weight": "bold" }, "color": "@fg", "frame": { "x": 20, "y": 212, "w": 150, "h": 54 }, "mirror": true },
+        { "type": "text", "value": { "en": "LOCAL TIME", "ar": "التوقيت المحلي" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "when": "!{{field.zone}}", "tracking": 1, "frame": { "x": 194, "y": 196, "w": 150, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{tz.offset}}", "font": { "family": "dot", "size": 44, "weight": "bold" }, "color": "@fg", "when": "!{{field.zone}}", "frame": { "x": 194, "y": 212, "w": 150, "h": 54 }, "mirror": true },
+        { "type": "text", "value": "{{field.zone}}", "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "when": "{{field.zone}}", "frame": { "x": 194, "y": 196, "w": 150, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{tz.zone.time}}", "font": { "family": "dot", "size": 44, "weight": "bold" }, "color": "@fg", "when": "{{field.zone}}", "frame": { "x": 194, "y": 212, "w": 150, "h": 54 }, "mirror": true },
+        { "type": "text", "value": "{{day.progress}}%", "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@accent", "frame": { "x": 20, "y": 300, "w": 324, "h": 18 }, "mirror": true },
+        { "type": "progressBar", "progress": "{{day.progress}}", "color": "@accent", "trackColor": "@dim", "frame": { "x": 20, "y": 324, "w": 324, "h": 8 }, "mirror": true },
+        { "type": "text", "value": { "en": "of today has passed", "ar": "مضى من اليوم" }, "font": { "family": "system", "size": 11, "weight": "medium" }, "color": "@muted", "frame": { "x": 20, "y": 340, "w": 324, "h": 16 }, "mirror": true }
+      ]
+    }
+  }
 }

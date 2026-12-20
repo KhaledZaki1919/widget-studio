@@ -15,5 +15,36 @@
     { "type": "text", "value": { "en": "6 AM", "ar": "٦ ص" }, "font": { "family": "system", "size": 11, "weight": "medium" }, "color": "@muted", "align": "center", "frame": { "x": 76, "y": 130, "w": 48, "h": 16 } },
     { "type": "text", "value": { "en": "NOON", "ar": "الظهر" }, "font": { "family": "system", "size": 11, "weight": "medium" }, "color": "@muted", "align": "center", "frame": { "x": 158, "y": 130, "w": 48, "h": 16 } },
     { "type": "text", "value": { "en": "6 PM", "ar": "٦ م" }, "font": { "family": "system", "size": 11, "weight": "medium" }, "color": "@muted", "align": "center", "frame": { "x": 240, "y": 130, "w": 48, "h": 16 } }
-  ]
+  ],
+  "sizes": {
+    "small": {
+      "layers": [
+        { "type": "text", "value": "{{date.EEEE}}", "font": { "family": "system", "size": 12, "weight": "semibold" }, "color": "@muted", "frame": { "x": 16, "y": 14, "w": 138, "h": 16 }, "mirror": true },
+        { "type": "text", "value": "{{time.hh}}:{{time.mm}}", "font": { "family": "dot", "size": 34, "weight": "bold" }, "color": "@fg", "frame": { "x": 16, "y": 34, "w": 138, "h": 44 }, "mirror": true },
+        { "type": "progressBar", "progress": "{{day.progress}}", "color": "@accent", "trackColor": "@dim", "markers": "0.25,0.5,0.75", "markerColor": "@fg", "frame": { "x": 16, "y": 100, "w": 138, "h": 10 }, "mirror": true },
+        { "type": "text", "value": "{{day.progress}}%", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@accent", "frame": { "x": 16, "y": 122, "w": 138, "h": 22 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "text", "value": "{{date.EEEE}}", "font": { "family": "system", "size": 14, "weight": "semibold" }, "color": "@muted", "frame": { "x": 20, "y": 20, "w": 220, "h": 18 }, "mirror": true },
+        { "type": "text", "value": "{{time.hh}}:{{time.mm}}", "font": { "family": "dot", "size": 52, "weight": "bold" }, "color": "@fg", "frame": { "x": 20, "y": 42, "w": 240, "h": 62 }, "mirror": true },
+        { "type": "text", "value": "{{day.progress}}%", "font": { "family": "system", "size": 17, "weight": "semibold" }, "color": "@accent", "align": "trailing", "frame": { "x": 250, "y": 64, "w": 94, "h": 24 }, "mirror": true },
+        { "type": "progressBar", "progress": "{{day.progress}}", "color": "@accent", "trackColor": "@dim", "markers": "0.25,0.5,0.75", "markerColor": "@fg", "frame": { "x": 20, "y": 124, "w": 324, "h": 12 } },
+        { "type": "text", "value": { "en": "6 AM", "ar": "٦ ص" }, "font": { "family": "system", "size": 11, "weight": "medium" }, "color": "@muted", "align": "center", "mirror": false, "frame": { "x": 77, "y": 144, "w": 50, "h": 16 } },
+        { "type": "text", "value": { "en": "NOON", "ar": "الظهر" }, "font": { "family": "system", "size": 11, "weight": "medium" }, "color": "@muted", "align": "center", "mirror": false, "frame": { "x": 157, "y": 144, "w": 50, "h": 16 } },
+        { "type": "text", "value": { "en": "6 PM", "ar": "٦ م" }, "font": { "family": "system", "size": 11, "weight": "medium" }, "color": "@muted", "align": "center", "mirror": false, "frame": { "x": 238, "y": 144, "w": 50, "h": 16 } },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 184, "w": 324, "h": 1.5 } },
+        { "type": "text", "value": { "en": "Week", "ar": "الأسبوع" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@fg", "frame": { "x": 20, "y": 204, "w": 160, "h": 18 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{week.daysLeft}} days left", "ar": "متبقي {{week.daysLeft}} أيام" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@muted", "align": "trailing", "frame": { "x": 184, "y": 204, "w": 160, "h": 18 }, "mirror": true },
+        { "type": "progressBar", "progress": "{{week.progress}}", "color": "@fg", "trackColor": "@dim", "frame": { "x": 20, "y": 228, "w": 324, "h": 8 }, "mirror": true },
+        { "type": "text", "value": { "en": "Month", "ar": "الشهر" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@fg", "frame": { "x": 20, "y": 258, "w": 160, "h": 18 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{month.daysLeft}} days left", "ar": "متبقي {{month.daysLeft}} يومًا" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@muted", "align": "trailing", "frame": { "x": 184, "y": 258, "w": 160, "h": 18 }, "mirror": true },
+        { "type": "progressBar", "progress": "{{month.progress}}", "color": "@fg", "trackColor": "@dim", "frame": { "x": 20, "y": 282, "w": 324, "h": 8 }, "mirror": true },
+        { "type": "text", "value": { "en": "Year", "ar": "السنة" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@fg", "frame": { "x": 20, "y": 312, "w": 160, "h": 18 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{year.daysLeft}} days left", "ar": "متبقي {{year.daysLeft}} يومًا" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@muted", "align": "trailing", "frame": { "x": 184, "y": 312, "w": 160, "h": 18 }, "mirror": true },
+        { "type": "progressBar", "progress": "{{year.progress}}", "color": "@fg", "trackColor": "@dim", "frame": { "x": 20, "y": 336, "w": 324, "h": 8 }, "mirror": true }
+      ]
+    }
+  }
 }

@@ -13,5 +13,28 @@
     { "type": "icon", "symbol": "location.north.fill", "size": 40, "color": "@fg", "rotation": "{{qibla.bearing}}", "frame": { "x": 55, "y": 45, "w": 60, "h": 60 } },
     { "type": "text", "value": "{{qibla.bearing}}°", "font": { "family": "dot", "size": 18, "weight": "bold" }, "color": "@fg", "align": "center", "frame": { "x": 35, "y": 110, "w": 100, "h": 24 } },
     { "type": "text", "value": { "en": "QIBLA", "ar": "القبلة" }, "font": { "family": "system", "size": 8, "weight": "semibold" }, "tracking": 1, "color": "@muted", "align": "center", "frame": { "x": 35, "y": 134, "w": 100, "h": 12 } }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "background": { "type": "solid", "color": "@bg" },
+      "layers": [
+        { "type": "shape", "kind": "circle", "stroke": { "color": "@line", "width": 1.5, "dash": [2, 6] }, "mirror": true, "frame": { "x": 22, "y": 22, "w": 126, "h": 126 } },
+        { "type": "text", "value": { "en": "N", "ar": "ش" }, "font": { "family": "dot", "size": 13, "weight": "bold" }, "color": "@accent", "align": "center", "frame": { "x": 75, "y": 12, "w": 20, "h": 16 }, "mirror": true },
+        { "type": "icon", "symbol": "location.north.fill", "size": 40, "color": "@fg", "rotation": "{{qibla.bearing}}", "frame": { "x": 55, "y": 55, "w": 60, "h": 60 }, "mirror": true },
+        { "type": "text", "value": { "en": "QIBLA", "ar": "القبلة" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 176, "y": 40, "w": 170, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{qibla.bearing}}°", "font": { "family": "dot", "size": 40, "weight": "bold" }, "color": "@fg", "frame": { "x": 174, "y": 58, "w": 172, "h": 50 }, "mirror": true },
+        { "type": "text", "value": "{{location.city}}", "font": { "family": "system", "size": 13, "weight": "medium" }, "color": "@muted", "maxLines": 1, "frame": { "x": 176, "y": 114, "w": 170, "h": 18 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "background": { "type": "solid", "color": "@bg" },
+      "layers": [
+        { "type": "shape", "kind": "circle", "stroke": { "color": "@line", "width": 2, "dash": [2, 8] }, "frame": { "x": 62, "y": 30, "w": 240, "h": 240 } },
+        { "type": "text", "value": { "en": "N", "ar": "ش" }, "font": { "family": "dot", "size": 16, "weight": "bold" }, "color": "@accent", "align": "center", "mirror": false, "frame": { "x": 170, "y": 16, "w": 24, "h": 20 } },
+        { "type": "icon", "symbol": "location.north.fill", "size": 80, "color": "@fg", "rotation": "{{qibla.bearing}}", "mirror": false, "frame": { "x": 127, "y": 95, "w": 110, "h": 110 } },
+        { "type": "text", "value": "{{qibla.bearing}}°", "font": { "family": "dot", "size": 34, "weight": "bold" }, "color": "@fg", "align": "center", "mirror": false, "frame": { "x": 20, "y": 286, "w": 324, "h": 44 } },
+        { "type": "text", "value": { "en": "QIBLA · {{location.city}}", "ar": "القبلة · {{location.city}}" }, "font": { "family": "system", "size": 12, "weight": "semibold" }, "color": "@muted", "align": "center", "tracking": 1, "mirror": false, "frame": { "x": 20, "y": 336, "w": 324, "h": 18 } }
+      ]
+    }
+  }
 }

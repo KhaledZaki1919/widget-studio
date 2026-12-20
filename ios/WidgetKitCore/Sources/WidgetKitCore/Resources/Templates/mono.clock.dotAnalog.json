@@ -10,5 +10,25 @@
   "layers": [
     { "type": "analogClock", "style": "dot", "faceColor": "@bg", "tickColor": "@fg", "hourColor": "@fg", "minuteColor": "@fg", "accentColor": "@fg", "frame": { "x": 6, "y": 6, "w": 158, "h": 158 } },
     { "type": "shape", "kind": "circle", "fill": "@accent", "frame": { "x": 64, "y": 141, "w": 9, "h": 9 } }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "background": { "type": "solid", "color": "@bg" },
+      "layers": [
+        { "type": "analogClock", "style": "dot", "faceColor": "@bg", "tickColor": "@fg", "hourColor": "@fg", "minuteColor": "@fg", "accentColor": "@fg", "frame": { "x": 10, "y": 10, "w": 150, "h": 150 }, "mirror": true },
+        { "type": "text", "value": "{{time.hh}}:{{time.mm}}", "font": { "family": "dot", "size": 40, "weight": "bold" }, "color": "@fg", "frame": { "x": 180, "y": 44, "w": 166, "h": 50 }, "mirror": true },
+        { "type": "text", "value": "{{date.EEEE}}", "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@muted", "frame": { "x": 180, "y": 100, "w": 166, "h": 18 }, "mirror": true },
+        { "type": "shape", "kind": "circle", "fill": "@accent", "mirror": true, "frame": { "x": 180, "y": 126, "w": 9, "h": 9 } }
+      ]
+    },
+    "large": {
+      "background": { "type": "solid", "color": "@bg" },
+      "layers": [
+        { "type": "analogClock", "style": "dot", "faceColor": "@bg", "tickColor": "@fg", "hourColor": "@fg", "minuteColor": "@fg", "accentColor": "@fg", "frame": { "x": 52, "y": 16, "w": 260, "h": 260 }, "mirror": true },
+        { "type": "text", "value": "{{time.hh}}:{{time.mm}}", "font": { "family": "dot", "size": 40, "weight": "bold" }, "color": "@fg", "align": "center", "mirror": false, "frame": { "x": 24, "y": 292, "w": 316, "h": 50 } },
+        { "type": "text", "value": "{{date.EEEE}} · {{date.d}} {{date.MMM}}", "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@muted", "align": "center", "mirror": false, "frame": { "x": 24, "y": 344, "w": 316, "h": 18 } },
+        { "type": "shape", "kind": "circle", "fill": "@accent", "frame": { "x": 178, "y": 278, "w": 8, "h": 8 } }
+      ]
+    }
+  }
 }

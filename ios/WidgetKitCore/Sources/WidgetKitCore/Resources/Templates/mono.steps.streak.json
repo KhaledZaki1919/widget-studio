@@ -14,5 +14,31 @@
     { "type": "text", "value": { "en": "STREAK", "ar": "أيام متتالية" }, "font": { "family": "system", "size": 9, "weight": "semibold" }, "tracking": 1, "color": "@muted", "frame": { "x": 16, "y": 104, "w": 110, "h": 12 }, "mirror": true },
     { "type": "text", "value": { "en": "{{steps.streak}} DAYS", "ar": "{{steps.streak}} أيام" }, "font": { "family": "dot", "size": 24, "weight": "bold" }, "color": "@fg", "frame": { "x": 14, "y": 118, "w": 112, "h": 34 }, "mirror": true },
     { "type": "icon", "symbol": "figure.walk", "size": 16, "color": "@accent", "frame": { "x": 130, "y": 124, "w": 24, "h": 24 }, "mirror": true }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "text", "value": { "en": "TOTAL STEPS", "ar": "إجمالي الخطوات" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 22, "w": 180, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{steps.today}}", "font": { "family": "dot", "size": 42, "weight": "bold" }, "color": "@fg", "frame": { "x": 18, "y": 38, "w": 200, "h": 52 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "mirror": true, "frame": { "x": 20, "y": 100, "w": 190, "h": 1.5 } },
+        { "type": "text", "value": { "en": "STREAK", "ar": "أيام متتالية" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 112, "w": 180, "h": 14 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{steps.streak}} DAYS", "ar": "{{steps.streak}} أيام" }, "font": { "family": "dot", "size": 22, "weight": "bold" }, "color": "@fg", "frame": { "x": 18, "y": 126, "w": 190, "h": 30 }, "mirror": true },
+        { "type": "ring", "progress": "{{steps.progress}}", "color": "@accent", "trackColor": "@dim", "lineWidth": 10, "frame": { "x": 230, "y": 25, "w": 120, "h": 120 }, "mirror": true },
+        { "type": "icon", "symbol": "figure.walk", "size": 30, "color": "@fg", "frame": { "x": 270, "y": 65, "w": 40, "h": 40 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "text", "value": { "en": "TOTAL STEPS", "ar": "إجمالي الخطوات" }, "font": { "family": "system", "size": 11, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 22, "w": 200, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{steps.today}}", "font": { "family": "dot", "size": 52, "weight": "bold" }, "color": "@fg", "frame": { "x": 18, "y": 40, "w": 220, "h": 62 }, "mirror": true },
+        { "type": "ring", "progress": "{{steps.progress}}", "color": "@accent", "trackColor": "@dim", "lineWidth": 9, "frame": { "x": 254, "y": 20, "w": 90, "h": 90 }, "mirror": true },
+        { "type": "icon", "symbol": "figure.walk", "size": 26, "color": "@fg", "frame": { "x": 284, "y": 50, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "text", "value": { "en": "STREAK", "ar": "أيام متتالية" }, "font": { "family": "system", "size": 11, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 114, "w": 200, "h": 14 }, "mirror": true },
+        { "type": "text", "value": { "en": "{{steps.streak}} DAYS", "ar": "{{steps.streak}} أيام" }, "font": { "family": "dot", "size": 24, "weight": "bold" }, "color": "@fg", "frame": { "x": 18, "y": 130, "w": 240, "h": 32 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@line", "frame": { "x": 20, "y": 180, "w": 324, "h": 1.5 } },
+        { "type": "text", "value": { "en": "TODAY BY HOUR", "ar": "اليوم بالساعة" }, "font": { "family": "system", "size": 11, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 20, "y": 196, "w": 324, "h": 14 }, "mirror": true },
+        { "type": "chart", "kind": "bars", "values": "{{steps.hourly}}", "color": "@fg", "highlight": "last", "highlightColor": "@accent", "cornerRadius": 3, "frame": { "x": 20, "y": 218, "w": 324, "h": 140 }, "mirror": true }
+      ]
+    }
+  }
 }
