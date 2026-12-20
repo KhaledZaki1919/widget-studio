@@ -44,15 +44,17 @@ final class SmokeUITests: XCTestCase {
         write.tap()
     }
 
-    /// Category chips scroll sideways: bring one into view (to the right in English, left in Arabic).
+    /// Category chips scroll sideways: drag the row slowly (a swipe flings past the chip) toward it.
     @MainActor
-    func revealChip(_ chip: XCUIElement, in app: XCUIApplication, language: String) {
+    func revealChip(_ chip: XCUIElement, in app: XCUIApplication) {
         XCTAssertTrue(chip.waitForExistence(timeout: 15), "chip not found")
         let row = app.scrollViews["ax.library.chips"]
-        // isHittable throws for an off-screen chip; compare frames instead.
         let screen = app.windows.firstMatch.frame
-        for _ in 0..<6 where !screen.contains(chip.frame) {
-            if language == "ar" { row.swipeRight() } else { row.swipeLeft() }
+        for _ in 0..<10 where !screen.contains(chip.frame) {
+            let left = chip.frame.minX > screen.midX
+            let start = row.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.75 : 0.25, dy: 0.5))
+            let end = row.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.35 : 0.65, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
         }
     }
 
@@ -61,7 +63,7 @@ final class SmokeUITests: XCTestCase {
     private func browsesLibrary(language: String) {
         let app = launch(language: language)
         let chip = app.buttons["ax.library.chip.prayer"]
-        revealChip(chip, in: app, language: language)
+        revealChip(chip, in: app)
         chip.tap()
         let template = app.buttons["ax.library.template.mono.prayer.day"]
         XCTAssertTrue(template.waitForExistence(timeout: 10), "prayer-day template not found after the chip")
@@ -82,7 +84,7 @@ final class SmokeUITests: XCTestCase {
     private func customizesAndSaves(language: String, name: String) {
         let app = launch(language: language)
         let chip = app.buttons["ax.library.chip.weather"]
-        revealChip(chip, in: app, language: language)
+        revealChip(chip, in: app)
         chip.tap()
         let template = app.buttons["ax.library.template.mono.weather.forecast"]
         XCTAssertTrue(template.waitForExistence(timeout: 10), "forecast template not found")

@@ -33,8 +33,12 @@ final class ScreenshotTests: XCTestCase {
 
         // 2. A template in every size
         let prayerChip = app.buttons["ax.library.chip.prayer"]
-        for _ in 0..<6 where !app.windows.firstMatch.frame.contains(prayerChip.frame) {
-            if language == "ar" { app.scrollViews["ax.library.chips"].swipeRight() } else { app.scrollViews["ax.library.chips"].swipeLeft() }
+        let row = app.scrollViews["ax.library.chips"]
+        for _ in 0..<10 where !app.windows.firstMatch.frame.contains(prayerChip.frame) {
+            let left = prayerChip.frame.minX > app.windows.firstMatch.frame.midX
+            row.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.75 : 0.25, dy: 0.5))
+                .press(forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.35 : 0.65, dy: 0.5)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         prayerChip.tap()
         let prayer = app.buttons["ax.library.template.mono.prayer.day"]
