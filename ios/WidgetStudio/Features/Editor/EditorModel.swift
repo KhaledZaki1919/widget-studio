@@ -24,11 +24,52 @@ final class EditorModel {
     var previewForced: [String: String] = [:]
     var previewOverrides: [String: String] = [:]
 
+    /// The size the design is saved with as its main layout (ADR-037).
+    let primaryFamily: SpecFamily
+
     /// `photo`: an already processed photo (the AI flow's "Build around my photo").
     init(design: SavedDesign, isNew: Bool, photo: CGImage? = nil) {
         self.design = design
         self.isNew = isNew
         newPhoto = photo
+        primaryFamily = design.spec.family
+    }
+
+    // MARK: Sizes (ADR-037)
+
+    /// The size being edited: always the spec's main layout while editing.
+    var editingSize: SpecFamily { design.spec.family }
+
+    /// Sizes the editor offers: the home sizes (not for Lock Screen designs).
+    var editableSizes: [SpecFamily] {
+        design.spec.family.isLockScreen ? [] : [.small, .medium, .large]
+    }
+
+    func hasLayout(_ size: SpecFamily) -> Bool { design.spec.hasLayout(for: size) }
+
+    /// Edits another size: its layout becomes the main one (a new size starts as a scaled copy).
+    func switchSize(to size: SpecFamily) {
+        guard size != editingSize else { return }
+        commitStep()
+        design.spec = design.spec.promoting(size)
+        commitStep()
+    }
+
+    /// Removes the edited size's own layout and goes back to the main size.
+    func removeEditedSize() {
+        guard editingSize != primaryFamily else { return }
+        let removed = editingSize
+        commitStep()
+        design.spec = design.spec.promoting(primaryFamily)
+        design.spec.removeLayout(for: removed)
+        commitStep()
+    }
+
+    /// The design as saved: the main size back in front.
+    var designForSaving: SavedDesign {
+        var saved = design
+        saved.spec = saved.spec.promoting(primaryFamily)
+        return saved
     }
 
     // MARK: Undo (ADR-032)

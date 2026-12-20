@@ -30,57 +30,47 @@ struct EditorView: View {
         self.onRegenerate = onRegenerate
     }
 
+    /// The editor's four areas (2026-12 redesign): what it shows, how it looks, its layers, the rest.
+    enum Pane: String, CaseIterable, Identifiable {
+        case content, style, layers, more
+        var id: String { rawValue }
+        var title: LocalizedStringKey {
+            switch self {
+            case .content: "editor.pane.content"
+            case .style: "editor.pane.style"
+            case .layers: "editor.pane.layers"
+            case .more: "editor.pane.more"
+            }
+        }
+    }
+
+    @State private var pane: Pane = .content
+
     var body: some View {
         @Bindable var model = model
         NavigationStack {
-            Form {
-                previewSection
-                layoutSection
-                if let onRegenerate {
-                    Section {
-                        Button(action: onRegenerate) {
-                            Label("create.regenerate", systemImage: "arrow.clockwise")
-                        }
-                        .accessibilityIdentifier("ax.editor.regenerate")
-                    } footer: {
-                        Text("create.regenerate.footer")
+            VStack(spacing: 0) {
+                stage
+                Picker("editor.pane", selection: $pane) {
+                    ForEach(Pane.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .accessibilityIdentifier("ax.editor.pane")
+                Form {
+                    layoutSection
+                    switch pane {
+                    case .content: contentPane
+                    case .style: appearanceSection
+                    case .layers: layersSection
+                    case .more: morePane
                     }
+                    issuesSection
                 }
-                Section("editor.name") {
-                    TextField("editor.name", text: $model.design.name)
-                        .accessibilityIdentifier("ax.editor.name")
-                }
-                PreviewRequestSection(model: model)
-                InteractiveSection(model: model)
-                if model.hasPhoto { photoSection }
-                appearanceSection
-                layersSection
-                if !model.isNew {
-                    Section {
-                        Button("mywidgets.delete", role: .destructive) { confirmingDelete = true }
-                            .accessibilityIdentifier("ax.editor.delete")
-                    }
-                }
-                if !model.editableFields.isEmpty {
-                    Section("editor.fields") {
-                        ForEach(model.editableFields, id: \.key) { field in
-                            FieldEditor(field: field, model: model)
-                        }
-                    }
-                }
-                if !model.issues.isEmpty {
-                    Section {
-                        ForEach(Array(model.issues.enumerated()), id: \.offset) { _, issue in
-                            Label(issue.description, systemImage: "exclamationmark.triangle.fill")
-                                .font(.footnote)
-                                .foregroundStyle(.red)
-                        }
-                    } header: {
-                        Text("editor.issues")
-                    }
-                    .accessibilityIdentifier("ax.editor.issues")
-                }
+                .contentMargins(.top, 4, for: .scrollContent)
             }
+            .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle(model.isNew ? Text("editor.title.new") : Text("editor.title.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -88,20 +78,22 @@ struct EditorView: View {
                     Button("common.cancel") { dismiss() }
                         .accessibilityIdentifier("ax.editor.cancel")
                 }
-                ToolbarItemGroup(placement: .bottomBar) {
+                ToolbarItemGroup(placement: .principal) {
                     // ADR-032: undo and redo every change in the editor.
-                    Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward") }
-                        .disabled(!model.history.canUndo)
-                        .accessibilityLabel(Text("canvas.undo"))
-                        .accessibilityIdentifier("ax.editor.undo")
-                    Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward") }
-                        .disabled(!model.history.canRedo)
-                        .accessibilityLabel(Text("canvas.redo"))
-                        .accessibilityIdentifier("ax.editor.redo")
-                    Spacer()
+                    HStack(spacing: 18) {
+                        Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward") }
+                            .disabled(!model.history.canUndo)
+                            .accessibilityLabel(Text("canvas.undo"))
+                            .accessibilityIdentifier("ax.editor.undo")
+                        Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward") }
+                            .disabled(!model.history.canRedo)
+                            .accessibilityLabel(Text("canvas.redo"))
+                            .accessibilityIdentifier("ax.editor.redo")
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("common.save", action: save)
+                        .fontWeight(.semibold)
                         .disabled(!model.canSave)
                         .accessibilityIdentifier("ax.editor.save")
                 }
@@ -124,32 +116,121 @@ struct EditorView: View {
         }
     }
 
-    // MARK: Sections
+    // MARK: Panes
 
-    private var previewSection: some View {
+    /// Name, the template's fields and the photo.
+    @ViewBuilder private var contentPane: some View {
+        @Bindable var model = model
+        Section("editor.name") {
+            TextField("editor.name", text: $model.design.name)
+                .accessibilityIdentifier("ax.editor.name")
+        }
+        if model.hasPhoto { photoSection }
+        if !model.editableFields.isEmpty {
+            Section("editor.fields") {
+                ForEach(model.editableFields, id: \.key) { field in
+                    FieldEditor(field: field, model: model)
+                }
+            }
+        }
+        InteractiveSection(model: model)
+    }
+
+    /// AI tools, this size's layout, delete.
+    @ViewBuilder private var morePane: some View {
+        if let onRegenerate {
+            Section {
+                Button(action: onRegenerate) {
+                    Label("create.regenerate", systemImage: "arrow.clockwise")
+                }
+                .accessibilityIdentifier("ax.editor.regenerate")
+            } footer: {
+                Text("create.regenerate.footer")
+            }
+        }
+        PreviewRequestSection(model: model)
+        if model.editingSize != model.primaryFamily {
+            Section {
+                Button("editor.size.remove", role: .destructive) { model.removeEditedSize() }
+                    .accessibilityIdentifier("ax.editor.size.remove")
+            } footer: {
+                Text("editor.size.remove.footer")
+            }
+        }
+        if !model.isNew {
+            Section {
+                Button("mywidgets.delete", role: .destructive) { confirmingDelete = true }
+                    .accessibilityIdentifier("ax.editor.delete")
+            }
+        }
+    }
+
+    @ViewBuilder private var issuesSection: some View {
+        if !model.issues.isEmpty {
+            Section {
+                ForEach(Array(model.issues.enumerated()), id: \.offset) { _, issue in
+                    Label(issue.description, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+            } header: {
+                Text("editor.issues")
+            }
+            .accessibilityIdentifier("ax.editor.issues")
+        }
+    }
+
+    /// The live preview at real size on a soft stage, with the size switch and the preview language.
+    private var stage: some View {
         @Bindable var model = model
         let canvas = model.design.spec.family.canvas
-        return Section {
-            Picker("editor.previewLanguage", selection: $model.previewLanguage) {
-                Text(verbatim: "العربية").tag("ar")
-                Text(verbatim: "English").tag("en")
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("ax.editor.previewLanguage")
-            // Real size: canvas units are widget points.
+        return VStack(spacing: 12) {
             DesignPreview(design: model.design, image: model.newPhoto ?? designs.image(for: model.design),
                           language: model.previewLanguage)
-                .frame(maxWidth: canvas.width)
+                .frame(maxWidth: canvas.width, maxHeight: min(canvas.height, 220))
                 .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
-                .id(model.previewLanguage)
+                .id("\(model.previewLanguage).\(model.editingSize.rawValue)")
                 .accessibilityLabel(Text("detail.preview.label \(model.design.name)"))
                 .accessibilityHint(Text("editor.preview.footer"))
                 .accessibilityIdentifier("ax.editor.preview")
-        } footer: {
-            Text("editor.preview.footer")
+            HStack(spacing: 10) {
+                if !model.editableSizes.isEmpty {
+                    Picker("editor.size", selection: Binding(get: { model.editingSize }, set: { model.switchSize(to: $0) })) {
+                        ForEach(model.editableSizes, id: \.self) { size in
+                            Text(TemplateDetailView.sizeName(size)).tag(size)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("ax.editor.size")
+                }
+                Menu {
+                    Picker("editor.previewLanguage", selection: $model.previewLanguage) {
+                        Text(verbatim: "العربية").tag("ar")
+                        Text(verbatim: "English").tag("en")
+                    }
+                } label: {
+                    Image(systemName: "character.bubble")
+                        .font(.body.weight(.medium))
+                        .frame(width: 36, height: 32)
+                        .background(Capsule().fill(Color(uiColor: .tertiarySystemFill)))
+                }
+                .accessibilityLabel(Text("editor.previewLanguage"))
+                .accessibilityIdentifier("ax.editor.previewLanguage")
+            }
+            if !model.editableSizes.isEmpty, !model.hasLayout(model.editingSize) || model.editingSize != model.primaryFamily {
+                Text("editor.size.footer")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
+        .background(Color(uiColor: .secondarySystemGroupedBackground).opacity(0.6))
     }
+
+    // MARK: Sections
 
     /// AI results: overlaps the model left that the app couldn't fix go to the layer editor.
     @ViewBuilder private var layoutSection: some View {
@@ -194,7 +275,7 @@ struct EditorView: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                     }
-                    Text(verbatim: "(model.design.spec.layers.count)")
+                    Text(verbatim: "\(model.design.spec.layers.count)")
                 } label: {
                     Label("editor.layers", systemImage: "square.3.layers.3d")
                 }
@@ -307,8 +388,9 @@ struct EditorView: View {
 
     private func save() {
         do {
-            try designs.save(model.design, newPhoto: model.newPhoto)
-            let spec = model.design.spec
+            let saved = model.designForSaving
+            try designs.save(saved, newPhoto: model.newPhoto)
+            let spec = saved.spec
             let live = live
             dismiss()
             appState.tab = .myWidgets
