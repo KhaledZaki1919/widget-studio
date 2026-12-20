@@ -49,7 +49,9 @@ final class SmokeUITests: XCTestCase {
     func revealChip(_ chip: XCUIElement, in app: XCUIApplication, language: String) {
         XCTAssertTrue(chip.waitForExistence(timeout: 15), "chip not found")
         let row = app.scrollViews["ax.library.chips"]
-        for _ in 0..<6 where !chip.isHittable {
+        // isHittable throws for an off-screen chip; compare frames instead.
+        let screen = app.windows.firstMatch.frame
+        for _ in 0..<6 where !screen.contains(chip.frame) {
             if language == "ar" { row.swipeRight() } else { row.swipeLeft() }
         }
     }

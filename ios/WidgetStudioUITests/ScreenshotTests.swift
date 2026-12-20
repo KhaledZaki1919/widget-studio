@@ -33,7 +33,7 @@ final class ScreenshotTests: XCTestCase {
 
         // 2. A template in every size
         let prayerChip = app.buttons["ax.library.chip.prayer"]
-        for _ in 0..<6 where !prayerChip.isHittable {
+        for _ in 0..<6 where !app.windows.firstMatch.frame.contains(prayerChip.frame) {
             if language == "ar" { app.scrollViews["ax.library.chips"].swipeRight() } else { app.scrollViews["ax.library.chips"].swipeLeft() }
         }
         prayerChip.tap()
