@@ -459,7 +459,3 @@ jobs:
             ios/build/export.log
           if-no-files-found: ignore
           retention-days: 14
-
-      - name: Remove the API key
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/asc"

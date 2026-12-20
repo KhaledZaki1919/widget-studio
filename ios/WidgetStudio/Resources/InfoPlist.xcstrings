@@ -69,6 +69,23 @@
         }
       }
     },
+    "NSHealthUpdateUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يكتب التطبيق أي بيانات في تطبيق الصحة؛ يقرأ فقط خطواتك ونومك ونبض قلبك ونشاطك لعرضها في الويدجت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget Studio never writes to Health. It only reads steps, sleep, heart rate and activity to show them in widgets."
+          }
+        }
+      }
+    },
     "NSLocationWhenInUseUsageDescription": {
       "extractionState": "manual",
       "localizations": {

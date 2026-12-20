@@ -66,6 +66,8 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Portrait only: App Store validation needs this, or all four orientations (iPad multitasking).
+        UIRequiresFullScreen: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         ITSAppUsesNonExemptEncryption: false
@@ -87,6 +89,8 @@ targets:
         # Localized in Resources/InfoPlist.xcstrings.
         NSLocationWhenInUseUsageDescription: "يُستخدم موقعك لعرض الطقس ومواقيت الصلاة واتجاه القبلة في الويدجت."
         NSHealthShareUsageDescription: "يقرأ التطبيق خطواتك ونومك ونبض قلبك ونشاطك لعرضها في الويدجت."
+        # Required by App Store validation whenever the HealthKit entitlement is present; the app writes nothing.
+        NSHealthUpdateUsageDescription: "لا يكتب التطبيق أي بيانات في تطبيق الصحة؛ يقرأ فقط خطواتك ونومك ونبض قلبك ونشاطك لعرضها في الويدجت."
         NSAppleMusicUsageDescription: "يعرض الويدجت ما يُشغَّل في Apple Music ويتحكم في التشغيل."
         NSCalendarsFullAccessUsageDescription: "يعرض الويدجت أحداث تقويمك القادمة."
         NSRemindersFullAccessUsageDescription: "تُحفظ مهامك في قائمة «Widget Studio» في التذكيرات، ليعرضها الويدجت وينجزها."
