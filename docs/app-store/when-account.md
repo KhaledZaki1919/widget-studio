@@ -18,80 +18,59 @@ Do this on the first account-signed build (section 6), before anything else:
 
 The listing logic is unit-tested (`WidgetPickerTests`: saved designs from SharedStore first, search, nothing chosen automatically); this checks the system side.
 
-## 1. Account basics
+## 1. Account basics (done 2026-12-20: the owner has the membership)
 
-- Note your **Team ID** (developer.apple.com → Account → Membership details).
-- In App Store Connect → Users and Access, make sure you are Account Holder/Admin.
+- Note your **Team ID**: developer.apple.com → Account → Membership details (10 letters and digits).
 
-## 2. Identifiers (developer.apple.com → Certificates, Identifiers & Profiles)
+## 2. App Store Connect API key (replaces certificates and profiles, ADR-038)
 
-1. **App Group:** Identifiers → `+` → App Groups → `group.com.khaled.widgetstudio`.
-2. **App ID (app):** `com.khaled.widgetstudio`, capabilities **App Groups** (assign the group) and **HealthKit**.
-3. **App ID (widget):** `com.khaled.widgetstudio.widgets`, capabilities **App Groups** (same group) and **HealthKit**.
+CI signs with Apple's **automatic cloud signing**: Xcode creates the certificate, registers the App IDs, the App Group and HealthKit, and makes the profiles by itself. You only make one key.
 
-The IDs match `ios/project.yml` (D9). If any is taken, change all three in `project.yml` and in this file, and keep `WSAppGroup`/`ALTAppGroups` in sync.
+1. appstoreconnect.apple.com → **Users and Access** → **Integrations** → **App Store Connect API** → Team Keys → `+`.
+2. Name `CI`, access **Admin** (cloud signing needs Admin) → Generate.
+3. Download the `.p8` file (only possible once) and note the **Key ID** and the **Issuer ID** shown above the list.
 
-## 3. Certificate (from Windows, with OpenSSL in Git Bash)
+## 3. Repository secrets
 
-```bash
-openssl req -new -newkey rsa:2048 -nodes -keyout dist.key -out dist.csr \
-  -subj "/emailAddress=khaled96960@gmail.com/CN=Khaled/C=EG"
-```
-1. Certificates → `+` → **Apple Distribution** → upload `dist.csr` → download `distribution.cer`.
-2. Make a `.p12`:
-   ```bash
-   openssl x509 -inform DER -in distribution.cer -out dist.pem
-   openssl pkcs12 -export -inkey dist.key -in dist.pem -out dist.p12 -name "Apple Distribution" -passout pass:YOUR_P12_PASSWORD
-   ```
-3. Keep `dist.key` and `dist.p12` safe and **never commit them** (the secret scan blocks private keys).
-
-## 4. Provisioning profiles
-
-Profiles → `+` → **App Store Connect** distribution:
-- `WidgetStudio AppStore` for `com.khaled.widgetstudio`
-- `WidgetStudio Widgets AppStore` for `com.khaled.widgetstudio.widgets`
-
-Download both `.mobileprovision` files.
-
-## 5. Repository secrets (GitHub → Settings → Secrets and variables → Actions)
+GitHub → the repository → Settings → Secrets and variables → Actions → New repository secret:
 
 | Secret | Value |
 |---|---|
 | `APPLE_TEAM_ID` | Team ID |
-| `DIST_CERT_P12` | `base64 -w0 dist.p12` |
-| `DIST_CERT_PASSWORD` | the `.p12` password |
-| `PROFILE_APP` | `base64 -w0 WidgetStudio_AppStore.mobileprovision` |
-| `PROFILE_WIDGET` | `base64 -w0 WidgetStudio_Widgets_AppStore.mobileprovision` |
-| `KEYCHAIN_PASSWORD` | any random string (temporary CI keychain) |
-| `ASC_KEY_ID` | App Store Connect API key ID (section 7) |
-| `ASC_ISSUER_ID` | Issuer ID (section 7) |
-| `ASC_KEY_P8` | `base64 -w0 AuthKey_XXXX.p8` |
+| `ASC_KEY_ID` | Key ID |
+| `ASC_ISSUER_ID` | Issuer ID |
+| `ASC_KEY_P8` | open the `.p8` in Notepad and paste all of it, BEGIN and END lines included |
 
-## 6. Switch to developer mode and sign in CI
+Never commit the `.p8`; keep it with your other private files.
 
-Ask Claude to do these in one change (they're small):
+## 4. App record
 
-1. `ios/project.yml`: `WS_EXTRA_CONDITIONS: "WS_DEVELOPER"`, `DEVELOPMENT_TEAM: $(APPLE_TEAM_ID)` from the environment, `CODE_SIGN_STYLE: Manual`, `CODE_SIGN_IDENTITY: "Apple Distribution"`, and `PROVISIONING_PROFILE_SPECIFIER` per target (the profile names above).
-2. A new manual workflow `release.yml` (macos-15):
-   - decode `DIST_CERT_P12` into a temporary keychain (`security create-keychain`, `security import … -T /usr/bin/codesign`, `security set-key-partition-list`), and the two profiles into `~/Library/MobileDevice/Provisioning Profiles/`;
-   - `xcodegen generate`, then `xcodebuild archive -scheme WidgetStudio -configuration Release -archivePath build/WidgetStudio.xcarchive CURRENT_PROJECT_VERSION=${{ github.run_number }}`;
-   - `xcodebuild -exportArchive` with an `ExportOptions.plist` (`method` = `app-store-connect`, `signingStyle` = `manual`, `teamID`, `provisioningProfiles` for both bundle IDs);
-   - write `ASC_KEY_P8` to `~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8` and upload: `xcrun altool --upload-app -f build/export/WidgetStudio.ipa -t ios --apiKey $ASC_KEY_ID --apiIssuer $ASC_ISSUER_ID`;
-   - delete the temporary keychain in an `always()` step. Never print secrets.
-3. Keep `ios.yml` as is: it still compiles both modes and ships the unsigned store-mode IPA for Fast Store until you switch.
-4. Decide what the App Store build contains: developer mode has the configurable **Widget Studio** widget (one per size, Edit Widget picks any design or template) and the check widget. The 28 fixed template widgets are store-mode only (ADR-013/014). Decided (ADR-021): ship developer mode, without the 28 fixed widgets; remove the check widget from it before submitting.
+1. App Store Connect → Apps → `+` → New App → iOS; name **ستوديو الويدجت** / Widget Studio; primary language Arabic; bundle ID `com.khaled.widgetstudio`; SKU `widgetstudio`.
+2. If the bundle ID is not in the list yet, run the TestFlight job once (section 5): its archive step registers the IDs, the upload then fails because the record is missing. Create the record and run it again.
+3. Later, for review: English localization and the texts in `listing.md`, `privacy-label.md`, `review-notes.md`, `screenshots/`.
 
-## 7. App Store Connect
+## 5. TestFlight build
 
-1. **API key:** Users and Access → Integrations → App Store Connect API → `+` → name "CI", access **App Manager** → download the `.p8` (only once) → note Key ID and Issuer ID → secrets (section 5).
-2. **App record:** Apps → `+` → New App → iOS, name **ستوديو الويدجت** (Arabic primary) / Widget Studio, primary language Arabic, bundle ID `com.khaled.widgetstudio`, SKU `widgetstudio`.
-3. Add the English (U.S.) localization; fill both from `listing.md`; App Privacy from `privacy-label.md`; review notes from `review-notes.md`; screenshots from `screenshots/`.
+- The **TestFlight** job in `ios.yml` runs with `[ipa]` or `[testflight]` in the commit message, or a manual run of **iOS** in `ipa` mode. It builds developer mode with Xcode 27 (configurable **Widget Studio** widget per size, Lock Screen and Data widgets, Live Activity), signs it and uploads it. Build numbers start at 1001.
+- Logs: artifact `testflight-logs`.
+- Then App Store Connect → TestFlight: the build appears after processing (10–30 min) → Internal Testing → add yourself → install it with the **TestFlight** app.
+- Delete the Fast Store copy first: a different signature can't share the App Group.
+- The unsigned store-mode IPA for Fast Store is still built with `[ipa]` as a fallback.
 
-## 8. TestFlight
+## 6. What changes with the account
 
-1. Run **release.yml** → the build appears in App Store Connect → TestFlight after processing (10–30 min).
-2. Export compliance: the app uses only Apple's HTTPS (`ITSAppUsesNonExemptEncryption` is already `false`).
-3. Internal Testing → add yourself → install **TestFlight** on the iPhone → install the build.
+- **App Group works**: the app and the widget share designs, photos and settings (Diagnostics → App Group: Shared ✓).
+- **Configurable widget**: one Widget Studio widget per size; Edit Widget picks any saved design or template, and it draws that design's layout for the size (ADR-037).
+- The 41 fixed template widgets stay in the Fast Store build only (ADR-021).
+
+## 7. Push updates and the App Store (later)
+
+- Widget push updates: see the last section.
+- Before App Store review, remove the check widget from the developer-mode bundle (ADR-021).
+
+## 8. Export compliance
+
+The app uses only Apple's HTTPS (`ITSAppUsesNonExemptEncryption` is `false`), so TestFlight asks nothing.
 
 ## 9. What to test on the TestFlight build
 

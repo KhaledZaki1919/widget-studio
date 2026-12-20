@@ -785,3 +785,12 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - Template widgets offer every size that has a layout (one gallery entry, three sizes). My widget, the configurable widget and the Android widget draw the layout for their size; the Android free-size widget picks by its shape.
 - Every home template has small, medium and large layouts written for the size. The three task templates became one (`mono.tasks.small`, "Tasks"), so the library has 45 templates.
 - Snapshots of extra sizes are `<id>.<size>.<lang>.png`.
+
+## ADR-038: TestFlight from CI with the owner's Apple account (2026-12-20)
+**Context:** the owner joined the Apple Developer Program. Fast Store re-signing blocked the App Group and AppIntent widgets (ADR-004, ADR-013).
+
+**Decision:**
+- New job **TestFlight** in `ios.yml` (`[ipa]`, `[testflight]` or a manual `ipa` run, on the `xcode-27` runner): `xcodebuild archive` in developer mode (`WS_XL27 WS_DEVELOPER`) with **automatic cloud signing** (`-allowProvisioningUpdates` and an App Store Connect API key with Admin access), then `-exportArchive` with `destination = upload`. Xcode creates the certificate, App IDs, App Group, HealthKit capability and profiles; no `.p12` or profiles in secrets (replaces the manual plan in the old `when-account.md`).
+- Secrets: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the `.p8` text or base64). Without them the job warns and stops; the key file lives only in the runner's temp folder and is removed in an `always()` step.
+- Signing settings are passed on the command line, so `project.yml` keeps the unsigned defaults and the Fast Store IPA (store mode) still builds as a fallback.
+- Build numbers: 1000 + run number. The check widget stays in developer mode for TestFlight testing; it goes before App Store review (ADR-021).
