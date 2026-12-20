@@ -23,5 +23,39 @@
     { "type": "shape", "kind": "circle", "fill": "@accent", "frame": { "x": 112, "y": 108, "w": 48, "h": 48 }, "mirror": true },
     { "type": "icon", "symbol": "plus", "size": 20, "color": "@onAccent", "frame": { "x": 112, "y": 108, "w": 48, "h": 48 }, "mirror": true },
     { "type": "button", "action": "counter.increment", "arg": "{{field.target}}", "frame": { "x": 112, "y": 108, "w": 48, "h": 48 }, "mirror": true }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "ring", "progress": "{{counter.progress}}", "color": "@fg", "trackColor": "@dim", "lineWidth": 6, "frame": { "x": 18, "y": 17, "w": 136, "h": 136 }, "mirror": true },
+        { "type": "text", "value": "{{counter.value}}", "font": { "family": "dot", "size": 40, "weight": "bold" }, "color": "@fg", "align": "center", "frame": { "x": 18, "y": 62, "w": 136, "h": 48 }, "mirror": true },
+        { "type": "text", "value": "{{counter.dhikr}}", "font": { "family": "arabic", "size": 18, "weight": "semibold" }, "color": "@fg", "maxLines": 2, "frame": { "x": 172, "y": 20, "w": 176, "h": 56 }, "mirror": true },
+        { "type": "shape", "kind": "circle", "fill": "@dim", "mirror": true, "frame": { "x": 172, "y": 96, "w": 44, "h": 44 } },
+        { "type": "icon", "symbol": "arrow.triangle.2.circlepath", "size": 17, "color": "@fg", "frame": { "x": 172, "y": 96, "w": 44, "h": 44 }, "mirror": true },
+        { "type": "button", "action": "counter.next", "frame": { "x": 172, "y": 96, "w": 44, "h": 44 }, "mirror": true },
+        { "type": "shape", "kind": "circle", "fill": "@dim", "mirror": true, "frame": { "x": 224, "y": 96, "w": 44, "h": 44 } },
+        { "type": "icon", "symbol": "arrow.counterclockwise", "size": 17, "color": "@fg", "frame": { "x": 224, "y": 96, "w": 44, "h": 44 }, "mirror": true },
+        { "type": "button", "action": "counter.reset", "frame": { "x": 224, "y": 96, "w": 44, "h": 44 }, "mirror": true },
+        { "type": "shape", "kind": "circle", "fill": "@accent", "mirror": true, "frame": { "x": 286, "y": 88, "w": 60, "h": 60 } },
+        { "type": "icon", "symbol": "plus", "size": 23, "color": "@onAccent", "frame": { "x": 286, "y": 88, "w": 60, "h": 60 }, "mirror": true },
+        { "type": "button", "action": "counter.increment", "arg": "{{field.target}}", "frame": { "x": 286, "y": 88, "w": 60, "h": 60 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "text", "value": "{{counter.dhikr}}", "font": { "family": "arabic", "size": 22, "weight": "semibold" }, "color": "@fg", "align": "center", "maxLines": 2, "mirror": false, "frame": { "x": 20, "y": 18, "w": 324, "h": 64 } },
+        { "type": "ring", "progress": "{{counter.progress}}", "color": "@fg", "trackColor": "@dim", "lineWidth": 8, "frame": { "x": 92, "y": 88, "w": 180, "h": 180 } },
+        { "type": "text", "value": "{{counter.value}}", "font": { "family": "dot", "size": 52, "weight": "bold" }, "color": "@fg", "align": "center", "mirror": false, "frame": { "x": 92, "y": 146, "w": 180, "h": 62 } },
+        { "type": "shape", "kind": "circle", "fill": "@dim", "mirror": true, "frame": { "x": 40, "y": 296, "w": 54, "h": 54 } },
+        { "type": "icon", "symbol": "arrow.triangle.2.circlepath", "size": 21, "color": "@fg", "frame": { "x": 40, "y": 296, "w": 54, "h": 54 }, "mirror": true },
+        { "type": "button", "action": "counter.next", "frame": { "x": 40, "y": 296, "w": 54, "h": 54 }, "mirror": true },
+        { "type": "shape", "kind": "circle", "fill": "@accent", "mirror": true, "frame": { "x": 142, "y": 282, "w": 80, "h": 80 } },
+        { "type": "icon", "symbol": "plus", "size": 30, "color": "@onAccent", "frame": { "x": 142, "y": 282, "w": 80, "h": 80 }, "mirror": true },
+        { "type": "button", "action": "counter.increment", "arg": "{{field.target}}", "frame": { "x": 142, "y": 282, "w": 80, "h": 80 }, "mirror": true },
+        { "type": "shape", "kind": "circle", "fill": "@dim", "mirror": true, "frame": { "x": 270, "y": 296, "w": 54, "h": 54 } },
+        { "type": "icon", "symbol": "arrow.counterclockwise", "size": 21, "color": "@fg", "frame": { "x": 270, "y": 296, "w": 54, "h": 54 }, "mirror": true },
+        { "type": "button", "action": "counter.reset", "frame": { "x": 270, "y": 296, "w": 54, "h": 54 }, "mirror": true }
+      ]
+    }
+  }
 }

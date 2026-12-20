@@ -11,5 +11,24 @@
     { "type": "ring", "progress": "{{battery.level}}", "color": "@accent", "trackColor": "@dim", "lineWidth": 10, "sweep": 240, "ticks": 9, "needle": "@fg", "frame": { "x": 15, "y": 12, "w": 140, "h": 140 } },
     { "type": "text", "value": "{{battery.level}}%", "font": { "family": "dot", "size": 20, "weight": "bold" }, "color": "@fg", "align": "center", "frame": { "x": 45, "y": 112, "w": 80, "h": 26 } },
     { "type": "icon", "symbol": "{{battery.symbol}}", "size": 16, "color": "@muted", "frame": { "x": 75, "y": 140, "w": 20, "h": 20 } }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "ring", "progress": "{{battery.level}}", "color": "@accent", "trackColor": "@dim", "lineWidth": 10, "sweep": 240, "ticks": 9, "needle": "@fg", "frame": { "x": 16, "y": 15, "w": 140, "h": 140 }, "mirror": true },
+        { "type": "text", "value": { "en": "BATTERY", "ar": "البطارية" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 176, "y": 34, "w": 170, "h": 14 }, "mirror": true },
+        { "type": "text", "value": "{{battery.level}}%", "font": { "family": "dot", "size": 44, "weight": "bold" }, "color": "@fg", "frame": { "x": 174, "y": 52, "w": 172, "h": 54 }, "mirror": true },
+        { "type": "icon", "symbol": "{{battery.symbol}}", "size": 22, "color": "@muted", "frame": { "x": 176, "y": 114, "w": 30, "h": 24 }, "mirror": true },
+        { "type": "icon", "symbol": "bolt.fill", "size": 16, "color": "@accent", "when": "{{battery.charging}}", "frame": { "x": 212, "y": 116, "w": 20, "h": 20 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "ring", "progress": "{{battery.level}}", "color": "@accent", "trackColor": "@dim", "lineWidth": 16, "sweep": 240, "ticks": 11, "needle": "@fg", "frame": { "x": 42, "y": 24, "w": 280, "h": 280 } },
+        { "type": "text", "value": "{{battery.level}}%", "font": { "family": "dot", "size": 40, "weight": "bold" }, "color": "@fg", "align": "center", "mirror": false, "frame": { "x": 82, "y": 230, "w": 200, "h": 52 } },
+        { "type": "icon", "symbol": "{{battery.symbol}}", "size": 24, "color": "@muted", "mirror": false, "frame": { "x": 166, "y": 300, "w": 32, "h": 28 } },
+        { "type": "text", "value": { "en": "Charging", "ar": "يشحن" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@accent", "align": "center", "when": "{{battery.charging}}", "mirror": false, "frame": { "x": 20, "y": 336, "w": 324, "h": 18 } }
+      ]
+    }
+  }
 }

@@ -88,7 +88,7 @@ public enum TemplateLibrary {
         "mono.photo.square", "mono.photo.circle", "mono.photo.halftone", "mono.music.card",
         "mono.tiles.pills2", "mono.tiles.pills4", "mono.tiles.round", "mono.tiles.hero", "mono.media.player", "mono.control.center", "mono.battery.mood", "mono.battery.gauge",
         "mono.counter.tasbeeh", "mono.timer.focus",
-        "mono.tasks.small", "mono.tasks.medium", "mono.tasks.large",
+        "mono.tasks.small",
         "mono.data.value", "mono.data.headlines", "mono.data.fx",
         "mono.lock.ring", "mono.lock.clock", "mono.lock.prayer", "mono.lock.date",
     ]

@@ -776,3 +776,12 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **Bin:** delete moves a design to `Designs/trash.json` (iOS) / `bin/` (Android) for 30 days with its photo; Settings → Backup and sharing lists it with Restore and Delete for good. Undo after delete still works.
 - **Photo stash:** each picked photo is kept as a 1024 px JPEG (24 newest) in `Designs/Stash` / `stash/`; the editor's photo section shows them for one-tap reuse.
 - Nothing leaves the device unless the user shares a file; no new network use.
+
+## ADR-037: One widget, a layout per size (2026-12-20)
+**Owner request:** "one widget with several looks depending on the size", like the reference app.
+
+**Decision:** a spec keeps its main layout (`family`, `layers`, `background`, `card`) and may add `sizes`: an object keyed by home size (`small`, `medium`, `large`, `xlarge`), each with its own `layers` and optional `background`/`card`. Fields, theme, refresh and name are shared, so customizing a template once applies to every size.
+- `layout(for:)` (Swift) / `layout(size)` (Kotlin) returns the size's own layout, else the largest smaller layout (scaled and centered as before). The validator checks every layout in its own canvas (issues under `sizes.<size>.`); the rules, render and snapshot tests run on each.
+- Template widgets offer every size that has a layout (one gallery entry, three sizes). My widget, the configurable widget and the Android widget draw the layout for their size; the Android free-size widget picks by its shape.
+- Every home template has small, medium and large layouts written for the size. The three task templates became one (`mono.tasks.small`, "Tasks"), so the library has 45 templates.
+- Snapshots of extra sizes are `<id>.<size>.<lang>.png`.

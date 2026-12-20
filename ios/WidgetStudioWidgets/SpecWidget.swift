@@ -129,8 +129,6 @@ struct CounterTemplateWidgets: WidgetBundle {
         TemplateWidget<TemplateIDs.CounterTasbeeh>()
         TemplateWidget<TemplateIDs.TimerFocus>()
         TemplateWidget<TemplateIDs.TasksSmall>()
-        TemplateWidget<TemplateIDs.TasksMedium>()
-        TemplateWidget<TemplateIDs.TasksLarge>()
     }
 }
 

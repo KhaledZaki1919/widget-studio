@@ -513,5 +513,55 @@
     "h": 40
    }
   }
- ]
+ ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "shape", "kind": "roundedRect", "fill": "@dim", "cornerRadius": 18, "frame": { "x": 12, "y": 12, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 18, "when": "{{system.wifi}}", "frame": { "x": 12, "y": 12, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "icon", "symbol": "wifi", "size": 24, "color": "@fg", "frame": { "x": 51, "y": 32, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@dim", "cornerRadius": 18, "frame": { "x": 128, "y": 12, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 18, "when": "{{system.bluetooth}}", "frame": { "x": 128, "y": 12, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "icon", "symbol": "dot.radiowaves.left.and.right", "size": 24, "color": "@fg", "frame": { "x": 167, "y": 32, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@dim", "cornerRadius": 18, "frame": { "x": 244, "y": 12, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 18, "when": "{{system.airplane}}", "frame": { "x": 244, "y": 12, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "icon", "symbol": "airplane", "size": 24, "color": "@fg", "frame": { "x": 283, "y": 32, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@dim", "cornerRadius": 18, "frame": { "x": 12, "y": 88, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 18, "when": "{{system.torch}}", "frame": { "x": 12, "y": 88, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "icon", "symbol": "flashlight.on.fill", "size": 24, "color": "@fg", "frame": { "x": 51, "y": 108, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@dim", "cornerRadius": 18, "frame": { "x": 128, "y": 88, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 18, "when": "{{system.dnd}}", "frame": { "x": 128, "y": 88, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "icon", "symbol": "moon.fill", "size": 24, "color": "@fg", "frame": { "x": 167, "y": 108, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@dim", "cornerRadius": 18, "frame": { "x": 244, "y": 88, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 18, "when": "{{system.darkMode}}", "frame": { "x": 244, "y": 88, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "icon", "symbol": "circle.lefthalf.filled", "size": 24, "color": "@fg", "frame": { "x": 283, "y": 108, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "button", "action": "system.toggle.wifi", "frame": { "x": 12, "y": 12, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "button", "action": "system.toggle.bluetooth", "frame": { "x": 128, "y": 12, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "button", "action": "system.toggle.airplane", "frame": { "x": 244, "y": 12, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "button", "action": "system.toggle.torch", "frame": { "x": 12, "y": 88, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "button", "action": "system.toggle.dnd", "frame": { "x": 128, "y": 88, "w": 108.00000000000001, "h": 70 }, "mirror": true },
+        { "type": "button", "action": "system.toggle.darkMode", "frame": { "x": 244, "y": 88, "w": 108.00000000000001, "h": 70 }, "mirror": true }
+      ]
+    },
+    "small": {
+      "layers": [
+        { "type": "shape", "kind": "roundedRect", "fill": "@dim", "cornerRadius": 18, "frame": { "x": 10, "y": 10, "w": 72, "h": 72 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 18, "when": "{{system.wifi}}", "frame": { "x": 10, "y": 10, "w": 72, "h": 72 }, "mirror": true },
+        { "type": "icon", "symbol": "wifi", "size": 24, "color": "@fg", "frame": { "x": 31, "y": 31, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@dim", "cornerRadius": 18, "frame": { "x": 88, "y": 10, "w": 72, "h": 72 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 18, "when": "{{system.bluetooth}}", "frame": { "x": 88, "y": 10, "w": 72, "h": 72 }, "mirror": true },
+        { "type": "icon", "symbol": "dot.radiowaves.left.and.right", "size": 24, "color": "@fg", "frame": { "x": 109, "y": 31, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@dim", "cornerRadius": 18, "frame": { "x": 10, "y": 88, "w": 72, "h": 72 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 18, "when": "{{system.torch}}", "frame": { "x": 10, "y": 88, "w": 72, "h": 72 }, "mirror": true },
+        { "type": "icon", "symbol": "flashlight.on.fill", "size": 24, "color": "@fg", "frame": { "x": 31, "y": 109, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@dim", "cornerRadius": 18, "frame": { "x": 88, "y": 88, "w": 72, "h": 72 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 18, "when": "{{system.dnd}}", "frame": { "x": 88, "y": 88, "w": 72, "h": 72 }, "mirror": true },
+        { "type": "icon", "symbol": "moon.fill", "size": 24, "color": "@fg", "frame": { "x": 109, "y": 109, "w": 30, "h": 30 }, "mirror": true },
+        { "type": "button", "action": "system.toggle.wifi", "frame": { "x": 10, "y": 10, "w": 72, "h": 72 }, "mirror": true },
+        { "type": "button", "action": "system.toggle.bluetooth", "frame": { "x": 88, "y": 10, "w": 72, "h": 72 }, "mirror": true },
+        { "type": "button", "action": "system.toggle.torch", "frame": { "x": 10, "y": 88, "w": 72, "h": 72 }, "mirror": true },
+        { "type": "button", "action": "system.toggle.dnd", "frame": { "x": 88, "y": 88, "w": 72, "h": 72 }, "mirror": true }
+      ]
+    }
+  }
 }

@@ -18,5 +18,26 @@
     { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@bg", "align": "center", "maxLines": 2, "frame": { "x": 30, "y": 88, "w": 110, "h": 40 } },
     { "type": "shape", "kind": "circle", "fill": "@accent", "frame": { "x": 80, "y": 134, "w": 10, "h": 10 } },
     { "type": "button", "action": "shortcut.run", "arg": "{{field.shortcut}}", "frame": { "x": 0, "y": 0, "w": 170, "h": 170 } }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "shape", "kind": "capsule", "fill": "@fg", "frame": { "x": 8, "y": 25, "w": 348, "h": 120 } },
+        { "type": "shape", "kind": "circle", "fill": "@bg", "mirror": true, "frame": { "x": 24, "y": 41, "w": 88, "h": 88 } },
+        { "type": "icon", "symbol": "{{field.icon}}", "size": 30, "color": "@fg", "frame": { "x": 24, "y": 41, "w": 88, "h": 88 }, "mirror": true },
+        { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 18, "weight": "semibold" }, "color": "@bg", "maxLines": 2, "frame": { "x": 128, "y": 60, "w": 200, "h": 50 }, "mirror": true },
+        { "type": "shape", "kind": "circle", "fill": "@accent", "mirror": true, "frame": { "x": 318, "y": 80, "w": 10, "h": 10 } },
+        { "type": "button", "action": "shortcut.run", "arg": "{{field.shortcut}}", "mirror": false, "frame": { "x": 0, "y": 0, "w": 364, "h": 170 } }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "shape", "kind": "circle", "fill": "@fg", "frame": { "x": 32, "y": 41, "w": 300, "h": 300 } },
+        { "type": "icon", "symbol": "{{field.icon}}", "size": 52, "color": "@bg", "mirror": false, "frame": { "x": 142, "y": 110, "w": 80, "h": 80 } },
+        { "type": "text", "value": "{{field.label}}", "font": { "family": "system", "size": 22, "weight": "semibold" }, "color": "@bg", "align": "center", "maxLines": 2, "mirror": false, "frame": { "x": 72, "y": 204, "w": 220, "h": 60 } },
+        { "type": "shape", "kind": "circle", "fill": "@accent", "frame": { "x": 176, "y": 282, "w": 12, "h": 12 } },
+        { "type": "button", "action": "shortcut.run", "arg": "{{field.shortcut}}", "mirror": false, "frame": { "x": 0, "y": 0, "w": 364, "h": 382 } }
+      ]
+    }
+  }
 }

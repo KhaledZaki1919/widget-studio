@@ -83,7 +83,7 @@ final class SpecRenderTests: XCTestCase {
     /// languages and both themes, and the result isn't blank (M2).
     func testEveryTemplateRendersThroughTheWidgetView() throws {
         let templates = TemplateLibrary.all()
-        XCTAssertEqual(templates.count, 47)
+        XCTAssertEqual(templates.count, 45)
         for spec in templates {
             // ADR-037: every size the template fills, each through its own layout.
             for family in spec.fillableFamilies {

@@ -54,5 +54,25 @@
     "h": 22
    }
   }
- ]
+ ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "states", "set": "battery.mood", "frame": { "x": 20, "y": 20, "w": 130, "h": 130 }, "mirror": true },
+        { "type": "text", "value": "{{battery.level}}%", "font": { "family": "dot", "size": 46, "weight": "bold" }, "color": "@fg", "frame": { "x": 170, "y": 30, "w": 176, "h": 56 }, "mirror": true },
+        { "type": "icon", "symbol": "bolt.fill", "size": 18, "color": "@accent", "when": "{{battery.charging}}", "frame": { "x": 170, "y": 94, "w": 24, "h": 24 }, "mirror": true },
+        { "type": "text", "value": { "en": "Charging", "ar": "يشحن" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@accent", "when": "{{battery.charging}}", "frame": { "x": 198, "y": 96, "w": 148, "h": 20 }, "mirror": true },
+        { "type": "progressBar", "progress": "{{battery.level}}", "color": "@fg", "trackColor": "@dim", "frame": { "x": 170, "y": 130, "w": 176, "h": 8 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "states", "set": "battery.mood", "frame": { "x": 72, "y": 24, "w": 220, "h": 220 } },
+        { "type": "text", "value": "{{battery.level}}%", "font": { "family": "dot", "size": 56, "weight": "bold" }, "color": "@fg", "align": "center", "mirror": false, "frame": { "x": 20, "y": 252, "w": 324, "h": 66 } },
+        { "type": "icon", "symbol": "bolt.fill", "size": 18, "color": "@accent", "when": "{{battery.charging}}", "mirror": false, "frame": { "x": 130, "y": 324, "w": 24, "h": 24 } },
+        { "type": "text", "value": { "en": "Charging", "ar": "يشحن" }, "font": { "family": "system", "size": 14, "weight": "semibold" }, "color": "@accent", "when": "{{battery.charging}}", "mirror": false, "frame": { "x": 158, "y": 326, "w": 120, "h": 20 } },
+        { "type": "text", "value": { "en": "On battery", "ar": "على البطارية" }, "font": { "family": "system", "size": 14, "weight": "medium" }, "color": "@muted", "align": "center", "when": "!{{battery.charging}}", "mirror": false, "frame": { "x": 20, "y": 326, "w": 324, "h": 20 } }
+      ]
+    }
+  }
 }

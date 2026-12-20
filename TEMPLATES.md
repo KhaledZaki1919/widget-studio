@@ -101,9 +101,7 @@ Fixed widgets, so they reach the home screen without an App Group.
 | `mono.year.dots` | Year Dots / نقاط السنة | small | Year label and percent, a dot grid lit by the real share of the year, days left |
 | `mono.battery.mood` | Battery Mood / مزاج البطارية | small | A face from the `battery.mood` set, percent, a bolt while charging |
 | `mono.weather.art` | Weather Art / رسمة الطقس | medium | A dot drawing from the `weather.art` set, city, temperature, condition, five days |
-| `mono.tasks.small` | Next Task / المهمة التالية | small | Today's count, the next task with its checkbox, add |
-| `mono.tasks.medium` | Tasks / المهام | medium | Header with count and add, four tasks with checkboxes |
-| `mono.tasks.large` | Tasks Progress / تقدم المهام | large | Today's progress ring, six tasks with checkboxes, add |
+| `mono.tasks.small` | Tasks / المهام | small, medium, large | Small: today's count and the next task; medium: four tasks; large: progress ring and six tasks (one template since ADR-037) |
 
 ## Skipped from the image (with reason)
 - Nothing / brand logos and dot emblems (R4 C9, R5 C3, R6 C9): third-party branding.

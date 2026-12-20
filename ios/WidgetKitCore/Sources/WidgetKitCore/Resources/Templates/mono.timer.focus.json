@@ -111,5 +111,46 @@
     "h": 44
    }
   }
- ]
+ ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "ring", "progress": "{{timer.progress}}", "color": "@accent", "trackColor": "@dim", "lineWidth": 8, "frame": { "x": 18, "y": 15, "w": 140, "h": 140 }, "mirror": true },
+        { "type": "stack", "axis": "vertical", "spacing": 2, "frame": { "x": 36, "y": 63, "w": 104, "h": 44 }, "alignItems": "center", "justify": "center", "children": [{ "type": "text", "value": "{{timer.remaining}}", "font": { "family": "dot", "size": 26, "weight": "bold" }, "color": "@fg", "maxLines": 1, "align": "center" }], "mirror": true },
+        { "type": "button", "action": "timer.toggle", "arg": "25", "frame": { "x": 18, "y": 15, "w": 140, "h": 140 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@accent", "mirror": true, "frame": { "x": 178, "y": 18, "w": 168, "h": 40 } },
+        { "type": "icon", "symbol": "play.fill", "size": 14, "color": "@onAccent", "frame": { "x": 188, "y": 28, "w": 20, "h": 20 }, "mirror": true },
+        { "type": "text", "value": { "en": "Start / pause", "ar": "ابدأ / أوقف" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@onAccent", "maxLines": 1, "frame": { "x": 212, "y": 29, "w": 126, "h": 18 }, "mirror": true },
+        { "type": "button", "action": "timer.toggle", "arg": "25", "frame": { "x": 178, "y": 18, "w": 168, "h": 40 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@dim", "mirror": true, "frame": { "x": 178, "y": 66, "w": 168, "h": 40 } },
+        { "type": "icon", "symbol": "plus", "size": 14, "color": "@fg", "frame": { "x": 188, "y": 76, "w": 20, "h": 20 }, "mirror": true },
+        { "type": "text", "value": { "en": "5 min", "ar": "٥ دقائق" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@fg", "maxLines": 1, "frame": { "x": 212, "y": 77, "w": 126, "h": 18 }, "mirror": true },
+        { "type": "button", "action": "timer.add", "arg": "5", "frame": { "x": 178, "y": 66, "w": 168, "h": 40 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@dim", "mirror": true, "frame": { "x": 178, "y": 114, "w": 168, "h": 40 } },
+        { "type": "icon", "symbol": "arrow.counterclockwise", "size": 14, "color": "@fg", "frame": { "x": 188, "y": 124, "w": 20, "h": 20 }, "mirror": true },
+        { "type": "text", "value": { "en": "Reset", "ar": "إعادة" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@fg", "maxLines": 1, "frame": { "x": 212, "y": 125, "w": 126, "h": 18 }, "mirror": true },
+        { "type": "button", "action": "timer.reset", "frame": { "x": 178, "y": 114, "w": 168, "h": 40 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "ring", "progress": "{{timer.progress}}", "color": "@accent", "trackColor": "@dim", "lineWidth": 12, "frame": { "x": 62, "y": 20, "w": 240, "h": 240 } },
+        { "type": "stack", "axis": "vertical", "spacing": 2, "frame": { "x": 92, "y": 112, "w": 180, "h": 56 }, "alignItems": "center", "justify": "center", "children": [{ "type": "text", "value": "{{timer.remaining}}", "font": { "family": "dot", "size": 40, "weight": "bold" }, "color": "@fg", "maxLines": 1, "align": "center" }] },
+        { "type": "button", "action": "timer.toggle", "arg": "25", "mirror": false, "frame": { "x": 62, "y": 20, "w": 240, "h": 240 } },
+        { "type": "shape", "kind": "capsule", "fill": "@accent", "mirror": true, "frame": { "x": 20, "y": 290, "w": 104, "h": 40 } },
+        { "type": "icon", "symbol": "play.fill", "size": 14, "color": "@onAccent", "frame": { "x": 30, "y": 300, "w": 20, "h": 20 }, "mirror": true },
+        { "type": "text", "value": { "en": "Start", "ar": "ابدأ" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@onAccent", "maxLines": 1, "frame": { "x": 54, "y": 301, "w": 62, "h": 18 }, "mirror": true },
+        { "type": "button", "action": "timer.toggle", "arg": "25", "frame": { "x": 20, "y": 290, "w": 104, "h": 40 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@dim", "mirror": true, "frame": { "x": 130, "y": 290, "w": 104, "h": 40 } },
+        { "type": "icon", "symbol": "plus", "size": 14, "color": "@fg", "frame": { "x": 140, "y": 300, "w": 20, "h": 20 }, "mirror": true },
+        { "type": "text", "value": { "en": "5 min", "ar": "٥ د" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@fg", "maxLines": 1, "frame": { "x": 164, "y": 301, "w": 62, "h": 18 }, "mirror": true },
+        { "type": "button", "action": "timer.add", "arg": "5", "frame": { "x": 130, "y": 290, "w": 104, "h": 40 }, "mirror": true },
+        { "type": "shape", "kind": "capsule", "fill": "@dim", "mirror": true, "frame": { "x": 240, "y": 290, "w": 104, "h": 40 } },
+        { "type": "icon", "symbol": "arrow.counterclockwise", "size": 14, "color": "@fg", "frame": { "x": 250, "y": 300, "w": 20, "h": 20 }, "mirror": true },
+        { "type": "text", "value": { "en": "Reset", "ar": "إعادة" }, "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@fg", "maxLines": 1, "frame": { "x": 274, "y": 301, "w": 62, "h": 18 }, "mirror": true },
+        { "type": "button", "action": "timer.reset", "frame": { "x": 240, "y": 290, "w": 104, "h": 40 }, "mirror": true },
+        { "type": "text", "value": { "en": "Focus timer", "ar": "مؤقت التركيز" }, "font": { "family": "system", "size": 12, "weight": "medium" }, "color": "@muted", "align": "center", "mirror": false, "frame": { "x": 20, "y": 346, "w": 324, "h": 16 } }
+      ]
+    }
+  }
 }

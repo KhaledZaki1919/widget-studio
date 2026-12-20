@@ -27,5 +27,35 @@
     { "type": "icon", "symbol": "{{field.icon2}}", "size": 18, "color": "@onAccent", "frame": { "x": 18, "y": 100, "w": 48, "h": 48 }, "mirror": true },
     { "type": "text", "value": "{{field.label2}}", "font": { "family": "system", "size": 13, "weight": "semibold" }, "color": "@onAccent", "frame": { "x": 74, "y": 114, "w": 80, "h": 20 }, "mirror": true },
     { "type": "button", "action": "shortcut.run", "arg": "{{field.shortcut2}}", "frame": { "x": 8, "y": 90, "w": 154, "h": 68 } }
-  ]
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        { "type": "shape", "kind": "roundedRect", "fill": "@bg", "cornerRadius": 28, "mirror": true, "frame": { "x": 8, "y": 10, "w": 170, "h": 150 } },
+        { "type": "shape", "kind": "circle", "fill": "@outer", "mirror": true, "frame": { "x": 22, "y": 24, "w": 52, "h": 52 } },
+        { "type": "icon", "symbol": "{{field.icon1}}", "size": 20, "color": "@fg", "frame": { "x": 22, "y": 24, "w": 52, "h": 52 }, "mirror": true },
+        { "type": "text", "value": "{{field.label1}}", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@fg", "maxLines": 1, "frame": { "x": 24, "y": 120, "w": 138, "h": 22 }, "mirror": true },
+        { "type": "button", "action": "shortcut.run", "arg": "{{field.shortcut1}}", "frame": { "x": 8, "y": 10, "w": 170, "h": 150 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 28, "mirror": true, "frame": { "x": 186, "y": 10, "w": 170, "h": 150 } },
+        { "type": "shape", "kind": "circle", "fill": "#FFFFFF33", "mirror": true, "frame": { "x": 200, "y": 24, "w": 52, "h": 52 } },
+        { "type": "icon", "symbol": "{{field.icon2}}", "size": 20, "color": "@onAccent", "frame": { "x": 200, "y": 24, "w": 52, "h": 52 }, "mirror": true },
+        { "type": "text", "value": "{{field.label2}}", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@onAccent", "maxLines": 1, "frame": { "x": 202, "y": 120, "w": 138, "h": 22 }, "mirror": true },
+        { "type": "button", "action": "shortcut.run", "arg": "{{field.shortcut2}}", "frame": { "x": 186, "y": 10, "w": 170, "h": 150 }, "mirror": true }
+      ]
+    },
+    "large": {
+      "layers": [
+        { "type": "shape", "kind": "roundedRect", "fill": "@bg", "cornerRadius": 28, "mirror": true, "frame": { "x": 10, "y": 10, "w": 344, "h": 176 } },
+        { "type": "shape", "kind": "circle", "fill": "@outer", "mirror": true, "frame": { "x": 24, "y": 24, "w": 52, "h": 52 } },
+        { "type": "icon", "symbol": "{{field.icon1}}", "size": 20, "color": "@fg", "frame": { "x": 24, "y": 24, "w": 52, "h": 52 }, "mirror": true },
+        { "type": "text", "value": "{{field.label1}}", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@fg", "maxLines": 1, "frame": { "x": 26, "y": 146, "w": 312, "h": 22 }, "mirror": true },
+        { "type": "button", "action": "shortcut.run", "arg": "{{field.shortcut1}}", "frame": { "x": 10, "y": 10, "w": 344, "h": 176 }, "mirror": true },
+        { "type": "shape", "kind": "roundedRect", "fill": "@accent", "cornerRadius": 28, "mirror": true, "frame": { "x": 10, "y": 196, "w": 344, "h": 176 } },
+        { "type": "shape", "kind": "circle", "fill": "#FFFFFF33", "mirror": true, "frame": { "x": 24, "y": 210, "w": 52, "h": 52 } },
+        { "type": "icon", "symbol": "{{field.icon2}}", "size": 20, "color": "@onAccent", "frame": { "x": 24, "y": 210, "w": 52, "h": 52 }, "mirror": true },
+        { "type": "text", "value": "{{field.label2}}", "font": { "family": "system", "size": 15, "weight": "semibold" }, "color": "@onAccent", "maxLines": 1, "frame": { "x": 26, "y": 332, "w": 312, "h": 22 }, "mirror": true },
+        { "type": "button", "action": "shortcut.run", "arg": "{{field.shortcut2}}", "frame": { "x": 10, "y": 196, "w": 344, "h": 176 }, "mirror": true }
+      ]
+    }
+  }
 }
