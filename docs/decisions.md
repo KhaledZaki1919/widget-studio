@@ -794,3 +794,14 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - Secrets: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the `.p8` text or base64). Without them the job warns and stops; the key file lives only in the runner's temp folder and is removed in an `always()` step.
 - Signing settings are passed on the command line, so `project.yml` keeps the unsigned defaults and the Fast Store IPA (store mode) still builds as a fallback.
 - Build numbers: 1000 + run number. The check widget stays in developer mode for TestFlight testing; it goes before App Store review (ADR-021).
+
+## ADR-039: Native iOS redesign (2026-12-20)
+**Context:** the owner found the app plain, hard to navigate, the editor awkward and the library weak. They chose the native iOS look on iPhone (Android keeps Material 3).
+**Decision:**
+- **Tabs:** Gallery, My widgets, **Create** (new), Tasks, Settings. Create gathers every way to make a widget: AI from a photo (the existing flow), a template, files, a folder, the clipboard, backup or QR. Imports open in My widgets through `AppState.pendingBulk`.
+- **Gallery:** search (names and categories, ar and en), a create banner, category chips, and per category a row of live previews that scrolls sideways with See all; a chip or a search shows a grid. Each card shows S/M/L badges for the sizes with their own layout (ADR-037).
+- **Template page:** every size's own layout with a light/dark switch, info cards, and Customize pinned at the bottom.
+- **Editor:** a preview stage stays on top with the size switch (Small/Medium/Large: switching moves that size's layout into the main slot, so every tool edits it; saving puts the main size back, `EditorModel.designForSaving`) and the preview language; below, four panes: Content (name, Regenerate, photo, fields, interactive), Style, Layers, More (preview requests, remove this size's layout, delete).
+- **My widgets:** a two-column grid of live previews with a context menu; import actions in a + menu; an empty state with Browse and Create.
+- **Settings:** grouped rows with colored SF Symbol icons (General, Prayer, Health, Widgets, Permissions, About).
+- Accessibility identifiers kept where the UI tests use them; new ones: `ax.editor.pane`, `ax.editor.size`, `ax.create.hub.*`, `ax.mywidgets.add`.
