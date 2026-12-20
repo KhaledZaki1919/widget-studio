@@ -6,6 +6,10 @@ name: Fonts
 on:
   workflow_dispatch:
 
+# Least privilege (ADR-041): the token can only read the repository.
+permissions:
+  contents: read
+
 jobs:
   doto:
     runs-on: ubuntu-latest

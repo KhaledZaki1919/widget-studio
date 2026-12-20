@@ -22,39 +22,51 @@ The listing logic is unit-tested (`WidgetPickerTests`: saved designs from Shared
 
 - Note your **Team ID**: developer.apple.com → Account → Membership details (10 letters and digits).
 
-## 2. App Store Connect API key (replaces certificates and profiles, ADR-038)
+## 2. Signing material, least privilege (ADR-041)
 
-CI signs with Apple's **automatic cloud signing**: Xcode creates the certificate, registers the App IDs, the App Group and HealthKit, and makes the profiles by itself. You only make one key.
+CI signs **manually** with a distribution certificate and two profiles you make once, and uploads with an API key that has only the **Developer** role. No Admin key, no cloud signing. Keep every file below in a private folder outside the repo, e.g. `~/Documents/WidgetStudio-signing/` (the repo's `.gitignore` and secret scan reject them anyway).
 
-1. appstoreconnect.apple.com → **Users and Access** → **Integrations** → **App Store Connect API** → Team Keys → `+`.
-2. Name `CI`, access **Admin** (cloud signing needs Admin) → Generate.
-3. Download the `.p8` file (only possible once) and note the **Key ID** and the **Issuer ID** shown above the list.
+1. **Identifiers** (developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → `+`):
+   - App Groups: `group.com.khaled.widgetstudio`.
+   - App IDs → App: `com.khaled.widgetstudio`, capabilities **App Groups** (Configure → the group) and **HealthKit**.
+   - App IDs → App: `com.khaled.widgetstudio.widgets`, the same two capabilities.
+2. **Distribution certificate:** Xcode → Settings → Apple Accounts → Manage Certificates → `+` → **Apple Distribution**. Then Keychain Access → My Certificates → *Apple Distribution: …* → Export → `dist.p12` with a strong password.
+3. **Profiles** (Profiles → `+` → **App Store Connect**): one for `com.khaled.widgetstudio`, one for `com.khaled.widgetstudio.widgets`, both with the certificate from step 2. Download them as `app.mobileprovision` and `widget.mobileprovision`.
+4. **API key:** appstoreconnect.apple.com → Users and Access → Integrations → App Store Connect API → Team Keys → `+`, name `CI upload`, access **Developer** → Generate. Download the `.p8` (only possible once); note the **Key ID** and **Issuer ID**.
 
-## 3. Repository secrets
+## 3. Secrets in the `app-store` environment
 
-GitHub → the repository → Settings → Secrets and variables → Actions → New repository secret:
+All eight secrets live in the GitHub environment **app-store** (Settings → Environments), never at repository level. The environment only runs from `main` and waits for the owner's approval, so nothing can read them before you click Approve. `APPLE_TEAM_ID` is already there.
 
-| Secret | Value |
-|---|---|
-| `APPLE_TEAM_ID` | Team ID |
-| `ASC_KEY_ID` | Key ID |
-| `ASC_ISSUER_ID` | Issuer ID |
-| `ASC_KEY_P8` | open the `.p8` in Notepad and paste all of it, BEGIN and END lines included |
+From Terminal (GitHub CLI logged in; the hidden prompts never echo, and the files go straight in without being printed):
 
-Never commit the `.p8`; keep it with your other private files.
+```
+R=KhaledZaki1919/widget-studio; D=~/Documents/WidgetStudio-signing; E="--env app-store -R $R"
+gh secret set ASC_KEY_ID $E                 # paste the Key ID at the prompt
+gh secret set ASC_ISSUER_ID $E              # paste the Issuer ID
+gh secret set ASC_KEY_P8 $E < "$D"/AuthKey_*.p8
+gh secret set DIST_CERT_PASSWORD $E         # type the .p12 password
+base64 -i "$D/dist.p12" | gh secret set DIST_CERT_P12 $E
+base64 -i "$D/app.mobileprovision" | gh secret set PROFILE_APP $E
+base64 -i "$D/widget.mobileprovision" | gh secret set PROFILE_WIDGET $E
+gh secret list $E                           # names only, never values
+```
+
+If a key or certificate ever leaks: revoke it (App Store Connect → Keys → Revoke; Certificates → Revoke), make a new one and replace the secret.
 
 ## 4. App record
 
-1. App Store Connect → Apps → `+` → New App → iOS; name **ستوديو الويدجت** / Widget Studio; primary language Arabic; bundle ID `com.khaled.widgetstudio`; SKU `widgetstudio`.
-2. If the bundle ID is not in the list yet, run the TestFlight job once (section 5): its archive step registers the IDs, the upload then fails because the record is missing. Create the record and run it again.
-3. Later, for review: English localization and the texts in `listing.md`, `privacy-label.md`, `review-notes.md`, `screenshots/`.
+1. App Store Connect → Apps → `+` → New App → iOS; name **ستوديو الويدجت** / Widget Studio; primary language Arabic; bundle ID `com.khaled.widgetstudio` (registered in section 2); SKU `widgetstudio`.
+2. Later, for review: English localization and the texts in `listing.md`, `privacy-label.md`, `review-notes.md`, `screenshots/`.
 
 ## 5. TestFlight build
 
-- The **TestFlight** job in `ios.yml` runs with `[ipa]` or `[testflight]` in the commit message, or a manual run of **iOS** in `ipa` mode. It builds the App Store variant with Xcode 27 (developer mode + `WS_APPSTORE`, ADR-040: configurable **Widget Studio** widget per size, Lock Screen and Data widgets, Live Activity, no check or push widget), signs it and uploads it. This is also the way to upload from a Mac whose Xcode lacks the iOS platform component. Build numbers start at 1001.
-- Logs: artifact `testflight-logs`.
+- The **TestFlight upload** job in `ios.yml` runs with `[testflight]` in the commit message, or a manual run of **iOS** in `ipa` mode. It then **waits for your approval**: Actions → the run → Review deployments → `app-store` → Approve.
+- It builds the App Store variant with Xcode 27 (developer mode + `WS_APPSTORE`, ADR-040: configurable **Widget Studio** widget per size, Lock Screen and Data widgets, Live Activity, no check or push widget), signs it in a throwaway keychain, uploads it and deletes the signing files. Build numbers: 1000 + run number.
+- Logs: artifact `testflight-logs` (no secrets in them).
 - Then App Store Connect → TestFlight: the build appears after processing (10–30 min) → Internal Testing → add yourself → install it with the **TestFlight** app.
 - Delete the Fast Store copy first: a different signature can't share the App Group.
+- Publishing stays manual: App Store Connect → the version → Build → Add for Review → Submit.
 - The unsigned store-mode IPA for Fast Store is still built with `[ipa]` as a fallback.
 
 ## 6. What changes with the account

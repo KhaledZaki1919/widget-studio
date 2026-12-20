@@ -65,6 +65,7 @@ swiftlint lint
 1. **every push:** secret scan + localization check + compile-only build (all errors, full `xcodebuild.log` artifact), and `WidgetKitCore` unit tests (`swift test`);
 2. **only when the head commit message contains `[full]` or `[ipa]`** (or a manual run): app tests on the Simulator (renders, RTL invariants, snapshots, every template through the widget view) + UI smoke tests; every render goes to the `snapshots` artifact;
 3. **only with `[ipa]`** (or a manual run), after everything above is green: unsigned IPA → artifact `WidgetStudio-ipa` (30 days). `build-ipa.sh` fails if the app or the widget lacks the App Group entitlement or a font declared in `UIAppFonts`.
+4. **only with `[testflight]`** (or a manual `ipa` run): the App Store build, manually signed and uploaded to App Store Connect (ADR-041). It waits for the owner's approval in the `app-store` environment, which holds all Apple secrets (Developer-role API key, distribution `.p12`, two profiles). Never use an Admin key or cloud signing, never add Apple secrets at repository level, never print or upload signing material; every workflow keeps `permissions: contents: read`.
 
 Docs-only commits (`**.md`, `docs/**`) skip CI. SwiftLint is a separate, non-blocking job. Superseded runs are cancelled.
 

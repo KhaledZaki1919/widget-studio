@@ -812,4 +812,14 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - New compilation condition **`WS_APPSTORE`**, used with `WS_DEVELOPER`: drops the check widget (ADR-021) and the large push-update widget (ADR-030, needs a server and the push entitlement). CI compiles this mode on every push (job "Compile with Xcode 27").
 - `ios/scripts/appstore.sh TEAM_ID`: XcodeGen, archive with automatic signing through the Apple ID signed in to Xcode (`-allowProvisioningUpdates`), `WS_XL27` only with Xcode 27 or later, build number = date and time, then opens the archive in the Organizer for Distribute App → App Store Connect.
 - Version 1.0.0. Steps in Arabic: `docs/app-store/upload-from-mac.md`.
-- The TestFlight job (ADR-038) stays for later CI uploads; it still includes the check widget for testing.
+- The TestFlight job (ADR-038, now ADR-041) builds this App Store variant too.
+
+## ADR-041: Least-privilege App Store signing and upload (2026-12-20)
+**Context:** the owner's Mac (Xcode 26.3) can't archive for devices without the iOS platform component (it comes bundled with the simulator, which they don't want), so uploads go through CI. The owner asked for least privilege: no Admin key, secrets only in GitHub, manual approval before publishing.
+**Decision (replaces ADR-038's cloud signing):**
+- **Manual signing:** an Apple Distribution certificate (`.p12`) and two App Store profiles (`com.khaled.widgetstudio`, `com.khaled.widgetstudio.widgets`, both with App Groups and HealthKit) made once by the owner. The job imports them into a throwaway keychain, archives with `CODE_SIGN_STYLE=Manual` and the profile names (`WS_APP_PROFILE`/`WS_WIDGET_PROFILE` → `PROVISIONING_PROFILE_SPECIFIER` per target in `project.yml`, empty by default), exports with `signingStyle = manual`, and deletes the keychain, key and profiles in an `always()` step. No `-allowProvisioningUpdates`.
+- **API key role Developer** (enough to upload builds); Admin is only needed for cloud signing, which is no longer used.
+- **Environment `app-store`:** required reviewer = the owner, deployment branch `main` only. All eight secrets live there, not at repository level: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `DIST_CERT_P12` (base64), `DIST_CERT_PASSWORD`, `PROFILE_APP`, `PROFILE_WIDGET` (base64). The job waits for approval before it can read them.
+- **Trigger:** `[testflight]` in the head commit message or a manual `ipa` run (no longer `[ipa]`). It builds the App Store variant (`WS_XL27 WS_DEVELOPER WS_APPSTORE`). Release to the App Store stays a manual Submit for Review in App Store Connect.
+- **Tokens:** every workflow declares `permissions: contents: read` (Pages keeps its own); repository default token permission is read, and Actions can't approve pull requests. Checkout in the upload job doesn't persist credentials.
+- **Leak guards:** `.gitignore` and `scripts/secret-scan.sh` reject `.p8`, `.p12`, `.cer`, `.pem`, profiles, `AuthKey_*` and `.env`; the scan also looks for certificates and AWS keys. The full history (212 commits) was scanned on 2026-12-20: no secrets or key files.

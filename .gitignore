@@ -16,3 +16,15 @@ android/local.properties
 # Owner's private test images and anything made from them (renders, side-by-sides, JSON): never committed.
 private-eval/
 private-eval-out/
+
+# Apple signing material and API keys (ADR-041): only in the GitHub "app-store" environment secrets.
+*.p8
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+*.pem
+*.pfx
+AuthKey_*
+.env
+.env.*

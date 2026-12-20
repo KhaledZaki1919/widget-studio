@@ -54,6 +54,10 @@ concurrency:
   group: ai-eval-${{ inputs.provider }}
   cancel-in-progress: true
 
+# Least privilege (ADR-041): the token can only read the repository.
+permissions:
+  contents: read
+
 jobs:
   eval:
     name: Generate and render

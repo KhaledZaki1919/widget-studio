@@ -9,6 +9,10 @@ defaults:
   run:
     working-directory: ios
 
+# Least privilege (ADR-041): the token can only read the repository.
+permissions:
+  contents: read
+
 jobs:
   shots:
     runs-on: macos-15

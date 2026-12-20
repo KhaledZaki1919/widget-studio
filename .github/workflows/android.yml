@@ -24,6 +24,10 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 
+# Least privilege (ADR-041): the token can only read the repository.
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Tests and debug build

@@ -28,6 +28,10 @@ defaults:
   run:
     working-directory: ios
 
+# Least privilege (ADR-041): the token can only read the repository.
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Compile (Simulator)
@@ -298,31 +302,45 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # ADR-038: the owner's Apple Developer account. App Store build (developer mode + WS_APPSTORE, ADR-040:
-  # configurable widget per size, App Group, no check or push widget), signed by Apple's automatic cloud signing with an App Store Connect API key, uploaded to TestFlight.
-  # Runs with [ipa] or [testflight] in the head commit message, or a manual run in "ipa" mode, once the
-  # secrets APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 exist; without them it says so and stops.
+  # ADR-041 (replaces ADR-038's cloud signing): App Store build (developer mode + WS_APPSTORE, ADR-040), signed
+  # manually with an Apple Distribution certificate and two App Store profiles, uploaded with an App Store Connect
+  # API key that has only the Developer role (upload). No Admin key, no -allowProvisioningUpdates.
+  # Everything secret lives in the "app-store" environment, which needs the owner's approval before this job starts.
+  # Runs with [testflight] in the head commit message, or a manual run in "ipa" mode.
   testflight:
-    name: TestFlight (signed, App Store build)
+    name: TestFlight upload (App Store build, needs approval)
     needs: [build, unit, xcode27]
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.mode != 'full') ||
-      (github.event_name == 'push' && (contains(github.event.head_commit.message, '[ipa]') || contains(github.event.head_commit.message, '[testflight]')))
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[testflight]'))
     runs-on: xcode-27
     timeout-minutes: 60
+    environment: app-store
+    permissions:
+      contents: read
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      DIST_CERT_P12: ${{ secrets.DIST_CERT_P12 }}
+      DIST_CERT_PASSWORD: ${{ secrets.DIST_CERT_PASSWORD }}
+      PROFILE_APP: ${{ secrets.PROFILE_APP }}
+      PROFILE_WIDGET: ${{ secrets.PROFILE_WIDGET }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Check signing secrets
         id: secrets
         run: |
-          if [ -z "$APPLE_TEAM_ID" ] || [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
-            echo "::warning::TestFlight skipped: add APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (docs/app-store/when-account.md)."
+          missing=""
+          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 DIST_CERT_P12 DIST_CERT_PASSWORD PROFILE_APP PROFILE_WIDGET; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::TestFlight skipped: missing app-store environment secrets:$missing (docs/app-store/when-account.md)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -340,21 +358,46 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: xcodegen generate
 
-      - name: API key
+      # Secrets are written only to files under $RUNNER_TEMP (mode 600) and a throwaway keychain; nothing is echoed.
+      - name: Signing material (temporary keychain)
         if: steps.secrets.outputs.ready == 'true'
         run: |
-          mkdir -p "$RUNNER_TEMP/asc"
-          KEY="$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8"
-          # The secret holds the .p8 text, or the file in base64.
+          set +x
+          umask 077
+          S="$RUNNER_TEMP/signing"; mkdir -p "$S"
+          KEY="$S/AuthKey_${ASC_KEY_ID}.p8"
           if printf '%s' "$ASC_KEY_P8" | grep -q "BEGIN PRIVATE KEY"; then
             printf '%s\n' "$ASC_KEY_P8" > "$KEY"
           else
             printf '%s' "$ASC_KEY_P8" | base64 --decode > "$KEY"
           fi
-          chmod 600 "$KEY"
-          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          KC="$S/signing.keychain-db"
+          KCP="$(openssl rand -hex 24)"
+          echo "::add-mask::$KCP"
+          security create-keychain -p "$KCP" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KCP" "$KC"
+          printf '%s' "$DIST_CERT_P12" | base64 --decode > "$S/dist.p12"
+          security import "$S/dist.p12" -k "$KC" -P "$DIST_CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security >/dev/null
+          rm -f "$S/dist.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCP" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do mkdir -p "$d"; done
+          for kind in APP WIDGET; do
+            var="PROFILE_$kind"; f="$S/$kind.mobileprovision"
+            printf '%s' "${!var}" | base64 --decode > "$f"
+            security cms -D -i "$f" > "$S/$kind.plist" 2>/dev/null
+            uuid=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$S/$kind.plist")
+            name=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$S/$kind.plist")
+            appid=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$S/$kind.plist")
+            cp "$f" "$HOME/Library/MobileDevice/Provisioning Profiles/$uuid.mobileprovision"
+            cp "$f" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$uuid.mobileprovision"
+            { echo "WS_${kind}_PROFILE=$name"; echo "WS_${kind}_BUNDLE=${appid#*.}"; } >> "$GITHUB_ENV"
+            echo "$kind profile: ${appid#*.} ($name)"
+          done
+          { echo "ASC_KEY_PATH=$KEY"; echo "SIGNING_KEYCHAIN=$KC"; } >> "$GITHUB_ENV"
 
-      - name: Archive (App Store build, automatic signing)
+      - name: Archive (App Store build, manual signing)
         if: steps.secrets.outputs.ready == 'true'
         run: |
           mkdir -p build
@@ -364,15 +407,15 @@ jobs:
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath build/WidgetStudio.xcarchive \
             -derivedDataPath build/DerivedData \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             "WS_EXTRA_CONDITIONS=WS_XL27 WS_DEVELOPER WS_APPSTORE" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $SIGNING_KEYCHAIN" \
+            WS_APP_PROFILE="$WS_APP_PROFILE" WS_WIDGET_PROFILE="$WS_WIDGET_PROFILE" \
             CURRENT_PROJECT_VERSION=$((1000 + ${{ github.run_number }})) \
             2>&1 | tee build/archive.log | grep -E "error:|warning: .*(sign|profile|entitlement)|ARCHIVE" || true
           test -d build/WidgetStudio.xcarchive
 
-      - name: Export and upload to TestFlight
+      - name: Export and upload to App Store Connect
         if: steps.secrets.outputs.ready == 'true'
         run: |
           cat > build/ExportOptions.plist <<PLIST
@@ -381,8 +424,13 @@ jobs:
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
             <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>provisioningProfiles</key><dict>
+              <key>${WS_APP_BUNDLE}</key><string>${WS_APP_PROFILE}</string>
+              <key>${WS_WIDGET_BUNDLE}</key><string>${WS_WIDGET_PROFILE}</string>
+            </dict>
             <key>uploadSymbols</key><true/>
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
@@ -392,9 +440,14 @@ jobs:
             -archivePath build/WidgetStudio.xcarchive \
             -exportOptionsPlist build/ExportOptions.plist \
             -exportPath build/export \
-            -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             2>&1 | tee build/export.log | tail -40
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          [ -n "${SIGNING_KEYCHAIN:-}" ] && security delete-keychain "$SIGNING_KEYCHAIN" 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/signing" "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 
       - name: Upload logs
         if: always() && steps.secrets.outputs.ready == 'true'
