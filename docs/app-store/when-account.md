@@ -51,7 +51,7 @@ Never commit the `.p8`; keep it with your other private files.
 
 ## 5. TestFlight build
 
-- The **TestFlight** job in `ios.yml` runs with `[ipa]` or `[testflight]` in the commit message, or a manual run of **iOS** in `ipa` mode. It builds developer mode with Xcode 27 (configurable **Widget Studio** widget per size, Lock Screen and Data widgets, Live Activity), signs it and uploads it. Build numbers start at 1001.
+- The **TestFlight** job in `ios.yml` runs with `[ipa]` or `[testflight]` in the commit message, or a manual run of **iOS** in `ipa` mode. It builds the App Store variant with Xcode 27 (developer mode + `WS_APPSTORE`, ADR-040: configurable **Widget Studio** widget per size, Lock Screen and Data widgets, Live Activity, no check or push widget), signs it and uploads it. This is also the way to upload from a Mac whose Xcode lacks the iOS platform component. Build numbers start at 1001.
 - Logs: artifact `testflight-logs`.
 - Then App Store Connect → TestFlight: the build appears after processing (10–30 min) → Internal Testing → add yourself → install it with the **TestFlight** app.
 - Delete the Fast Store copy first: a different signature can't share the App Group.

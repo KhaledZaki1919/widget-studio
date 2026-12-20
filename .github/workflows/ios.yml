@@ -298,12 +298,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # ADR-038: the owner's Apple Developer account. Developer mode (configurable widget per size, App Group),
-  # signed by Apple's automatic cloud signing with an App Store Connect API key, uploaded to TestFlight.
+  # ADR-038: the owner's Apple Developer account. App Store build (developer mode + WS_APPSTORE, ADR-040:
+  # configurable widget per size, App Group, no check or push widget), signed by Apple's automatic cloud signing with an App Store Connect API key, uploaded to TestFlight.
   # Runs with [ipa] or [testflight] in the head commit message, or a manual run in "ipa" mode, once the
   # secrets APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 exist; without them it says so and stops.
   testflight:
-    name: TestFlight (signed, developer mode)
+    name: TestFlight (signed, App Store build)
     needs: [build, unit, xcode27]
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.mode != 'full') ||
@@ -354,7 +354,7 @@ jobs:
           chmod 600 "$KEY"
           echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
 
-      - name: Archive (developer mode, automatic signing)
+      - name: Archive (App Store build, automatic signing)
         if: steps.secrets.outputs.ready == 'true'
         run: |
           mkdir -p build
@@ -366,7 +366,7 @@ jobs:
             -derivedDataPath build/DerivedData \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            "WS_EXTRA_CONDITIONS=WS_XL27 WS_DEVELOPER" \
+            "WS_EXTRA_CONDITIONS=WS_XL27 WS_DEVELOPER WS_APPSTORE" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" \
             CURRENT_PROJECT_VERSION=$((1000 + ${{ github.run_number }})) \
             2>&1 | tee build/archive.log | grep -E "error:|warning: .*(sign|profile|entitlement)|ARCHIVE" || true
