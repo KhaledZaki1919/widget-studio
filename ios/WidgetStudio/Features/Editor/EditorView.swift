@@ -229,9 +229,11 @@ struct EditorView: View {
         .padding(.bottom, 4)
         .background(Color(uiColor: .secondarySystemGroupedBackground).opacity(0.6))
     }
+}
 
-    // MARK: Sections
+// MARK: Sections
 
+extension EditorView {
     /// AI results: overlaps the model left that the app couldn't fix go to the layer editor.
     @ViewBuilder private var layoutSection: some View {
         switch layout {

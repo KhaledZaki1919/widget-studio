@@ -229,6 +229,13 @@ fun TemplatePreview(spec: WidgetSpec, language: String, modifier: Modifier = Mod
     }
 }
 
+private fun sizeName(family: com.khaled.widgetstudio.spec.Family, language: String): String = when (family.raw) {
+    "small" -> if (language == "en") "Small" else "صغير"
+    "medium" -> if (language == "en") "Medium" else "متوسط"
+    "large" -> if (language == "en") "Large" else "كبير"
+    else -> family.raw
+}
+
 /** Every template by category; a tap opens it in the editor as a new design. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -259,6 +266,11 @@ fun LibraryScreen(onPick: (WidgetSpec) -> Unit, onCreate: () -> Unit) {
                         Column(Modifier.padding(10.dp)) {
                             TemplatePreview(spec, language, Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)))
                             Text(spec.name.resolved(appLang), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                            // ADR-037: the sizes with their own layout; the widget picks one as it is resized.
+                            if (spec.layoutFamilies.size > 1) {
+                                Text(spec.layoutFamilies.joinToString(" · ") { sizeName(it, appLang) }, style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
