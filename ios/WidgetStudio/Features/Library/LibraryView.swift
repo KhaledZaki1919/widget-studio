@@ -107,6 +107,7 @@ struct LibraryView: View {
             }
             .padding(.horizontal, 16)
         }
+        .accessibilityIdentifier("ax.library.chips")
     }
 
     private func chip(title: Text, symbol: String, selected: Bool, id: String, action: @escaping () -> Void) -> some View {

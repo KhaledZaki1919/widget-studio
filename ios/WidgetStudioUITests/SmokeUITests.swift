@@ -44,12 +44,22 @@ final class SmokeUITests: XCTestCase {
         write.tap()
     }
 
+    /// Category chips scroll sideways: bring one into view (to the right in English, left in Arabic).
+    @MainActor
+    func revealChip(_ chip: XCUIElement, in app: XCUIApplication, language: String) {
+        XCTAssertTrue(chip.waitForExistence(timeout: 15), "chip not found")
+        let row = app.scrollViews["ax.library.chips"]
+        for _ in 0..<6 where !chip.isHittable {
+            if language == "ar" { row.swipeRight() } else { row.swipeLeft() }
+        }
+    }
+
     /// The library filters by category and opens a template's detail with every supported size.
     @MainActor
     private func browsesLibrary(language: String) {
         let app = launch(language: language)
         let chip = app.buttons["ax.library.chip.prayer"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 15), "prayer chip not found")
+        revealChip(chip, in: app, language: language)
         chip.tap()
         let template = app.buttons["ax.library.template.mono.prayer.day"]
         XCTAssertTrue(template.waitForExistence(timeout: 10), "prayer-day template not found after the chip")
@@ -70,7 +80,7 @@ final class SmokeUITests: XCTestCase {
     private func customizesAndSaves(language: String, name: String) {
         let app = launch(language: language)
         let chip = app.buttons["ax.library.chip.weather"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 15), "weather chip not found")
+        revealChip(chip, in: app, language: language)
         chip.tap()
         let template = app.buttons["ax.library.template.mono.weather.forecast"]
         XCTAssertTrue(template.waitForExistence(timeout: 10), "forecast template not found")

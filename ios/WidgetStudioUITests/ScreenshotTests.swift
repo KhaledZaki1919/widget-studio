@@ -32,7 +32,11 @@ final class ScreenshotTests: XCTestCase {
         snap("01-library", language)
 
         // 2. A template in every size
-        app.buttons["ax.library.chip.prayer"].tap()
+        let prayerChip = app.buttons["ax.library.chip.prayer"]
+        for _ in 0..<6 where !prayerChip.isHittable {
+            if language == "ar" { app.scrollViews["ax.library.chips"].swipeRight() } else { app.scrollViews["ax.library.chips"].swipeLeft() }
+        }
+        prayerChip.tap()
         let prayer = app.buttons["ax.library.template.mono.prayer.day"]
         XCTAssertTrue(prayer.waitForExistence(timeout: 10))
         prayer.tap()
