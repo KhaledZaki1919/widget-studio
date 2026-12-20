@@ -296,11 +296,11 @@ extension EditorView {
 
     private var photoSection: some View {
         @Bindable var model = model
+        // Read before the picker's Sendable label closure.
+        let title: LocalizedStringKey = model.design.imageFile == nil && model.newPhoto == nil ? "editor.photo.pick" : "editor.photo.change"
         return Section {
             PhotosPicker(selection: $model.photoItem, matching: .images) {
-                Label(model.design.imageFile == nil && model.newPhoto == nil
-                      ? LocalizedStringKey("editor.photo.pick") : "editor.photo.change",
-                      systemImage: "photo")
+                Label(title, systemImage: "photo")
             }
             .accessibilityIdentifier("ax.editor.photo")
             if model.isProcessingPhoto {
