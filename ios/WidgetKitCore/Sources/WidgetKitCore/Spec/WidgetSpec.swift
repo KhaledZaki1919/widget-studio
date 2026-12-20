@@ -161,6 +161,57 @@ extension WidgetSpec {
         }
     }
 
+    /// The same design with `size` as its main layout and the old main layout kept in `sizes`
+    /// (the editor edits the main layout, ADR-037). A size without a layout starts as the main
+    /// layout scaled to that canvas.
+    public func promoting(_ size: SpecFamily) -> WidgetSpec {
+        guard size != family, !family.isLockScreen, !size.isLockScreen else { return self }
+        let target = hasLayout(for: size) ? layout(for: size) : scaledLayout(to: size)
+        var result = self
+        var others = sizes ?? [:]
+        others[size.rawValue] = nil
+        others[family.rawValue] = SizeLayout(background: nil, card: card, layers: layers)
+        result.family = size
+        result.layers = target.layers
+        result.card = target.card
+        // Each size keeps its own background; the old main one stays with its layout.
+        if target.background != background {
+            others[family.rawValue]?.background = background
+            result.background = target.background
+        }
+        result.sizes = others.isEmpty ? nil : others
+        return result
+    }
+
+    /// The main layout stretched to `size`: every frame scaled to the new canvas (a starting point).
+    public func scaledLayout(to size: SpecFamily) -> WidgetSpec {
+        var result = layout(for: family)
+        let from = family.canvas, to = size.canvas
+        let sx = to.width / max(from.width, 1), sy = to.height / max(from.height, 1)
+        let uniform = min(sx, sy)
+        result.family = size
+        result.card = nil
+        result.layers = layers.map { layer in
+            var copy = layer
+            let f = layer.frame
+            // Keep shapes and text at the uniform scale, centered in their stretched box.
+            let w = f.w * uniform, h = f.h * uniform
+            copy.frame = Frame(x: f.x * sx + (f.w * sx - w) / 2, y: f.y * sy + (f.h * sy - h) / 2, w: w, h: h)
+            switch copy.content {
+            case .text(var text):
+                text.font.size = min(max(text.font.size * uniform, 6), 200)
+                copy.content = .text(text)
+            case .icon(var icon):
+                icon.size = min(max(icon.size * uniform, 6), 200)
+                copy.content = .icon(icon)
+            default:
+                break
+            }
+            return copy
+        }
+        return result
+    }
+
     /// Removes one extra size's layout; the main size can't be removed.
     public mutating func removeLayout(for size: SpecFamily) {
         guard size != family else { return }

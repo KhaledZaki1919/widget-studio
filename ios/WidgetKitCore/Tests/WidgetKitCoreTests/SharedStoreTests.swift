@@ -146,8 +146,15 @@ struct SharedStoreTests {
         let store = SharedStore(location: try tempLocation(shared: true))
         try store.save(SavedDesign.new(from: try template("mono.clock.analog"), language: "en"))
         try store.save(SavedDesign.new(from: try template("mono.weather.forecast"), language: "en"))
-        #expect(store.designs(fitting: .small).map(\.templateID) == ["mono.clock.analog"])
+        // ADR-037: the forecast has a small layout too, so both fit every home size.
+        #expect(Set(store.designs(fitting: .small).map(\.templateID)) == ["mono.clock.analog", "mono.weather.forecast"])
         #expect(store.designs(fitting: .medium).count == 2)
+        // A design with only a medium layout doesn't fit the small widget.
+        var mediumOnly = SavedDesign.new(from: try template("mono.weather.forecast"), language: "en")
+        mediumOnly.spec.sizes = nil
+        try store.save(mediumOnly)
+        #expect(store.designs(fitting: .small).count == 2)
+        #expect(store.designs(fitting: .large).count == 3)
     }
 
     @Test func designContextCarriesEdits() throws {

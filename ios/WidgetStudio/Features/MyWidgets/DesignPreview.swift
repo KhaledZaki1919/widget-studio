@@ -11,6 +11,8 @@ struct DesignPreview: View {
     /// The States panel's preview (ADR-028).
     var forced: [String: String] = [:]
     var overrides: [String: String] = [:]
+    /// The widget size to show; its own layout when the design has one (ADR-037).
+    var family: SpecFamily?
 
     private func context(at date: Date) -> RenderContext {
         var context = design.renderContext(date: date, language: language, data: live.snapshot(now: date), image: image,
@@ -21,9 +23,10 @@ struct DesignPreview: View {
     }
 
     var body: some View {
-        let canvas = design.spec.family.canvas
+        let drawn = design.spec.layout(for: family ?? design.spec.family)
+        let canvas = (family ?? design.spec.family).canvas
         TimelineView(.everyMinute) { timeline in
-            SpecView(spec: design.spec, context: context(at: timeline.date))
+            SpecView(spec: drawn, context: context(at: timeline.date))
         }
         .aspectRatio(canvas.width / canvas.height, contentMode: .fit)
         // ADR-034: prices and custom data the design reads.

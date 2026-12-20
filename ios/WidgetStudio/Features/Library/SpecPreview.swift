@@ -14,9 +14,11 @@ struct SpecPreview: View {
     var sample = false
 
     var body: some View {
+        // ADR-037: the layout for this size when the spec has one.
+        let drawn = spec.layout(for: family ?? spec.family)
         let canvas = (family ?? spec.family).canvas
         TimelineView(.everyMinute) { timeline in
-            SpecView(spec: spec, context: Self.context(
+            SpecView(spec: drawn, context: Self.context(
                 date: timeline.date, language: language, theme: theme,
                 data: sample ? .sample(now: timeline.date) : live.snapshot(now: timeline.date),
                 uses24Hour: sample ? nil : live.settings.clockFormat.uses24Hour()

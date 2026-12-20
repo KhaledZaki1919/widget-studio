@@ -112,3 +112,37 @@ struct SizeLayoutTests {
         }
     }
 }
+
+/// ADR-037: the editor edits one size at a time by making it the main layout.
+struct SizePromotionTests {
+    private func clock() throws -> WidgetSpec {
+        try TemplateLibrary.load(id: "mono.clock.analog").get()
+    }
+
+    @Test func promotingSwapsLayoutsAndBack() throws {
+        let spec = try clock()
+        let medium = spec.promoting(.medium)
+        #expect(medium.family == .medium)
+        #expect(medium.layers == spec.layout(for: .medium).layers)
+        #expect(medium.layout(for: .small).layers == spec.layers)
+        #expect(medium.layout(for: .small).background == spec.background)
+        #expect(medium.background == spec.layout(for: .medium).background)
+        let back = medium.promoting(.small)
+        #expect(back.family == .small)
+        #expect(back.layers == spec.layers)
+        #expect(back.background == spec.background)
+        #expect(back.layout(for: .large).layers == spec.layout(for: .large).layers)
+        #expect(back.layout(for: .medium).layers == spec.layout(for: .medium).layers)
+    }
+
+    @Test func aMissingSizeStartsScaled() throws {
+        var spec = try clock()
+        spec.sizes = nil
+        let large = spec.promoting(.large)
+        #expect(large.family == .large)
+        #expect(large.layers.count == spec.layers.count)
+        #expect(large.layers[0].frame.w > spec.layers[0].frame.w)
+        #expect(large.layoutFamilies == [.small, .large])
+        #expect((try? SpecValidator().validate(large).get()) != nil)
+    }
+}
