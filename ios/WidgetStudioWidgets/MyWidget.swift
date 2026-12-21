@@ -129,7 +129,15 @@ struct MyWidgetProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (MyWidgetEntry) -> Void) {
-        completion(Self.entry(size: size, date: .now))
+        Task {
+            var snapshot = Self.entry(size: size, date: .now)
+            if case .design(let design, _) = snapshot.content {
+                let spec = design.spec.layout(for: size)
+                snapshot.inputs = await WidgetData.cachedInputs(for: spec)
+                snapshot.gap = LiveData.gap(for: spec, snapshot.inputs)
+            }
+            completion(snapshot)
+        }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<MyWidgetEntry>) -> Void) {

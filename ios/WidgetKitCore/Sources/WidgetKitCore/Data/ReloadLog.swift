@@ -23,10 +23,12 @@ public struct ReloadLog: Codable, Sendable, Equatable {
 
     public static func record(kind: String, reason: String, entries count: Int? = nil, next: Date? = nil,
                               cache: DataCache = DataCache(), now: Date = .now) {
-        var log = cache.read(ReloadLog.self, cacheName) ?? ReloadLog()
-        log.entries.append(Entry(kind: kind, reason: reason, date: now, entries: count, next: next))
-        if log.entries.count > limit { log.entries.removeFirst(log.entries.count - limit) }
-        try? cache.write(log, cacheName)
+        try? cache.transaction {
+            var log = cache.read(ReloadLog.self, cacheName) ?? ReloadLog()
+            log.entries.append(Entry(kind: kind, reason: reason, date: now, entries: count, next: next))
+            if log.entries.count > limit { log.entries.removeFirst(log.entries.count - limit) }
+            try cache.write(log, cacheName)
+        }
     }
 
     public static func load(cache: DataCache = DataCache()) -> [Entry] {

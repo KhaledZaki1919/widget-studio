@@ -35,9 +35,11 @@ public struct SourceStatus: Codable, Sendable, Equatable {
 
     /// Merges new results into the stored status (sources a timeline didn't touch keep theirs).
     public static func record(_ updates: [Source: Entry], cache: DataCache = DataCache(), name: String = widgetCacheName) {
-        var status = cache.read(SourceStatus.self, name) ?? SourceStatus()
-        for (source, entry) in updates { status.entries[source] = entry }
-        try? cache.write(status, name)
+        try? cache.transaction {
+            var status = cache.read(SourceStatus.self, name) ?? SourceStatus()
+            for (source, entry) in updates where (status.entries[source]?.checked ?? .distantPast) <= entry.checked { status.entries[source] = entry }
+            try cache.write(status, name)
+        }
     }
 
     public static func load(cache: DataCache = DataCache(), name: String = widgetCacheName) -> SourceStatus? {

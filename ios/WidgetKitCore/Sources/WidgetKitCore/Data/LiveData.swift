@@ -143,6 +143,10 @@ public enum LiveData {
         return data
     }
 
+    private static func bindingNamesNeedLevel(_ spec: WidgetSpec) -> Bool {
+        DataRequirements.bindingNames(in: spec).contains { $0 == "battery.level" || $0 == "battery.symbol" }
+    }
+
     /// The first group the spec needs that has no real data, if any.
     public static func gap(for spec: WidgetSpec, _ inputs: LiveInputs) -> DataGap? {
         let groups = DataRequirements.groups(for: spec)
@@ -151,7 +155,8 @@ public enum LiveData {
         if groups.contains(.health) {
             guard case .success? = inputs.health else { return .noHealth }
         }
-        if groups.contains(.device), inputs.battery == nil { return .noBattery }
+        if groups.contains(.device), inputs.battery == nil,
+           bindingNamesNeedLevel(spec) { return .noBattery }
         if groups.contains(.tasks), inputs.device.noTasks { return .noTasks }
         return nil
     }

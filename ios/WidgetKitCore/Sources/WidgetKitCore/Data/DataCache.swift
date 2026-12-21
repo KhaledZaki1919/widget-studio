@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 /// Small JSON files for live data (ADR-016): `<container>/Data/<name>.json`, in the container the
 /// resolver picks. Without an App Group the app and the widget each have their own; with one
@@ -23,6 +24,38 @@ public struct DataCache: Sendable {
         try FileProtection.write(try Self.encoder.encode(value), to: url(name))
     }
 
+    // Atomic replacement prevents torn reads. The stable sidecar also serializes
+    // read/compare/write across processes. Never hold this lock over an await.
+    func transaction<T>(_ body: () throws -> T) throws -> T {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let fd = open(directory.appendingPathComponent(".measurements.lock").path, O_CREAT | O_RDWR, 0o600)
+        guard fd >= 0 else { throw POSIXError(.EIO) }
+        defer { close(fd) }
+        guard flock(fd, LOCK_EX) == 0 else { throw POSIXError(.EIO) }
+        defer { flock(fd, LOCK_UN) }
+        return try body()
+    }
+
+    public func publish<T: Codable>(_ candidate: T, _ name: String, by timestamp: KeyPath<T, Date>) -> T {
+        (try? transaction {
+            if let current = read(T.self, name), current[keyPath: timestamp] >= candidate[keyPath: timestamp],
+               current[keyPath: timestamp] <= Date.now { return current }
+            try write(candidate, name)
+            return candidate
+        }) ?? candidate
+    }
+
+    func merge<T: Codable>(_ values: [String: T], _ name: String, by timestamp: KeyPath<T, Date>) -> [String: T] {
+        (try? transaction {
+            var latest = read([String: T].self, name) ?? [:]
+            latest.merge(values) { a, b in
+                a[keyPath: timestamp] >= b[keyPath: timestamp] && a[keyPath: timestamp] <= Date.now ? a : b
+            }
+            try write(latest, name)
+            return latest
+        }) ?? values
+    }
+
     public func remove(_ name: String) {
         try? FileManager.default.removeItem(at: url(name))
     }
@@ -33,13 +66,24 @@ public struct DataCache: Sendable {
 
     static var encoder: JSONEncoder {
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(date.timeIntervalSinceReferenceDate)
+        }
         return encoder
     }
 
     static var decoder: JSONDecoder {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            if let seconds = try? container.decode(Double.self) { return Date(timeIntervalSinceReferenceDate: seconds) }
+            let legacy = try container.decode(String.self)
+            guard let date = ISO8601DateFormatter().date(from: legacy) else {
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: "Invalid timestamp")
+            }
+            return date
+        }
         return decoder
     }
 }

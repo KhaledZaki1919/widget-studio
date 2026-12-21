@@ -9,7 +9,26 @@ import UIKit
 #endif
 
 /// Catalog bindings read from the device for one timeline (ADR-027).
+public struct BatteryReading: Codable, Equatable, Sendable {
+    public let level: Double
+    public let charging: Bool?
+    public let measured: Date
+
+    public init?(level: Double, charging: Bool?, measured: Date) {
+        guard (0...1).contains(level) else { return nil }
+        self.level = level
+        self.charging = charging
+        self.measured = measured
+    }
+
+    public func usable(at now: Date) -> Bool {
+        (0...1).contains(level) && (0..<900).contains(now.timeIntervalSince(measured))
+    }
+}
+
 public struct DeviceValues: Sendable {
+    public var battery: BatteryReading?
+    public var batteryCached = false
     public var live: [String: BindingResolver.Value] = [:]
     public var media: MediaPlayback?
     public var artwork: CGImage?
@@ -119,8 +138,18 @@ public enum DeviceData {
         if groups.contains(.device) {
             let device = UIDevice.current
             device.isBatteryMonitoringEnabled = true
-            values.live["battery.charging"] = DeviceFormat.bool(device.batteryState == .charging || device.batteryState == .full)
-            if device.batteryLevel >= 0 { values.live["battery.symbol"] = .text(DeviceFormat.batterySymbol(Double(device.batteryLevel))) }
+            let state = device.batteryState
+            let charging: Bool? = state == .unknown ? nil : state == .charging || state == .full
+            let cache = DataCache()
+            let key = "battery-v1"
+            if let sample = BatteryReading(level: Double(device.batteryLevel), charging: charging, measured: .now) {
+                values.battery = cache.publish(sample, key, by: \.measured)
+            } else if let cached = cache.read(BatteryReading.self, key), cached.usable(at: .now) {
+                values.battery = cached
+                values.batteryCached = true
+            }
+            if let level = values.battery?.level { values.live["battery.symbol"] = .text(DeviceFormat.batterySymbol(level)) }
+            if let charging = charging ?? values.battery?.charging { values.live["battery.charging"] = DeviceFormat.bool(charging) }
         }
         if groups.contains(.audio) {
             values.live.merge(DeviceFormat.volumeValues(Double(AVAudioSession.sharedInstance().outputVolume))) { _, new in new }
@@ -133,7 +162,7 @@ public enum DeviceData {
                 values.live["system.mobileData"] = DeviceFormat.bool(path.usesInterfaceType(.cellular))
             }
         }
-        if groups.contains(.media) { readMedia(into: &values, language: language, now: now) }
+        if groups.contains(.media) { readMedia(into: &values, language: language, now: .now) }
         if groups.contains(.calendar) {
             let events = await calendarValues(now: now)
             values.live.merge(events) { _, new in new }
@@ -173,7 +202,7 @@ public enum DeviceData {
     /// now playing (ADR-027).
     private static func readMedia(into values: inout DeviceValues, language: String, now: Date) {
         guard MediaControl.isAuthorized else {
-            values.live["media.title"] = DeviceFormat.nothingPlaying(language: language)
+            values.live["media.title"] = .text(language.hasPrefix("ar") ? "يلزم إذن الموسيقى" : "Music access required")
             return
         }
         let player = MPMusicPlayerController.systemMusicPlayer
@@ -185,8 +214,13 @@ public enum DeviceData {
         values.live["media.artist"] = .text(item.artist ?? "")
         values.live["media.album"] = .text(item.albumTitle ?? "")
         values.live["media.app"] = .text(language.hasPrefix("ar") ? "الموسيقى" : "Music")
-        values.media = MediaPlayback(elapsed: player.currentPlaybackTime.isFinite ? player.currentPlaybackTime : 0,
-                                     duration: item.playbackDuration, playing: player.playbackState == .playing, at: now)
+        let elapsed = player.currentPlaybackTime
+        let playing = player.playbackState == .playing
+        values.live["media.playing"] = .text(playing ? "1" : "0")
+        values.live["media.symbol"] = .text(playing ? "pause.fill" : "play.fill")
+        if elapsed.isFinite, elapsed >= 0, item.playbackDuration.isFinite, item.playbackDuration > 0 {
+            values.media = MediaPlayback(elapsed: elapsed, duration: item.playbackDuration, playing: playing, at: now)
+        }
         values.artwork = item.artwork?.image(at: CGSize(width: 300, height: 300))?.cgImage
     }
 

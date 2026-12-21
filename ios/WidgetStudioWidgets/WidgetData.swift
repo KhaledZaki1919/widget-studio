@@ -38,13 +38,6 @@ enum WidgetData {
             inputs.health = health
             status[.health] = entry
         }
-        if groups.contains(.device) {
-            inputs.battery = await WidgetProbes.batteryLevel()
-            status[.battery] = .init(ok: inputs.battery != nil, detail: inputs.battery.map { "\(Int($0 * 100))%" } ?? "unknown",
-                                     updated: now, checked: now)
-        }
-        // Media, volume, system switches, calendar, reminders, charging (ADR-027).
-        inputs.device = await DeviceData.read(groups: groups, language: RenderContext.preferredLanguage, now: now)
         // ADR-029: prices of the spec's ticker fields.
         if !tickers.isEmpty {
             inputs.device.live.merge(MarketData.values(await MarketData.refresh(tickers, cache: cache, now: now))) { _, new in new }
@@ -53,7 +46,21 @@ enum WidgetData {
         if !feeds.isEmpty {
             inputs.device.live.merge(FeedData.values(await FeedData.refresh(feeds, cache: cache, now: now))) { _, new in new }
         }
+        // Sample volatile state last, after slow network and location work.
+        let device = await DeviceData.read(groups: groups, language: RenderContext.preferredLanguage)
+        let extras = inputs.device.live
+        inputs.device = device
+        inputs.device.live.merge(extras) { _, new in new }
+        inputs.battery = device.battery?.level
+        if groups.contains(.device) {
+            let detail = inputs.battery.map { "\(Int(($0 * 100).rounded()))%" } ?? "unknown"
+            status[.battery] = .init(ok: inputs.battery != nil, detail: device.batteryCached ? "cached " + detail : detail,
+                                     updated: device.battery?.measured, checked: .now)
+        }
         if groups.contains(.app) {
+            inputs.counter = CounterState.load(cache)
+            inputs.stopwatch = StopwatchState.load(cache)
+            inputs.timer = TimerState.load(cache)
             status[.counter] = .init(ok: true, detail: "\(inputs.counter.value)", updated: inputs.counter.updated, checked: now)
             status[.stopwatch] = .init(ok: true, detail: inputs.stopwatch.isRunning ? "running" : "stopped",
                                        updated: inputs.stopwatch.start ?? inputs.stopwatch.sessions.last?.end, checked: now)
@@ -65,13 +72,22 @@ enum WidgetData {
     }
 
     /// What's cached, without fixes or downloads (gallery previews must answer fast).
-    static func cachedInputs() -> LiveInputs {
+    static func cachedInputs(for spec: WidgetSpec) async -> LiveInputs {
         let cache = DataCache()
         let health = cache.read(HealthSummary.self, HealthSummary.cacheName)
-        return LiveInputs(location: cache.read(StoredLocation.self, StoredLocation.cacheName),
+        var inputs = LiveInputs(location: cache.read(StoredLocation.self, StoredLocation.cacheName),
                           weather: cache.read(WeatherReport.self, WeatherReport.cacheName),
                           health: health.map { .success($0) }, counter: CounterState.load(cache),
                           stopwatch: StopwatchState.load(cache), timer: TimerState.load(cache), settings: AppSettings.load(cache))
+        let groups = DataRequirements.groups(for: spec)
+        inputs.device = await DeviceData.read(groups: groups, language: RenderContext.preferredLanguage)
+        inputs.battery = inputs.device.battery?.level
+        if let place = inputs.location, let report = inputs.weather,
+           !report.isFresh(now: .now, latitude: place.latitude, longitude: place.longitude, unit: inputs.settings.temperatureUnit) {
+            inputs.weather = nil
+        }
+        if let health, !(0..<10800).contains(Date.now.timeIntervalSince(health.fetched)) { inputs.health = nil }
+        return inputs
     }
 
     // MARK: Sources
@@ -87,8 +103,8 @@ enum WidgetData {
             return (nil, .init(ok: false, detail: authorized ? "no fix" : "not authorized for widget", updated: nil, checked: now))
         }
         let location = await PlaceNames.store(fix, previous: cached, now: now)
-        try? cache.write(location, StoredLocation.cacheName)
-        return (location, .init(ok: true, detail: "fix ±\(Int(fix.horizontalAccuracy)) m", updated: now, checked: now))
+        let latestLocation = cache.publish(location, StoredLocation.cacheName, by: \.updated)
+        return (latestLocation, .init(ok: true, detail: "fix ±\(Int(fix.horizontalAccuracy)) m", updated: now, checked: now))
     }
 
     static func weather(at location: StoredLocation, unit: AppSettings.TemperatureUnit, cache: DataCache,
@@ -100,11 +116,11 @@ enum WidgetData {
         }
         do {
             let report = try await OpenMeteo.fetch(latitude: location.latitude, longitude: location.longitude, unit: unit, now: now)
-            try? cache.write(report, WeatherReport.cacheName)
-            return (report, .init(ok: true, detail: "fetched", updated: now, checked: now))
+            let latestReport = cache.publish(report, WeatherReport.cacheName, by: \.fetched)
+            return (latestReport, .init(ok: true, detail: "fetched", updated: now, checked: now))
         } catch {
             // A stale report (same unit, under 6 h) beats nothing while offline.
-            if let cached, cached.unit == unit, now.timeIntervalSince(cached.fetched) < 6 * 3600 {
+            if let cached, cached.isFresh(now: now, latitude: location.latitude, longitude: location.longitude, unit: unit, maximumAge: 6 * 3600) {
                 return (cached, .init(ok: true, detail: "fetch failed, cached", updated: cached.fetched, checked: now))
             }
             return (nil, .init(ok: false, detail: "fetch failed: \(error.localizedDescription)", updated: cached?.fetched, checked: now))
@@ -115,12 +131,12 @@ enum WidgetData {
         let result = await HealthReader.read(now: now)
         switch result {
         case .success(let summary):
-            try? cache.write(summary, HealthSummary.cacheName)
-            return (result, .init(ok: true, detail: "read \(summary.steps.count) days", updated: now, checked: now))
+            let latestSummary = cache.publish(summary, HealthSummary.cacheName, by: \.fetched)
+            return (.success(latestSummary), .init(ok: true, detail: "read \(summary.steps.count) days", updated: now, checked: now))
         case .failure(let issue):
             // Locked devices can't read HealthKit; a recent copy (under 3 h) is still real data.
             if issue == .error, let cached = cache.read(HealthSummary.self, HealthSummary.cacheName),
-               now.timeIntervalSince(cached.fetched) < 3 * 3600 {
+               (0..<10800).contains(now.timeIntervalSince(cached.fetched)) {
                 return (.success(cached), .init(ok: true, detail: "read failed, cached", updated: cached.fetched, checked: now))
             }
             return (result, .init(ok: false, detail: issue.rawValue, updated: nil, checked: now))

@@ -61,14 +61,26 @@ struct TextLayerView: View {
                 if frozen {
                     Text(verbatim: Self.frozen(from: now, to: target, locale: resolver.context.localeIdentifier))
                 } else {
-                    // Counts down to a future target, up from a past one.
-                    Text(timerInterval: min(now, target)...max(now, target), countsDown: target > now)
+                    if target > now {
+                        Text(timerInterval: now...target, countsDown: true)
+                    } else if layer.live?.target == "{{timer.end}}" {
+                        Text(verbatim: "0:00")
+                    } else {
+                        Text(target, style: .timer)
+                    }
                 }
             } else {
                 Text(verbatim: BindingResolver.missing)
             }
         case nil:
-            if layer.spans?.isEmpty == false {
+            let raw = layer.value.resolved(language: resolver.context.language)
+            if !frozen, raw == "{{timer.remaining}}", let end = resolver.context.data.timer?.end, end > now {
+                Text(timerInterval: now...end, countsDown: true)
+            } else if !frozen, raw == "{{media.elapsed}}", let playback = resolver.context.data.media, playback.playing,
+                      playback.duration > 0 {
+                let start = playback.at.addingTimeInterval(-playback.elapsed)
+                Text(timerInterval: start...start.addingTimeInterval(playback.duration), countsDown: false)
+            } else if layer.spans?.isEmpty == false {
                 SpecText.spans(layer, resolver: resolver, scale: scale)
             } else {
                 styled(value)

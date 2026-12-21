@@ -297,7 +297,12 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
 
     func snapshot(for configuration: Configuration, in context: Context) async -> PickEntry {
         let itemID = configuration.itemID ?? (context.isPreview ? "template:" + TemplateLibrary.defaultID(for: Configuration.size) : nil)
-        return Self.entry(itemID: itemID, appearance: configuration.appearanceChoice, date: .now)
+        var snapshot = Self.entry(itemID: itemID, appearance: configuration.appearanceChoice, date: .now)
+        if let spec = snapshot.spec {
+            snapshot.inputs = await WidgetData.cachedInputs(for: spec)
+            snapshot.gap = LiveData.gap(for: spec, snapshot.inputs)
+        }
+        return snapshot
     }
 
     func timeline(for configuration: Configuration, in context: Context) async -> Timeline<PickEntry> {

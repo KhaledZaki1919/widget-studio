@@ -181,8 +181,13 @@ struct TemplateProvider: TimelineProvider {
         if context.isPreview {
             entry.sample = true
         } else if let spec = entry.spec {
-            entry.inputs = WidgetData.cachedInputs()
-            entry.gap = LiveData.gap(for: spec, entry.inputs)
+            Task { [entry] in
+                var snapshot = entry
+                snapshot.inputs = await WidgetData.cachedInputs(for: spec)
+                snapshot.gap = LiveData.gap(for: spec, snapshot.inputs)
+                completion(snapshot)
+            }
+            return
         }
         WidgetLog.add("snapshot \(templateID) preview=\(context.isPreview) \(entry.gap.map { "gap \($0.rawValue)" } ?? "ok")")
         completion(entry)
@@ -196,7 +201,7 @@ struct TemplateProvider: TimelineProvider {
                 completion(Timeline(entries: [first], policy: .never))
                 return
             }
-            let inputs = await WidgetData.inputs(for: DataRequirements.groups(for: spec), tickers: MarketData.tickers(in: spec), now: start)
+            let inputs = await WidgetData.inputs(for: DataRequirements.groups(for: spec), tickers: MarketData.tickers(in: spec), feeds: FeedData.urls(in: spec), now: start)
             let gap = LiveData.gap(for: spec, inputs)
             let (dates, reload) = LiveSchedule.make(for: spec, inputs: inputs, now: start)
             ReloadLog.record(kind: templateID, reason: "timeline", entries: dates.count, next: reload, now: start)
@@ -232,18 +237,10 @@ enum LiveSchedule {
     static func make(for spec: WidgetSpec, inputs: LiveInputs, now: Date) -> (dates: [Date], reload: Date) {
         let schedule = SpecTimeline.schedule(for: spec.refresh, from: now)
         let groups = DataRequirements.groups(for: spec)
-        var reload = schedule.reloadAfter ?? .distantFuture
-        if !groups.isDisjoint(with: [.weather, .health, .location, .device, .prayer]) {
-            reload = min(reload, now.addingTimeInterval(3600))
-        }
-        // Values that change without telling the widget: iOS allows a reload about every 15 minutes.
-        if !groups.isDisjoint(with: [.media, .audio, .system, .calendar, .reminders]) {
-            reload = min(reload, now.addingTimeInterval(900))
-        }
+        var reload = RefreshEngine.deadline(for: spec, now: now, planned: schedule.reloadAfter)
         if groups.contains(.prayer), let next = LiveData.snapshot(inputs, now: now).prayer?.nextTime {
             reload = min(reload, next.addingTimeInterval(60))
         }
-        if reload == .distantFuture { reload = now.addingTimeInterval(6 * 3600) }
         // ADR-030: entries at the moments data is known to change (midnight, prayers, events, the timer's end),
         // so they show on time without spending a reload.
         let boundaries = TimelineBoundaries.dates(for: spec, data: LiveData.snapshot(inputs, now: now), now: now, until: reload)
