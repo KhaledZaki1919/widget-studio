@@ -88,9 +88,9 @@ public enum DeviceFormat {
     public static func events(_ events: [(title: String, start: Date, location: String?)], now: Date,
                               calendar: Calendar) -> [String: BindingResolver.Value] {
         var live: [String: BindingResolver.Value] = [:]
-        let upcoming = events.filter { $0.start >= now || calendar.isDate($0.start, inSameDayAs: now) }.sorted { $0.start < $1.start }
-        live["calendar.count"] = .number(Double(upcoming.filter { calendar.isDate($0.start, inSameDayAs: now) }.count),
-                                         display: String(upcoming.filter { calendar.isDate($0.start, inSameDayAs: now) }.count))
+        let upcoming = events.filter { $0.start >= now }.sorted { $0.start < $1.start }
+        live["calendar.count"] = .number(Double(events.filter { calendar.isDate($0.start, inSameDayAs: now) }.count),
+                                         display: String(events.filter { calendar.isDate($0.start, inSameDayAs: now) }.count))
         if let next = upcoming.first {
             live["calendar.next.title"] = .text(next.title)
             live["calendar.next.time"] = .date(next.start)
@@ -99,6 +99,7 @@ public enum DeviceFormat {
         for (index, event) in upcoming.prefix(4).enumerated() {
             live["calendar.\(index + 1).title"] = .text(event.title)
             live["calendar.\(index + 1).time"] = .date(event.start)
+            live["calendar.\(index + 1).location"] = .text(event.location ?? "")
         }
         return live
     }
@@ -107,12 +108,12 @@ public enum DeviceFormat {
     public static func eventExtras(_ events: [(start: Date, end: Date, calendar: String, color: String)], now: Date,
                                    calendar: Calendar) -> [String: BindingResolver.Value] {
         var live: [String: BindingResolver.Value] = [:]
-        let upcoming = events.filter { $0.start >= now || calendar.isDate($0.start, inSameDayAs: now) }.sorted { $0.start < $1.start }
+        let upcoming = events.filter { $0.start >= now }.sorted { $0.start < $1.start }
         if let next = upcoming.first { live["calendar.next.end"] = .date(next.end) }
         for (index, event) in upcoming.prefix(4).enumerated() {
-            live["calendar.(index + 1).end"] = .date(event.end)
-            live["calendar.(index + 1).calendar"] = .text(event.calendar)
-            live["calendar.(index + 1).color"] = .text(event.color)
+            live["calendar.\(index + 1).end"] = .date(event.end)
+            live["calendar.\(index + 1).calendar"] = .text(event.calendar)
+            live["calendar.\(index + 1).color"] = .text(event.color)
         }
         return live
     }

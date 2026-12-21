@@ -3,6 +3,24 @@ import Testing
 @testable import WidgetKitCore
 
 struct RefreshEngineTests {
+    @Test func calendarAdvancesWithinTimeline() {
+        let now = Date.now
+        let later = now.addingTimeInterval(600)
+        let end = later.addingTimeInterval(600)
+        var inputs = LiveInputs()
+        inputs.device.live = DeviceFormat.events([("Past", now.addingTimeInterval(-1), nil), ("First", now, nil), ("Second", later, "Hall")],
+                                                now: now, calendar: .current)
+        inputs.device.live.merge(DeviceFormat.eventExtras([(now, later, "A", "#000000"), (later, end, "B", "#FFFFFF")],
+                                                          now: now, calendar: .current)) { _, new in new }
+        #expect(inputs.device.live["calendar.1.end"] == .date(later))
+        #expect(inputs.device.live["calendar.2.calendar"] == .text("B"))
+        let snapshot = LiveData.snapshot(inputs, now: now.addingTimeInterval(1))
+        #expect(snapshot.live["calendar.next.title"] == .text("Second"))
+        #expect(snapshot.live["calendar.next.location"] == .text("Hall"))
+        #expect(snapshot.live["calendar.next.end"] == .date(end))
+        #expect(LiveData.snapshot(inputs, now: end).live["calendar.next.time"] == nil)
+    }
+
     @Test func levelAndRestingHeartRate() {
         #expect(DeviceFormat.batterySymbol(0) == "battery.0")
         #expect(DeviceFormat.batterySymbol(0.25) == "battery.25")

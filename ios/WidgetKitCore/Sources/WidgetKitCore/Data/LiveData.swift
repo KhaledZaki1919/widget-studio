@@ -109,6 +109,17 @@ public enum LiveData {
             data.place = location.city
         }
         data.live = inputs.device.live
+        // A timeline may outlive the next appointment. Re-evaluate the
+        // preloaded rows for every dated entry, even without another query.
+        if case .date(let start)? = data.live["calendar.next.time"], start < now {
+            let next = (1...4).first { index in
+                guard case .date(let date)? = data.live["calendar.\(index).time"] else { return false }
+                return date >= now
+            }
+            for field in ["title", "time", "location", "end"] {
+                data.live["calendar.next." + field] = next.flatMap { inputs.device.live["calendar.\($0).\(field)"] }
+            }
+        }
         data.media = inputs.device.media
         data.timer = inputs.timer
         if let weather = inputs.weather {

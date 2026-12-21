@@ -18,9 +18,11 @@ final class SmokeUITests: XCTestCase {
             cards.element(boundBy: 0).tap()
             cards.element(boundBy: 1).tap()
             app.buttons["ax.mywidgets.deleteMany"].tap()
-            let confirm = app.buttons["ax.mywidgets.deleteMany.confirm"]
+            // iOS 26 exposes the sheet control and its nested button with the same identifier.
+            let confirm = app.sheets.firstMatch.buttons.matching(identifier: "ax.mywidgets.deleteMany.confirm").firstMatch
             XCTAssertTrue(confirm.waitForExistence(timeout: 5))
             confirm.tap()
+            XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
             XCTAssertTrue(app.buttons["ax.mywidgets.undo"].waitForExistence(timeout: 5))
         }
         XCTAssertTrue(app.descendants(matching: .any)["ax.mywidgets.empty"].waitForExistence(timeout: 5))
