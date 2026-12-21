@@ -140,7 +140,10 @@ struct BulkImportView: View {
                 Section("bulk.addedList") {
                     ForEach(summary.added) { item in
                         HStack {
+                            DesignPreview(design: item.design, image: nil, language: language)
+                                .frame(width: 70, height: 60)
                             VStack(alignment: .leading, spacing: 2) {
+                                Text(TemplateDetailView.sizeName(item.design.spec.family)).font(.caption).foregroundStyle(.secondary)
                                 Text(verbatim: item.design.name)
                                 if item.needsEditing {
                                     Text("editor.layout.needsEditing").font(.caption).foregroundStyle(.orange)

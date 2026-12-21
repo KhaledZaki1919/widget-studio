@@ -13,6 +13,19 @@ struct BulkImportTests {
     {"type":"text","value":{"en":"{{time.hh}}","ar":"{{time.hh}}"},"font":{"family":"dot","size":44},"color":"@fg"}]}]}
     """
 
+    @Test func independentDestinationsAndPartialFailure() throws {
+        let bytes = try Data(contentsOf: Self.folder.appendingPathComponent("destinations.zip"))
+        let files = try BulkImport.sources(data: bytes, name: "widgets.zip")
+        let result = BulkImport.run(files, existing: [], language: "en")
+        #expect(result.added.map(\.design.spec.family) == [.small, .inline])
+        #expect(Set(result.added.map(\.design.id)).count == 2)
+        #expect(result.failed.map(\.name) == ["broken.json"])
+        var damaged = bytes
+        damaged[30] = 46
+        #expect(throws: BulkImport.ZipError.self) { try BulkImport.zipEntries(damaged) }
+        #expect(throws: BulkImport.ZipError.self) { try BulkImport.zipEntries(Data(count: BulkImport.maxTotalBytes + 1)) }
+    }
+
     @Test func splitsArraysAndObjectsInARow() {
         #expect(BulkImport.split(Self.widget).count == 1)
         #expect(BulkImport.split("[\(Self.widget),\(Self.widget)]").count == 2)

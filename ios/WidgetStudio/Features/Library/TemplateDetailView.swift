@@ -7,6 +7,7 @@ struct TemplateDetailView: View {
     let spec: WidgetSpec
     @State private var theme: SpecTheme
     /// A new design opened in the editor ("Customize", M3).
+    @Environment(AppState.self) private var appState
     @State private var customizing: SavedDesign?
     private let language = RenderContext.preferredLanguage
 
@@ -41,7 +42,7 @@ struct TemplateDetailView: View {
                             }
                         }
                         SpecPreview(spec: spec, language: language, family: family, theme: theme)
-                            .frame(maxWidth: family == .small || family.isLockScreen ? 170 : .infinity)
+                            .frame(maxWidth: family.isLockScreen ? family.canvas.width : family == .small ? 170 : .infinity)
                             .frame(maxWidth: .infinity)
                             .id("\(family.rawValue).\(theme.rawValue)")
                             .accessibilityLabel(Text("detail.preview.label \(spec.name.resolved(language: language))"))
@@ -71,7 +72,8 @@ struct TemplateDetailView: View {
         .background(Color(uiColor: .systemGroupedBackground))
         .safeAreaInset(edge: .bottom) {
             Button {
-                customizing = SavedDesign.new(from: spec, language: language)
+                let selected = appState.creationFamily ?? spec.family
+                customizing = SavedDesign.new(from: spec.promoting(selected), language: language)
             } label: {
                 Label("detail.customize", systemImage: "slider.horizontal.3")
                     .font(.headline)

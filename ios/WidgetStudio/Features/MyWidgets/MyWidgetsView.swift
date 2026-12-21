@@ -13,10 +13,13 @@ struct MyWidgetsView: View {
     @State private var deleting: SavedDesign?
     @State private var sharing: SavedDesign?
     /// Select mode: delete many at once (ADR-028).
+    @State private var destination = 0
     @State private var filterFamily: SpecFamily?
     private var filtered: [SavedDesign] {
-        guard let filterFamily else { return designs.designs }
-        return designs.designs.filter { $0.spec.fits(in: filterFamily) }
+        designs.designs.filter { design in
+            if let filterFamily { return design.spec.hasLayout(for: filterFamily) }
+            return destination == 0 || design.spec.family.isLockScreen == (destination == 2)
+        }
     }
 
     @State private var selecting = false
@@ -49,7 +52,15 @@ struct MyWidgetsView: View {
                         .accessibilityIdentifier("ax.mywidgets.storeMode")
                 }
                 if !designs.designs.isEmpty {
-                    DestinationPicker(family: $filterFamily).disabled(selecting)
+                    Picker("create.size", selection: $destination) {
+                        Text("library.all").tag(0)
+                        Text(language.hasPrefix("ar") ? "الرئيسية" : "Home Screen").tag(1)
+                        Text(language.hasPrefix("ar") ? "القفل" : "Lock Screen").tag(2)
+                    }
+                    .pickerStyle(.segmented)
+                    .disabled(selecting)
+                    .onChange(of: destination) { _, _ in filterFamily = nil }
+                    DestinationPicker(family: $filterFamily, destination: destination).disabled(selecting)
                 }
                 if designs.designs.isEmpty {
                     emptyState

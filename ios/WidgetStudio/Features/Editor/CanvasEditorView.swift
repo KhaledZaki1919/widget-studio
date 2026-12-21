@@ -76,7 +76,8 @@ struct CanvasEditorView: View {
                         .frame(width: max(frame.w * scale, 8), height: max(frame.h * scale, 8))
                         .position(x: (card.x + frame.x + frame.w / 2) * scale, y: (card.y + frame.y + frame.h / 2) * scale)
                         .onTapGesture { select(index) }
-                        .gesture(moveGesture(index, scale: scale))
+                        .zIndex(selected ? 1 : 0)
+                        .highPriorityGesture(moveGesture(index, scale: scale))
                         .accessibilityElement()
                         .accessibilityLabel(Text(LayerRow.kind(layer.content)))
                         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
@@ -96,6 +97,7 @@ struct CanvasEditorView: View {
                                 .highPriorityGesture(resizeGesture(index, scale: scale, x: x, y: y))
                                 .position(x: (card.x + frame.x + frame.w * CGFloat(x + 1) / 2) * scale,
                                           y: (card.y + frame.y + frame.h * CGFloat(y + 1) / 2) * scale)
+                                .zIndex(2)
                                 .accessibilityLabel(Text("canvas.resize"))
                         }
                     }
@@ -139,7 +141,7 @@ struct CanvasEditorView: View {
     private func moveGesture(_ index: Int, scale: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 4, coordinateSpace: .global)
             .onChanged { value in
-                guard spec.layers.indices.contains(index) else { return }
+                guard scale.isFinite, scale > 0, spec.layers.indices.contains(index) else { return }
                 if dragStart == nil {
                     dragStart = spec.layers[index].frame
                     if !selection.contains(index) { selection = [index] }
@@ -147,12 +149,12 @@ struct CanvasEditorView: View {
                 }
                 guard let start = dragStart else { return }
                 let mirrored = arabic && spec.layers[index].mirror == true
-                let dx = Double(value.translation.width / scale) * (mirrored ? -1 : 1)
-                let moved = CanvasArrange.moved(start, dx: dx, dy: Double(value.translation.height / scale), canvas: canvas)
-                let others = spec.layers.enumerated().filter { $0.offset != index }.map(\.element.frame)
-                let snap = CanvasArrange.snap(moved, others: others, canvas: canvas)
-                model.design.spec.layers[index].frame = snap.frame
-                guidesX = snap.guidesX.map { mirrored ? canvas.width - $0 : $0 }
+                let visible = mirrored ? start.mirrored(canvasWidth: canvas.width) : start
+                let moved = CanvasArrange.moved(visible, dx: value.translation.width / scale, dy: value.translation.height / scale, canvas: canvas)
+                let others = spec.layers.enumerated().filter { $0.offset != index }.map { shown($0.element) }
+                let snap = CanvasArrange.snap(moved, others: others, canvas: canvas, threshold: 4 / scale)
+                model.design.spec.layers[index].frame = mirrored ? snap.frame.mirrored(canvasWidth: canvas.width) : snap.frame
+                guidesX = snap.guidesX
                 guidesY = snap.guidesY
             }
             .onEnded { _ in
@@ -166,7 +168,7 @@ struct CanvasEditorView: View {
     private func resizeGesture(_ index: Int, scale: CGFloat, x: Int, y: Int) -> some Gesture {
         DragGesture(minimumDistance: 1, coordinateSpace: .global)
             .onChanged { value in
-                guard spec.layers.indices.contains(index) else { return }
+                guard scale.isFinite, scale > 0, spec.layers.indices.contains(index) else { return }
                 if dragStart == nil {
                     dragStart = spec.layers[index].frame
                     model.commitStep()

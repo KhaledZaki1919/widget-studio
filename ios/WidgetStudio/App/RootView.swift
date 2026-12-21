@@ -1,3 +1,4 @@
+import MediaPlayer
 import SwiftUI
 import UIKit
 import WidgetKit
@@ -13,6 +14,24 @@ struct RootView: View {
     /// What a widget tap couldn't do here, and why (ADR-027).
     @State private var actionHint: String?
     @Environment(TilesModel.self) private var tiles
+
+    private func requestMusicAccess(_ command: String) {
+        Task { @MainActor in
+            if MPMediaLibrary.authorizationStatus() == .notDetermined {
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                    MPMediaLibrary.requestAuthorization { _ in continuation.resume() }
+                }
+            }
+            guard MediaControl.isAuthorized else {
+                actionHint = RenderContext.preferredLanguage.hasPrefix("ar")
+                    ? "اسمح بالوصول إلى الموسيقى في الإعدادات للتحكم في Apple Music."
+                    : "Allow Media & Apple Music in Settings to control Apple Music."
+                return
+            }
+            _ = await MediaControl.send(command)
+            await RefreshEngine.changed([.media], reason: command)
+        }
+    }
 
     var body: some View {
         @Bindable var appState = appState
@@ -107,6 +126,11 @@ struct RootView: View {
             case "qibla":
                 showQibla = true
             case "action":
+                let command = url.lastPathComponent
+                if MediaControl.isTransport(command) {
+                    requestMusicAccess(command)
+                    return
+                }
                 switch WidgetActions.perform(url, tiles: tiles) {
                 case .compass: showQibla = true
                 case .addTask:

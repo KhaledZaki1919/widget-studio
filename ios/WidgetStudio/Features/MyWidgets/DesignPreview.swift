@@ -27,14 +27,19 @@ struct DesignPreview: View {
         let drawn = design.spec.layout(for: family ?? design.spec.family)
         let canvas = (family ?? design.spec.family).canvas
         TimelineView(.everyMinute) { timeline in
-            SpecView(spec: drawn, context: context(at: timeline.date))
+            if drawn.family == .inline {
+                InlineSpecView(spec: drawn, context: context(at: timeline.date)).lineLimit(1).minimumScaleFactor(0.6)
+            } else {
+                SpecView(spec: drawn, context: context(at: timeline.date), drawsBackground: !drawn.family.isLockScreen)
+                    .background(drawn.family.isLockScreen ? Color.black : Color.clear)
+            }
         }
         .aspectRatio(canvas.width / canvas.height, contentMode: .fit)
         // ADR-034: prices and custom data the design reads.
         .task(id: FeedData.urls(in: design.spec, fieldValues: design.fieldValues) + MarketData.tickers(in: design.spec, fieldValues: design.fieldValues)) {
             await live.loadExtras(for: design.spec, fieldValues: design.fieldValues)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: drawn.family == .circular ? 1000 : drawn.family == .inline ? 0 : 22, style: .continuous))
         .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)

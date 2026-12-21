@@ -39,15 +39,18 @@ struct ExternalAITests {
 
     @Test func instructionsAreSelfContained() {
         let text = ExternalAI.instructions(options: GenerationOptions())
-        #expect(text.contains(WidgetPrompt.system))
-        #expect(text.contains("Reply with only the JSON object"))
+        #expect(text.contains("Design native Widget Studio layouts"))
+        #expect(text.contains("one downloadable .json file"))
         // ADR-029: a readable reference of the schema, not the JSON Schema itself.
         #expect(text.contains(ExternalAI.schemaReference) && text.contains("Layer, one of") && !text.contains("\"additionalProperties\""))
         #expect(text.contains("\"specVersion\":2,\"inventory\""))               // the example
         #expect(text.contains("\"card.aspect\""))
         var all = GenerationOptions()
         all.allWidgets = true
-        #expect(ExternalAI.instructions(options: all).contains("\"widgets\": [ … ]"))
+        let multi = ExternalAI.instructions(options: all)
+        #expect(multi.contains("one downloadable .zip archive"))
+        #expect(!multi.contains("\"widgets\": [ … ]"))
+        #expect(!multi.contains("inside \"widgets\""))
         #expect(!text.contains("0×0"))
         #expect(ExternalAI.instructions(options: GenerationOptions(size: .medium)).contains("\"family\" must be \"medium\""))
         // Photo mode can't travel to a web chat: the task is always to recreate.

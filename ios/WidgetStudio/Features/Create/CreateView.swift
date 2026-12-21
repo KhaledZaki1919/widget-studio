@@ -117,18 +117,19 @@ struct SettingsIcon<Title: View>: View {
 
 struct DestinationPicker: View {
     @Binding var family: SpecFamily?
+    var destination = 0
     private let arabic = RenderContext.preferredLanguage.hasPrefix("ar")
 
     var body: some View {
         Picker("create.size", selection: $family) {
             Text("library.all").tag(nil as SpecFamily?)
             Section(arabic ? "الشاشة الرئيسية" : "Home Screen") {
-                ForEach(SpecFamily.homeScreen, id: \.self) { size in
+                ForEach(destination == 2 ? [] : SpecFamily.homeScreen, id: \.self) { size in
                     Text(TemplateDetailView.sizeName(size)).tag(Optional(size))
                 }
             }
             Section(arabic ? "شاشة القفل" : "Lock Screen") {
-                ForEach(SpecFamily.lockScreen, id: \.self) { size in
+                ForEach(destination == 1 ? [] : SpecFamily.lockScreen, id: \.self) { size in
                     Text(TemplateDetailView.sizeName(size)).tag(Optional(size))
                 }
             }

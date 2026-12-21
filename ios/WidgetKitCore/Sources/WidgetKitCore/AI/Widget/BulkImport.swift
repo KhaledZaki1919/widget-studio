@@ -59,6 +59,7 @@ public enum BulkImport {
     /// The designs in one text: a single object, a JSON array, several objects in a row, or an
     /// object that wraps a list (`{"widgets": […]}`). Text around them and code fences are ignored.
     public static func split(_ text: String) -> [String] {
+        guard text.utf8.count <= maxTotalBytes else { return [text] }
         let objects = topLevelObjects(text)
         guard objects.count == 1, let only = objects.first else { return objects.isEmpty ? [text] : objects }
         if let data = only.data(using: .utf8), case .object(let root)? = try? JSONDecoder().decode(JSONValue.self, from: data), root["layers"] == nil {
@@ -99,6 +100,7 @@ public enum BulkImport {
                 depth -= 1
                 if depth == 0, let begin = start {
                     objects.append(String(scalars[begin...index]))
+                    if objects.count > maxFiles { return objects }
                 }
             }
             index = scalars.index(after: index)
@@ -110,8 +112,15 @@ public enum BulkImport {
 
     /// The `Source`s in one file's bytes: a zip by its signature, anything else as text.
     public static func sources(data: Data, name: String) throws -> [Source] {
+        guard data.count <= maxTotalBytes else { throw ZipError.tooLarge }
         if data.starts(with: [0x50, 0x4B, 0x03, 0x04]) || data.starts(with: [0x50, 0x4B, 0x05, 0x06]) {
-            return try zipEntries(data).flatMap { entry in sources(text: entry.text, name: entry.name) }
+            var result: [Source] = []
+            for entry in try zipEntries(data) {
+                result += sources(text: entry.text, name: entry.name)
+                guard result.count <= maxFiles else { throw ZipError.tooManyFiles }
+            }
+            guard !result.isEmpty else { throw ExternalAI.ImportError.invalid("No JSON files in archive") }
+            return result
         }
         return sources(text: decoded(data), name: name)
     }
@@ -135,10 +144,22 @@ public enum BulkImport {
         var sources: [Source] = []
         var failed: [Failure] = []
         var total = 0
+        var expanded = 0
 
         func read(_ url: URL, name: String) {
-            guard sources.count < maxFiles else { return }
-            guard let data = try? Data(contentsOf: url) else {
+            guard sources.count + failed.count < maxFiles else { return }
+            guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+                  values.isRegularFile == true, values.isSymbolicLink != true,
+                  let size = values.fileSize, size <= maxTotalBytes - total else {
+                failed.append(Failure(name: name, error: .tooLarge))
+                return
+            }
+            guard let handle = try? FileHandle(forReadingFrom: url) else {
+                failed.append(Failure(name: name, error: .unreadable))
+                return
+            }
+            defer { try? handle.close() }
+            guard let data = try? handle.read(upToCount: size + 1) else {
                 failed.append(Failure(name: name, error: .unreadable))
                 return
             }
@@ -148,7 +169,10 @@ public enum BulkImport {
                 return
             }
             do {
-                sources += try Self.sources(data: data, name: name)
+                let loaded = try Self.sources(data: data, name: name)
+                expanded += loaded.reduce(0) { $0 + $1.text.utf8.count }
+                guard expanded <= maxTotalBytes, sources.count + loaded.count <= maxFiles else { throw ZipError.tooLarge }
+                sources += loaded
             } catch let error as ExternalAI.ImportError {
                 failed.append(Failure(name: name, error: error))
             } catch ZipError.tooLarge, ZipError.tooManyFiles {
@@ -188,6 +212,7 @@ public enum BulkImport {
     /// The `.json` files in a zip, nested folders too. Other files are ignored; a name that tries to
     /// leave the archive fails the whole zip, and so do the limits.
     public static func zipEntries(_ data: Data) throws -> [Source] {
+        guard data.count <= maxTotalBytes else { throw ZipError.tooLarge }
         let bytes = [UInt8](data)
         func u16(_ at: Int) -> Int { Int(bytes[at]) | Int(bytes[at + 1]) << 8 }
         func u32(_ at: Int) -> Int { u16(at) | u16(at + 2) << 16 }
@@ -197,6 +222,8 @@ public enum BulkImport {
         let lowest = max(0, bytes.count - 22 - 65_535)
         while end >= lowest, !(bytes[end] == 0x50 && bytes[end + 1] == 0x4B && bytes[end + 2] == 0x05 && bytes[end + 3] == 0x06) { end -= 1 }
         guard end >= lowest else { throw ZipError.notAZip }
+        guard u16(end + 4) == 0, u16(end + 6) == 0, u16(end + 8) == u16(end + 10),
+              end + 22 + u16(end + 20) == bytes.count, u32(end + 16) + u32(end + 12) == end else { throw ZipError.notAZip }
         let count = u16(end + 10)
         var cursor = u32(end + 16)
         guard count <= maxFiles * 5 else { throw ZipError.tooManyFiles }
@@ -213,7 +240,7 @@ public enum BulkImport {
             let extra = u16(cursor + 30)
             let comment = u16(cursor + 32)
             let offset = u32(cursor + 42)
-            guard cursor + 46 + nameLength <= bytes.count else { throw ZipError.notAZip }
+            guard cursor + 46 + nameLength + extra + comment <= end else { throw ZipError.notAZip }
             let name = String(decoding: bytes[(cursor + 46)..<(cursor + 46 + nameLength)], as: UTF8.self)
             cursor += 46 + nameLength + extra + comment
 
@@ -226,7 +253,10 @@ public enum BulkImport {
             guard total <= maxTotalBytes, size <= maxTotalBytes else { throw ZipError.tooLarge }
             guard offset + 30 <= bytes.count, u32(offset) == 0x0403_4B50 else { throw ZipError.notAZip }
             let start = offset + 30 + u16(offset + 26) + u16(offset + 28)
-            guard start + compressed <= bytes.count else { throw ZipError.notAZip }
+            guard start + compressed <= u32(end + 16), u16(offset + 8) == method, u16(offset + 6) == flags,
+                  u16(offset + 26) == nameLength, !name.utf8.contains(0),
+                  bytes[(offset + 30)..<(offset + 30 + nameLength)].elementsEqual(name.utf8),
+                  method != 0 || size == compressed else { throw ZipError.notAZip }
             let stored = Array(bytes[start..<(start + compressed)])
             let content: [UInt8]
             switch method {
@@ -242,14 +272,15 @@ public enum BulkImport {
     /// Raw DEFLATE, into exactly the size the archive declares (so a bomb can't grow past it).
     static func inflate(_ input: [UInt8], size: Int) throws -> [UInt8] {
         guard size > 0 else { return [] }
-        var output = [UInt8](repeating: 0, count: size)
+        var output = [UInt8](repeating: 0, count: size + 1)
         let written = input.withUnsafeBufferPointer { source -> Int in
             output.withUnsafeMutableBufferPointer { destination -> Int in
                 guard let from = source.baseAddress, let into = destination.baseAddress else { return 0 }
-                return compression_decode_buffer(into, size, from, input.count, nil, COMPRESSION_ZLIB)
+                return compression_decode_buffer(into, size + 1, from, input.count, nil, COMPRESSION_ZLIB)
             }
         }
         guard written == size else { throw ExternalAI.ImportError.invalid("a file in the zip is damaged") }
+        output.removeLast()
         return output
     }
 
@@ -270,6 +301,10 @@ public enum BulkImport {
     public static func run(_ sources: [Source], existing: [SavedDesign], language: String, size: SizeChoice = .auto,
                            progress: (Int) -> Void = { _ in }) -> Summary {
         var summary = Summary()
+        guard sources.count <= maxFiles, sources.reduce(0, { $0 + $1.text.utf8.count }) <= maxTotalBytes else {
+            summary.failed.append(Failure(name: "Import", error: .tooLarge))
+            return summary
+        }
         var seen = Set(existing.map { fingerprint(spec: $0.spec, colors: $0.colors) })
         var names = Set(existing.map(\.name))
         for (index, source) in sources.enumerated() {
