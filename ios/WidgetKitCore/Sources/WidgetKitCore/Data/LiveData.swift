@@ -18,35 +18,37 @@ public enum DataRequirements {
 
     /// Every binding name in the spec's layers.
     static func bindingNames(in spec: WidgetSpec) -> [String] {
+        spec.allLayers.flatMap { bindingNames(in: $0) }
+    }
+
+    static func bindingNames(in layer: Layer) -> [String] {
         var strings: [String] = []
-        for layer in spec.allLayers {
-            strings += [layer.when, layer.rotation].compactMap { $0 }
-            switch layer.content {
-            case .text(let text):
-                strings += text.value.allValues + [text.live?.target].compactMap { $0 }
-                strings += (text.spans ?? []).flatMap(\.text.allValues)
-            case .icon(let icon): strings.append(icon.symbol)
-            case .dotGrid(let grid): strings.append(grid.values)
-            case .dotBars(let bars): strings += [bars.values] + (bars.labels?.allValues ?? [])
-            case .ring(let ring): strings.append(ring.progress)
-            case .forecastRow: break
-            case .analogClock(let clock): strings += [clock.timezone].compactMap { $0 }
-            case .button(let button): strings += [button.arg].compactMap { $0 }
-            case .list(let list):
-                for item in list.items {
-                    strings += item.title.allValues
-                    strings += item.detail?.allValues ?? []
-                    strings += item.subtitle?.allValues ?? []
-                    strings += item.detail2?.allValues ?? []
-                    if let done = item.done { strings.append(done) }
-                }
-            case .progressBar(let bar): strings += [bar.progress, bar.markers].compactMap { $0 }
-            case .image(let image): strings.append(image.source)
-            case .states(let states): strings += states.expanded.compactMap(\.when) + [states.value].compactMap { $0 }
-            case .chart(let chart): strings.append(chart.values)
-            case .shape(let shape): strings += [shape.progress].compactMap { $0 }
-            case .calendarMonth, .stack, .spacer, .unknown: break
+        strings += [layer.when, layer.rotation].compactMap { $0 }
+        switch layer.content {
+        case .text(let text):
+            strings += text.value.allValues + [text.live?.target].compactMap { $0 }
+            strings += (text.spans ?? []).flatMap(\.text.allValues)
+        case .icon(let icon): strings.append(icon.symbol)
+        case .dotGrid(let grid): strings.append(grid.values)
+        case .dotBars(let bars): strings += [bars.values] + (bars.labels?.allValues ?? [])
+        case .ring(let ring): strings.append(ring.progress)
+        case .forecastRow: break
+        case .analogClock(let clock): strings += [clock.timezone].compactMap { $0 }
+        case .button(let button): strings += [button.arg].compactMap { $0 }
+        case .list(let list):
+            for item in list.items {
+                strings += item.title.allValues
+                strings += item.detail?.allValues ?? []
+                strings += item.subtitle?.allValues ?? []
+                strings += item.detail2?.allValues ?? []
+                if let done = item.done { strings.append(done) }
             }
+        case .progressBar(let bar): strings += [bar.progress, bar.markers].compactMap { $0 }
+        case .image(let image): strings.append(image.source)
+        case .states(let states): strings += states.expanded.compactMap(\.when) + [states.value].compactMap { $0 }
+        case .chart(let chart): strings.append(chart.values)
+        case .shape(let shape): strings += [shape.progress].compactMap { $0 }
+        case .calendarMonth, .stack, .spacer, .unknown: break
         }
         return strings.flatMap(Bindings.names(in:))
     }
@@ -67,6 +69,7 @@ public enum DataGap: String, Codable, Sendable {
 
 /// Everything real the renderer can use at one moment (ADR-016).
 public struct LiveInputs: Sendable {
+    public var fallbackDate: Date?
     public var location: StoredLocation?
     public var weather: WeatherReport?
     public var health: Result<HealthSummary, HealthIssue>?
@@ -108,6 +111,17 @@ public enum LiveData {
             data.place = location.city
         }
         data.live = inputs.device.live
+        // A timeline may outlive the next appointment. Re-evaluate the
+        // preloaded rows for every dated entry, even without another query.
+        if case .date(let start)? = data.live["calendar.next.time"], start < now {
+            let next = (1...4).first { index in
+                guard case .date(let date)? = data.live["calendar.\(index).time"] else { return false }
+                return date >= now
+            }
+            for field in ["title", "time", "location", "end"] {
+                data.live["calendar.next." + field] = next.flatMap { inputs.device.live["calendar.\($0).\(field)"] }
+            }
+        }
         data.media = inputs.device.media
         data.timer = inputs.timer
         if let weather = inputs.weather {
@@ -143,6 +157,10 @@ public enum LiveData {
         return data
     }
 
+    private static func bindingNamesNeedLevel(_ spec: WidgetSpec) -> Bool {
+        DataRequirements.bindingNames(in: spec).contains { $0 == "battery.level" || $0 == "battery.symbol" }
+    }
+
     /// The first group the spec needs that has no real data, if any.
     public static func gap(for spec: WidgetSpec, _ inputs: LiveInputs) -> DataGap? {
         let groups = DataRequirements.groups(for: spec)
@@ -151,7 +169,8 @@ public enum LiveData {
         if groups.contains(.health) {
             guard case .success? = inputs.health else { return .noHealth }
         }
-        if groups.contains(.device), inputs.battery == nil { return .noBattery }
+        if groups.contains(.device), inputs.battery == nil,
+           bindingNamesNeedLevel(spec) { return .noBattery }
         if groups.contains(.tasks), inputs.device.noTasks { return .noTasks }
         return nil
     }

@@ -24,11 +24,11 @@ struct CounterIncrementIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let settings = AppSettings.load()
-        var counter = CounterState.load()
-        counter.increment(list: settings.dhikrList, target: target, autoAdvance: settings.tasbeehAutoAdvance)
-        try counter.save()
+        let counter = try DataCache().modify(CounterState.cacheName, initial: CounterState()) { state in
+            state.increment(list: settings.dhikrList, target: target, autoAdvance: settings.tasbeehAutoAdvance)
+        }
         WidgetLog.add("intent counter +1 -> \(counter.count(in: settings.dhikrList)) (dhikr \(counter.index + 1))")
-        WidgetReloads.afterAction(String(describing: Self.self))
+        await RefreshEngine.changed([.app], reason: String(describing: Self.self))
         return .result()
     }
 }
@@ -39,11 +39,11 @@ struct CounterResetIntent: AppIntent {
     static var isDiscoverable = false
 
     func perform() async throws -> some IntentResult {
-        var counter = CounterState.load()
-        counter.reset(list: AppSettings.load().dhikrList)
-        try counter.save()
+        try DataCache().modify(CounterState.cacheName, initial: CounterState()) { state in
+            state.reset(list: AppSettings.load().dhikrList)
+        }
         WidgetLog.add("intent counter reset")
-        WidgetReloads.afterAction(String(describing: Self.self))
+        await RefreshEngine.changed([.app], reason: String(describing: Self.self))
         return .result()
     }
 }
@@ -54,11 +54,11 @@ struct CounterNextIntent: AppIntent {
     static var isDiscoverable = false
 
     func perform() async throws -> some IntentResult {
-        var counter = CounterState.load()
-        counter.next(list: AppSettings.load().dhikrList)
-        try counter.save()
+        let counter = try DataCache().modify(CounterState.cacheName, initial: CounterState()) { state in
+            state.next(list: AppSettings.load().dhikrList)
+        }
         WidgetLog.add("intent counter next -> dhikr \(counter.index + 1)")
-        WidgetReloads.afterAction(String(describing: Self.self))
+        await RefreshEngine.changed([.app], reason: String(describing: Self.self))
         return .result()
     }
 }
@@ -68,11 +68,11 @@ struct StopwatchToggleIntent: AppIntent {
     static var isDiscoverable = false
 
     func perform() async throws -> some IntentResult {
-        var stopwatch = StopwatchState.load()
-        stopwatch.toggle()
-        try stopwatch.save()
+        let stopwatch = try DataCache().modify(StopwatchState.cacheName, initial: StopwatchState()) { state in
+            state.toggle()
+        }
         WidgetLog.add("intent stopwatch \(stopwatch.isRunning ? "started" : "stopped")")
-        WidgetReloads.afterAction(String(describing: Self.self))
+        await RefreshEngine.changed([.app], reason: String(describing: Self.self))
         return .result()
     }
 }
@@ -92,11 +92,11 @@ struct TimerToggleIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        var timer = TimerState.load()
-        timer.toggle(minutes: minutes > 0 ? minutes : nil)
-        try timer.save()
+        try DataCache().modify(TimerState.cacheName, initial: TimerState()) { state in
+            state.toggle(minutes: minutes > 0 ? minutes : nil)
+        }
         WidgetLog.add("intent timer toggle")
-        WidgetReloads.afterAction(String(describing: Self.self))
+        await RefreshEngine.changed([.app], reason: String(describing: Self.self))
         return .result()
     }
 }
@@ -115,11 +115,11 @@ struct TimerAddIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        var timer = TimerState.load()
-        timer.add(minutes: minutes)
-        try timer.save()
+        try DataCache().modify(TimerState.cacheName, initial: TimerState()) { state in
+            state.add(minutes: minutes)
+        }
         WidgetLog.add("intent timer add \(minutes)")
-        WidgetReloads.afterAction(String(describing: Self.self))
+        await RefreshEngine.changed([.app], reason: String(describing: Self.self))
         return .result()
     }
 }
@@ -129,11 +129,11 @@ struct TimerResetIntent: AppIntent {
     static var isDiscoverable = false
 
     func perform() async throws -> some IntentResult {
-        var timer = TimerState.load()
-        timer.reset()
-        try timer.save()
+        try DataCache().modify(TimerState.cacheName, initial: TimerState()) { state in
+            state.reset()
+        }
         WidgetLog.add("intent timer reset")
-        WidgetReloads.afterAction(String(describing: Self.self))
+        await RefreshEngine.changed([.app], reason: String(describing: Self.self))
         return .result()
     }
 }
@@ -156,9 +156,11 @@ struct MediaControlIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        let done = MediaControl.perform(command)
+        let done = await MediaControl.send(command)
         WidgetLog.add("intent \(command) \(done ? "sent" : "not allowed")")
-        WidgetReloads.afterAction(String(describing: Self.self))
+        if done {
+            await RefreshEngine.changed([.media], reason: command)
+        }
         return .result()
     }
 }
@@ -183,10 +185,10 @@ struct TaskToggleIntent: AppIntent {
         do {
             try TaskStore().toggle(id: id)
             WidgetLog.add("intent task toggled")
+            await RefreshEngine.changed([.tasks, .reminders], reason: "task toggle")
         } catch {
             WidgetLog.add("intent task failed: \(error)")
         }
-        WidgetReloads.afterAction(String(describing: Self.self))
         return .result()
     }
 }
@@ -216,14 +218,5 @@ enum WidgetActionButtons {
             Color.clear.contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-}
-
-/// ADR-030: after an action, every widget reloads at once (others may show the same counter, timer or task),
-/// and the reason goes to the reload log.
-enum WidgetReloads {
-    static func afterAction(_ name: String) {
-        ReloadLog.record(kind: "all", reason: "action " + name)
-        WidgetCenter.shared.reloadAllTimelines()
     }
 }

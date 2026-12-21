@@ -38,11 +38,12 @@ public enum FeedData {
     /// Fresh feeds for `urls`, fetching what is missing or older than `maxAge`.
     public static func refresh(_ urls: [String], cache: DataCache, now: Date = .now, session: URLSession = .shared) async -> [String: Feed] {
         var feeds = cache.read([String: Feed].self, cacheName) ?? [:]
-        for url in Set(urls) where feeds[url].map({ now.timeIntervalSince($0.fetched) > maxAge }) ?? true {
+        for url in Set(urls) where feeds[url].map({ !(0..<maxAge).contains(now.timeIntervalSince($0.fetched)) }) ?? true {
             if let feed = await fetch(url, now: now, session: session) { feeds[url] = feed }
         }
-        try? cache.write(feeds, cacheName)
-        return feeds
+        return cache.merge(feeds, cacheName, by: \.fetched).filter {
+            (0..<maxAge).contains(now.timeIntervalSince($0.value.fetched))
+        }
     }
 
     static func fetch(_ raw: String, now: Date, session: URLSession) async -> Feed? {

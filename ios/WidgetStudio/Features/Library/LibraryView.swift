@@ -10,13 +10,20 @@ struct LibraryView: View {
     @Environment(AppState.self) private var appState
     @State private var category: SpecCategory?
     @State private var query = ""
-    private let templates = TemplateLibrary.all()
+    private let catalog = TemplateLibrary.all()
+    private var templates: [WidgetSpec] {
+        guard let family = appState.creationFamily else { return catalog }
+        return catalog.filter { $0.fits(in: family) }
+    }
     private let language = RenderContext.preferredLanguage
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if query.isEmpty { createCard }
+                DestinationPicker(family: Binding(get: { appState.creationFamily }, set: { appState.creationFamily = $0 }))
+                    .padding(.horizontal, 16)
+                    .onChange(of: appState.creationFamily) { _, _ in category = nil }
                 chips
                 if !query.isEmpty {
                     grid(searchResults)
@@ -93,7 +100,7 @@ struct LibraryView: View {
     // MARK: Categories
 
     private var visibleCategories: [SpecCategory] {
-        SpecCategory.allCases.filter { !TemplateLibrary.templates(in: $0).isEmpty }
+        SpecCategory.allCases.filter { item in templates.contains { $0.category == item } }
     }
 
     private var chips: some View {

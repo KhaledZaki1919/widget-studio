@@ -7,6 +7,24 @@ import WidgetKitCore
 // read from SharedStore. Without an App Group the extension can't see the app's designs, so it
 // says so in plain text instead of staying gray.
 
+struct CircularMyWidget: Widget {
+    var body: some WidgetConfiguration {
+        MyWidgetConfiguration.make(kind: "WidgetStudio.my.circular", size: .circular)
+    }
+}
+
+struct RectangularMyWidget: Widget {
+    var body: some WidgetConfiguration {
+        MyWidgetConfiguration.make(kind: "WidgetStudio.my.rectangular", size: .rectangular)
+    }
+}
+
+struct InlineMyWidget: Widget {
+    var body: some WidgetConfiguration {
+        MyWidgetConfiguration.make(kind: "WidgetStudio.my.inline", size: .inline)
+    }
+}
+
 struct SmallMyWidget: Widget {
     var body: some WidgetConfiguration {
         MyWidgetConfiguration.make(kind: "WidgetStudio.my.small", size: .small)
@@ -129,7 +147,15 @@ struct MyWidgetProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (MyWidgetEntry) -> Void) {
-        completion(Self.entry(size: size, date: .now))
+        Task {
+            var snapshot = Self.entry(size: size, date: .now)
+            if case .design(let design, _) = snapshot.content {
+                let spec = design.spec.layout(for: size)
+                snapshot.inputs = await WidgetData.cachedInputs(for: spec)
+                snapshot.gap = LiveData.gap(for: spec, snapshot.inputs)
+            }
+            completion(snapshot)
+        }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<MyWidgetEntry>) -> Void) {
@@ -147,7 +173,7 @@ struct MyWidgetProvider: TimelineProvider {
                                                  feeds: FeedData.urls(in: spec, fieldValues: design.fieldValues), now: now)
             let gap = LiveData.gap(for: spec, inputs)
             let (dates, reload) = LiveSchedule.make(for: spec, inputs: inputs, now: now)
-            ReloadLog.record(kind: "my.\(size.rawValue)", reason: "timeline", entries: dates.count, next: reload, now: now)
+            ReloadLog.record(kind: "WidgetStudio.my.\(size.rawValue)", reason: "timeline", entries: dates.count, next: min(reload, now.addingTimeInterval(3600)), now: now)
             let entries = dates.map { MyWidgetEntry(date: $0, content: first.content, size: size, inputs: inputs, gap: gap) }
             WidgetLog.add("my \(size.rawValue): \(Self.describe(first.content)), \(entries.count) entries")
             completion(Timeline(entries: entries, policy: .after(min(reload, now.addingTimeInterval(3600)))))
@@ -189,6 +215,7 @@ struct MyWidgetView: View {
                     defaultClock: entry.inputs.settings.clockFormat
                 ).with(artwork: entry.inputs.device.artwork), size: entry.size)
                 .environment(\.specActionButton, WidgetActionButtons.make)
+                .freshness(entry.inputs, family: entry.size)
             }
         case .noAppGroup:
             MyWidgetMessage(text: "widget.mywidget.noAppGroup")

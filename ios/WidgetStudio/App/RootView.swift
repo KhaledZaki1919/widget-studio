@@ -3,7 +3,7 @@ import UIKit
 import WidgetKit
 import WidgetKitCore
 
-/// Five tabs: the gallery, My widgets (M3), Create (2026-12 redesign), Tasks (ADR-028) and Settings (M4). Diagnostics (with the M1 test designs)
+/// Five tabs: gallery, My widgets, Create, Tasks and Settings. Diagnostics
 /// opens from the Library toolbar button (until M6), a long press on the version, or the check
 /// widget (`widgetstudio://diagnostics`).
 struct RootView: View {
@@ -144,16 +144,17 @@ enum WidgetActions {
         if capability.support(on: .ios) == .unsupported {
             return .hint(capability.hintText(language: language, platform: .ios))
         }
-        if id == ButtonLayer.Action.shortcutRun.rawValue {
-            if arg.isEmpty { return .hint(needsValue(capability, language: language)) }
-            tiles.tap(arg)
+        if let name = ShortcutLinks.fallback(action: id, argument: arg) {
+            tiles.tap(name)
             return .done
         }
-        // Shortcut actions, and media controls that reach the app (arg "shortcut", or no Apple Music access).
-        if let shortcut = capability.shortcut, capability.support(on: .ios) == .shortcut || capability.group == "media" {
-            tiles.tap(shortcut.name)
-            return .done
-        }
+        if id == ButtonLayer.Action.shortcutRun.rawValue { return .hint(needsValue(capability, language: language)) }
+        return openInApp(capability, argument: arg, language: language)
+    }
+
+    @MainActor
+    private static func openInApp(_ capability: Capability, argument arg: String, language: String) -> Outcome {
+        let id = capability.id
         switch id {
         case "compass.open":
             return .compass
@@ -165,7 +166,8 @@ enum WidgetActions {
             }
             UIApplication.shared.open(target)
         case "open.deeplink":
-            guard let target = URL(string: arg), let scheme = target.scheme?.lowercased(), !["file", "javascript", "data"].contains(scheme) else {
+            guard let target = URL(string: arg), let scheme = target.scheme?.lowercased(),
+                  !["file", "javascript", "data"].contains(scheme) else {
                 return .hint(needsValue(capability, language: language))
             }
             UIApplication.shared.open(target)
@@ -175,18 +177,22 @@ enum WidgetActions {
                 return .hint(needsValue(capability, language: language))
             }
             UIApplication.shared.open(target)
-        case "calendar.open": open("calshow://")
-        case "reminders.open": open("x-apple-reminderkit://")
-        case "weather.open": open("weather://")
-        // ADR-029: the Clock app (alarms, world clock) and Apple Health.
-        case "alarm.open": open("clock-alarm://")
-        case "clock.open": open("clock-worldclock://")
-        case "health.open": open("x-apple-health://")
-        case "media.open": open("music://")
-        default: break
+        default:
+            guard let link = appLinks[id] else { return .hint(capability.hintText(language: language, platform: .ios)) }
+            open(link)
         }
         return .done
     }
+
+    private static let appLinks = [
+        "calendar.open": "calshow://",
+        "reminders.open": "x-apple-reminderkit://",
+        "weather.open": "weather://",
+        "alarm.open": "clock-alarm://",
+        "clock.open": "clock-worldclock://",
+        "health.open": "x-apple-health://",
+        "media.open": "music://",
+    ]
 
     private static func open(_ link: String) {
         if let url = URL(string: link) { UIApplication.shared.open(url) }

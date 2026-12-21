@@ -122,7 +122,7 @@ object SpecParser {
                 o.int("sides"), o.num("innerRatio"), o.num("startAngle"), o.num("endAngle"), numberOrString(o, "progress"), o.str("direction"),
             )
         }
-        "icon" -> LayerContent.Icon(o.str("symbol") ?: "questionmark", o.num("size") ?: 20.0, o.str("color") ?: "#FFFFFF", o.str("style"))
+        "icon" -> LayerContent.Icon(o.str("symbol").orEmpty(), o.num("size") ?: 20.0, o.str("color") ?: "#FFFFFF", o.str("style"))
         "analogClock" -> LayerContent.AnalogClock(
             o.str("style"), o.str("faceColor"), o.str("tickColor"), o.str("hourColor"), o.str("minuteColor"), o.str("accentColor"), o.str("timezone"),
             o.num("hourWidth"), o.num("minuteWidth"), o.str("handCap"), o.num("hourLength"), o.num("minuteLength"), numberOrString(o, "ticks"),

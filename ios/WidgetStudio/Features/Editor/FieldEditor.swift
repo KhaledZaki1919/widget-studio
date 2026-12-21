@@ -71,7 +71,7 @@ struct FieldEditor: View {
                 IconPicker(selection: model.plain(field))
             } label: {
                 LabeledContent {
-                    Image(systemName: model.plain(field).wrappedValue.isEmpty ? "questionmark" : model.plain(field).wrappedValue)
+                    Image(systemName: UIImage(systemName: model.plain(field).wrappedValue) == nil ? "plus.circle" : model.plain(field).wrappedValue)
                         .accessibilityLabel(Text(verbatim: IconPicker.spokenName(model.plain(field).wrappedValue)))
                 } label: {
                     Text(verbatim: title)

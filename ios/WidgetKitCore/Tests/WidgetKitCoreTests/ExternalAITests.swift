@@ -4,6 +4,39 @@ import Testing
 
 /// ADR-023: "Use another AI": self-contained instructions and the JSON import.
 struct ExternalAITests {
+    @Test func lockScreenExamplesRoundTripWithoutHomeControls() throws {
+        for size in [SizeChoice.inline, .circular, .rectangular] {
+            let sample = ExternalAI.example(for: size)
+            let options = GenerationOptions(size: size, detectedCard: .circle)
+            let prompt = ExternalAI.instructions(options: options)
+            #expect(prompt.contains(sample))
+            #expect(!prompt.contains(ExternalAI.example))
+            let widget = try AIWidgetParser.parseWidget(sample, options: options, id: "accessory")
+            #expect(widget.spec.family == size.family)
+            #expect(widget.spec.card == nil)
+            #expect(widget.spec.layers.count == 1)
+        }
+    }
+
+    @Test func repairsOnlyUnambiguousAliases() throws {
+        let sample = ExternalAI.example(for: .inline)
+        let alias = sample.replacingOccurrences(of: "\"inline\"", with: "\"accessoryInline\"")
+        #expect(try ExternalAI.importWidget(alias).spec.family == .inline)
+        #expect(AIFrameRepair.symbol(" play_arrow ") == "play.fill")
+        #expect(AIFrameRepair.symbol("wb_twilight") == "wb_twilight")
+        let bad = sample.replacingOccurrences(of: "\"specVersion\":2", with: "\"specVersion\":true")
+        #expect(throws: ExternalAI.ImportError.self) { try ExternalAI.importWidget(bad) }
+    }
+
+    @Test func frameSpellingsAndInvalidVersions() throws {
+        let variant = ExternalAI.example.replacingOccurrences(of: "\"w\":146", with: "\"width\":\"146\"")
+        #expect(variant != ExternalAI.example)
+        let widget = try ExternalAI.importWidget(variant)
+        #expect(widget.spec.layers.first?.frame.w == 146)
+        let future = ExternalAI.example.replacingOccurrences(of: "\"specVersion\":2", with: "\"specVersion\":1e100")
+        #expect(throws: ExternalAI.ImportError.self) { try ExternalAI.importWidget(future) }
+    }
+
     @Test func instructionsAreSelfContained() {
         let text = ExternalAI.instructions(options: GenerationOptions())
         #expect(text.contains(WidgetPrompt.system))

@@ -13,6 +13,12 @@ struct MyWidgetsView: View {
     @State private var deleting: SavedDesign?
     @State private var sharing: SavedDesign?
     /// Select mode: delete many at once (ADR-028).
+    @State private var filterFamily: SpecFamily?
+    private var filtered: [SavedDesign] {
+        guard let filterFamily else { return designs.designs }
+        return designs.designs.filter { $0.spec.fits(in: filterFamily) }
+    }
+
     @State private var selecting = false
     @State private var selected = Set<String>()
     @State private var confirmingMany = false
@@ -42,12 +48,17 @@ struct MyWidgetsView: View {
                         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(uiColor: .secondarySystemGroupedBackground)))
                         .accessibilityIdentifier("ax.mywidgets.storeMode")
                 }
+                if !designs.designs.isEmpty {
+                    DestinationPicker(family: $filterFamily).disabled(selecting)
+                }
                 if designs.designs.isEmpty {
                     emptyState
+                } else if filtered.isEmpty {
+                    ContentUnavailableView.search
                 } else {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 14, alignment: .top), GridItem(.flexible(), spacing: 14, alignment: .top)],
                               spacing: 18) {
-                        ForEach(designs.designs) { design in
+                        ForEach(filtered) { design in
                             card(design)
                         }
                     }
@@ -104,11 +115,20 @@ struct MyWidgetsView: View {
         .safeAreaInset(edge: .bottom) { bottomBar }
         .confirmationDialog("mywidgets.delete.many", isPresented: $confirmingMany, titleVisibility: .visible) {
             Button("mywidgets.delete.confirm", role: .destructive) {
-                designs.delete(designs.designs.filter { selected.contains($0.id) })
-                selected = []
+                let targets = designs.designs.filter { selected.contains($0.id) }
+                selected.removeAll()
                 selecting = false
+                designs.delete(targets)
             }
             .accessibilityIdentifier("ax.mywidgets.deleteMany.confirm")
+        }
+        .onChange(of: designs.designs.map(\.id)) { _, ids in
+            selected.formIntersection(ids)
+            if ids.isEmpty { selecting = false; filterFamily = nil }
+        }
+        .alert(language.hasPrefix("ar") ? "تعذّر حفظ التغييرات" : "Couldn’t save changes",
+               isPresented: Binding(get: { designs.deletionFailed }, set: { designs.deletionFailed = $0 })) {
+            Button("common.done", role: .cancel) {}
         }
         .onAppear {
             designs.reload()

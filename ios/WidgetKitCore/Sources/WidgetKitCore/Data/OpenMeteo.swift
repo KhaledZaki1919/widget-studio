@@ -46,9 +46,9 @@ public struct WeatherReport: Codable, Sendable, Equatable {
     public static let maxAge: TimeInterval = 55 * 60
 
     /// Fresh enough for `now` at this place and unit (moved less than 5 km).
-    public func isFresh(now: Date, latitude lat: Double, longitude lon: Double, unit wanted: AppSettings.TemperatureUnit) -> Bool {
+    public func isFresh(now: Date, latitude lat: Double, longitude lon: Double, unit wanted: AppSettings.TemperatureUnit, maximumAge: TimeInterval = WeatherReport.maxAge) -> Bool {
         let place = StoredLocation(latitude: latitude, longitude: longitude, altitude: nil, updated: fetched)
-        return now.timeIntervalSince(fetched) < Self.maxAge && now >= fetched && unit == wanted
+        return now.timeIntervalSince(fetched) < maximumAge && now >= fetched && unit == wanted
             && place.distance(toLatitude: lat, longitude: lon) < 5
     }
 

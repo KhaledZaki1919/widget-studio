@@ -9,6 +9,7 @@ struct CanvasEditorView: View {
     @Environment(DesignsModel.self) private var designs
     @Bindable var model: EditorModel
     @State private var selection: [Int] = []
+    @State private var lockAspect = false
     @State private var multiple = false
     @State private var dragStart: Frame?
     @State private var guidesX: [Double] = []
@@ -27,6 +28,7 @@ struct CanvasEditorView: View {
                 Text("canvas.footer")
             }
             Section {
+                Toggle(arabic ? "حفظ النسب عند سحب الزوايا" : "Lock aspect ratio on corners", isOn: $lockAspect)
                 Toggle("canvas.multiple", isOn: $multiple)
                     .onChange(of: multiple) { _, on in if !on, let last = selection.last { selection = [last] } }
                     .accessibilityIdentifier("ax.canvas.multiple")
@@ -63,6 +65,7 @@ struct CanvasEditorView: View {
                 DesignPreview(design: model.design, image: model.newPhoto ?? designs.image(for: model.design), language: model.previewLanguage)
                     .frame(width: family.width * scale, height: family.height * scale)
                     .allowsHitTesting(false)
+                Color.clear.contentShape(Rectangle()).onTapGesture { selection.removeAll() }
                 ForEach(Array(spec.layers.enumerated()), id: \.offset) { index, layer in
                     let frame = shown(layer)
                     let selected = selection.contains(index)
@@ -80,13 +83,22 @@ struct CanvasEditorView: View {
                 }
                 if selection.count == 1, let index = selection.first, spec.layers.indices.contains(index) {
                     let frame = shown(spec.layers[index])
-                    Circle()
-                        .fill(Color.accentColor)
-                        .frame(width: 22, height: 22)
-                        .overlay(Circle().stroke(.white, lineWidth: 2))
-                        .position(x: (card.x + frame.x + frame.w) * scale, y: (card.y + frame.y + frame.h) * scale)
-                        .gesture(resizeGesture(index, scale: scale))
-                        .accessibilityLabel(Text("canvas.resize"))
+                    ForEach(0..<9, id: \.self) { handle in
+                        let x = handle % 3 - 1
+                        let y = handle / 3 - 1
+                        if (x != 0 || y != 0) && (x != 0 || frame.w * scale > 52) && (y != 0 || frame.h * scale > 52) {
+                            Circle()
+                                .fill(Color.accentColor)
+                                .frame(width: 13, height: 13)
+                                .overlay(Circle().stroke(.white, lineWidth: 1.5))
+                                .frame(width: 26, height: 26)
+                                .contentShape(Rectangle())
+                                .highPriorityGesture(resizeGesture(index, scale: scale, x: x, y: y))
+                                .position(x: (card.x + frame.x + frame.w * CGFloat(x + 1) / 2) * scale,
+                                          y: (card.y + frame.y + frame.h * CGFloat(y + 1) / 2) * scale)
+                                .accessibilityLabel(Text("canvas.resize"))
+                        }
+                    }
                 }
                 ForEach(guidesX, id: \.self) { x in
                     Rectangle().fill(Color.pink).frame(width: 1, height: family.height * scale)
@@ -125,7 +137,7 @@ struct CanvasEditorView: View {
     }
 
     private func moveGesture(_ index: Int, scale: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 4)
+        DragGesture(minimumDistance: 4, coordinateSpace: .global)
             .onChanged { value in
                 guard spec.layers.indices.contains(index) else { return }
                 if dragStart == nil {
@@ -151,8 +163,8 @@ struct CanvasEditorView: View {
             }
     }
 
-    private func resizeGesture(_ index: Int, scale: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 1)
+    private func resizeGesture(_ index: Int, scale: CGFloat, x: Int, y: Int) -> some Gesture {
+        DragGesture(minimumDistance: 1, coordinateSpace: .global)
             .onChanged { value in
                 guard spec.layers.indices.contains(index) else { return }
                 if dragStart == nil {
@@ -161,13 +173,10 @@ struct CanvasEditorView: View {
                 }
                 guard let start = dragStart else { return }
                 let mirrored = arabic && spec.layers[index].mirror == true
-                var frame = CanvasArrange.resized(start, dw: Double(value.translation.width / scale) * (mirrored ? -1 : 1),
-                                                  dh: Double(value.translation.height / scale), canvas: canvas)
-                if mirrored {
-                    // The mirrored layer grows toward the left on screen: keep its right edge in place.
-                    frame = CanvasArrange.clamped(Frame(x: start.x, y: start.y, w: frame.w, h: frame.h), canvas: canvas)
-                }
-                model.design.spec.layers[index].frame = frame
+                let visible = mirrored ? start.mirrored(canvasWidth: canvas.width) : start
+                let frame = CanvasArrange.resize(visible, x: x, y: y, dx: value.translation.width / scale,
+                                                 dy: value.translation.height / scale, canvas: canvas, lockAspect: lockAspect)
+                model.design.spec.layers[index].frame = mirrored ? frame.mirrored(canvasWidth: canvas.width) : frame
             }
             .onEnded { _ in
                 dragStart = nil

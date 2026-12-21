@@ -140,11 +140,25 @@ public struct SharedStore: Sendable {
 
     /// Removes the design from the list into the bin (ADR-036); its photo stays until the bin lets go.
     public func delete(id: String, now: Date = .now) throws {
+        try delete(ids: [id], now: now)
+    }
+
+    /// Preserve photos in the bin. Write the recoverable copy before removing
+    /// any active records, even when the filesystem runs out of space.
+    public func delete(ids: Set<String>, now: Date = .now) throws {
+        guard !ids.isEmpty else { return }
         let all = designs()
-        if let design = all.first(where: { $0.id == id }) {
-            try writeBin([BinEntry(design: design, deleted: now)] + bin(now: now).filter { $0.id != id })
+        let removed = all.filter { ids.contains($0.id) }
+        guard !removed.isEmpty else { return }
+        let previous = bin(now: now)
+        let moved = Set(removed.map(\.id))
+        try writeBin(removed.map { BinEntry(design: $0, deleted: now) } + previous.filter { !moved.contains($0.id) })
+        do {
+            try write(all.filter { !moved.contains($0.id) })
+        } catch {
+            try? writeBin(previous)
+            throw error
         }
-        try write(all.filter { $0.id != id })
         removeUnusedImages()
         try? FileProtection.write(Data(), to: deletedMark)
     }

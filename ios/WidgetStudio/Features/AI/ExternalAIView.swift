@@ -12,7 +12,13 @@ import WidgetKitCore
 struct ExternalAIView: View {
     let onImported: (SavedDesign, LayoutRepair) -> Void
 
-    @State private var size = SizeChoice.auto
+    @State private var size: SizeChoice
+
+    init(size: SizeChoice, onImported: @escaping (SavedDesign, LayoutRepair) -> Void) {
+        _size = State(initialValue: size)
+        self.onImported = onImported
+    }
+
     /// ADR-029: every widget in the image, as {"widgets": [...]}.
     @State private var allWidgets = false
     @State private var copied = false
@@ -42,8 +48,11 @@ struct ExternalAIView: View {
                     Text("detail.size.medium").tag(SizeChoice.medium)
                     Text("detail.size.large").tag(SizeChoice.large)
                     Text("detail.size.xlarge").tag(SizeChoice.xlarge)
+                    Text("detail.size.circular").tag(SizeChoice.circular)
+                    Text("detail.size.rectangular").tag(SizeChoice.rectangular)
+                    Text("detail.size.inline").tag(SizeChoice.inline)
                 }
-                .pickerStyle(.segmented)
+                .pickerStyle(.menu)
                 Toggle("create.external.all", isOn: $allWidgets)
                     .accessibilityIdentifier("ax.create.external.all")
                 Button {
@@ -182,7 +191,7 @@ struct ExternalAIView: View {
         guard case .one(let rect, let shape, let suggested) = choice else { return }
         crop = rect
         cardShape = shape
-        if suggested != .auto { size = suggested }
+        if size == .auto, suggested != .auto { size = suggested }
         // The image to upload to the web chat: the crop (or the whole image), as a PNG file.
         guard let shareable = cropped ?? picked, let data = UIImage(cgImage: shareable).pngData() else { return }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("widget-crop.png")

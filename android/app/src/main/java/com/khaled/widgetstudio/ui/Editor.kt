@@ -496,7 +496,7 @@ private fun FieldEditor(state: EditorState, field: FieldSpec) {
 fun SymbolText(symbol: String, size: Int = 24) {
     val context = LocalContext.current
     val family = remember { FontFamily(androidx.compose.ui.text.font.Font("fonts/MaterialSymbolsRounded-Filled.ttf", context.assets)) }
-    Text(IconWhitelist.names[symbol] ?: "help", fontFamily = family, fontSize = size.sp, textAlign = TextAlign.Center)
+    Text(IconWhitelist.names[symbol] ?: "add_circle_outline", fontFamily = family, fontSize = size.sp, textAlign = TextAlign.Center)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

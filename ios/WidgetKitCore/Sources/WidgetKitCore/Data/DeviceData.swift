@@ -9,7 +9,26 @@ import UIKit
 #endif
 
 /// Catalog bindings read from the device for one timeline (ADR-027).
+public struct BatteryReading: Codable, Equatable, Sendable {
+    public let level: Double
+    public let charging: Bool?
+    public let measured: Date
+
+    public init?(level: Double, charging: Bool?, measured: Date) {
+        guard (0...1).contains(level) else { return nil }
+        self.level = level
+        self.charging = charging
+        self.measured = measured
+    }
+
+    public func usable(at now: Date) -> Bool {
+        (0...1).contains(level) && (0..<900).contains(now.timeIntervalSince(measured))
+    }
+}
+
 public struct DeviceValues: Sendable {
+    public var battery: BatteryReading?
+    public var batteryCached = false
     public var live: [String: BindingResolver.Value] = [:]
     public var media: MediaPlayback?
     public var artwork: CGImage?
@@ -45,9 +64,10 @@ public enum DeviceFormat {
 
     public static func batterySymbol(_ level: Double) -> String {
         switch level {
-        case ..<0.2: "battery.25"
-        case ..<0.45: "battery.50"
-        case ..<0.8: "battery.75"
+        case ..<0.125: "battery.0"
+        case ..<0.375: "battery.25"
+        case ..<0.625: "battery.50"
+        case ..<0.875: "battery.75"
         default: "battery.100"
         }
     }
@@ -68,9 +88,9 @@ public enum DeviceFormat {
     public static func events(_ events: [(title: String, start: Date, location: String?)], now: Date,
                               calendar: Calendar) -> [String: BindingResolver.Value] {
         var live: [String: BindingResolver.Value] = [:]
-        let upcoming = events.filter { $0.start >= now || calendar.isDate($0.start, inSameDayAs: now) }.sorted { $0.start < $1.start }
-        live["calendar.count"] = .number(Double(upcoming.filter { calendar.isDate($0.start, inSameDayAs: now) }.count),
-                                         display: String(upcoming.filter { calendar.isDate($0.start, inSameDayAs: now) }.count))
+        let upcoming = events.filter { $0.start >= now }.sorted { $0.start < $1.start }
+        live["calendar.count"] = .number(Double(events.filter { calendar.isDate($0.start, inSameDayAs: now) }.count),
+                                         display: String(events.filter { calendar.isDate($0.start, inSameDayAs: now) }.count))
         if let next = upcoming.first {
             live["calendar.next.title"] = .text(next.title)
             live["calendar.next.time"] = .date(next.start)
@@ -79,20 +99,28 @@ public enum DeviceFormat {
         for (index, event) in upcoming.prefix(4).enumerated() {
             live["calendar.\(index + 1).title"] = .text(event.title)
             live["calendar.\(index + 1).time"] = .date(event.start)
+            live["calendar.\(index + 1).location"] = .text(event.location ?? "")
         }
         return live
     }
 
+    public struct CalendarDetails: Sendable {
+        public let start: Date
+        public let end: Date
+        public let calendar: String
+        public let color: String
+    }
+
     /// ADR-029: `calendar.N.end`, `.calendar`, `.color` and `calendar.next.end`, in the order of `events`.
-    public static func eventExtras(_ events: [(start: Date, end: Date, calendar: String, color: String)], now: Date,
+    public static func eventExtras(_ events: [CalendarDetails], now: Date,
                                    calendar: Calendar) -> [String: BindingResolver.Value] {
         var live: [String: BindingResolver.Value] = [:]
-        let upcoming = events.filter { $0.start >= now || calendar.isDate($0.start, inSameDayAs: now) }.sorted { $0.start < $1.start }
+        let upcoming = events.filter { $0.start >= now }.sorted { $0.start < $1.start }
         if let next = upcoming.first { live["calendar.next.end"] = .date(next.end) }
         for (index, event) in upcoming.prefix(4).enumerated() {
-            live["calendar.(index + 1).end"] = .date(event.end)
-            live["calendar.(index + 1).calendar"] = .text(event.calendar)
-            live["calendar.(index + 1).color"] = .text(event.color)
+            live["calendar.\(index + 1).end"] = .date(event.end)
+            live["calendar.\(index + 1).calendar"] = .text(event.calendar)
+            live["calendar.\(index + 1).color"] = .text(event.color)
         }
         return live
     }
@@ -116,12 +144,6 @@ public enum DeviceData {
     public static func read(groups: Set<Bindings.Group>, language: String, now: Date = .now) async -> DeviceValues {
         var values = DeviceValues()
         #if os(iOS)
-        if groups.contains(.device) {
-            let device = UIDevice.current
-            device.isBatteryMonitoringEnabled = true
-            values.live["battery.charging"] = DeviceFormat.bool(device.batteryState == .charging || device.batteryState == .full)
-            if device.batteryLevel >= 0 { values.live["battery.symbol"] = .text(DeviceFormat.batterySymbol(Double(device.batteryLevel))) }
-        }
         if groups.contains(.audio) {
             values.live.merge(DeviceFormat.volumeValues(Double(AVAudioSession.sharedInstance().outputVolume))) { _, new in new }
         }
@@ -133,7 +155,6 @@ public enum DeviceData {
                 values.live["system.mobileData"] = DeviceFormat.bool(path.usesInterfaceType(.cellular))
             }
         }
-        if groups.contains(.media) { readMedia(into: &values, language: language, now: now) }
         if groups.contains(.calendar) {
             let events = await calendarValues(now: now)
             values.live.merge(events) { _, new in new }
@@ -147,6 +168,23 @@ public enum DeviceData {
             let tasks = await TaskStore().load()
             values.live.merge(TaskFormat.values(tasks, now: now, calendar: .current, language: language)) { _, new in new }
         }
+        if groups.contains(.device) {
+            let device = UIDevice.current
+            device.isBatteryMonitoringEnabled = true
+            let state = device.batteryState
+            let charging: Bool? = state == .unknown ? nil : state == .charging || state == .full
+            let cache = DataCache()
+            let key = "battery-v1"
+            if let sample = BatteryReading(level: Double(device.batteryLevel), charging: charging, measured: .now) {
+                values.battery = cache.publish(sample, key, by: \.measured)
+            } else if let cached = cache.read(BatteryReading.self, key), cached.usable(at: .now) {
+                values.battery = cached
+                values.batteryCached = true
+            }
+            if let level = values.battery?.level { values.live["battery.symbol"] = .text(DeviceFormat.batterySymbol(level)) }
+            if let charging = charging ?? values.battery?.charging { values.live["battery.charging"] = DeviceFormat.bool(charging) }
+        }
+        if groups.contains(.media) { readMedia(into: &values, language: language, now: .now) }
         #endif
         return values
     }
@@ -173,20 +211,27 @@ public enum DeviceData {
     /// now playing (ADR-027).
     private static func readMedia(into values: inout DeviceValues, language: String, now: Date) {
         guard MediaControl.isAuthorized else {
-            values.live["media.title"] = DeviceFormat.nothingPlaying(language: language)
+            values.live["media.title"] = .text(language.hasPrefix("ar") ? "يلزم إذن الموسيقى" : "Music access required")
             return
         }
         let player = MPMusicPlayerController.systemMusicPlayer
         guard let item = player.nowPlayingItem else {
+            values.live["media.symbol"] = .text("play.fill")
+            values.live["media.playing"] = .text("0")
             values.live["media.title"] = DeviceFormat.nothingPlaying(language: language)
             return
         }
-        values.live["media.title"] = .text(item.title ?? "")
-        values.live["media.artist"] = .text(item.artist ?? "")
+        values.live["media.title"] = .text(item.title ?? BindingResolver.missing)
+        values.live["media.artist"] = .text(item.artist ?? BindingResolver.missing)
         values.live["media.album"] = .text(item.albumTitle ?? "")
         values.live["media.app"] = .text(language.hasPrefix("ar") ? "الموسيقى" : "Music")
-        values.media = MediaPlayback(elapsed: player.currentPlaybackTime.isFinite ? player.currentPlaybackTime : 0,
-                                     duration: item.playbackDuration, playing: player.playbackState == .playing, at: now)
+        let elapsed = player.currentPlaybackTime
+        let playing = player.playbackState == .playing
+        values.live["media.playing"] = .text(playing ? "1" : "0")
+        values.live["media.symbol"] = .text(playing ? "pause.fill" : "play.fill")
+        if elapsed.isFinite, elapsed >= 0, item.playbackDuration.isFinite, item.playbackDuration > 0 {
+            values.media = MediaPlayback(elapsed: elapsed, duration: item.playbackDuration, playing: playing, at: now)
+        }
         values.artwork = item.artwork?.image(at: CGSize(width: 300, height: 300))?.cgImage
     }
 
@@ -200,7 +245,7 @@ public enum DeviceData {
         let events = found.map { (title: $0.title ?? "", start: $0.startDate ?? now, location: $0.location) }
         // ADR-029: end time, calendar name and color.
         let extras = found.map { event in
-            (start: event.startDate ?? now, end: event.endDate ?? now, calendar: event.calendar?.title ?? "",
+            DeviceFormat.CalendarDetails(start: event.startDate ?? now, end: event.endDate ?? now, calendar: event.calendar?.title ?? "",
              color: event.calendar.flatMap { HexColor.hex($0.cgColor) } ?? "#8E8E93")
         }
         return DeviceFormat.events(events, now: now, calendar: calendar)
@@ -244,6 +289,30 @@ public enum MediaControl {
         MPMediaLibrary.authorizationStatus() == .authorized
         #else
         false
+        #endif
+    }
+
+    /// MediaPlayer commands may return before the system player has changed.
+    /// Yield only for a user command and stop as soon as its effect is visible.
+    @MainActor
+    public static func send(_ command: String) async -> Bool {
+        #if os(iOS)
+        guard isAuthorized else { return false }
+        let player = MPMusicPlayerController.systemMusicPlayer
+        let item = player.nowPlayingItem?.persistentID
+        let state = player.playbackState
+        let position = player.currentPlaybackTime
+        guard perform(command) else { return false }
+        for delay in [20, 40, 80, 160] {
+            if player.nowPlayingItem?.persistentID != item ||
+                (command == "media.playPause" && player.playbackState != state) ||
+                (command == "media.previous" && player.currentPlaybackTime < position) { break }
+            if Task.isCancelled { break }
+            try? await Task.sleep(for: .milliseconds(delay))
+        }
+        return true
+        #else
+        return false
         #endif
     }
 

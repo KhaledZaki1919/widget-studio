@@ -84,3 +84,14 @@ struct PaletteTests {
         return false
     }
 }
+
+struct HandleTests {
+    @Test func oppositeEdgeAndRatio() {
+        let start = Frame(x: 20, y: 20, w: 40, h: 20)
+        let size = CGSize(width: 100, height: 100)
+        let edge = CanvasArrange.resize(start, x: -1, y: 0, dx: -90, dy: 5, canvas: size, lockAspect: false)
+        #expect(edge == Frame(x: 0, y: 20, w: 60, h: 20))
+        let corner = CanvasArrange.resize(start, x: -1, y: -1, dx: -20, dy: 0, canvas: size, lockAspect: true)
+        #expect(corner == Frame(x: 0, y: 10, w: 60, h: 30))
+    }
+}

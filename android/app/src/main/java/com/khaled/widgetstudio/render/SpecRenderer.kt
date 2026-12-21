@@ -277,11 +277,18 @@ internal class Drawing(val renderer: SpecRenderer, val spec: WidgetSpec, val con
         val raw = resolver.soleValue(icon.symbol)?.let(resolver::display) ?: icon.symbol
         // ADR-029: any SF Symbol name maps to a Material symbol; outline draws the unfilled font.
         val outline = icon.style == "outline" || (icon.style == null && !raw.contains(".fill") && renderer.icons.isAllowed(raw.replace(Regex("$"), ".fill")))
-        drawSymbol(canvas, renderer.icons.material(raw), rect.centerX(), rect.centerY(), (icon.size * scale).toFloat(), color(icon.color), outline)
+        val glyph = renderer.icons.material(raw) ?: when (icon.symbol) {
+            "{{media.symbol}}" -> "music_note"
+            "{{weather.symbol}}" -> "cloud"
+            "{{volume.symbol}}" -> "volume_up"
+            else -> return
+        }
+        drawSymbol(canvas, glyph, rect.centerX(), rect.centerY(), (icon.size * scale).toFloat(), color(icon.color), outline)
     }
 
     /** A Material Symbols glyph by ligature, centered on (cx, cy), about [size] px tall; [outline] uses the unfilled font. */
-    fun drawSymbol(canvas: Canvas, name: String, cx: Float, cy: Float, size: Float, color: Int, outline: Boolean = false) {
+    fun drawSymbol(canvas: Canvas, name: String?, cx: Float, cy: Float, size: Float, color: Int, outline: Boolean = false) {
+        if (name == null) return
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = if (outline) renderer.fonts.symbolsOutline else renderer.fonts.symbols
             textSize = size * 1.1f

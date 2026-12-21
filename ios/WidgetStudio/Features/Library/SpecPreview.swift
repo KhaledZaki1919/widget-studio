@@ -22,7 +22,7 @@ struct SpecPreview: View {
                 date: timeline.date, language: language, theme: theme,
                 data: sample ? .sample(now: timeline.date) : live.snapshot(now: timeline.date),
                 uses24Hour: sample ? nil : live.settings.clockFormat.uses24Hour()
-            ))
+            ).with(artwork: sample ? nil : live.inputs.device.artwork))
         }
         .aspectRatio(canvas.width / canvas.height, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))

@@ -278,7 +278,7 @@ internal class ChartDrawer(private val d: Drawing) {
             val name = DateTimeFormatter.ofPattern(if (context.isArabic) "EEEE" else "EEE", context.locale).format(day.date)
             d.text.drawFitted(canvas, name, FontSpec("system", 9.0, "medium"), d.withAlpha(color, 0.7), "center", 1, null, RectF(left, y, left + column, y + heights[0]), scale)
             y += heights[0] + 3 * scale
-            val symbol = if (d.renderer.icons.isAllowed(day.symbol)) day.symbol else "questionmark"
+            val symbol = if (d.renderer.icons.isAllowed(day.symbol)) day.symbol else "cloud"
             d.drawSymbol(canvas, d.renderer.icons.material(symbol), left + column / 2, y + heights[1] / 2, 15 * scale, color)
             y += heights[1] + 3 * scale
             d.text.drawFitted(canvas, "${day.high.roundToInt()}°", FontSpec("dot", 13.0, "bold"), color, "center", 1, null, RectF(left, y, left + column, y + heights[2]), scale)

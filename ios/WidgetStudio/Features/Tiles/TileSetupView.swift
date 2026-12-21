@@ -12,6 +12,35 @@ struct TileSetupView: View {
     var failed = false
     @State private var copied = false
 
+    @State private var installedName = ""
+
+    private var linkSection: some View {
+        Section {
+            TextField("tiles.link.name", text: $installedName)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .accessibilityIdentifier("ax.tiles.target")
+            let targets = tiles.state.savedTargets
+            if !targets.isEmpty {
+                Menu("tiles.link.reuse") {
+                    ForEach(targets, id: \.self) { target in
+                        Button { installedName = target } label: { Text(verbatim: target) }
+                    }
+                }
+            }
+            Button("tiles.link.test") {
+                tiles.confirm(name, installedName: installedName)
+                if !tiles.saveFailed { dismiss() }
+            }
+            .disabled(TileSetupState.key(installedName).isEmpty)
+            .accessibilityIdentifier("ax.tiles.test")
+        } header: {
+            Text("tiles.link.title")
+        } footer: {
+            Text("tiles.link.footer")
+        }
+    }
+
     private var recipe: ShortcutRecipe { ShortcutRecipe.forName(name) }
 
     var body: some View {
@@ -35,6 +64,7 @@ struct TileSetupView: View {
                         .font(.callout)
                 }
             }
+            linkSection
             Section("tiles.why.title") {
                 Text("tiles.why").font(.callout)
             }
@@ -82,7 +112,7 @@ struct TileSetupView: View {
                 .accessibilityIdentifier("ax.tiles.openShortcuts")
                 Button {
                     tiles.confirm(name)
-                    dismiss()
+                    if !tiles.saveFailed { dismiss() }
                 } label: {
                     Label("tiles.created", systemImage: "checkmark.circle")
                         .frame(maxWidth: .infinity)
@@ -95,7 +125,9 @@ struct TileSetupView: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
         }
+        .onAppear { installedName = tiles.state.target(for: name) }
         .navigationTitle("tiles.setup.title")
+        .alert("tiles.link.error", isPresented: Bindable(tiles).saveFailed) {}
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -126,11 +158,19 @@ struct TilesListView: View {
     @Environment(TilesModel.self) private var tiles
     @Environment(DesignsModel.self) private var designs
     private let language = RenderContext.preferredLanguage
+    @State private var query = ""
+
+    private var names: [String] {
+        tiles.knownNames(designs: designs.designs, language: language).filter {
+            query.isEmpty || $0.localizedCaseInsensitiveContains(query) ||
+                tiles.state.target(for: $0).localizedCaseInsensitiveContains(query)
+        }
+    }
 
     var body: some View {
         List {
             Section {
-                ForEach(tiles.knownNames(designs: designs.designs, language: language), id: \.self) { name in
+                ForEach(names, id: \.self) { name in
                     NavigationLink {
                         TileSetupView(name: name, failed: tiles.status(name) == .failed)
                     } label: {
@@ -146,6 +186,7 @@ struct TilesListView: View {
                 Text("tiles.list.footer")
             }
         }
+        .searchable(text: $query, prompt: "tiles.search")
         .navigationTitle("tiles.list.title")
     }
 
@@ -154,7 +195,11 @@ struct TilesListView: View {
             Image(systemName: ShortcutRecipe.forName(name).symbol)
                 .frame(width: 28)
                 .foregroundStyle(Color.accentColor)
-            Text(verbatim: name)
+            VStack(alignment: .leading) {
+                Text(verbatim: name)
+                let target = tiles.state.target(for: name)
+                if target != name { Text(verbatim: target).font(.caption).foregroundStyle(.secondary) }
+            }
             Spacer()
             switch tiles.status(name) {
             case .ready: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)

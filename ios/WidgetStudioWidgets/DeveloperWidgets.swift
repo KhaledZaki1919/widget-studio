@@ -28,7 +28,7 @@ struct DeveloperWidgets: WidgetBundle {
 
 #if WS_XL27
 /// The large configurable widget with WidgetKit push updates (ADR-030): a server holding the push token can
-/// make it reload at once, with no daily budget. Needs the push entitlement of a real Apple account
+/// request a reload, subject to system scheduling. Needs the push entitlement of a real Apple account
 /// (docs/app-store/when-account.md); never on the Fast Store install.
 @available(iOS 26.0, *)
 struct LargePushPickWidget: Widget {
@@ -43,13 +43,13 @@ struct LargePushPickWidget: Widget {
     }
 }
 
-/// Keeps the widgets' push token for the owner's server and logs it (ADR-030).
+/// Keeps the widgets' push token for the owner's server and logs only the number of widgets (ADR-030).
 @available(iOS 26.0, *)
 struct WidgetPushTokens: WidgetPushHandler {
     func pushTokenDidChange(_ pushInfo: WidgetPushInfo, widgets: [WidgetInfo]) {
         let token = pushInfo.token.map { String(format: "%02x", $0) }.joined()
         try? DataCache().write(token, "widgetPushToken")
-        ReloadLog.record(kind: "push", reason: "token \(token.prefix(8))… for \(widgets.count) widgets")
+        ReloadLog.record(kind: "push", reason: "registration for \(widgets.count) widgets")
     }
 }
 #endif
@@ -297,7 +297,12 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
 
     func snapshot(for configuration: Configuration, in context: Context) async -> PickEntry {
         let itemID = configuration.itemID ?? (context.isPreview ? "template:" + TemplateLibrary.defaultID(for: Configuration.size) : nil)
-        return Self.entry(itemID: itemID, appearance: configuration.appearanceChoice, date: .now)
+        var snapshot = Self.entry(itemID: itemID, appearance: configuration.appearanceChoice, date: .now)
+        if let spec = snapshot.spec {
+            snapshot.inputs = await WidgetData.cachedInputs(for: spec)
+            snapshot.gap = LiveData.gap(for: spec, snapshot.inputs)
+        }
+        return snapshot
     }
 
     func timeline(for configuration: Configuration, in context: Context) async -> Timeline<PickEntry> {
@@ -309,7 +314,7 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
                                              feeds: FeedData.urls(in: spec, fieldValues: values), now: now)
         let gap = LiveData.gap(for: spec, inputs)
         let (dates, reload) = LiveSchedule.make(for: spec, inputs: inputs, now: now)
-        ReloadLog.record(kind: "pick", reason: "timeline", entries: dates.count, next: reload, now: now)
+        ReloadLog.record(kind: "WidgetStudio.pick." + Configuration.size.rawValue, reason: "timeline", entries: dates.count, next: reload, now: now)
         let entries = dates.map {
             PickEntry(date: $0, spec: first.spec, design: first.design, image: first.image, problem: first.problem,
                       appearance: first.appearance, inputs: inputs, gap: gap)
@@ -352,6 +357,7 @@ struct PickWidgetView: View {
         } else {
             SpecWidgetContent(spec: entry.spec, context: context)
                 .environment(\.specActionButton, WidgetActionButtons.make)
+                .freshness(entry.inputs, family: entry.spec?.family)
         }
     }
 

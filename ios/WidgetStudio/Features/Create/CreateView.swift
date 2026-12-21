@@ -10,6 +10,9 @@ struct CreateView: View {
     var body: some View {
         List {
             Section {
+                DestinationPicker(family: Binding(get: { appState.creationFamily }, set: { appState.creationFamily = $0 }))
+            }
+            Section {
                 Button {
                     appState.isCreatingFromImage = true
                 } label: {
@@ -109,5 +112,27 @@ struct SettingsIcon<Title: View>: View {
                 .accessibilityHidden(true)
             title()
         }
+    }
+}
+
+struct DestinationPicker: View {
+    @Binding var family: SpecFamily?
+    private let arabic = RenderContext.preferredLanguage.hasPrefix("ar")
+
+    var body: some View {
+        Picker("create.size", selection: $family) {
+            Text("library.all").tag(nil as SpecFamily?)
+            Section(arabic ? "الشاشة الرئيسية" : "Home Screen") {
+                ForEach(SpecFamily.homeScreen, id: \.self) { size in
+                    Text(TemplateDetailView.sizeName(size)).tag(Optional(size))
+                }
+            }
+            Section(arabic ? "شاشة القفل" : "Lock Screen") {
+                ForEach(SpecFamily.lockScreen, id: \.self) { size in
+                    Text(TemplateDetailView.sizeName(size)).tag(Optional(size))
+                }
+            }
+        }
+        .pickerStyle(.menu)
     }
 }

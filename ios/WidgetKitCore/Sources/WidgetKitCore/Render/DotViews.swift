@@ -265,7 +265,7 @@ struct ForecastRowView: View {
                     Text(verbatim: name)
                         .font(FontRegistry.font(FontSpec(family: "system", size: 9, weight: .medium), size: 9 * scale, for: name))
                         .opacity(0.7)
-                    Image(systemName: Icons.isAllowed(day.symbol) ? day.symbol : "questionmark")
+                    Image(systemName: IconRendering.symbol(day.symbol) ?? "cloud")
                         .font(.system(size: 15 * scale))
                     highText(day.high)
                     Text(verbatim: "\(Int(day.low.rounded()))°")
@@ -346,7 +346,7 @@ struct ForecastColumnsView: View {
                             .font(FontRegistry.font(label, size: label.size * scale, for: column.label))
                             .foregroundStyle(secondary)
                         if layer.showIcons != false {
-                            Image(systemName: IconRendering.symbol(Icons.styled(column.symbol, layer.iconStyle)))
+                            Image(systemName: IconRendering.symbol(Icons.styled(column.symbol, layer.iconStyle)) ?? "cloud")
                                 .font(.system(size: font.size * 1.25 * scale))
                                 .foregroundStyle(color)
                         }

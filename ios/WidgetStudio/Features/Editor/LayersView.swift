@@ -151,59 +151,38 @@ struct LayerRow: View {
         }
     }
 
-    static func kind(_ content: LayerContent) -> LocalizedStringKey {
-        switch content {
-        case .text: "editor.layer.kind.text"
-        case .image: "editor.layer.kind.image"
-        case .shape: "editor.layer.kind.shape"
-        case .icon: "editor.layer.kind.icon"
-        case .analogClock: "editor.layer.kind.clock"
-        case .dotGrid, .dotBars: "editor.layer.kind.dots"
-        case .ring: "editor.layer.kind.ring"
-        case .forecastRow: "editor.layer.kind.forecast"
-        case .button: "editor.layer.kind.button"
-        case .calendarMonth: "editor.layer.kind.calendar"
-        case .list: "editor.layer.kind.list"
-        case .progressBar: "editor.layer.kind.progress"
-        case .stack(let stack):
+    private static let labels: [String: (LocalizedStringKey, String)] = [
+        "text": ("editor.layer.kind.text", "textformat"),
+        "image": ("editor.layer.kind.image", "photo"),
+        "shape": ("editor.layer.kind.shape", "square.on.circle"),
+        "icon": ("editor.layer.kind.icon", "star"),
+        "analogClock": ("editor.layer.kind.clock", "clock"),
+        "dotGrid": ("editor.layer.kind.dots", "circle.grid.3x3"),
+        "dotBars": ("editor.layer.kind.dots", "circle.grid.3x3"),
+        "ring": ("editor.layer.kind.ring", "circle.dashed"),
+        "forecastRow": ("editor.layer.kind.forecast", "cloud.sun"),
+        "button": ("editor.layer.kind.button", "hand.tap"),
+        "calendarMonth": ("editor.layer.kind.calendar", "calendar"),
+        "list": ("editor.layer.kind.list", "list.bullet"),
+        "progressBar": ("editor.layer.kind.progress", "chart.bar.fill"),
+        "spacer": ("editor.layer.kind.spacer", "arrow.up.and.down"),
+        "states": ("editor.layer.kind.states", "circle.lefthalf.filled"),
+        "chart": ("editor.layer.kind.chart", "chart.xyaxis.line"),
+    ]
+
+    private static func presentation(_ content: LayerContent) -> (LocalizedStringKey, String) {
+        if case .stack(let stack) = content {
             switch stack.axis {
-            case .vertical: "editor.layer.kind.column"
-            case .horizontal: "editor.layer.kind.row"
-            case .grid: "editor.layer.kind.grid"
-            case .radial: "editor.layer.kind.radial"
+            case .vertical: return ("editor.layer.kind.column", "rectangle.split.1x2")
+            case .horizontal: return ("editor.layer.kind.row", "rectangle.split.2x1")
+            case .grid: return ("editor.layer.kind.grid", "square.grid.2x2")
+            case .radial: return ("editor.layer.kind.radial", "circle.dotted")
             }
-        case .spacer: "editor.layer.kind.spacer"
-        case .states: "editor.layer.kind.states"
-        case .chart: "editor.layer.kind.chart"
-        case .unknown: "editor.layer.kind.unknown"
         }
+        return labels[content.typeName] ?? ("editor.layer.kind.unknown", "square.dashed")
     }
 
-    static func symbol(_ content: LayerContent) -> String {
-        switch content {
-        case .text: "textformat"
-        case .image: "photo"
-        case .shape: "square.on.circle"
-        case .icon: "star"
-        case .analogClock: "clock"
-        case .dotGrid, .dotBars: "circle.grid.3x3"
-        case .ring: "circle.dashed"
-        case .forecastRow: "cloud.sun"
-        case .button: "hand.tap"
-        case .calendarMonth: "calendar"
-        case .list: "list.bullet"
-        case .progressBar: "chart.bar.fill"
-        case .stack(let stack):
-            switch stack.axis {
-            case .vertical: "rectangle.split.1x2"
-            case .horizontal: "rectangle.split.2x1"
-            case .grid: "square.grid.2x2"
-            case .radial: "circle.dotted"
-            }
-        case .spacer: "arrow.up.and.down"
-        case .states: "circle.lefthalf.filled"
-        case .chart: "chart.xyaxis.line"
-        case .unknown: "questionmark.square"
-        }
-    }
+    static func kind(_ content: LayerContent) -> LocalizedStringKey { presentation(content).0 }
+
+    static func symbol(_ content: LayerContent) -> String { presentation(content).1 }
 }

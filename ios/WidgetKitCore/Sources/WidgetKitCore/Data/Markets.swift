@@ -32,11 +32,12 @@ public enum MarketData {
     /// Fresh quotes for `tickers`, fetching what is missing or older than `maxAge`; the cache keeps the rest.
     public static func refresh(_ tickers: [String], cache: DataCache, now: Date = .now, session: URLSession = .shared) async -> [String: Quote] {
         var quotes = cache.read([String: Quote].self, cacheName) ?? [:]
-        for ticker in Set(tickers) where quotes[ticker].map({ now.timeIntervalSince($0.fetched) > maxAge }) ?? true {
+        for ticker in Set(tickers) where quotes[ticker].map({ !(0..<maxAge).contains(now.timeIntervalSince($0.fetched)) }) ?? true {
             if let quote = await fetch(ticker, now: now, session: session) { quotes[ticker] = quote }
         }
-        try? cache.write(quotes, cacheName)
-        return quotes
+        return cache.merge(quotes, cacheName, by: \.fetched).filter {
+            (0..<maxAge).contains(now.timeIntervalSince($0.value.fetched))
+        }
     }
 
     static func fetch(_ ticker: String, now: Date, session: URLSession) async -> Quote? {

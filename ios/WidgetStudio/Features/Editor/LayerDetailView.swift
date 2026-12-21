@@ -76,6 +76,38 @@ struct LayerDetailView: View {
         }
     }
 
+    private func shapeSettings(_ shape: ShapeLayer, layer: Binding<Layer>) -> some View {
+        Section("editor.layer.kind.shape") {
+            Picker("editor.layer.shape", selection: Binding(get: { shape.kind }, set: {
+                var changed = shape
+                changed.kind = $0
+                layer.wrappedValue.content = .shape(changed)
+            })) {
+                Text("editor.layer.shape.rect").tag(ShapeLayer.Kind.rect)
+                Text("editor.layer.shape.roundedRect").tag(ShapeLayer.Kind.roundedRect)
+                Text("editor.layer.shape.circle").tag(ShapeLayer.Kind.circle)
+                Text("editor.layer.shape.capsule").tag(ShapeLayer.Kind.capsule)
+                Text("editor.layer.shape.star").tag(ShapeLayer.Kind.star)
+                Text("editor.layer.shape.scallop").tag(ShapeLayer.Kind.scallop)
+                Text("editor.layer.shape.heart").tag(ShapeLayer.Kind.heart)
+                Text("editor.layer.shape.drop").tag(ShapeLayer.Kind.drop)
+                Text("editor.layer.shape.arrow").tag(ShapeLayer.Kind.arrow)
+                Text("editor.layer.shape.cross").tag(ShapeLayer.Kind.cross)
+            }
+            ColorTokenPicker(title: "editor.layer.fill", value: Binding(get: { shape.fill ?? "@accent" }, set: {
+                var changed = shape
+                changed.fill = $0
+                layer.wrappedValue.content = .shape(changed)
+            }), model: model)
+            Toggle("editor.layer.glass", isOn: Binding(get: { shape.glass == true }, set: {
+                var changed = shape
+                changed.glass = $0 ? true : nil
+                if $0, changed.fill.map({ !$0.hasPrefix("#") || $0.count == 7 }) ?? true { changed.fill = "#FFFFFF2E" }
+                layer.wrappedValue.content = .shape(changed)
+            }))
+        }
+    }
+
     @ViewBuilder private func kindSection(_ layer: Binding<Layer>) -> some View {
         switch layer.wrappedValue.content {
         case .text(let text):
@@ -117,35 +149,7 @@ struct LayerDetailView: View {
                 }), model: model)
             }
         case .shape(let shape):
-            Section("editor.layer.kind.shape") {
-                Picker("editor.layer.shape", selection: Binding(get: { shape.kind }, set: {
-                    var changed = shape
-                    changed.kind = $0
-                    layer.wrappedValue.content = .shape(changed)
-                })) {
-                    Text("editor.layer.shape.rect").tag(ShapeLayer.Kind.rect)
-                    Text("editor.layer.shape.roundedRect").tag(ShapeLayer.Kind.roundedRect)
-                    Text("editor.layer.shape.circle").tag(ShapeLayer.Kind.circle)
-                    Text("editor.layer.shape.capsule").tag(ShapeLayer.Kind.capsule)
-                    Text("editor.layer.shape.star").tag(ShapeLayer.Kind.star)
-                    Text("editor.layer.shape.scallop").tag(ShapeLayer.Kind.scallop)
-                    Text("editor.layer.shape.heart").tag(ShapeLayer.Kind.heart)
-                    Text("editor.layer.shape.drop").tag(ShapeLayer.Kind.drop)
-                    Text("editor.layer.shape.arrow").tag(ShapeLayer.Kind.arrow)
-                    Text("editor.layer.shape.cross").tag(ShapeLayer.Kind.cross)
-                }
-                ColorTokenPicker(title: "editor.layer.fill", value: Binding(get: { shape.fill ?? "@accent" }, set: {
-                    var changed = shape
-                    changed.fill = $0
-                    layer.wrappedValue.content = .shape(changed)
-                }), model: model)
-                Toggle("editor.layer.glass", isOn: Binding(get: { shape.glass == true }, set: {
-                    var changed = shape
-                    changed.glass = $0 ? true : nil
-                    if $0, changed.fill.map({ !$0.hasPrefix("#") || $0.count == 7 }) ?? true { changed.fill = "#FFFFFF2E" }
-                    layer.wrappedValue.content = .shape(changed)
-                }))
-            }
+            shapeSettings(shape, layer: layer)
         case .stack(let stack):
             StackSettings(stack: Binding(get: { stack }, set: { layer.wrappedValue.content = .stack($0) }))
             Section {

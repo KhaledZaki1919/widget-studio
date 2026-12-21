@@ -56,8 +56,6 @@ public enum TemplateIDs {
     // Tasks (ADR-028)
     public enum TasksSmall: TemplateIdentity { public static let id = "mono.tasks.small" }
     // Data (ADR-034)
-    public enum DataValue: TemplateIdentity { public static let id = "mono.data.value" }
-    public enum DataHeadlines: TemplateIdentity { public static let id = "mono.data.headlines" }
     public enum DataFx: TemplateIdentity { public static let id = "mono.data.fx" }
     // Lock Screen (ADR-031)
     public enum LockRing: TemplateIdentity { public static let id = "mono.lock.ring" }
@@ -76,7 +74,7 @@ public enum TemplateIDs {
         TilesPills2.self, TilesPills4.self, TilesRound.self, TilesHero.self, MediaPlayer.self, ControlCenter.self, BatteryMood.self, BatteryGauge.self,
         CounterTasbeeh.self, TimerFocus.self,
         TasksSmall.self,
-        DataValue.self, DataHeadlines.self, DataFx.self,
+        DataFx.self,
         LockRing.self, LockClock.self, LockPrayer.self, LockDate.self,
     ]
 }

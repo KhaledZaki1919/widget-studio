@@ -1,4 +1,6 @@
 import SwiftUI
+import MediaPlayer
+import Combine
 import WidgetKitCore
 
 @main
@@ -63,8 +65,16 @@ struct WidgetStudioApp: App {
                 .environment(tasks)
                 .environment(tiles)
                 .environment(network)
-                .task { await live.refresh() }
-                .onChange(of: scenePhase) { _, phase in
+                .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)
+                    .merge(with: NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification))) { _ in
+                    live.deviceEvent(.device)
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .MPMusicPlayerControllerNowPlayingItemDidChange)
+                    .merge(with: NotificationCenter.default.publisher(for: .MPMusicPlayerControllerPlaybackStateDidChange))) { _ in
+                    live.deviceEvent(.media)
+                }
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    live.observeMusic(phase == .active)
                     if phase == .active { Task { await live.refresh() } }
                     // ADR-030: whatever changed in the app shows on the home screen the user returns to.
                     if phase == .background { AppReloads.all("app went to the background") }

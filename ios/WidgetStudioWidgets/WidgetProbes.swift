@@ -23,13 +23,6 @@ enum WidgetProbes {
         }
     }
 
-    /// 0…1, nil when the extension can't read it.
-    static func batteryLevel() -> Double? {
-        let device = UIDevice.current
-        device.isBatteryMonitoringEnabled = true
-        return device.batteryLevel >= 0 ? Double(device.batteryLevel) : nil
-    }
-
     static func battery() -> ProbeOutcome {
         let device = UIDevice.current
         device.isBatteryMonitoringEnabled = true

@@ -17,6 +17,7 @@ struct DesignPreview: View {
     private func context(at date: Date) -> RenderContext {
         var context = design.renderContext(date: date, language: language, data: live.snapshot(now: date), image: image,
                                            defaultClock: live.settings.clockFormat)
+        context.mediaArtwork = live.inputs.device.artwork
         context.forcedStates = forced
         context.overrides = overrides
         return context

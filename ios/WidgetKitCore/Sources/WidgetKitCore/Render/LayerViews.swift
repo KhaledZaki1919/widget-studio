@@ -45,7 +45,11 @@ struct TextLayerView: View {
         let frozen = resolver.context.freezesLiveText
         switch layer.live?.kind {
         case .time?:
-            Text(now, style: .time)
+            if #available(iOS 18, macOS 15, *), !frozen {
+                Text(.currentDate, format: .dateTime.hour().minute())
+            } else {
+                Text(now, style: .time)
+            }
         case .relative?:
             if let target {
                 if frozen {
@@ -61,14 +65,28 @@ struct TextLayerView: View {
                 if frozen {
                     Text(verbatim: Self.frozen(from: now, to: target, locale: resolver.context.localeIdentifier))
                 } else {
-                    // Counts down to a future target, up from a past one.
-                    Text(timerInterval: min(now, target)...max(now, target), countsDown: target > now)
+                    if target > now {
+                        Text(timerInterval: now...target, countsDown: true)
+                    } else if layer.live?.target == "{{timer.end}}" {
+                        Text(verbatim: "0:00")
+                    } else {
+                        Text(target, style: .timer)
+                    }
                 }
             } else {
                 Text(verbatim: BindingResolver.missing)
             }
         case nil:
-            if layer.spans?.isEmpty == false {
+            let raw = layer.value.resolved(language: resolver.context.language)
+            if #available(iOS 18, macOS 15, *), !frozen, raw == "{{time.hh}}:{{time.mm}}" {
+                Text(.currentDate, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+            } else if !frozen, raw == "{{timer.remaining}}", let end = resolver.context.data.timer?.end, end > now {
+                Text(timerInterval: now...end, countsDown: true)
+            } else if !frozen, raw == "{{media.elapsed}}", let playback = resolver.context.data.media, playback.playing,
+                      playback.duration > 0 {
+                let start = playback.at.addingTimeInterval(-playback.elapsed)
+                Text(timerInterval: start...start.addingTimeInterval(playback.duration), countsDown: false)
+            } else if layer.spans?.isEmpty == false {
                 SpecText.spans(layer, resolver: resolver, scale: scale)
             } else {
                 styled(value)
@@ -231,14 +249,14 @@ struct IconLayerView: View {
 
     var body: some View {
         let raw = resolver.soleValue(layer.symbol)?.display ?? layer.symbol
-        let symbol = IconRendering.symbol(Icons.styled(raw, layer.style))
+        let symbol = IconRendering.resolve(raw, binding: layer.symbol, style: layer.style)
         Group {
             if symbol == "bluetooth" {
                 // SF Symbols has no Bluetooth mark (ADR-029): drawn as a path.
                 BluetoothGlyph().stroke(Color(hex: layer.color), style: StrokeStyle(lineWidth: layer.size * scale * 0.09, lineCap: .round,
                                                                                    lineJoin: .round))
                     .frame(width: layer.size * scale * 0.55, height: layer.size * scale)
-            } else {
+            } else if let symbol {
                 Image(systemName: symbol)
                     .font(.system(size: layer.size * scale))
                     .foregroundStyle(Color(hex: layer.color))
@@ -249,23 +267,33 @@ struct IconLayerView: View {
     }
 }
 
-/// Which symbol to draw for a spec's name (ADR-029): a known one as is; an unknown one by its
-/// closest existing parent (`cloud.sun.rain.fill` → `cloud.sun.rain` → `cloud.sun` …), else a question mark.
+/// Resolve supported symbols on the running OS. An unresolved binding is
+/// never an SF Symbol name. Keep its layout space without inventing a state.
 enum IconRendering {
-    static func symbol(_ name: String) -> String {
-        if Icons.isAllowed(name) || name == "bluetooth" { return name }
-        guard Icons.isSymbolName(name) else { return "questionmark" }
+    static func resolve(_ raw: String, binding: String, style: IconStyle? = nil) -> String? {
+        if raw == "bluetooth" { return raw }
+        if let symbol = symbol(Icons.styled(raw, style)) ?? symbol(raw) { return symbol }
+        guard let name = Bindings.soleBinding(binding) else { return nil }
+        switch name {
+        case "media.symbol": return "music.note"
+        case "volume.symbol": return "speaker"
+        case "weather.symbol": return "cloud"
+        default: return nil
+        }
+    }
+
+    static func symbol(_ name: String) -> String? {
+        guard Icons.isSymbolName(name), !name.hasPrefix("questionmark") else { return nil }
         var parts = name.split(separator: ".").map(String.init)
         while !parts.isEmpty {
             let candidate = parts.joined(separator: ".")
             if exists(candidate) { return candidate }
             parts.removeLast()
         }
-        return "questionmark"
+        return nil
     }
 
     static func exists(_ name: String) -> Bool {
-        if Icons.isAllowed(name) { return true }
         #if canImport(UIKit)
         return UIImage(systemName: name) != nil
         #elseif canImport(AppKit)
@@ -379,6 +407,9 @@ struct ButtonLayerView: View {
     var body: some View {
         if let custom, let button = custom(layer.action, layer.arg.map(resolver.render)) {
             button
+        } else if let name = ShortcutLinks.fallback(action: layer.action.rawValue, argument: layer.arg.map(resolver.render)),
+                  let destination = TileSetupState.load().destination(for: name) {
+            Link(destination: destination) { Color.clear.contentShape(Rectangle()) }
         } else if let url = actionURL {
             Link(destination: url) {
                 Color.clear.contentShape(Rectangle())
