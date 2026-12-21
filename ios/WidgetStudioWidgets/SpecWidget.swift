@@ -150,6 +150,7 @@ struct LockTemplateWidgets: WidgetBundle {
         CircularMyWidget()
         RectangularMyWidget()
         InlineMyWidget()
+        ExtraLockTemplates().body
         #endif
         TemplateWidget<TemplateIDs.LockRing>()
         TemplateWidget<TemplateIDs.LockClock>()
@@ -157,6 +158,19 @@ struct LockTemplateWidgets: WidgetBundle {
         TemplateWidget<TemplateIDs.LockDate>()
     }
 }
+
+#if !WS_DEVELOPER
+struct ExtraLockTemplates: WidgetBundle {
+    var body: some Widget {
+        TemplateWidget<TemplateIDs.LockSteps>()
+        TemplateWidget<TemplateIDs.LockWeather>()
+        TemplateWidget<TemplateIDs.LockReminder>()
+        TemplateWidget<TemplateIDs.LockCountdown>()
+        TemplateWidget<TemplateIDs.LockText>()
+        TemplateWidget<TemplateIDs.LockMusic>()
+    }
+}
+#endif
 
 // MARK: Timeline
 

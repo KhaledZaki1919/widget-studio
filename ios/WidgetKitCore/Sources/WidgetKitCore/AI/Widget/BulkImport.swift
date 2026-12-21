@@ -150,7 +150,11 @@ public enum BulkImport {
             guard sources.count + failed.count < maxFiles else { return }
             guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
                   values.isRegularFile == true, values.isSymbolicLink != true,
-                  let size = values.fileSize, size <= maxTotalBytes - total else {
+                  let size = values.fileSize else {
+                failed.append(Failure(name: name, error: .unreadable))
+                return
+            }
+            guard size <= maxTotalBytes - total else {
                 failed.append(Failure(name: name, error: .tooLarge))
                 return
             }

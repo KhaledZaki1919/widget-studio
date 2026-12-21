@@ -62,6 +62,12 @@ public enum TemplateIDs {
     public enum LockClock: TemplateIdentity { public static let id = "mono.lock.clock" }
     public enum LockPrayer: TemplateIdentity { public static let id = "mono.lock.prayer" }
     public enum LockDate: TemplateIdentity { public static let id = "mono.lock.date" }
+    public enum LockSteps: TemplateIdentity { public static let id = "mono.lock.steps" }
+    public enum LockWeather: TemplateIdentity { public static let id = "mono.lock.weather" }
+    public enum LockReminder: TemplateIdentity { public static let id = "mono.lock.reminder" }
+    public enum LockCountdown: TemplateIdentity { public static let id = "mono.lock.countdown" }
+    public enum LockText: TemplateIdentity { public static let id = "mono.lock.text" }
+    public enum LockMusic: TemplateIdentity { public static let id = "mono.lock.music" }
 
     /// Every identity, in library order. The extension's widget bundles use the same order.
     public static let all: [any TemplateIdentity.Type] = [
@@ -76,5 +82,6 @@ public enum TemplateIDs {
         TasksSmall.self,
         DataFx.self,
         LockRing.self, LockClock.self, LockPrayer.self, LockDate.self,
+        LockSteps.self, LockWeather.self, LockReminder.self, LockCountdown.self, LockText.self, LockMusic.self,
     ]
 }
