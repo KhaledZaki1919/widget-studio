@@ -84,7 +84,7 @@ struct LayersView: View {
                 }
                 .accessibilityIdentifier("ax.editor.layers.edit")
             }
-            if parent.isEmpty, editMode.isEditing {
+            if parent.isEmpty, editMode.isEditing, model.design.spec.family != .inline {
                 ToolbarItemGroup(placement: .bottomBar) {
                     Button {
                         if model.groupLayers(selection) {

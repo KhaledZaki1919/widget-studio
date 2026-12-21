@@ -169,7 +169,7 @@ public enum ShortcutLinks {
             guard !name.isEmpty, !name.contains("{{"), name != "--" else { return nil }
             return name
         }
-        guard capability.support(on: .ios) == .shortcut || capability.group == "media" else { return nil }
+        guard !MediaControl.isTransport(action), capability.support(on: .ios) == .shortcut else { return nil }
         return capability.shortcut?.name
     }
 

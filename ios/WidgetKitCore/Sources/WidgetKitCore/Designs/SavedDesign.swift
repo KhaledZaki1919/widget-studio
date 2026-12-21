@@ -69,3 +69,36 @@ public struct SavedDesign: Codable, Sendable, Equatable, Identifiable {
         return nil
     }
 }
+
+extension SavedDesign {
+    /// Read-time compatibility for the original static Music Card. Preserve the saved ID, custom
+    /// styling and layout. Never take over a user's link, photo, text override or custom Shortcut.
+    func upgradingMusicCard() -> SavedDesign {
+        guard templateID == "mono.music.card", spec.id == templateID, spec.family == .small,
+              fieldValues.isEmpty, imageFile == nil, spec.layers.count == 6, spec.sizes == nil,
+              spec.fields.map(\.key) == ["cover", "title", "artist", "url"],
+              spec.field("title")?.default?.resolved(language: "en") == "Song title",
+              spec.field("artist")?.default?.resolved(language: "en") == "Artist",
+              spec.field("url")?.default == nil else { return self }
+        let layers = spec.layers
+        guard case .image(var cover) = layers[0].content, cover.source == "user_image",
+              case .shape = layers[1].content,
+              case .icon(var symbol) = layers[2].content, symbol.symbol == "play.fill",
+              case .text(var title) = layers[3].content, title.value == "{{field.title}}",
+              case .text(var artist) = layers[4].content, artist.value == "{{field.artist}}",
+              case .button(let link) = layers[5].content, link.action == .openURL, link.arg == "{{field.url}}" else { return self }
+        var upgraded = self
+        cover.source = "{{media.artwork}}"
+        symbol.symbol = "{{media.symbol}}"
+        title.value = "{{media.title}}"
+        artist.value = "{{media.artist}}"
+        upgraded.spec.fields = []
+        upgraded.spec.refresh = .minute
+        upgraded.spec.layers[0].content = .image(cover)
+        upgraded.spec.layers[2].content = .icon(symbol)
+        upgraded.spec.layers[3].content = .text(title)
+        upgraded.spec.layers[4].content = .text(artist)
+        upgraded.spec.layers[5].content = .button(ButtonLayer(action: .init(rawValue: "media.playPause")))
+        return upgraded
+    }
+}

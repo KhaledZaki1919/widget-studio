@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.lock.countdown",
+  "category": "lock",
+  "name": {
+    "en": "Countdown",
+    "ar": "العد التنازلي"
+  },
+  "family": "rectangular",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": {
+    "type": "solid",
+    "color": "@bg"
+  },
+  "layers": [
+    {
+      "type": "text",
+      "value": "{{field.title}}",
+      "font": {
+        "family": "system",
+        "size": 16,
+        "weight": "semibold"
+      },
+      "color": "@fg",
+      "align": "center",
+      "maxLines": 1,
+      "frame": {
+        "x": 4,
+        "y": 4,
+        "w": 164,
+        "h": 25
+      }
+    },
+    {
+      "type": "text",
+      "value": {
+        "en": "{{days.date}} days",
+        "ar": "{{days.date}} يوم"
+      },
+      "font": {
+        "family": "system",
+        "size": 22,
+        "weight": "semibold"
+      },
+      "color": "@fg",
+      "align": "center",
+      "maxLines": 1,
+      "frame": {
+        "x": 4,
+        "y": 30,
+        "w": 164,
+        "h": 38
+      }
+    }
+  ],
+  "fields": [
+    {
+      "key": "title",
+      "type": "text",
+      "label": {
+        "en": "Event",
+        "ar": "المناسبة"
+      },
+      "default": {
+        "en": "New Year",
+        "ar": "رأس السنة"
+      }
+    },
+    {
+      "key": "date",
+      "type": "date",
+      "label": {
+        "en": "Date",
+        "ar": "التاريخ"
+      },
+      "default": "2027-01-01"
+    }
+  ]
+}

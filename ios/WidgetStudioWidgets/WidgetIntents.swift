@@ -206,9 +206,9 @@ enum WidgetActionButtons {
         case "timer.toggle": AnyView(button(TimerToggleIntent(minutes: arg.flatMap { Int($0) } ?? 0)))
         case "timer.add": AnyView(button(TimerAddIntent(minutes: arg.flatMap { Int($0) } ?? 5)))
         case "timer.reset": AnyView(button(TimerResetIntent()))
-        // arg "shortcut" sends the tap through a Shortcut, which controls any player.
+        // Old transport buttons sometimes carry arg "shortcut". Explicit shortcut.run stays separate.
         case "media.playPause", "media.next", "media.previous":
-            arg == "shortcut" || !MediaControl.isAuthorized ? nil : AnyView(button(MediaControlIntent(command: action.rawValue)))
+            MediaControl.isAuthorized ? AnyView(button(MediaControlIntent(command: action.rawValue))) : nil
         default: nil
         }
     }

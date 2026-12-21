@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.lock.music",
+  "category": "lock",
+  "name": {
+    "en": "Music controls",
+    "ar": "التحكم بالموسيقى"
+  },
+  "family": "rectangular",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": {
+    "type": "solid",
+    "color": "@bg"
+  },
+  "layers": [
+    {
+      "type": "text",
+      "value": "{{media.title}}",
+      "font": {
+        "family": "system",
+        "size": 14,
+        "weight": "semibold"
+      },
+      "color": "@fg",
+      "align": "center",
+      "maxLines": 1,
+      "frame": {
+        "x": 2,
+        "y": 0,
+        "w": 168,
+        "h": 22
+      }
+    },
+    {
+      "type": "icon",
+      "symbol": "backward.end.fill",
+      "color": "@fg",
+      "size": 20,
+      "frame": {
+        "x": 20,
+        "y": 36,
+        "w": 20,
+        "h": 20
+      }
+    },
+    {
+      "type": "button",
+      "action": "media.previous",
+      "frame": {
+        "x": 8,
+        "y": 24,
+        "w": 44,
+        "h": 44
+      }
+    },
+    {
+      "type": "icon",
+      "symbol": "{{media.symbol}}",
+      "color": "@fg",
+      "size": 20,
+      "frame": {
+        "x": 76,
+        "y": 36,
+        "w": 20,
+        "h": 20
+      }
+    },
+    {
+      "type": "button",
+      "action": "media.playPause",
+      "frame": {
+        "x": 64,
+        "y": 24,
+        "w": 44,
+        "h": 44
+      }
+    },
+    {
+      "type": "icon",
+      "symbol": "forward.end.fill",
+      "color": "@fg",
+      "size": 20,
+      "frame": {
+        "x": 132,
+        "y": 36,
+        "w": 20,
+        "h": 20
+      }
+    },
+    {
+      "type": "button",
+      "action": "media.next",
+      "frame": {
+        "x": 120,
+        "y": 24,
+        "w": 44,
+        "h": 44
+      }
+    }
+  ],
+  "fields": []
+}

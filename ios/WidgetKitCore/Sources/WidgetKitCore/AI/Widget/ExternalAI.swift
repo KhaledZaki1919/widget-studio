@@ -32,18 +32,34 @@ public enum ExternalAI {
         }
         // ADR-029: a readable reference of the schema instead of the 30 000-character JSON Schema on one line,
         // so any chat model (ChatGPT, Claude, Gemini) can follow it.
-        let reply = recreate.allWidgets ? "Reply with only the JSON object {\"specVersion\": 2, \"widgets\": [ … ]}, one widget object per widget"
-            : "Reply with only the JSON object"
+        let scope = recreate.allWidgets ? "Recreate every widget separately." : "Recreate the primary design unless more are requested."
+        let rules = WidgetPrompt.system.components(separatedBy: "\n").filter {
+            !$0.contains("Reply with exactly one JSON object") && !$0.contains("then see \"Several widgets\"")
+                && !$0.hasPrefix("# Several widgets") && !$0.hasPrefix("When the task asks for every widget")
+        }.joined(separator: "\n")
+        task = task.replacingOccurrences(of: "each in its own object inside \"widgets\"", with: "each in its own independent file")
         return [
             "You are designing a widget for the app Widget Studio (iPhone and Android). The user attached an image of the "
                 + "widget they want. Follow every rule below and answer with JSON that the app imports.",
-            WidgetPrompt.system,
-            "# Task\n\n" + task,
-            "# Answer format\n\n\(reply): no explanation before or after it, no code fences, no code of any kind. The structure:\n\n"
-                + schemaReference,
+            rules,
+            "# Task\n\n" + task + "\n" + scope,
+            fileContract,
+            schemaReference,
             "# Example of the shape (not of the design)\n\n" + example(for: recreate.size),
         ].joined(separator: "\n\n")
     }
+
+    static let fileContract = """
+    # Downloadable files
+    For exactly one design, create one downloadable .json file, for example battery-home-small.json. No ZIP for one design.
+    For multiple designs, sizes or variations, create a separate independent .json file per design and one downloadable .zip archive.
+    Use unique descriptive names like music-home-medium.json, weather-lock-circular.json or date-lock-inline.json.
+    Each file contains only one specVersion 2 widget object. No arrays of designs, widgets wrapper, Markdown fences, prose or executable code.
+    If downloads are unavailable, explain that limitation and give separate filename headings with raw JSON beneath each. Never invent links.
+    Use family to encode destination. Home Screen uses small, medium, large or xlarge. Lock Screen uses circular, rectangular or inline.
+    Map controls to registered actions, changing values to live bindings, and decoration to visuals. Never invent device readings.
+    Use media.playPause, media.previous and media.next without arg for Apple Music on Home Screen. Never substitute shortcut.run.
+    """
 
     /// The schema as the copied instructions show it (exported for Android as `schema_reference.md`).
     public static var schemaReference: String { AISchemaReference.text(AIWidgetSchema.schema(mode: .recreate)) }

@@ -91,6 +91,7 @@ public enum TemplateLibrary {
         "mono.tasks.small",
         "mono.data.fx",
         "mono.lock.ring", "mono.lock.clock", "mono.lock.prayer", "mono.lock.date",
+        "mono.lock.steps", "mono.lock.weather", "mono.lock.reminder", "mono.lock.countdown", "mono.lock.text", "mono.lock.music",
     ]
 
     static func order(_ id: String) -> String {

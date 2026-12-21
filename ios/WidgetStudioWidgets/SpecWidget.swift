@@ -142,15 +142,35 @@ struct DataTemplateWidgets: WidgetBundle {
 /// ADR-031: Lock Screen widgets, drawn by the same spec renderer in the system's one tint.
 struct LockTemplateWidgets: WidgetBundle {
     var body: some Widget {
+        #if WS_DEVELOPER
+        CircularPickWidget()
+        RectangularPickWidget()
+        InlinePickWidget()
+        #else
         CircularMyWidget()
         RectangularMyWidget()
         InlineMyWidget()
+        ExtraLockTemplates().body
+        #endif
         TemplateWidget<TemplateIDs.LockRing>()
         TemplateWidget<TemplateIDs.LockClock>()
         TemplateWidget<TemplateIDs.LockPrayer>()
         TemplateWidget<TemplateIDs.LockDate>()
     }
 }
+
+#if !WS_DEVELOPER
+struct ExtraLockTemplates: WidgetBundle {
+    var body: some Widget {
+        TemplateWidget<TemplateIDs.LockSteps>()
+        TemplateWidget<TemplateIDs.LockWeather>()
+        TemplateWidget<TemplateIDs.LockReminder>()
+        TemplateWidget<TemplateIDs.LockCountdown>()
+        TemplateWidget<TemplateIDs.LockText>()
+        TemplateWidget<TemplateIDs.LockMusic>()
+    }
+}
+#endif
 
 // MARK: Timeline
 
@@ -286,10 +306,22 @@ struct TemplateWidgetView: View {
 
 /// Why a template has no real data yet, in the app's language (never fake numbers, ADR-016).
 struct DataGapView: View {
+    @Environment(\.widgetFamily) private var family
     let gap: DataGap
     let title: String
 
     var body: some View {
+        if SpecFamily(family)?.isLockScreen == true {
+            Image(systemName: icon)
+                .accessibilityLabel(Text(message))
+                .widgetURL(URL(string: "widgetstudio://settings"))
+                .containerBackground(for: .widget) { Color.clear }
+        } else {
+            homeMessage
+        }
+    }
+
+    private var homeMessage: some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: icon)
                 .font(.title3)

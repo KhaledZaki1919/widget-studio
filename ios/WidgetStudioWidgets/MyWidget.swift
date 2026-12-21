@@ -130,6 +130,11 @@ struct MyWidgetEntry: TimelineEntry {
         case deleted
     }
 
+    var specUnavailable: Bool {
+        if case .design = content { return false }
+        return true
+    }
+
     let date: Date
     let content: Content
     /// The widget's size: a design with a layout for it draws that one (ADR-037).
@@ -143,7 +148,7 @@ struct MyWidgetProvider: TimelineProvider {
     let size: SpecFamily
 
     func placeholder(in context: Context) -> MyWidgetEntry {
-        MyWidgetEntry(date: .now, content: .noDesign)
+        MyWidgetEntry(date: .now, content: .noDesign, size: size)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (MyWidgetEntry) -> Void) {
@@ -184,7 +189,7 @@ struct MyWidgetProvider: TimelineProvider {
         let store = SharedStore()
         guard store.isShared else { return MyWidgetEntry(date: date, content: .noAppGroup, size: size) }
         guard let design = store.designs(fitting: size).first else {
-            return MyWidgetEntry(date: date, content: store.hasDeletedDesign ? .deleted : .noDesign, size: size)
+            return MyWidgetEntry(date: date, content: .noDesign, size: size)
         }
         let image = design.imageFile.flatMap(store.image(named:))
         return MyWidgetEntry(date: date, content: .design(design, image), size: size)
@@ -204,6 +209,14 @@ struct MyWidgetView: View {
     let entry: MyWidgetEntry
 
     var body: some View {
+        if entry.size.isLockScreen, entry.specUnavailable {
+            AccessoryPrompt(size: entry.size)
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         switch entry.content {
         case .design(let design, let image):
             if let gap = entry.gap {
@@ -249,5 +262,20 @@ struct MyWidgetMessage: View {
         .padding(14)
         .containerBackground(Color(white: 0.055), for: .widget)
         .widgetURL(URL(string: "widgetstudio://mywidgets"))
+    }
+}
+
+struct AccessoryPrompt: View {
+    let size: SpecFamily
+
+    var body: some View {
+        Group {
+            if size == .circular {
+                Image(systemName: "square.and.pencil").font(.title2).accessibilityLabel(Text("widget.lock.edit"))
+            } else {
+                Label("widget.lock.edit", systemImage: "square.and.pencil").font(.caption).lineLimit(1)
+            }
+        }
+        .containerBackground(for: .widget) { Color.clear }
     }
 }

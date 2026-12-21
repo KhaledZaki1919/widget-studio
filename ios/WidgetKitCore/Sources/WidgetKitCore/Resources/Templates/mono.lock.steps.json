@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.lock.steps",
+  "category": "lock",
+  "name": {
+    "en": "Steps",
+    "ar": "الخطوات"
+  },
+  "family": "circular",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": {
+    "type": "solid",
+    "color": "@bg"
+  },
+  "layers": [
+    {
+      "type": "icon",
+      "symbol": "figure.walk",
+      "color": "@fg",
+      "size": 24,
+      "frame": {
+        "x": 26,
+        "y": 9,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "type": "text",
+      "value": "{{steps.today}}",
+      "font": {
+        "family": "system",
+        "size": 16,
+        "weight": "semibold"
+      },
+      "color": "@fg",
+      "align": "center",
+      "maxLines": 1,
+      "frame": {
+        "x": 6,
+        "y": 35,
+        "w": 64,
+        "h": 25
+      }
+    }
+  ],
+  "fields": []
+}

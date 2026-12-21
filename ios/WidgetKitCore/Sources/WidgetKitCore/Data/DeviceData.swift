@@ -284,6 +284,11 @@ private final class ResumeOnce: @unchecked Sendable {
 
 /// Apple Music controls from the widget extension (ADR-027).
 public enum MediaControl {
+    /// Use the same transport registry for imported, built-in and saved layouts.
+    public static func isTransport(_ id: String) -> Bool {
+        Capabilities.action(id)?.group == "media" && NativeActions.widgetExtension.contains(id)
+    }
+
     public static var isAuthorized: Bool {
         #if os(iOS)
         MPMediaLibrary.authorizationStatus() == .authorized
