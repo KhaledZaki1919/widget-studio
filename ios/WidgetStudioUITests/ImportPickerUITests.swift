@@ -101,7 +101,7 @@ final class ImportPickerUITests: XCTestCase {
 
     /// Finds `file` in the open picker, taps it, confirms with Open when there is one, and says
     /// whether the app moved on. Skips when this Simulator's picker can't be driven at all.
-    private func pick(_ file: String, app: XCUIApplication) throws {
+    private func pick(_ file: String, app: XCUIApplication, single: Bool) throws {
         sleep(2)
         let apps = picker(app)
         // Exact names: "Browse templates" sits behind the picker in an empty My widgets.
@@ -114,22 +114,39 @@ final class ImportPickerUITests: XCTestCase {
             attach(apps.map(\.debugDescription).joined(separator: "\n\n"), name: "picker tree, \(file) not found")
             throw XCTSkip("the picker didn't list \(file) on this Simulator")
         }
-        // Cells live in the picker's remote view: a screen coordinate reaches them.
-        cell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
-        sleep(3)
-        attach(apps.map(\.debugDescription).joined(separator: "\n\n"), name: "after tapping \(file)")
-        for candidate in apps where candidate.buttons["Open"].exists {
-            candidate.buttons["Open"].firstMatch.tap()
-            break
+        // The remote grid can rearrange as Files finishes indexing. Resolve the cell again
+        // after each tap. Never toggle a selected file or tap Open on the import summary.
+        for _ in 0..<3 {
+            guard cell.exists else { return }
+            if !cell.isSelected {
+                cell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+            }
+            if single {
+                if cell.waitForNonExistence(timeout: 5) { return }
+            } else {
+                for candidate in apps {
+                    let open = candidate.navigationBars.buttons["Open"].firstMatch
+                    if open.waitForExistence(timeout: 3), open.isEnabled, cell.exists {
+                        open.tap()
+                        if cell.waitForNonExistence(timeout: 5) { return }
+                    }
+                }
+            }
+        }
+        if cell.exists {
+            attach(apps.map(\.debugDescription).joined(separator: "\n\n"), name: "picker still open for \(file)")
+            XCTFail("Files did not finish selecting \(file)")
         }
     }
 
     private func expectImported(_ app: XCUIApplication, _ what: String) {
-        let added = app.descendants(matching: .any).matching(identifier: "ax.bulk.added").firstMatch
-        if !added.waitForExistence(timeout: 20) {
+        let added = app.staticTexts["ax.bulk.added"].firstMatch
+        if !added.waitForExistence(timeout: 60) {
             attach(picker(app).map(\.debugDescription).joined(separator: "\n\n"), name: "no summary: \(what)")
-            XCTFail("\(what): nothing was imported")
+            XCTFail("\(what): no import result appeared")
+            return
         }
+        XCTAssertFalse(added.label.hasPrefix("0 "), "\(what): no widget was added")
     }
 
     /// A minimal zip with one stored file (the reader doesn't need a checksum).
@@ -167,7 +184,7 @@ final class ImportPickerUITests: XCTestCase {
         try data.write(to: storage.appendingPathComponent(file))
         let app = launch(environment: single ? ["WS_UITEST_SINGLE_PICK": "1"] : [:])
         if inSheet { openFromUseAnotherAI(app) } else { openFromMyWidgets(app) }
-        try pick(file, app: app)
+        try pick(file, app: app, single: single)
         expectImported(app, "\(file), \(single ? "single" : "multi") selection, \(inSheet ? "in the Create sheet" : "from My widgets")")
     }
 

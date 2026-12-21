@@ -197,6 +197,9 @@ public enum AIWidgetSchema {
         return shapes
     }
 
+}
+
+extension AIWidgetSchema {
     private static var drawingShapes: [JSONValue] {
         [
             layer("stack", stackProperties(children: childShapes(nested: true))),
