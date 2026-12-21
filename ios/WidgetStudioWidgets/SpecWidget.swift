@@ -142,9 +142,9 @@ struct DataTemplateWidgets: WidgetBundle {
 /// ADR-031: Lock Screen widgets, drawn by the same spec renderer in the system's one tint.
 struct LockTemplateWidgets: WidgetBundle {
     var body: some Widget {
-        SavedAccessoryWidget(size: .circular)
-        SavedAccessoryWidget(size: .rectangular)
-        SavedAccessoryWidget(size: .inline)
+        CircularMyWidget()
+        RectangularMyWidget()
+        InlineMyWidget()
         TemplateWidget<TemplateIDs.LockRing>()
         TemplateWidget<TemplateIDs.LockClock>()
         TemplateWidget<TemplateIDs.LockPrayer>()
@@ -205,7 +205,7 @@ struct TemplateProvider: TimelineProvider {
             let inputs = await WidgetData.inputs(for: DataRequirements.groups(for: spec), tickers: MarketData.tickers(in: spec), feeds: FeedData.urls(in: spec), now: start)
             let gap = LiveData.gap(for: spec, inputs)
             let (dates, reload) = LiveSchedule.make(for: spec, inputs: inputs, now: start)
-            ReloadLog.record(kind: templateID, reason: "timeline", entries: dates.count, next: reload, now: start)
+            ReloadLog.record(kind: "WidgetStudio." + templateID, reason: "timeline", entries: dates.count, next: reload, now: start)
             let entries = dates.map {
                 TemplateEntry(date: $0, templateID: templateID, spec: spec, problem: nil, inputs: inputs, gap: gap)
             }
@@ -266,6 +266,7 @@ struct TemplateWidgetView: View {
         } else {
             SpecWidgetContent(spec: entry.spec, context: context)
                 .environment(\.specActionButton, WidgetActionButtons.make)
+                .freshness(entry.inputs, family: entry.spec?.family)
                 // The widget can't read the compass: a tap opens the live Qibla compass in the app.
                 .widgetURL(entry.spec.map(DataRequirements.showsQibla) == true ? URL(string: "widgetstudio://qibla") : nil)
         }
@@ -357,5 +358,26 @@ struct WidgetProblemView: View {
         .padding(12)
         .containerBackground(Color(white: 0.1), for: .widget)
         .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+extension View {
+    func freshness(_ inputs: LiveInputs, family: SpecFamily?) -> some View {
+        overlay(alignment: .bottomTrailing) {
+            if let date = inputs.fallbackDate ?? (inputs.device.batteryCached ? inputs.device.battery?.measured : nil),
+               family?.isLockScreen != true {
+                HStack(spacing: 3) {
+                    Image(systemName: "clock.arrow.circlepath")
+                    Text(date, style: .relative)
+                }
+                .font(.caption2)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .foregroundStyle(.white)
+                .background(.black.opacity(0.8), in: Capsule())
+                .padding(6)
+                .allowsHitTesting(false)
+            }
+        }
     }
 }

@@ -36,6 +36,17 @@ public struct DataCache: Sendable {
         return try body()
     }
 
+    /// One mutation per tap, including concurrent actions from two widget instances.
+    @discardableResult
+    public func modify<T: Codable>(_ name: String, initial: T, change: (inout T) -> Void) throws -> T {
+        try transaction {
+            var state = read(T.self, name) ?? initial
+            change(&state)
+            try write(state, name)
+            return state
+        }
+    }
+
     public func publish<T: Codable>(_ candidate: T, _ name: String, by timestamp: KeyPath<T, Date>) -> T {
         (try? transaction {
             if let current = read(T.self, name), current[keyPath: timestamp] >= candidate[keyPath: timestamp],

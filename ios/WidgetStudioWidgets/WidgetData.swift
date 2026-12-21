@@ -65,6 +65,15 @@ enum WidgetData {
             status[.stopwatch] = .init(ok: true, detail: inputs.stopwatch.isRunning ? "running" : "stopped",
                                        updated: inputs.stopwatch.start ?? inputs.stopwatch.sessions.last?.end, checked: now)
         }
+        if let weather = inputs.weather, now.timeIntervalSince(weather.fetched) >= WeatherReport.maxAge {
+            inputs.fallbackDate = weather.fetched
+        }
+        if case .success(let health)? = inputs.health, health.fetched < now {
+            inputs.fallbackDate = min(inputs.fallbackDate ?? health.fetched, health.fetched)
+        }
+        if let location = inputs.location, now.timeIntervalSince(location.updated) > 900 {
+            inputs.fallbackDate = min(inputs.fallbackDate ?? location.updated, location.updated)
+        }
         SourceStatus.record(status, cache: cache)
         WidgetLog.add("data " + status.sorted { $0.key.rawValue < $1.key.rawValue }
             .map { "\($0.key.rawValue)=\($0.value.ok ? "ok" : "no"):\($0.value.detail)" }.joined(separator: " "))
@@ -96,7 +105,7 @@ enum WidgetData {
         let cached = cache.read(StoredLocation.self, StoredLocation.cacheName)
         let (authorized, fix) = await WidgetProbes.fix()
         guard let fix else {
-            if let cached {
+            if let cached, (0..<86400).contains(now.timeIntervalSince(cached.updated)) {
                 let detail = authorized ? "no fix, cached" : "not authorized for widget, cached"
                 return (cached, .init(ok: true, detail: detail, updated: cached.updated, checked: now))
             }
@@ -104,7 +113,7 @@ enum WidgetData {
         }
         let location = await PlaceNames.store(fix, previous: cached, now: now)
         let latestLocation = cache.publish(location, StoredLocation.cacheName, by: \.updated)
-        return (latestLocation, .init(ok: true, detail: "fix ±\(Int(fix.horizontalAccuracy)) m", updated: now, checked: now))
+        return (latestLocation, .init(ok: true, detail: "fix ±\(Int(fix.horizontalAccuracy)) m", updated: latestLocation.updated, checked: .now))
     }
 
     static func weather(at location: StoredLocation, unit: AppSettings.TemperatureUnit, cache: DataCache,
@@ -117,7 +126,10 @@ enum WidgetData {
         do {
             let report = try await OpenMeteo.fetch(latitude: location.latitude, longitude: location.longitude, unit: unit, now: now)
             let latestReport = cache.publish(report, WeatherReport.cacheName, by: \.fetched)
-            return (latestReport, .init(ok: true, detail: "fetched", updated: now, checked: now))
+            guard latestReport.isFresh(now: .now, latitude: location.latitude, longitude: location.longitude, unit: unit) else {
+                return (report, .init(ok: true, detail: "fetched", updated: report.fetched, checked: .now))
+            }
+            return (latestReport, .init(ok: true, detail: "fetched", updated: latestReport.fetched, checked: .now))
         } catch {
             // A stale report (same unit, under 6 h) beats nothing while offline.
             if let cached, cached.isFresh(now: now, latitude: location.latitude, longitude: location.longitude, unit: unit, maximumAge: 6 * 3600) {

@@ -67,6 +67,7 @@ public enum DataGap: String, Codable, Sendable {
 
 /// Everything real the renderer can use at one moment (ADR-016).
 public struct LiveInputs: Sendable {
+    public var fallbackDate: Date?
     public var location: StoredLocation?
     public var weather: WeatherReport?
     public var health: Result<HealthSummary, HealthIssue>?

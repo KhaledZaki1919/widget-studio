@@ -25,7 +25,19 @@ public struct ReloadLog: Codable, Sendable, Equatable {
                               cache: DataCache = DataCache(), now: Date = .now) {
         try? cache.transaction {
             var log = cache.read(ReloadLog.self, cacheName) ?? ReloadLog()
-            log.entries.append(Entry(kind: kind, reason: reason, date: now, entries: count, next: next))
+            var detail = reason
+            if count != nil, reason == "timeline" {
+                let elapsed = Date.now.timeIntervalSince(now)
+                if (0..<300).contains(elapsed) {
+                    detail += " · build \(Int(elapsed * 1000)) ms"
+                    // Correlation only. WidgetKit may independently request a timeline.
+                    if let prior = log.entries.last(where: { $0.kind == kind && $0.date <= now }),
+                       prior.entries == nil, now.timeIntervalSince(prior.date) < 3600 {
+                        detail += " · since request \(Int(now.timeIntervalSince(prior.date) * 1000)) ms"
+                    }
+                }
+            }
+            log.entries.append(Entry(kind: kind, reason: detail, date: now, entries: count, next: next))
             if log.entries.count > limit { log.entries.removeFirst(log.entries.count - limit) }
             try cache.write(log, cacheName)
         }

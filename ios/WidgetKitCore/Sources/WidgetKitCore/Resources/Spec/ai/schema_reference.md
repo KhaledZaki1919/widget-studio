@@ -4,7 +4,7 @@ Widget object ("?" marks a property you may leave out or set to null):
   inventory: string[]
   wiring: { decorative?: string, element: string, shows?: string, states?: "battery.mood" | "weather.art" | "day.night" | "task.done" | "media.playing" | "toggle.onoff" | "goal.reached" | "level.band", tap?: string (an id from the catalog) }[]
   name: { ar: string, en: string }
-  family: "small" | "medium" | "large" | "xlarge"
+  family: "small" | "medium" | "large" | "xlarge" | "circular" | "rectangular" | "inline"
   theme: "light" | "dark"
   card: { aspect?: number 0.15–7, bumps?: integer 5–24, cornerRadius?: number 0–200, orientation?: "horizontal" | "vertical", shape: "roundedRect" | "circle" | "capsule" | "scallop" | "none" }
   palette: { accent: string, bg: string, fg: string }

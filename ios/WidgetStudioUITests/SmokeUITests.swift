@@ -2,6 +2,30 @@ import XCTest
 
 /// Simulator smoke test (brief §9): the app launches in both languages and Diagnostics opens.
 final class SmokeUITests: XCTestCase {
+    @MainActor
+    func testRepeatedBatchSelection() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-uiTestingSeedDesigns", "-AppleLanguages", "(en)"]
+        app.launch()
+        let tabs = app.tabBars.firstMatch
+        XCTAssertTrue(tabs.waitForExistence(timeout: 15))
+        tabs.buttons.element(boundBy: 1).tap()
+        let cards = app.buttons.matching(identifier: "ax.mywidgets.design")
+        for _ in 0..<2 {
+            let select = app.buttons["ax.mywidgets.select"]
+            XCTAssertTrue(select.waitForExistence(timeout: 5))
+            select.tap()
+            cards.element(boundBy: 0).tap()
+            cards.element(boundBy: 1).tap()
+            app.buttons["ax.mywidgets.deleteMany"].tap()
+            let confirm = app.buttons["ax.mywidgets.deleteMany.confirm"]
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+            confirm.tap()
+            XCTAssertTrue(app.buttons["ax.mywidgets.undo"].waitForExistence(timeout: 5))
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["ax.mywidgets.empty"].waitForExistence(timeout: 5))
+    }
+
     override func setUp() {
         continueAfterFailure = false
     }

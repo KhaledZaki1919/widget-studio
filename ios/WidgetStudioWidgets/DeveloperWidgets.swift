@@ -314,7 +314,7 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
                                              feeds: FeedData.urls(in: spec, fieldValues: values), now: now)
         let gap = LiveData.gap(for: spec, inputs)
         let (dates, reload) = LiveSchedule.make(for: spec, inputs: inputs, now: now)
-        ReloadLog.record(kind: "pick", reason: "timeline", entries: dates.count, next: reload, now: now)
+        ReloadLog.record(kind: "WidgetStudio.pick." + Configuration.size.rawValue, reason: "timeline", entries: dates.count, next: reload, now: now)
         let entries = dates.map {
             PickEntry(date: $0, spec: first.spec, design: first.design, image: first.image, problem: first.problem,
                       appearance: first.appearance, inputs: inputs, gap: gap)
@@ -357,6 +357,7 @@ struct PickWidgetView: View {
         } else {
             SpecWidgetContent(spec: entry.spec, context: context)
                 .environment(\.specActionButton, WidgetActionButtons.make)
+                .freshness(entry.inputs, family: entry.spec?.family)
         }
     }
 

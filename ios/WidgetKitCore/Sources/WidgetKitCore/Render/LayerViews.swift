@@ -45,7 +45,11 @@ struct TextLayerView: View {
         let frozen = resolver.context.freezesLiveText
         switch layer.live?.kind {
         case .time?:
-            Text(now, style: .time)
+            if #available(iOS 18, macOS 15, *), !frozen {
+                Text(.currentDate, format: .dateTime.hour().minute())
+            } else {
+                Text(now, style: .time)
+            }
         case .relative?:
             if let target {
                 if frozen {
@@ -74,7 +78,9 @@ struct TextLayerView: View {
             }
         case nil:
             let raw = layer.value.resolved(language: resolver.context.language)
-            if !frozen, raw == "{{timer.remaining}}", let end = resolver.context.data.timer?.end, end > now {
+            if #available(iOS 18, macOS 15, *), !frozen, raw == "{{time.hh}}:{{time.mm}}" {
+                Text(.currentDate, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+            } else if !frozen, raw == "{{timer.remaining}}", let end = resolver.context.data.timer?.end, end > now {
                 Text(timerInterval: now...end, countsDown: true)
             } else if !frozen, raw == "{{media.elapsed}}", let playback = resolver.context.data.media, playback.playing,
                       playback.duration > 0 {

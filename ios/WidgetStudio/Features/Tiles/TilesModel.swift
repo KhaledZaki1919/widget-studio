@@ -42,12 +42,14 @@ final class TilesModel {
     /// "I created it": mark ready and run it once, so a wrong name shows up right away.
     func confirm(_ name: String) {
         change { $0.confirm(name) }
+        AppReloads.all("shortcut confirmed")
         request = nil
         run(name)
     }
 
     func forget(_ name: String) {
         change { $0.forget(name) }
+        AppReloads.all("shortcut removed")
     }
 
     func run(_ name: String) {
