@@ -248,12 +248,11 @@ struct IconLayerView: View {
     @Environment(\.specAccented) private var accented
 
     var body: some View {
-        let fallback: String
-        switch layer.symbol {
-        case "{{media.symbol}}": fallback = "music.note"
-        case "{{battery.symbol}}": fallback = "battery.0"
-        case "{{weather.symbol}}": fallback = "cloud"
-        default: fallback = layer.symbol
+        let fallback: String = switch layer.symbol {
+        case "{{media.symbol}}": "music.note"
+        case "{{battery.symbol}}": "battery.0"
+        case "{{weather.symbol}}": "cloud"
+        default: layer.symbol
         }
         let raw = resolver.soleValue(layer.symbol)?.display ?? fallback
         let symbol = IconRendering.symbol(Icons.styled(raw, layer.style))

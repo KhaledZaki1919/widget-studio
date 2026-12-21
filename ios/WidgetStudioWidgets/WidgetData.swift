@@ -15,9 +15,9 @@ enum WidgetData {
         var inputs = LiveInputs(settings: settings)
         // Independent reads overlap a location fix and weather request. Empty
         // inputs must never trigger network, HealthKit, or cache writes.
-        async let healthResult = groups.contains(.health) ? Self.health(cache: cache, now: now) : nil
-        async let prices = tickers.isEmpty ? [:] : MarketData.refresh(tickers, cache: cache, now: now)
-        async let articles = feeds.isEmpty ? [:] : FeedData.refresh(feeds, cache: cache, now: now)
+        async let healthResult: (Result<HealthSummary, HealthIssue>, SourceStatus.Entry)? = groups.contains(.health) ? Self.health(cache: cache, now: now) : nil
+        async let prices: [String: MarketData.Quote] = tickers.isEmpty ? [:] : MarketData.refresh(tickers, cache: cache, now: now)
+        async let articles: [String: FeedData.Feed] = feeds.isEmpty ? [:] : FeedData.refresh(feeds, cache: cache, now: now)
         var status: [SourceStatus.Source: SourceStatus.Entry] = [:]
 
         if !groups.isDisjoint(with: [.weather, .prayer, .location]) {

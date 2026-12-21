@@ -106,7 +106,7 @@ public struct GeneratedWidget: Sendable, Equatable {
 /// text with mode, size and the user's instructions, the image, and the AI schema. Also the one
 /// self-review request (`Prompts/review_v1.md`).
 public enum WidgetPrompt {
-    public static let version = "generate_v8"
+    public static let version = "generate_v9"
     public static let reviewVersion = "review_v1"
     /// Room for 30 layers with their nulls; thinking providers get extra on top.
     public static let maxOutputTokens = 16000
@@ -660,6 +660,12 @@ public enum AIWidgetParser {
         // ADR-029: a v2 reply describes its card (shape, aspect…) and places layers in the card's canvas;
         // older replies keep the v1 meaning (a circle or pill drawn inside the family canvas).
         let version = Self.version(of: object)
+        guard (1...WidgetSpec.currentVersion).contains(version) else {
+            throw AIValidationError("Unsupported specVersion. Use version 1 or 2.")
+        }
+        if let layers = object["layers"] {
+            object["layers"] = try AIFrameRepair.normalize(layers)
+        }
         let rawShape = object["card"]?["shape"]?.stringValue
         let card = rawShape.flatMap(WidgetCardShape.init(rawValue:)) ?? options.detectedCard
         var cardSpec: JSONValue?
@@ -735,8 +741,8 @@ public enum AIWidgetParser {
         for key in ["specVersion", "schemaVersion"] {
             switch object[key] {
             case .int(let value)?: return value
-            case .number(let value)?: return Int(value)
-            case .string(let text)?: if let value = Int(text) { return value }
+            case .number(let value)?: return Int(exactly: value) ?? 0
+            case .string(let text)?: return Int(text) ?? 0
             default: continue
             }
         }
@@ -795,6 +801,8 @@ public enum AIWidgetParser {
     public static func widgets(in text: String) -> [String] {
         guard let data = StructuredAI.extractJSON(text), case .object(let root)? = try? JSONDecoder().decode(JSONValue.self, from: data),
               case .array(let items)? = root["widgets"] else { return [text] }
+        // Do not silently discard non-object entries during a bulk import.
+        guard !items.isEmpty, items.allSatisfy({ if case .object = $0 { return true }; return false }) else { return [text] }
         let version = root["specVersion"]
         return items.compactMap { item in
             guard case .object(var widget) = item else { return nil }

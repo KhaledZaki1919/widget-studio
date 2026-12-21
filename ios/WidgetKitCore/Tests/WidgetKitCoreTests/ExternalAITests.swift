@@ -4,6 +4,15 @@ import Testing
 
 /// ADR-023: "Use another AI": self-contained instructions and the JSON import.
 struct ExternalAITests {
+    @Test func frameSpellingsAndInvalidVersions() throws {
+        let variant = ExternalAI.example.replacingOccurrences(of: "\"w\":146", with: "\"width\":\"146\"")
+        #expect(variant != ExternalAI.example)
+        let widget = try ExternalAI.importWidget(variant)
+        #expect(widget.spec.layers.first?.frame.w == 146)
+        let future = ExternalAI.example.replacingOccurrences(of: "\"specVersion\":2", with: "\"specVersion\":1e100")
+        #expect(throws: ExternalAI.ImportError.self) { try ExternalAI.importWidget(future) }
+    }
+
     @Test func instructionsAreSelfContained() {
         let text = ExternalAI.instructions(options: GenerationOptions())
         #expect(text.contains(WidgetPrompt.system))
