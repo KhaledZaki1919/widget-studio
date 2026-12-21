@@ -27,6 +27,7 @@ struct CreateFromImageView: View {
     @State private var isLoadingImage = false
     @State private var imageUnreadable = false
     @State private var options = GenerationOptions()
+    @State private var initializedSize = false
     @State private var phase: Phase = .setup
     @State private var task: Task<Void, Never>?
     @State private var askConsent = false
@@ -72,7 +73,7 @@ struct CreateFromImageView: View {
                         }
                     }
                     .navigationDestination(isPresented: $showExternal) {
-                        ExternalAIView { design, layout in
+                        ExternalAIView(size: options.size) { design, layout in
                             showExternal = false
                             phase = .imported(design: design, layout: layout)
                         }
@@ -155,6 +156,8 @@ struct CreateFromImageView: View {
                 .pickerStyle(.menu)
                 .accessibilityIdentifier("ax.create.size")
                 .onAppear {
+                    guard !initializedSize else { return }
+                    initializedSize = true
                     if let family = appState.creationFamily { options.size = SizeChoice(rawValue: family.rawValue) ?? .auto }
                 }
             }
@@ -358,7 +361,7 @@ extension CreateFromImageView {
         case .one(let rect, let shape, let size):
             crop = rect
             cardShape = shape
-            if size != .auto, appState.creationFamily == nil { options.size = size }
+            if size != .auto, options.size == .auto { options.size = size }
         case .all(let widgets):
             startBatch(widgets)
         }
@@ -408,7 +411,7 @@ extension CreateFromImageView {
                 }
                 var options = base
                 options.mode = .recreate
-                options.size = widget.suggestedSize(imageWidth: picked.width)
+                if base.size == .auto { options.size = widget.suggestedSize(imageWidth: picked.width) }
                 options.detectedCard = widget.shape
                 options.cropped = true
                 options.wallpaperColor = WidgetDetector.wallpaperColor(picked, around: widget.rect)

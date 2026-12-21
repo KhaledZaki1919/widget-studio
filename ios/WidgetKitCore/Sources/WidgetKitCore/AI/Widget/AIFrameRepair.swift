@@ -2,11 +2,31 @@ import Foundation
 
 /// Normalize lossless frame spellings only. Never invent a position, action or binding.
 enum AIFrameRepair {
+    static func family(_ raw: String) -> SpecFamily? {
+        let aliases: [String: SpecFamily] = [
+            "systemSmall": .small, "systemMedium": .medium, "systemLarge": .large,
+            "systemExtraLargePortrait": .xlarge, "accessoryInline": .inline,
+            "accessoryCircular": .circular, "accessoryRectangular": .rectangular
+        ]
+        let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return aliases[key] ?? SpecFamily(rawValue: key)
+    }
+
+    static func symbol(_ raw: String) -> String {
+        let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !Icons.isAllowed(name), Bindings.soleBinding(name) == nil else { return name }
+        let matches = Icons.whitelist.filter { $0.value == name }
+        return matches.count == 1 ? matches.keys.first ?? name : name
+    }
+
     static func normalize(_ layers: JSONValue, depth: Int = 0) throws -> JSONValue {
         guard depth <= 8 else { throw AIValidationError("Layers are nested too deeply.") }
         guard case .array(let entries) = layers else { return layers }
         return .array(try entries.map { layer in
             guard case .object(var fields) = layer else { return layer }
+            if fields["type"] == "icon", let symbol = fields["symbol"]?.stringValue {
+                fields["symbol"] = .string(Self.symbol(symbol))
+            }
             if case .object(var frame)? = fields["frame"] {
                 for (alias, key) in [("width", "w"), ("height", "h")] {
                     if let value = frame.removeValue(forKey: alias) {
@@ -17,7 +37,7 @@ enum AIFrameRepair {
                     }
                 }
                 for key in ["x", "y", "w", "h"] {
-                    if case .string(let text)? = frame[key], let value = Double(text), value.isFinite {
+                    if case .string(let text)? = frame[key], let value = Double(text.trimmingCharacters(in: .whitespacesAndNewlines)), value.isFinite {
                         frame[key] = .number(value)
                     }
                 }

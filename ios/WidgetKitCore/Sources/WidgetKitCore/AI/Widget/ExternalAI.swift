@@ -35,18 +35,30 @@ public enum ExternalAI {
         let reply = recreate.allWidgets ? "Reply with only the JSON object {\"specVersion\": 2, \"widgets\": [ … ]}, one widget object per widget"
             : "Reply with only the JSON object"
         return [
-            "You are designing a home-screen widget for the app Widget Studio (iPhone and Android). The user attached an image of the "
+            "You are designing a widget for the app Widget Studio (iPhone and Android). The user attached an image of the "
                 + "widget they want. Follow every rule below and answer with JSON that the app imports.",
             WidgetPrompt.system,
             "# Task\n\n" + task,
             "# Answer format\n\n\(reply): no explanation before or after it, no code fences, no code of any kind. The structure:\n\n"
                 + schemaReference,
-            "# Example of the shape (not of the design)\n\n" + example,
+            "# Example of the shape (not of the design)\n\n" + example(for: recreate.size),
         ].joined(separator: "\n\n")
     }
 
     /// The schema as the copied instructions show it (exported for Android as `schema_reference.md`).
     public static var schemaReference: String { AISchemaReference.text(AIWidgetSchema.schema(mode: .recreate)) }
+
+    static func example(for size: SizeChoice) -> String {
+        guard let family = size.family, family.isLockScreen else { return example }
+        let canvas = family.canvas
+        return """
+        {"specVersion":2,"inventory":["weekday"],"wiring":[{"element":"weekday","shows":"{{date.EEEE}}","tap":null,"states":null,"decorative":null}],\
+        "name":{"en":"Day","ar":"\u{627}\u{644}\u{64A}\u{648}\u{645}"},"family":"\(family.rawValue)","theme":"dark",\
+        "palette":{"bg":"#000000","fg":"#FFFFFF","accent":"#FFFFFF"},"background":{"type":"solid","color":"@bg"},"fields":[],\
+        "layers":[{"type":"text","value":"{{date.EEEE}}","font":{"family":"system","size":12,"weight":"medium"},"color":"@fg","align":"center",\
+        "frame":{"x":0,"y":0,"w":\(Int(canvas.width)),"h":\(Int(canvas.height))}}]}
+        """
+    }
 
     /// A small valid answer (texts inside a stack, palette tokens), so the external AI sees the exact shape.
     /// A small valid v2 answer (ADR-029): a card with its ratio, texts in a stack, a run with a raised "AM",

@@ -188,7 +188,7 @@ public enum WidgetPrompt {
             if options.cropped {
                 lines.append("The image was cropped to the widget; a little wallpaper may still show at the edges. Ignore it.")
             }
-            if let card = options.detectedCard {
+            if let card = options.detectedCard, options.size.family?.isLockScreen != true {
                 let names: [WidgetCardShape: String] = [.roundedRect: "a rounded rectangle", .circle: "a circle",
                                                          .capsule: "a capsule (pill)", .none: "no card: the content floats on the wallpaper"]
                 lines.append("The app's detection says the widget card is \(names[card] ?? "a rounded rectangle"); check it in the image and report it in card.shape.")
@@ -200,6 +200,10 @@ public enum WidgetPrompt {
         } else {
             lines.append("Size: the image is \(imageWidth)×\(imageHeight) px. Pick \"family\" from its aspect ratio; "
                 + "suggested: \"\(suggested.rawValue)\".")
+        }
+        if let family = options.size.family, family.isLockScreen {
+            lines.append("Lock Screen canvas \(Int(family.canvas.width)) x \(Int(family.canvas.height)). Use one tint and live read-only bindings. Omit buttons and cards.")
+            if family == .inline { lines.append("Use one short text layer with at most one icon and no stack.") }
         }
         let extra = sanitizedInstructions(options.instructions)
         if !extra.isEmpty {
@@ -409,11 +413,15 @@ public enum AIWidgetParser {
         if let layers = object["layers"] {
             object["layers"] = try AIFrameRepair.normalize(layers)
         }
+        if let raw = object["family"]?.stringValue, let family = AIFrameRepair.family(raw) {
+            object["family"] = .string(family.rawValue)
+        }
+        let destination = options.size.family ?? Self.family(of: object)
         let rawShape = object["card"]?["shape"]?.stringValue
         let card = rawShape.flatMap(WidgetCardShape.init(rawValue:)) ?? options.detectedCard
         var cardSpec: JSONValue?
-        if options.mode == .recreate {
-            if version >= 2, let made = Self.cardSpec(object["card"], family: options.size.family ?? Self.family(of: object), wallpaper: options.wallpaperColor,
+        if options.mode == .recreate, !destination.isLockScreen {
+            if version >= 2, let made = Self.cardSpec(object["card"], family: destination, wallpaper: options.wallpaperColor,
                                                        colors: &colors) {
                 cardSpec = made
             } else if rawShape != "scallop" {
@@ -461,7 +469,8 @@ public enum AIWidgetParser {
             case .int(let value)?: return value
             case .number(let value)?: return Int(exactly: value) ?? 0
             case .string(let text)?: return Int(text) ?? 0
-            default: continue
+            case nil: continue
+            default: return 0
             }
         }
         return 1
