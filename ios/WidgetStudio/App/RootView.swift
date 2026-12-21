@@ -3,7 +3,7 @@ import UIKit
 import WidgetKit
 import WidgetKitCore
 
-/// Five tabs: the gallery, My widgets (M3), Create (2026-12 redesign), Tasks (ADR-028) and Settings (M4). Diagnostics (with the M1 test designs)
+/// Five tabs: gallery, My widgets, Create, Tasks and Settings. Diagnostics
 /// opens from the Library toolbar button (until M6), a long press on the version, or the check
 /// widget (`widgetstudio://diagnostics`).
 struct RootView: View {
@@ -149,6 +149,12 @@ enum WidgetActions {
             return .done
         }
         if id == ButtonLayer.Action.shortcutRun.rawValue { return .hint(needsValue(capability, language: language)) }
+        return openInApp(capability, argument: arg, language: language)
+    }
+
+    @MainActor
+    private static func openInApp(_ capability: Capability, argument arg: String, language: String) -> Outcome {
+        let id = capability.id
         switch id {
         case "compass.open":
             return .compass
@@ -160,7 +166,8 @@ enum WidgetActions {
             }
             UIApplication.shared.open(target)
         case "open.deeplink":
-            guard let target = URL(string: arg), let scheme = target.scheme?.lowercased(), !["file", "javascript", "data"].contains(scheme) else {
+            guard let target = URL(string: arg), let scheme = target.scheme?.lowercased(),
+                  !["file", "javascript", "data"].contains(scheme) else {
                 return .hint(needsValue(capability, language: language))
             }
             UIApplication.shared.open(target)

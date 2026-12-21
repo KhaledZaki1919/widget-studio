@@ -11,7 +11,7 @@ struct ExternalAITests {
             let prompt = ExternalAI.instructions(options: options)
             #expect(prompt.contains(sample))
             #expect(!prompt.contains(ExternalAI.example))
-            let widget = try AIWidgetParser.parseWidget(sample, options: options, id: "ai.lock")
+            let widget = try AIWidgetParser.parseWidget(sample, options: options, id: "accessory")
             #expect(widget.spec.family == size.family)
             #expect(widget.spec.card == nil)
             #expect(widget.spec.layers.count == 1)

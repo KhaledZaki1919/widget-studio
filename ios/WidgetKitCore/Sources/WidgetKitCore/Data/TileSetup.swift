@@ -16,36 +16,25 @@ public struct ShortcutRecipe: Sendable, Equatable {
     /// The SF Symbol shown in the setup screen.
     public let symbol: String
 
+    private static let keywords: [(kind: Kind, words: [String])] = [
+        (.wifi, ["wifi", "wlan", "واي"]),
+        (.torch, ["torch", "flash", "كشاف", "فلاش"]),
+        (.appearance, ["dark", "appearance", "داكن", "ليلي", "مظهر"]),
+        (.bluetooth, ["bluetooth", "بلوتوث"]),
+        (.airplane, ["airplane", "aeroplane", "flight", "طيران"]),
+        (.lowPower, ["lowpower", "battery", "توفير", "طاقة"]),
+        (.cellular, ["cellular", "mobiledata", "data", "بيانات"]),
+        (.orientation, ["rotation", "orientation", "rotate", "تدوير"]),
+        (.silent, ["mute", "silent", "silence", "صامت", "كتم"]),
+        (.qr, ["qr", "barcode", "باركود"]),
+        (.camera, ["camera", "كاميرا"]),
+    ]
+
     /// The recipe for a tile's Shortcut name: the templates' default names and common variants
     /// ("Wifi", "Flashlight", "الكشاف"…); anything else is a custom Shortcut.
     public static func forName(_ name: String) -> ShortcutRecipe {
         let key = name.lowercased().filter { $0.isLetter || $0.isNumber }
-        func has(_ words: String...) -> Bool { words.contains { key.contains($0) } }
-        let kind: Kind = if has("wifi", "wlan", "واي") {
-            .wifi
-        } else if has("torch", "flash", "كشاف", "فلاش") {
-            .torch
-        } else if has("dark", "appearance", "داكن", "ليلي", "مظهر") {
-            .appearance
-        } else if has("bluetooth", "بلوتوث") {
-            .bluetooth
-        } else if has("airplane", "aeroplane", "flight", "طيران") {
-            .airplane
-        } else if has("lowpower", "battery", "توفير", "طاقة") {
-            .lowPower
-        } else if has("cellular", "mobiledata", "data", "بيانات") {
-            .cellular
-        } else if has("rotation", "orientation", "rotate", "تدوير") {
-            .orientation
-        } else if has("mute", "silent", "silence", "صامت", "كتم") {
-            .silent
-        } else if has("qr", "barcode", "باركود") {
-            .qr
-        } else if has("camera", "كاميرا") {
-            .camera
-        } else {
-            .custom
-        }
+        let kind = keywords.first { entry in entry.words.contains { key.contains($0) } }?.kind ?? .custom
         // Catalog actions with their own Shortcut (Volume Up, Play Pause…; ADR-027).
         if kind == .custom, let capability = Capabilities.action(shortcutName: name), let shortcut = capability.shortcut {
             return ShortcutRecipe(kind: .custom, action: shortcut.action, option: shortcut.option,
@@ -62,12 +51,19 @@ public struct ShortcutRecipe: Sendable, Equatable {
         case .bluetooth: ShortcutRecipe(kind: kind, action: "Set Bluetooth", option: "Toggle", symbol: "dot.radiowaves.left.and.right")
         case .airplane: ShortcutRecipe(kind: kind, action: "Set Airplane Mode", option: "Toggle", symbol: "airplane")
         case .lowPower: ShortcutRecipe(kind: kind, action: "Set Low Power Mode", option: "Toggle", symbol: "battery.25")
-        case .cellular: ShortcutRecipe(kind: kind, action: "Set Cellular Data", option: "Toggle", symbol: "antenna.radiowaves.left.and.right")
+        case .cellular: ShortcutRecipe(kind: kind, action: "Set Cellular Data", option: "Toggle",
+                                       symbol: "antenna.radiowaves.left.and.right")
         case .orientation: ShortcutRecipe(kind: kind, action: "Set Orientation Lock", option: "Toggle", symbol: "lock.rotation")
         case .silent: ShortcutRecipe(kind: kind, action: "Set Silent Mode", option: "Toggle", symbol: "bell.slash.fill")
+        default: otherRecipe(kind)
+        }
+    }
+
+    private static func otherRecipe(_ kind: Kind) -> ShortcutRecipe {
+        switch kind {
         case .qr: ShortcutRecipe(kind: kind, action: "Scan QR or Barcode", option: nil, symbol: "qrcode")
         case .camera: ShortcutRecipe(kind: kind, action: "Open Camera", option: nil, symbol: "camera.fill")
-        case .custom: ShortcutRecipe(kind: kind, action: nil, option: nil, symbol: "square.on.square")
+        default: ShortcutRecipe(kind: kind, action: nil, option: nil, symbol: "square.on.square")
         }
     }
 }

@@ -127,18 +127,21 @@ public enum AIWidgetSchema {
             "text": localized, "font": JSONSchema.nullable(font), "color": nullableString,
             "baselineOffset": nullableNumber, "case": nullableEnum(TextCase.allCases.map(\.rawValue)), "tracking": nullableNumber,
         ]), minItems: 1, maxItems: SpecValidator.maxSpans)),
-        "path": JSONSchema.nullable(JSONSchema.object(["arc": nullableNumber, "start": nullableNumber, "inside": JSONSchema.nullable(JSONSchema.boolean)])),
+        "path": JSONSchema.nullable(JSONSchema.object(["arc": nullableNumber, "start": nullableNumber,
+                                                      "inside": JSONSchema.nullable(JSONSchema.boolean)])),
     ]
     static let shapeProperties: [String: JSONValue] = [
         "kind": JSONSchema.enumeration(ShapeLayer.Kind.allCases.map(\.rawValue)),
         "fill": paint,
         "stroke": JSONSchema.nullable(JSONSchema.object([
-            "color": JSONSchema.string, "width": JSONSchema.number, "dash": JSONSchema.nullable(JSONSchema.array(JSONSchema.number, maxItems: 8)),
+            "color": JSONSchema.string, "width": JSONSchema.number,
+            "dash": JSONSchema.nullable(JSONSchema.array(JSONSchema.number, maxItems: 8)),
         ])),
         "cornerRadius": nullableNumber,
         "glass": JSONSchema.nullable(JSONSchema.boolean),
         // ADR-029
-        "points": JSONSchema.nullable(JSONSchema.array(JSONSchema.array(JSONSchema.number, minItems: 2, maxItems: 2), minItems: 3, maxItems: 16)),
+        "points": JSONSchema.nullable(JSONSchema.array(JSONSchema.array(JSONSchema.number, minItems: 2, maxItems: 2),
+                                                       minItems: 3, maxItems: 16)),
         "sides": JSONSchema.nullable(JSONSchema.integer(minimum: 3, maximum: 24)),
         "innerRatio": JSONSchema.nullable(JSONSchema.number(minimum: 0, maximum: 0.95)),
         "startAngle": nullableNumber, "endAngle": nullableNumber, "progress": nullableString,
@@ -194,9 +197,8 @@ public enum AIWidgetSchema {
         return shapes
     }
 
-    /// Prompt v3 (M6.1): text only inside stacks, so the top level has no text shape.
-    static func layerShapes(mode: GenerationMode) -> [JSONValue] {
-        var shapes = [
+    private static var drawingShapes: [JSONValue] {
+        [
             layer("stack", stackProperties(children: childShapes(nested: true))),
             layer("shape", shapeProperties),
             layer("icon", iconProperties),
@@ -231,6 +233,11 @@ public enum AIWidgetSchema {
                 "highlightColor": nullableString,
             ]),
             layer("ring", ringProperties),
+        ]
+    }
+
+    private static var plotShapes: [JSONValue] {
+        [
             layer("forecastRow", [
                 "days": JSONSchema.integer(minimum: 1, maximum: 8), "color": JSONSchema.string,
                 "mode": nullableEnum(ForecastRowLayer.Mode.allCases.map(\.rawValue)), "font": JSONSchema.nullable(font),
@@ -244,9 +251,15 @@ public enum AIWidgetSchema {
                 "barWidth": JSONSchema.nullable(JSONSchema.number(minimum: 0.05, maximum: 1)), "cornerRadius": nullableNumber,
                 "baseline": nullableString, "baselineColor": nullableString, "min": nullableNumber, "max": nullableNumber,
                 "highlight": nullableEnum(ChartLayer.Highlight.allCases.map(\.rawValue)), "highlightColor": nullableString,
-                "xLabels": JSONSchema.nullable(localized), "yLabels": JSONSchema.nullable(localized), "labelFont": JSONSchema.nullable(font),
+                "xLabels": JSONSchema.nullable(localized), "yLabels": JSONSchema.nullable(localized),
+                "labelFont": JSONSchema.nullable(font),
                 "labelColor": nullableString, "downColor": nullableString,
             ]),
+        ]
+    }
+
+    private static var controlShapes: [JSONValue] {
+        [
             layer("button", ["action": JSONSchema.enumeration(aiActions), "arg": nullableString]),
             // ADR-028: built from the catalog, so a new set needs no schema edit.
             layer("states", [
@@ -283,9 +296,14 @@ public enum AIWidgetSchema {
             ]),
             layer("progressBar", progressBarProperties),
         ]
+    }
+
+    static func layerShapes(mode: GenerationMode) -> [JSONValue] {
+        var shapes = drawingShapes + plotShapes + controlShapes
         // Album art, app logos (from the device) and the user's own photo (ADR-027, ADR-029).
         shapes.append(layer("image", [
-            "source": JSONSchema.string(pattern: "^(user_image|\\{\\{(media\\.artwork|media\\.appIcon|app\\.[A-Za-z][A-Za-z0-9_]*\\.icon)\\}\\})$"),
+            "source": JSONSchema.string(
+                pattern: "^(user_image|\\{\\{(media\\.artwork|media\\.appIcon|app\\.[A-Za-z][A-Za-z0-9_]*\\.icon)\\}\\})$"),
             "fit": nullableEnum(ImageLayer.Fit.allCases.map(\.rawValue)),
             "mask": nullableEnum(ImageLayer.Mask.allCases.map(\.rawValue)),
             "cornerRadius": nullableNumber,
