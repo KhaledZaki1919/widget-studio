@@ -265,7 +265,7 @@ struct IconLayerView: View {
 /// closest existing parent (`cloud.sun.rain.fill` → `cloud.sun.rain` → `cloud.sun` …), else a question mark.
 enum IconRendering {
     static func symbol(_ name: String) -> String {
-        if Icons.isAllowed(name) || name == "bluetooth" { return name }
+        if name == "bluetooth" { return name }
         guard Icons.isSymbolName(name) else { return "questionmark" }
         var parts = name.split(separator: ".").map(String.init)
         while !parts.isEmpty {
@@ -277,7 +277,6 @@ enum IconRendering {
     }
 
     static func exists(_ name: String) -> Bool {
-        if Icons.isAllowed(name) { return true }
         #if canImport(UIKit)
         return UIImage(systemName: name) != nil
         #elseif canImport(AppKit)
@@ -391,6 +390,9 @@ struct ButtonLayerView: View {
     var body: some View {
         if let custom, let button = custom(layer.action, layer.arg.map(resolver.render)) {
             button
+        } else if layer.action == .shortcutRun, let name = layer.arg.map(resolver.render),
+                  TileSetupState.load().shouldRun(name), let destination = ShortcutLinks.run(name: name) {
+            Link(destination: destination) { Color.clear.contentShape(Rectangle()) }
         } else if let url = actionURL {
             Link(destination: url) {
                 Color.clear.contentShape(Rectangle())

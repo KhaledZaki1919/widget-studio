@@ -12,11 +12,11 @@ final class DesignsModel {
     private(set) var designs: [SavedDesign] = []
     /// What the last delete removed, while Undo can still bring it back.
     private(set) var undoable: Deleted?
-    /// Deleted designs with their photos' bytes (ADR-028).
     struct Deleted {
+        let token = UUID()
         let designs: [SavedDesign]
-        let images: [String: Data]
     }
+    var deletionFailed = false
     let store: SharedStore
     /// Decoded photos by file name, for previews.
     @ObservationIgnored private var images: [String: CGImage] = [:]
@@ -87,24 +87,27 @@ final class DesignsModel {
 
     /// Removes designs; `undoDelete` brings them back for a few seconds.
     func delete(_ list: [SavedDesign]) {
-        var images: [String: Data] = [:]
-        for design in list {
-            if let file = design.imageFile, let data = store.imageData(named: file) { images[file] = data }
-            try? store.delete(id: design.id)
+        guard !list.isEmpty else { return }
+        do { try store.delete(ids: Set(list.map(\.id))) }
+        catch {
+            deletionFailed = true
+            reload()
+            return
         }
-        let deleted = Deleted(designs: list, images: images)
+        for file in list.compactMap(\.imageFile) { images.removeValue(forKey: file) }
+        let deleted = Deleted(designs: list)
         undoable = deleted
         changed()
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(8))
-            if self?.undoable?.designs == deleted.designs { self?.undoable = nil }
+            if self?.undoable?.token == deleted.token { self?.undoable = nil }
         }
     }
 
     func undoDelete() {
         guard let undoable else { return }
         for design in undoable.designs {
-            try? store.restore(design, image: design.imageFile.flatMap { undoable.images[$0] })
+            do { try store.restore(design, image: nil) } catch { deletionFailed = true }
         }
         self.undoable = nil
         changed()
@@ -130,6 +133,7 @@ final class DesignsModel {
 final class AppState {
     enum Tab: Hashable { case library, myWidgets, create, tasks, settings }
     var tab: Tab = .library
+    var creationFamily: SpecFamily?
     /// Create from image (M5), opened from the Library and My widgets.
     var isCreatingFromImage = false
     /// Files opened or shared to the app (Files, WhatsApp, Telegram…): bulk import in My widgets (ADR-027).

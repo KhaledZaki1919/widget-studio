@@ -124,7 +124,7 @@ public enum DeviceFormat {
 
     /// When nothing plays (or the app has no access), the title says so instead of "--".
     public static func nothingPlaying(language: String) -> BindingResolver.Value {
-        .text(language.hasPrefix("ar") ? "لا يوجد تشغيل" : "Not playing")
+        .text(language.hasPrefix("ar") ? "Ù„Ø§ ÙŠÙˆØ¬Ø¯ ØªØ´ØºÙŠÙ„" : "Not playing")
     }
 }
 
@@ -135,6 +135,30 @@ public enum DeviceData {
     public static func read(groups: Set<Bindings.Group>, language: String, now: Date = .now) async -> DeviceValues {
         var values = DeviceValues()
         #if os(iOS)
+        if groups.contains(.audio) {
+            values.live.merge(DeviceFormat.volumeValues(Double(AVAudioSession.sharedInstance().outputVolume))) { _, new in new }
+        }
+        if groups.contains(.system) {
+            values.live["system.lowPower"] = DeviceFormat.bool(ProcessInfo.processInfo.isLowPowerModeEnabled)
+            values.live["system.darkMode"] = DeviceFormat.bool(UITraitCollection.current.userInterfaceStyle == .dark)
+            if let path = await currentPath() {
+                values.live["system.wifi"] = DeviceFormat.bool(path.usesInterfaceType(.wifi))
+                values.live["system.mobileData"] = DeviceFormat.bool(path.usesInterfaceType(.cellular))
+            }
+        }
+        if groups.contains(.calendar) {
+            let events = await calendarValues(now: now)
+            values.live.merge(events) { _, new in new }
+        }
+        if groups.contains(.reminders) {
+            let reminders = await reminderValues()
+            values.live.merge(reminders) { _, new in new }
+        }
+        if groups.contains(.tasks) {
+            values.noTasks = !TaskStore.isAuthorized
+            let tasks = await TaskStore().load()
+            values.live.merge(TaskFormat.values(tasks, now: now, calendar: .current, language: language)) { _, new in new }
+        }
         if groups.contains(.device) {
             let device = UIDevice.current
             device.isBatteryMonitoringEnabled = true
@@ -151,31 +175,7 @@ public enum DeviceData {
             if let level = values.battery?.level { values.live["battery.symbol"] = .text(DeviceFormat.batterySymbol(level)) }
             if let charging = charging ?? values.battery?.charging { values.live["battery.charging"] = DeviceFormat.bool(charging) }
         }
-        if groups.contains(.audio) {
-            values.live.merge(DeviceFormat.volumeValues(Double(AVAudioSession.sharedInstance().outputVolume))) { _, new in new }
-        }
-        if groups.contains(.system) {
-            values.live["system.lowPower"] = DeviceFormat.bool(ProcessInfo.processInfo.isLowPowerModeEnabled)
-            values.live["system.darkMode"] = DeviceFormat.bool(UITraitCollection.current.userInterfaceStyle == .dark)
-            if let path = await currentPath() {
-                values.live["system.wifi"] = DeviceFormat.bool(path.usesInterfaceType(.wifi))
-                values.live["system.mobileData"] = DeviceFormat.bool(path.usesInterfaceType(.cellular))
-            }
-        }
         if groups.contains(.media) { readMedia(into: &values, language: language, now: .now) }
-        if groups.contains(.calendar) {
-            let events = await calendarValues(now: now)
-            values.live.merge(events) { _, new in new }
-        }
-        if groups.contains(.reminders) {
-            let reminders = await reminderValues()
-            values.live.merge(reminders) { _, new in new }
-        }
-        if groups.contains(.tasks) {
-            values.noTasks = !TaskStore.isAuthorized
-            let tasks = await TaskStore().load()
-            values.live.merge(TaskFormat.values(tasks, now: now, calendar: .current, language: language)) { _, new in new }
-        }
         #endif
         return values
     }
@@ -202,7 +202,7 @@ public enum DeviceData {
     /// now playing (ADR-027).
     private static func readMedia(into values: inout DeviceValues, language: String, now: Date) {
         guard MediaControl.isAuthorized else {
-            values.live["media.title"] = .text(language.hasPrefix("ar") ? "يلزم إذن الموسيقى" : "Music access required")
+            values.live["media.title"] = .text(language.hasPrefix("ar") ? "ÙŠÙ„Ø²Ù… Ø¥Ø°Ù† Ø§Ù„Ù…ÙˆØ³ÙŠÙ‚Ù‰" : "Music access required")
             return
         }
         let player = MPMusicPlayerController.systemMusicPlayer
@@ -213,7 +213,7 @@ public enum DeviceData {
         values.live["media.title"] = .text(item.title ?? "")
         values.live["media.artist"] = .text(item.artist ?? "")
         values.live["media.album"] = .text(item.albumTitle ?? "")
-        values.live["media.app"] = .text(language.hasPrefix("ar") ? "الموسيقى" : "Music")
+        values.live["media.app"] = .text(language.hasPrefix("ar") ? "Ø§Ù„Ù…ÙˆØ³ÙŠÙ‚Ù‰" : "Music")
         let elapsed = player.currentPlaybackTime
         let playing = player.playbackState == .playing
         values.live["media.playing"] = .text(playing ? "1" : "0")

@@ -28,7 +28,7 @@ struct DeveloperWidgets: WidgetBundle {
 
 #if WS_XL27
 /// The large configurable widget with WidgetKit push updates (ADR-030): a server holding the push token can
-/// make it reload at once, with no daily budget. Needs the push entitlement of a real Apple account
+/// request a reload, subject to system scheduling. Needs the push entitlement of a real Apple account
 /// (docs/app-store/when-account.md); never on the Fast Store install.
 @available(iOS 26.0, *)
 struct LargePushPickWidget: Widget {
@@ -43,13 +43,13 @@ struct LargePushPickWidget: Widget {
     }
 }
 
-/// Keeps the widgets' push token for the owner's server and logs it (ADR-030).
+/// Keeps the widgets' push token for the owner's server and logs only the number of widgets (ADR-030).
 @available(iOS 26.0, *)
 struct WidgetPushTokens: WidgetPushHandler {
     func pushTokenDidChange(_ pushInfo: WidgetPushInfo, widgets: [WidgetInfo]) {
         let token = pushInfo.token.map { String(format: "%02x", $0) }.joined()
         try? DataCache().write(token, "widgetPushToken")
-        ReloadLog.record(kind: "push", reason: "token \(token.prefix(8))… for \(widgets.count) widgets")
+        ReloadLog.record(kind: "push", reason: "registration for \(widgets.count) widgets")
     }
 }
 #endif

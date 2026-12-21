@@ -10,7 +10,7 @@ public enum GenerationMode: String, Codable, CaseIterable, Sendable {
 
 /// The widget size the user asked for; `auto` follows the image's aspect ratio.
 public enum SizeChoice: String, CaseIterable, Sendable {
-    case auto, small, medium, large, xlarge
+    case auto, small, medium, large, xlarge, circular, rectangular, inline
 
     public var family: SpecFamily? {
         switch self {
@@ -19,6 +19,9 @@ public enum SizeChoice: String, CaseIterable, Sendable {
         case .medium: .medium
         case .large: .large
         case .xlarge: .xlarge
+        case .circular: .circular
+        case .rectangular: .rectangular
+        case .inline: .inline
         }
     }
 }
@@ -275,7 +278,7 @@ public enum AIWidgetSchema {
                 "states": nullableEnum(Capabilities.stateSets.map(\.id)), "decorative": nullableString,
             ])),
             "name": JSONSchema.object(["en": JSONSchema.string, "ar": JSONSchema.string]),
-            "family": JSONSchema.enumeration(SpecFamily.homeScreen.map(\.rawValue)),
+            "family": JSONSchema.enumeration(SpecFamily.allCases.map(\.rawValue)),
             "theme": JSONSchema.enumeration(SpecTheme.allCases.map(\.rawValue)),
             "palette": JSONSchema.object(["bg": JSONSchema.string, "fg": JSONSchema.string, "accent": JSONSchema.string]),
             // ADR-029: the card's own shape, ratio and corners; layer frames are in its canvas.
@@ -693,6 +696,21 @@ public enum AIWidgetParser {
             throw AIValidationError(problems.joined(separator: "; "))
         case .success(var spec):
             problems += modeProblems(spec, mode: options.mode)
+            if spec.family.isLockScreen {
+                for layer in spec.allLayers {
+                    switch layer.content {
+                    case .button: problems.append("Remove buttons from this Lock Screen design.")
+                    case .icon, .text: break
+                    default:
+                        if spec.family == .inline { problems.append("Inline supports only text and an optional symbol.") }
+                    }
+                }
+                if spec.family == .inline {
+                    let texts = spec.allLayers.filter { if case .text = $0.content { return true }; return false }
+                    let icons = spec.allLayers.filter { if case .icon = $0.content { return true }; return false }
+                    if texts.count != 1 || icons.count > 1 { problems.append("Use one inline text and at most one icon.") }
+                }
+            }
             if enforceLayout { problems += overlappingTexts(spec) }
             guard problems.isEmpty else { throw AIValidationError(problems.joined(separator: "; ")) }
             var layout = LayoutRepair.clean
@@ -700,7 +718,7 @@ public enum AIWidgetParser {
             if !notes.isEmpty { spec.decorative = notes }
             // The post-pass may only add wiring: its result must still pass the AI rules (ADR-027).
             var autoWired: [String] = []
-            if autoWire {
+            if autoWire && !spec.family.isLockScreen {
                 let wired = AutoWire.apply(spec, inventory: listed, wiring: wiring)
                 if case .success(let checked) = SpecValidator(mode: .ai, checksTextOverlaps: false).validate(wired.spec) {
                     spec = checked

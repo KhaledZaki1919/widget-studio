@@ -84,7 +84,22 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
             let groups = pending
             pending.removeAll()
             eventTask = nil
-            await updateDevice(groups)
+            // A battery or track change must never block on EventKit or a network path.
+            let fresh = await DeviceData.read(groups: groups, language: RenderContext.preferredLanguage)
+            if groups.contains(.device) {
+                inputs.device.battery = fresh.battery
+                inputs.device.batteryCached = fresh.batteryCached
+                inputs.battery = fresh.battery?.level
+                inputs.device.live = inputs.device.live.filter { !$0.key.hasPrefix("battery.") }
+                recordBattery(fresh)
+            }
+            if groups.contains(.media) {
+                inputs.device.media = fresh.media
+                inputs.device.artwork = fresh.artwork
+                inputs.device.live = inputs.device.live.filter { !$0.key.hasPrefix("media.") }
+            }
+            inputs.device.live.merge(fresh.live) { _, new in new }
+            await RefreshEngine.changed(groups, reason: "device event")
         }
     }
 
@@ -98,12 +113,17 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
         inputs.device = device
         inputs.device.live.merge(extras) { _, new in new }
         inputs.battery = device.battery?.level
+        recordBattery(device)
+        await RefreshEngine.changed(changes, reason: "active")
+    }
+
+    private func recordBattery(_ device: DeviceValues) {
         let detail = inputs.battery.map { "\(Int(($0 * 100).rounded()))%" } ?? "unknown"
         let entry = SourceStatus.Entry(ok: inputs.battery != nil, detail: device.batteryCached ? "cached " + detail : detail,
                                        updated: device.battery?.measured, checked: .now)
         status.entries[.battery] = entry
         SourceStatus.record([.battery: entry], cache: cache, name: Self.appStatusName)
-        await RefreshEngine.changed(changes, reason: "device " + changes.map(\.rawValue).sorted().joined(separator: ","))
+
     }
 
     var isLocationAllowed: Bool { authorization == .authorizedWhenInUse || authorization == .authorizedAlways }

@@ -148,9 +148,15 @@ struct CreateFromImageView: View {
                     Text("detail.size.medium").tag(SizeChoice.medium)
                     Text("detail.size.large").tag(SizeChoice.large)
                     Text("detail.size.xlarge").tag(SizeChoice.xlarge)
+                    Text("detail.size.circular").tag(SizeChoice.circular)
+                    Text("detail.size.rectangular").tag(SizeChoice.rectangular)
+                    Text("detail.size.inline").tag(SizeChoice.inline)
                 }
-                .pickerStyle(.segmented)
+                .pickerStyle(.menu)
                 .accessibilityIdentifier("ax.create.size")
+                .onAppear {
+                    if let family = appState.creationFamily { options.size = SizeChoice(rawValue: family.rawValue) ?? .auto }
+                }
             }
             Section {
                 TextField("create.instructions.placeholder", text: $options.instructions, axis: .vertical)
@@ -349,7 +355,7 @@ struct CreateFromImageView: View {
         case .one(let rect, let shape, let size):
             crop = rect
             cardShape = shape
-            if size != .auto { options.size = size }
+            if size != .auto, appState.creationFamily == nil { options.size = size }
         case .all(let widgets):
             startBatch(widgets)
         }

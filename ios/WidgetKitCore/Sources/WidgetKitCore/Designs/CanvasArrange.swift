@@ -101,6 +101,27 @@ public enum CanvasArrange {
         return rounded(Frame(x: frame.x, y: frame.y, w: w, h: h))
     }
 
+    /// Handle axes are -1 for the leading edge, 0 for stationary and 1 for trailing.
+    /// Work in visible coordinates so the opposite corner stays fixed in RTL too.
+    public static func resize(_ frame: Frame, x: Int, y: Int, dx: Double, dy: Double,
+                              canvas: CGSize, lockAspect: Bool) -> Frame {
+        let right = frame.x + frame.w
+        let bottom = frame.y + frame.h
+        let maxW = x < 0 ? right : Double(canvas.width) - frame.x
+        let maxH = y < 0 ? bottom : Double(canvas.height) - frame.y
+        var w = x == 0 ? frame.w : min(maxW, max(4, frame.w + Double(x) * dx))
+        var h = y == 0 ? frame.h : min(maxH, max(4, frame.h + Double(y) * dy))
+        if lockAspect, x != 0, y != 0, frame.w > 0, frame.h > 0 {
+            let horizontal = w / frame.w
+            let vertical = h / frame.h
+            let proposed = abs(horizontal - 1) > abs(vertical - 1) ? horizontal : vertical
+            let factor = min(maxW / frame.w, maxH / frame.h, max(proposed, 4 / min(frame.w, frame.h)))
+            w = frame.w * factor
+            h = frame.h * factor
+        }
+        return clamped(Frame(x: x < 0 ? right - w : frame.x, y: y < 0 ? bottom - h : frame.y, w: w, h: h), canvas: canvas)
+    }
+
     public static func clamped(_ frame: Frame, canvas: CGSize) -> Frame {
         let w = min(max(frame.w, 0), Double(canvas.width))
         let h = min(max(frame.h, 0), Double(canvas.height))

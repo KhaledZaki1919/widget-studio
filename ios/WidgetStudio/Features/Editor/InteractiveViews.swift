@@ -218,6 +218,8 @@ enum WidgetPermissions {
                         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                             MPMediaLibrary.requestAuthorization { _ in continuation.resume() }
                         }
+                        live.observeMusic(true)
+                        live.deviceEvent(.media)
                     }
                 default:
                     break

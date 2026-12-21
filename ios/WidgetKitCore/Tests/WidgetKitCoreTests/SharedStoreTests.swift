@@ -24,6 +24,22 @@ private func redImage() -> CGImage? {
 
 /// ADR-015: the same store works with and without an App Group.
 struct SharedStoreTests {
+    @Test(arguments: [1, 2, 3])
+    func batchDelete(count: Int) throws {
+        let store = SharedStore(location: try tempLocation(shared: true))
+        let spec = try template()
+        let designs = (0..<3).map { SavedDesign(name: "Design \($0)", template: spec) }
+        for design in designs { try store.save(design) }
+        let ids = Set(designs.prefix(count).map(\.id))
+        try store.delete(ids: ids)
+        try store.delete(ids: ids)
+        #expect(Set(store.designs().map(\.id)) == Set(designs.dropFirst(count).map(\.id)))
+        #expect(Set(store.bin().map(\.id)) == ids)
+        for id in ids { try store.restoreFromBin(id: id) }
+        #expect(store.designs().count == 3)
+        #expect(store.bin().isEmpty)
+    }
+
     @Test(arguments: [true, false])
     func savesListsAndReloadsDesigns(shared: Bool) throws {
         let store = SharedStore(location: try tempLocation(shared: shared))

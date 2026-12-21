@@ -135,8 +135,6 @@ struct CounterTemplateWidgets: WidgetBundle {
 /// ADR-034: values from links, headlines, exchange rates.
 struct DataTemplateWidgets: WidgetBundle {
     var body: some Widget {
-        TemplateWidget<TemplateIDs.DataValue>()
-        TemplateWidget<TemplateIDs.DataHeadlines>()
         TemplateWidget<TemplateIDs.DataFx>()
     }
 }
@@ -144,6 +142,9 @@ struct DataTemplateWidgets: WidgetBundle {
 /// ADR-031: Lock Screen widgets, drawn by the same spec renderer in the system's one tint.
 struct LockTemplateWidgets: WidgetBundle {
     var body: some Widget {
+        SavedAccessoryWidget(size: .circular)
+        SavedAccessoryWidget(size: .rectangular)
+        SavedAccessoryWidget(size: .inline)
         TemplateWidget<TemplateIDs.LockRing>()
         TemplateWidget<TemplateIDs.LockClock>()
         TemplateWidget<TemplateIDs.LockPrayer>()
