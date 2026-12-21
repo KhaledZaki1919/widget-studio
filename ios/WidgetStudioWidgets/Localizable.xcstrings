@@ -1,6 +1,91 @@
 {
   "sourceLanguage": "ar",
   "strings": {
+    "widget.lock.circular": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دائري · تصميماتي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circular · My designs"
+          }
+        }
+      }
+    },
+    "widget.lock.rectangular": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مستطيل · تصميماتي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rectangular · My designs"
+          }
+        }
+      }
+    },
+    "widget.lock.inline": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سطر · تصميماتي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inline · My designs"
+          }
+        }
+      }
+    },
+    "widget.lock.choose": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط على الويدجت أثناء التخصيص لاختيار تصميم مناسب."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the widget while customizing to choose a matching design."
+          }
+        }
+      }
+    },
+    "widget.lock.edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر تصميمًا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose design"
+          }
+        }
+      }
+    },
     "widget.gap.noTasks": {
       "extractionState": "manual",
       "localizations": {

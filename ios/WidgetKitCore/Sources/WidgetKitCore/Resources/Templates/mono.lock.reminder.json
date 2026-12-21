@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.lock.reminder",
+  "category": "lock",
+  "name": {
+    "en": "Next reminder",
+    "ar": "التذكير القادم"
+  },
+  "family": "rectangular",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": {
+    "type": "solid",
+    "color": "@bg"
+  },
+  "layers": [
+    {
+      "type": "text",
+      "value": {
+        "en": "Reminder",
+        "ar": "تذكير"
+      },
+      "font": {
+        "family": "system",
+        "size": 12,
+        "weight": "semibold"
+      },
+      "color": "@fg",
+      "align": "center",
+      "maxLines": 1,
+      "frame": {
+        "x": 4,
+        "y": 4,
+        "w": 164,
+        "h": 18
+      }
+    },
+    {
+      "type": "text",
+      "value": "{{tasks.next.title}}",
+      "font": {
+        "family": "system",
+        "size": 16,
+        "weight": "semibold"
+      },
+      "color": "@fg",
+      "align": "center",
+      "maxLines": 1,
+      "frame": {
+        "x": 4,
+        "y": 23,
+        "w": 164,
+        "h": 26
+      }
+    },
+    {
+      "type": "text",
+      "value": "{{tasks.next.due}}",
+      "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "semibold"
+      },
+      "color": "@fg",
+      "align": "center",
+      "maxLines": 1,
+      "frame": {
+        "x": 4,
+        "y": 50,
+        "w": 164,
+        "h": 19
+      }
+    }
+  ],
+  "fields": []
+}

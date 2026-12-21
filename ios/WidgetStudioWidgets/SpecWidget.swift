@@ -142,9 +142,15 @@ struct DataTemplateWidgets: WidgetBundle {
 /// ADR-031: Lock Screen widgets, drawn by the same spec renderer in the system's one tint.
 struct LockTemplateWidgets: WidgetBundle {
     var body: some Widget {
+        #if WS_DEVELOPER
+        CircularPickWidget()
+        RectangularPickWidget()
+        InlinePickWidget()
+        #else
         CircularMyWidget()
         RectangularMyWidget()
         InlineMyWidget()
+        #endif
         TemplateWidget<TemplateIDs.LockRing>()
         TemplateWidget<TemplateIDs.LockClock>()
         TemplateWidget<TemplateIDs.LockPrayer>()

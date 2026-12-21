@@ -4,11 +4,8 @@ import SwiftUI
 import WidgetKit
 import WidgetKitCore
 
-// Developer mode only (ADR-014): the configurable widget from before ADR-013 (commit 997651a),
-// extended to saved designs. One kind per size; Edit Widget lists "My widgets" (saved designs
-// that fit, from SharedStore, which needs the App Group of a real Apple account) and every
-// template that fits, grouped and searchable, with an Appearance option. Not built in store
-// mode, because AppIntent widgets never render on the owner's Fast Store install (ADR-013).
+// Production uses WS_DEVELOPER and WS_APPSTORE. Keep existing kind and entity IDs on resize.
+private let homeFamilies: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge] + WidgetFamily.extraLargePortrait
 
 struct DeveloperWidgets: WidgetBundle {
     var body: some Widget {
@@ -60,7 +57,7 @@ struct SmallPickWidget: Widget {
                                provider: PickProvider<SmallPickIntent>()) { PickWidgetView(entry: $0) }
             .configurationDisplayName("widget.pick.name")
             .description("widget.pick.description")
-            .supportedFamilies([.systemSmall])
+            .supportedFamilies(homeFamilies)
             .contentMarginsDisabled()
     }
 }
@@ -71,7 +68,7 @@ struct MediumPickWidget: Widget {
                                provider: PickProvider<MediumPickIntent>()) { PickWidgetView(entry: $0) }
             .configurationDisplayName("widget.pick.name")
             .description("widget.pick.description")
-            .supportedFamilies([.systemMedium])
+            .supportedFamilies(homeFamilies)
             .contentMarginsDisabled()
     }
 }
@@ -82,7 +79,7 @@ struct LargePickWidget: Widget {
                                provider: PickProvider<LargePickIntent>()) { PickWidgetView(entry: $0) }
             .configurationDisplayName("widget.pick.name")
             .description("widget.pick.description")
-            .supportedFamilies([.systemLarge])
+            .supportedFamilies(homeFamilies)
             .contentMarginsDisabled()
     }
 }
@@ -232,12 +229,18 @@ enum PickCatalog {
 
     /// Saved designs (incl. AI-made ones) from SharedStore, then templates (`WidgetPicker`, tested in the package).
     static func items(size: SpecFamily) -> [Item] {
-        WidgetPicker.items(size: size)
+        WidgetPicker.choices(for: size)
     }
 
     static func entities<Entity>(for identifiers: [String], size: SpecFamily, make: Make<Entity>) -> [Entity] {
         let all = items(size: size)
-        return identifiers.compactMap { id in all.first { $0.id == id }.map { entity($0, make: make) } }
+        return identifiers.map { id in
+            if let key = WidgetPicker.canonical(id, in: all), let item = all.first(where: { $0.id == key }) {
+                return entity(item, make: make)
+            }
+            // Preserve an unavailable selection for later recovery, never suggest it to another instance.
+            return make(id, String(localized: "widget.pick.param"), "")
+        }
     }
 
     static func sections<Entity: AppEntity>(size: SpecFamily, make: Make<Entity>) -> IntentItemCollection<Entity> {
@@ -290,14 +293,19 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
     typealias Entry = PickEntry
     typealias Intent = Configuration
 
-    /// The gallery shows a template preview; a placed widget without a choice asks for one.
+    private func preview(_ size: SpecFamily) -> PickEntry {
+        let id = size == .rectangular ? "mono.lock.countdown" : TemplateLibrary.defaultID(for: size)
+        return Self.entry(itemID: "template:" + id, appearance: .template, date: .now, size: size)
+    }
+
     func placeholder(in context: Context) -> PickEntry {
-        Self.entry(itemID: "template:" + TemplateLibrary.defaultID(for: Configuration.size), appearance: .template, date: .now)
+        preview(SpecFamily(context.family) ?? Configuration.size)
     }
 
     func snapshot(for configuration: Configuration, in context: Context) async -> PickEntry {
-        let itemID = configuration.itemID ?? (context.isPreview ? "template:" + TemplateLibrary.defaultID(for: Configuration.size) : nil)
-        var snapshot = Self.entry(itemID: itemID, appearance: configuration.appearanceChoice, date: .now)
+        let size = SpecFamily(context.family) ?? Configuration.size
+        var snapshot = Self.entry(itemID: configuration.itemID, appearance: configuration.appearanceChoice, date: .now, size: size)
+        if context.isPreview && snapshot.spec == nil { snapshot = preview(size) }
         if let spec = snapshot.spec {
             snapshot.inputs = await WidgetData.cachedInputs(for: spec)
             snapshot.gap = LiveData.gap(for: spec, snapshot.inputs)
@@ -307,8 +315,11 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
 
     func timeline(for configuration: Configuration, in context: Context) async -> Timeline<PickEntry> {
         let now = Date.now
-        let first = Self.entry(itemID: configuration.itemID, appearance: configuration.appearanceChoice, date: now)
-        guard let spec = first.spec else { return Timeline(entries: [first], policy: .never) }
+        let size = SpecFamily(context.family) ?? Configuration.size
+        let first = Self.entry(itemID: configuration.itemID, appearance: configuration.appearanceChoice, date: now, size: size)
+        guard let spec = first.spec else {
+            return Timeline(entries: [first], policy: .after(now.addingTimeInterval(900)))
+        }
         let values = first.design?.fieldValues ?? [:]
         let inputs = await WidgetData.inputs(for: DataRequirements.groups(for: spec), tickers: MarketData.tickers(in: spec, fieldValues: values),
                                              feeds: FeedData.urls(in: spec, fieldValues: values), now: now)
@@ -323,32 +334,39 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
         return Timeline(entries: entries, policy: .after(reload))
     }
 
-    static func entry(itemID: String?, appearance: PickAppearance, date: Date) -> PickEntry {
+    static func entry(itemID: String?, appearance: PickAppearance, date: Date, size: SpecFamily) -> PickEntry {
         let store = SharedStore()
         switch WidgetPicker.resolve(itemID: itemID, store: store) {
         case .none:
             return PickEntry(date: date, spec: nil, design: nil, image: nil, problem: nil, appearance: appearance, needsChoice: true)
-        case .design(let design):
+        case .design(let design) where WidgetPicker.compatible(design.spec, with: size):
             // ADR-037: the design's own layout for this size, when it has one.
-            return PickEntry(date: date, spec: design.spec.layout(for: Configuration.size), design: design, image: design.imageFile.flatMap(store.image(named:)),
+            return PickEntry(date: date, spec: design.spec.layout(for: size), design: design, image: design.imageFile.flatMap(store.image(named:)),
                              problem: nil, appearance: appearance)
-        case .template(let spec):
-            return PickEntry(date: date, spec: spec.layout(for: Configuration.size), design: nil, image: nil, problem: nil, appearance: appearance)
-        case .missingDesign:
-            return PickEntry(date: date, spec: nil, design: nil, image: nil,
-                             problem: String(localized: "widget.pick.deleted"), appearance: appearance)
-        case .invalidTemplate(let description):
-            return PickEntry(date: date, spec: nil, design: nil, image: nil, problem: description, appearance: appearance)
+        case .template(let spec) where WidgetPicker.compatible(spec, with: size):
+            return PickEntry(date: date, spec: spec.layout(for: size), design: nil, image: nil, problem: nil, appearance: appearance)
+        default:
+            return PickEntry(date: date, spec: nil, design: nil, image: nil, problem: nil, appearance: appearance, needsChoice: true)
         }
     }
 }
 
 struct PickWidgetView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.widgetFamily) private var family
     let entry: PickEntry
 
     var body: some View {
-        if entry.needsChoice {
+        if let size = SpecFamily(family), size.isLockScreen {
+            if let spec = entry.spec, spec.family == size {
+                SpecWidgetContent(spec: spec, context: context)
+                    .environment(\.specActionButton, WidgetActionButtons.make)
+                    .privacySensitive()
+                    .widgetAccentable()
+            } else {
+                AccessoryPrompt(size: size)
+            }
+        } else if entry.needsChoice {
             PickPromptView()
         } else if let problem = entry.problem {
             WidgetProblemView(title: "Widget Studio", message: problem)

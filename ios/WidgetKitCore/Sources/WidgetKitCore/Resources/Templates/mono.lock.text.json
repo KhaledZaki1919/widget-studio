@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "mono.lock.text",
+  "category": "lock",
+  "name": {
+    "en": "Custom text",
+    "ar": "نص مخصص"
+  },
+  "family": "inline",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": {
+    "type": "solid",
+    "color": "@bg"
+  },
+  "layers": [
+    {
+      "type": "text",
+      "value": "{{field.title}}",
+      "font": {
+        "family": "system",
+        "size": 15,
+        "weight": "semibold"
+      },
+      "color": "@fg",
+      "align": "center",
+      "maxLines": 1,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 24
+      }
+    }
+  ],
+  "fields": [
+    {
+      "key": "title",
+      "type": "text",
+      "label": {
+        "en": "Text",
+        "ar": "النص"
+      },
+      "default": {
+        "en": "One step at a time",
+        "ar": "خطوة بخطوة"
+      }
+    }
+  ]
+}

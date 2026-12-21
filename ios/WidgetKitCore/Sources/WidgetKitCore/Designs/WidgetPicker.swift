@@ -37,6 +37,24 @@ public enum WidgetPicker {
         return designs + library
     }
 
+    /// A Home Screen intent cannot know the eventual size during entity lookup.
+    public static func choices(for size: SpecFamily, store: SharedStore = SharedStore()) -> [Item] {
+        items(size: size.isLockScreen ? size : .xlarge, store: store)
+    }
+
+    public static func canonical(_ id: String, in items: [Item]) -> String? {
+        if items.contains(where: { $0.id == id }) { return id }
+        let key = id.hasPrefix("design:") ? String(id.dropFirst(7)) : id
+        if let uuid = UUID(uuidString: key) {
+            return items.first { $0.isDesign && UUID(uuidString: String($0.id.dropFirst(7))) == uuid }?.id
+        }
+        return items.first { $0.id == "design:" + id || $0.id == "template:" + id }?.id
+    }
+
+    public static func compatible(_ spec: WidgetSpec, with size: SpecFamily) -> Bool {
+        size.isLockScreen || spec.family.isLockScreen ? spec.family == size : true
+    }
+
     /// Items whose name (either language) or category contains `query`; all items for an empty query.
     public static func search(_ query: String, in items: [Item]) -> [Item] {
         let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
@@ -48,8 +66,13 @@ public enum WidgetPicker {
 
     public static func resolve(itemID: String?, store: SharedStore = SharedStore()) -> Selection {
         guard let itemID else { return .none }
-        if itemID.hasPrefix("design:") {
-            return store.design(id: String(itemID.dropFirst("design:".count))).map(Selection.design) ?? .missingDesign
+        if !itemID.hasPrefix("template:") {
+            let key = itemID.hasPrefix("design:") ? String(itemID.dropFirst(7)) : itemID
+            let uuid = UUID(uuidString: key)
+            if let design = store.designs().first(where: { $0.id == key || (uuid != nil && UUID(uuidString: $0.id) == uuid) }) {
+                return .design(design)
+            }
+            if itemID.hasPrefix("design:") || uuid != nil { return .missingDesign }
         }
         let templateID = itemID.hasPrefix("template:") ? String(itemID.dropFirst("template:".count)) : itemID
         switch TemplateLibrary.load(id: templateID) {
