@@ -32,10 +32,27 @@ public struct SharedStore: Sendable {
     /// All saved designs, most recently updated first. An unreadable file reads as empty.
     public func designs() -> [SavedDesign] {
         guard let data = try? Data(contentsOf: designsURL) else { return [] }
+        if let designs = try? Self.decodeDesigns(data) { return designs.map { $0.upgradingMusicCard() } }
+        // A single unreadable legacy entry must not hide valid selections in the widget.
+        guard let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
+        return rows.compactMap { row in
+            try? Self.decodeDesigns(JSONSerialization.data(withJSONObject: [row])).first?.upgradingMusicCard()
+        }.sorted { $0.updated > $1.updated }
+    }
+
+    private static func decodeDesigns(_ data: Data) throws -> [SavedDesign] {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        let designs = (try? decoder.decode([SavedDesign].self, from: data)) ?? []
-        return designs.sorted { $0.updated > $1.updated }
+        return try decoder.decode([SavedDesign].self, from: data).sorted { $0.updated > $1.updated }
+    }
+
+    /// Fail closed on protected or damaged storage. Never write a partial read back over the original.
+    private func editableDesigns() throws -> [SavedDesign] {
+        do {
+            return try Self.decodeDesigns(Data(contentsOf: designsURL))
+        } catch CocoaError.fileReadNoSuchFile {
+            return []
+        }
     }
 
     public func design(id: String) -> SavedDesign? {
@@ -52,7 +69,7 @@ public struct SharedStore: Sendable {
     public func save(_ design: SavedDesign, now: Date = .now) throws -> SavedDesign {
         var design = design
         design.updated = now
-        var all = designs().filter { $0.id != design.id }
+        var all = try editableDesigns().filter { $0.id != design.id }
         all.insert(design, at: 0)
         try write(all)
         return design
@@ -86,7 +103,7 @@ public struct SharedStore: Sendable {
     /// Puts a deleted design back, with its photo (Undo, ADR-028).
     public func restore(_ design: SavedDesign, image: Data?) throws {
         if let file = design.imageFile, let image { try FileProtection.write(image, to: imagesFolder.appendingPathComponent(file)) }
-        var all = designs().filter { $0.id != design.id }
+        var all = try editableDesigns().filter { $0.id != design.id }
         all.append(design)
         try write(all)
         try writeBin(bin().filter { $0.design.id != design.id })
@@ -147,7 +164,7 @@ public struct SharedStore: Sendable {
     /// any active records, even when the filesystem runs out of space.
     public func delete(ids: Set<String>, now: Date = .now) throws {
         guard !ids.isEmpty else { return }
-        let all = designs()
+        let all = try editableDesigns()
         let removed = all.filter { ids.contains($0.id) }
         guard !removed.isEmpty else { return }
         let previous = bin(now: now)
@@ -194,7 +211,8 @@ public struct SharedStore: Sendable {
 
     /// Deletes photos no design (or binned design) refers to (after edits replace a photo).
     public func removeUnusedImages() {
-        let used = Set(designs().compactMap(\.imageFile) + bin().compactMap(\.design.imageFile))
+        guard let intact = try? editableDesigns() else { return }
+        let used = Set(intact.compactMap(\.imageFile) + bin().compactMap(\.design.imageFile))
         let files = (try? FileManager.default.contentsOfDirectory(atPath: imagesFolder.path)) ?? []
         for file in files where !used.contains(file) {
             try? FileManager.default.removeItem(at: imagesFolder.appendingPathComponent(file))

@@ -308,7 +308,7 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
         if context.isPreview && snapshot.spec == nil { snapshot = preview(size) }
         if let spec = snapshot.spec {
             snapshot.inputs = await WidgetData.cachedInputs(for: spec)
-            snapshot.gap = LiveData.gap(for: spec, snapshot.inputs)
+            snapshot.gap = context.isPreview ? nil : LiveData.gap(for: spec, snapshot.inputs)
         }
         return snapshot
     }
@@ -358,7 +358,9 @@ struct PickWidgetView: View {
 
     var body: some View {
         if let size = SpecFamily(family), size.isLockScreen {
-            if let spec = entry.spec, spec.family == size {
+            if let gap = entry.gap {
+                DataGapView(gap: gap, title: "")
+            } else if let spec = entry.spec, spec.family == size {
                 SpecWidgetContent(spec: spec, context: context)
                     .environment(\.specActionButton, WidgetActionButtons.make)
                     .privacySensitive()

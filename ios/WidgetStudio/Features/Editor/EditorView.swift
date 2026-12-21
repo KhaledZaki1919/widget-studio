@@ -62,7 +62,12 @@ struct EditorView: View {
                     layoutSection
                     switch pane {
                     case .content: contentPane
-                    case .style: appearanceSection
+                    case .style:
+                        if model.design.spec.family.isLockScreen {
+                            Text(model.previewLanguage == "ar" ? "يحدّد النظام لون شاشة القفل وخلفيتها." : "iOS sets the Lock Screen tint and background.")
+                        } else {
+                            appearanceSection
+                        }
                     case .layers: layersSection
                     case .more: morePane
                     }

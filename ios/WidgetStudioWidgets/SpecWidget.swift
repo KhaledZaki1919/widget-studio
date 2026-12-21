@@ -292,10 +292,22 @@ struct TemplateWidgetView: View {
 
 /// Why a template has no real data yet, in the app's language (never fake numbers, ADR-016).
 struct DataGapView: View {
+    @Environment(\.widgetFamily) private var family
     let gap: DataGap
     let title: String
 
     var body: some View {
+        if SpecFamily(family)?.isLockScreen == true {
+            Image(systemName: icon)
+                .accessibilityLabel(Text(message))
+                .widgetURL(URL(string: "widgetstudio://settings"))
+                .containerBackground(for: .widget) { Color.clear }
+        } else {
+            homeMessage
+        }
+    }
+
+    private var homeMessage: some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: icon)
                 .font(.title3)

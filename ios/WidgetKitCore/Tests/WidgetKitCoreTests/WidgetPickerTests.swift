@@ -27,6 +27,30 @@ struct WidgetPickerTests {
         #expect(WidgetPicker.choices(for: .small, store: store).allSatisfy { !$0.family.isLockScreen })
     }
 
+    @Test func invalidSiblingDoesNotHideOrOverwriteGoodDesign() throws {
+        let (store, clock, _) = try filled()
+        let data = try Data(contentsOf: store.designsURL)
+        var rows = try #require(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        rows.append(["id": "unreadable"])
+        let mixed = try JSONSerialization.data(withJSONObject: rows)
+        try mixed.write(to: store.designsURL)
+        #expect(store.design(id: clock.id) != nil)
+        #expect(throws: (any Error).self) { try store.save(clock) }
+        #expect(try Data(contentsOf: store.designsURL) == mixed)
+    }
+
+    @Test func originalMusicCardUpgradesWithoutTakingOverCustomLinks() throws {
+        let file = BulkImportTests.folder.appendingPathComponent("legacy-music.json")
+        let original = try JSONDecoder().decode(WidgetSpec.self, from: Data(contentsOf: file))
+        let store = try store()
+        let card = try store.save(SavedDesign(name: "Legacy", template: original))
+        let live = try #require(store.design(id: card.id))
+        #expect(live.spec.fields.isEmpty)
+        #expect(live.upgradingMusicCard() == live)
+        let custom = SavedDesign(name: "Custom", template: original, fieldValues: ["url": "https://example.org"])
+        #expect(custom.upgradingMusicCard() == custom)
+    }
+
     @Test func resizePreservesEveryMusicControl() throws {
         for id in ["mono.media.player", "mono.music.card"] {
             let spec = try TemplateLibrary.load(id: id).get()
