@@ -3,6 +3,34 @@ import Testing
 @testable import WidgetKitCore
 
 struct RefreshEngineTests {
+    @Test func levelAndRestingHeartRate() {
+        #expect(DeviceFormat.batterySymbol(0) == "battery.0")
+        #expect(DeviceFormat.batterySymbol(0.25) == "battery.25")
+        #expect(DeviceFormat.batterySymbol(0.50) == "battery.50")
+        #expect(DeviceFormat.batterySymbol(0.75) == "battery.75")
+        #expect(DeviceFormat.batterySymbol(1) == "battery.100")
+        var health = HealthExtras()
+        health.heart = [[1, 68], [2, 82]]
+        let values = health.values(now: .now, calendar: .current, sleepMinutes: nil)
+        #expect(values["heart.resting"] == nil)
+        #expect(values["heart.rate"] == .number(82, display: "82"))
+    }
+
+    @Test func concurrentActions() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for _ in 0..<12 {
+                group.addTask {
+                    let cache = DataCache(directory: directory)
+                    _ = try cache.modify(CounterState.cacheName, initial: CounterState()) { $0.increment() }
+                }
+            }
+            try await group.waitForAll()
+        }
+        #expect(CounterState.load(DataCache(directory: directory)).value == 12)
+    }
+
     @Test func measurementOrderingAndExpiry() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

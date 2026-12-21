@@ -32,7 +32,7 @@ public struct HealthExtras: Codable, Sendable, Equatable {
             for sample in samples where sample.count == 2 { bins[Int(sample[0] / 1200), default: []].append(sample[1]) }
             live["heart.today"] = .levels(bins.keys.sorted().compactMap { key in bins[key].map { $0.reduce(0, +) / Double($0.count) } })
         }
-        if let rest = resting ?? samples.compactMap({ $0.count == 2 ? $0[1] : nil }).min() { number("heart.resting", rest) }
+        if let rest = resting { number("heart.resting", rest) }
         if let variability { number("stress.level", Self.stress(variability)) }
         if let exerciseMinutes { number("activity.minutes", exerciseMinutes) }
         if let activeKcal { number("activity.kcal", activeKcal) }
@@ -74,10 +74,10 @@ extension HealthReader {
         let midnight = calendar.startOfDay(for: now)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: midnight) ?? midnight
         let bpm = HKUnit.count().unitDivided(by: .minute())
-        if let samples = try? await quantities(.heartRate, from: midnight, to: now, limit: 600, newestFirst: false) {
-            extras.heart = samples.map { [$0.startDate.timeIntervalSince(midnight), $0.quantity.doubleValue(for: bpm)] }
+        if let samples = try? await quantities(.heartRate, from: midnight, to: now, limit: 600, newestFirst: true) {
+            extras.heart = samples.reversed().map { [$0.startDate.timeIntervalSince(midnight), $0.quantity.doubleValue(for: bpm)] }
         }
-        extras.resting = try? await quantities(.restingHeartRate, from: yesterday, to: now, limit: 1, newestFirst: true).first?.quantity.doubleValue(for: bpm)
+        extras.resting = try? await quantities(.restingHeartRate, from: midnight, to: now, limit: 1, newestFirst: true).first?.quantity.doubleValue(for: bpm)
         extras.variability = try? await quantities(.heartRateVariabilitySDNN, from: yesterday, to: now, limit: 1, newestFirst: true).first?
             .quantity.doubleValue(for: .secondUnit(with: .milli))
         extras.exerciseMinutes = try? await sum(.appleExerciseTime, unit: .minute(), from: midnight, to: now)

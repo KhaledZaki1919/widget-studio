@@ -172,8 +172,13 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
         inputs.counter = CounterState.load(cache)
         inputs.stopwatch = StopwatchState.load(cache)
 
+        if let location = inputs.location, !isLocationAllowed || !(0..<86400).contains(now.timeIntervalSince(location.updated)) {
+            inputs.location = nil
+            inputs.weather = nil
+        }
         if isLocationAllowed, let fix = await oneFix() {
             let stored = await PlaceNames.store(fix, previous: inputs.location, now: now)
+            guard isLocationAllowed else { return }
             let latestLocation = cache.publish(stored, StoredLocation.cacheName, by: \.updated)
             inputs.location = latestLocation
             updates[.location] = .init(ok: true, detail: "fix ±\(Int(fix.horizontalAccuracy)) m", updated: now, checked: now)
@@ -191,8 +196,10 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
                 do {
                     let report = try await OpenMeteo.fetch(latitude: location.latitude, longitude: location.longitude,
                                                            unit: settings.temperatureUnit, now: now)
+                    guard isLocationAllowed else { return }
                     let latestReport = cache.publish(report, WeatherReport.cacheName, by: \.fetched)
-                    inputs.weather = latestReport.unit == settings.temperatureUnit ? latestReport : nil
+                    inputs.weather = latestReport.isFresh(now: .now, latitude: location.latitude,
+                                                           longitude: location.longitude, unit: settings.temperatureUnit) ? latestReport : nil
                     updates[.weather] = .init(ok: true, detail: "fetched", updated: now, checked: now)
                 } catch {
                     if inputs.weather?.isFresh(now: now, latitude: location.latitude, longitude: location.longitude,
@@ -264,6 +271,12 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
         let status = manager.authorizationStatus
         Task { @MainActor in
             self.authorization = status
+            if status == .denied || status == .restricted {
+                self.inputs.location = nil
+                self.inputs.weather = nil
+                self.cache.remove(StoredLocation.cacheName)
+                self.cache.remove(WeatherReport.cacheName)
+            }
             if status == .authorizedWhenInUse || status == .authorizedAlways { await self.refresh() }
             AppReloads.all("location access changed")
         }

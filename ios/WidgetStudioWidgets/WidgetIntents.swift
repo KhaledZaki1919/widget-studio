@@ -156,7 +156,7 @@ struct MediaControlIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        let done = MediaControl.perform(command)
+        let done = await MediaControl.send(command)
         WidgetLog.add("intent \(command) \(done ? "sent" : "not allowed")")
         if done {
             await RefreshEngine.changed([.media], reason: command)

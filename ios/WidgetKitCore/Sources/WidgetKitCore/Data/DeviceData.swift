@@ -64,9 +64,10 @@ public enum DeviceFormat {
 
     public static func batterySymbol(_ level: Double) -> String {
         switch level {
-        case ..<0.2: "battery.25"
-        case ..<0.45: "battery.50"
-        case ..<0.8: "battery.75"
+        case ..<0.125: "battery.0"
+        case ..<0.375: "battery.25"
+        case ..<0.625: "battery.50"
+        case ..<0.875: "battery.75"
         default: "battery.100"
         }
     }
@@ -124,7 +125,7 @@ public enum DeviceFormat {
 
     /// When nothing plays (or the app has no access), the title says so instead of "--".
     public static func nothingPlaying(language: String) -> BindingResolver.Value {
-        .text(language.hasPrefix("ar") ? "Ù„Ø§ ÙŠÙˆØ¬Ø¯ ØªØ´ØºÙŠÙ„" : "Not playing")
+        .text(language.hasPrefix("ar") ? "لا يوجد تشغيل" : "Not playing")
     }
 }
 
@@ -202,18 +203,20 @@ public enum DeviceData {
     /// now playing (ADR-027).
     private static func readMedia(into values: inout DeviceValues, language: String, now: Date) {
         guard MediaControl.isAuthorized else {
-            values.live["media.title"] = .text(language.hasPrefix("ar") ? "ÙŠÙ„Ø²Ù… Ø¥Ø°Ù† Ø§Ù„Ù…ÙˆØ³ÙŠÙ‚Ù‰" : "Music access required")
+            values.live["media.title"] = .text(language.hasPrefix("ar") ? "يلزم إذن الموسيقى" : "Music access required")
             return
         }
         let player = MPMusicPlayerController.systemMusicPlayer
         guard let item = player.nowPlayingItem else {
+            values.live["media.symbol"] = .text("play.fill")
+            values.live["media.playing"] = .text("0")
             values.live["media.title"] = DeviceFormat.nothingPlaying(language: language)
             return
         }
-        values.live["media.title"] = .text(item.title ?? "")
-        values.live["media.artist"] = .text(item.artist ?? "")
+        values.live["media.title"] = .text(item.title ?? BindingResolver.missing)
+        values.live["media.artist"] = .text(item.artist ?? BindingResolver.missing)
         values.live["media.album"] = .text(item.albumTitle ?? "")
-        values.live["media.app"] = .text(language.hasPrefix("ar") ? "Ø§Ù„Ù…ÙˆØ³ÙŠÙ‚Ù‰" : "Music")
+        values.live["media.app"] = .text(language.hasPrefix("ar") ? "الموسيقى" : "Music")
         let elapsed = player.currentPlaybackTime
         let playing = player.playbackState == .playing
         values.live["media.playing"] = .text(playing ? "1" : "0")
@@ -278,6 +281,30 @@ public enum MediaControl {
         MPMediaLibrary.authorizationStatus() == .authorized
         #else
         false
+        #endif
+    }
+
+    /// MediaPlayer commands may return before the system player has changed.
+    /// Yield only for a user command and stop as soon as its effect is visible.
+    @MainActor
+    public static func send(_ command: String) async -> Bool {
+        #if os(iOS)
+        guard isAuthorized else { return false }
+        let player = MPMusicPlayerController.systemMusicPlayer
+        let item = player.nowPlayingItem?.persistentID
+        let state = player.playbackState
+        let position = player.currentPlaybackTime
+        guard perform(command) else { return false }
+        for delay in [20, 40, 80, 160] {
+            if player.nowPlayingItem?.persistentID != item ||
+                (command == "media.playPause" && player.playbackState != state) ||
+                (command == "media.previous" && player.currentPlaybackTime < position) { break }
+            if Task.isCancelled { break }
+            try? await Task.sleep(for: .milliseconds(delay))
+        }
+        return true
+        #else
+        return false
         #endif
     }
 

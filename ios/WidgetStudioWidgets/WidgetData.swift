@@ -12,8 +12,12 @@ enum WidgetData {
     static func inputs(for groups: Set<Bindings.Group>, tickers: [String] = [], feeds: [String] = [], now: Date = .now) async -> LiveInputs {
         let cache = DataCache()
         let settings = AppSettings.load(cache)
-        var inputs = LiveInputs(counter: CounterState.load(cache), stopwatch: StopwatchState.load(cache), timer: TimerState.load(cache),
-                                settings: settings)
+        var inputs = LiveInputs(settings: settings)
+        // Independent reads overlap a location fix and weather request. Empty
+        // inputs must never trigger network, HealthKit, or cache writes.
+        async let healthResult = groups.contains(.health) ? Self.health(cache: cache, now: now) : nil
+        async let prices = tickers.isEmpty ? [:] : MarketData.refresh(tickers, cache: cache, now: now)
+        async let articles = feeds.isEmpty ? [:] : FeedData.refresh(feeds, cache: cache, now: now)
         var status: [SourceStatus.Source: SourceStatus.Entry] = [:]
 
         if !groups.isDisjoint(with: [.weather, .prayer, .location]) {
@@ -33,18 +37,17 @@ enum WidgetData {
         } else if groups.contains(.weather) {
             status[.weather] = .init(ok: false, detail: "no location", updated: nil, checked: now)
         }
-        if groups.contains(.health) {
-            let (health, entry) = await health(cache: cache, now: now)
+        if let (health, entry) = await healthResult {
             inputs.health = health
             status[.health] = entry
         }
         // ADR-029: prices of the spec's ticker fields.
         if !tickers.isEmpty {
-            inputs.device.live.merge(MarketData.values(await MarketData.refresh(tickers, cache: cache, now: now))) { _, new in new }
+            inputs.device.live.merge(MarketData.values(await prices)) { _, new in new }
         }
         // ADR-034: custom data from the URLs in the design's url fields.
         if !feeds.isEmpty {
-            inputs.device.live.merge(FeedData.values(await FeedData.refresh(feeds, cache: cache, now: now))) { _, new in new }
+            inputs.device.live.merge(FeedData.values(await articles)) { _, new in new }
         }
         // Sample volatile state last, after slow network and location work.
         let device = await DeviceData.read(groups: groups, language: RenderContext.preferredLanguage)
@@ -91,6 +94,10 @@ enum WidgetData {
         let groups = DataRequirements.groups(for: spec)
         inputs.device = await DeviceData.read(groups: groups, language: RenderContext.preferredLanguage)
         inputs.battery = inputs.device.battery?.level
+        if let place = inputs.location, !(0..<86400).contains(Date.now.timeIntervalSince(place.updated)) {
+            inputs.location = nil
+        }
+        if inputs.location == nil { inputs.weather = nil }
         if let place = inputs.location, let report = inputs.weather,
            !report.isFresh(now: .now, latitude: place.latitude, longitude: place.longitude, unit: inputs.settings.temperatureUnit) {
             inputs.weather = nil
@@ -103,6 +110,11 @@ enum WidgetData {
 
     static func location(cache: DataCache, now: Date) async -> (StoredLocation?, SourceStatus.Entry) {
         let cached = cache.read(StoredLocation.self, StoredLocation.cacheName)
+        // Multiple widgets frequently run together after activation. Reuse the
+        // app's recent fix before starting another potentially slow request.
+        if let cached, (0..<60).contains(now.timeIntervalSince(cached.updated)) {
+            return (cached, .init(ok: true, detail: "recent fix", updated: cached.updated, checked: now))
+        }
         let (authorized, fix) = await WidgetProbes.fix()
         guard let fix else {
             if let cached, (0..<86400).contains(now.timeIntervalSince(cached.updated)) {
