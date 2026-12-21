@@ -18,35 +18,37 @@ public enum DataRequirements {
 
     /// Every binding name in the spec's layers.
     static func bindingNames(in spec: WidgetSpec) -> [String] {
+        spec.allLayers.flatMap { bindingNames(in: $0) }
+    }
+
+    static func bindingNames(in layer: Layer) -> [String] {
         var strings: [String] = []
-        for layer in spec.allLayers {
-            strings += [layer.when, layer.rotation].compactMap { $0 }
-            switch layer.content {
-            case .text(let text):
-                strings += text.value.allValues + [text.live?.target].compactMap { $0 }
-                strings += (text.spans ?? []).flatMap(\.text.allValues)
-            case .icon(let icon): strings.append(icon.symbol)
-            case .dotGrid(let grid): strings.append(grid.values)
-            case .dotBars(let bars): strings += [bars.values] + (bars.labels?.allValues ?? [])
-            case .ring(let ring): strings.append(ring.progress)
-            case .forecastRow: break
-            case .analogClock(let clock): strings += [clock.timezone].compactMap { $0 }
-            case .button(let button): strings += [button.arg].compactMap { $0 }
-            case .list(let list):
-                for item in list.items {
-                    strings += item.title.allValues
-                    strings += item.detail?.allValues ?? []
-                    strings += item.subtitle?.allValues ?? []
-                    strings += item.detail2?.allValues ?? []
-                    if let done = item.done { strings.append(done) }
-                }
-            case .progressBar(let bar): strings += [bar.progress, bar.markers].compactMap { $0 }
-            case .image(let image): strings.append(image.source)
-            case .states(let states): strings += states.expanded.compactMap(\.when) + [states.value].compactMap { $0 }
-            case .chart(let chart): strings.append(chart.values)
-            case .shape(let shape): strings += [shape.progress].compactMap { $0 }
-            case .calendarMonth, .stack, .spacer, .unknown: break
+        strings += [layer.when, layer.rotation].compactMap { $0 }
+        switch layer.content {
+        case .text(let text):
+            strings += text.value.allValues + [text.live?.target].compactMap { $0 }
+            strings += (text.spans ?? []).flatMap(\.text.allValues)
+        case .icon(let icon): strings.append(icon.symbol)
+        case .dotGrid(let grid): strings.append(grid.values)
+        case .dotBars(let bars): strings += [bars.values] + (bars.labels?.allValues ?? [])
+        case .ring(let ring): strings.append(ring.progress)
+        case .forecastRow: break
+        case .analogClock(let clock): strings += [clock.timezone].compactMap { $0 }
+        case .button(let button): strings += [button.arg].compactMap { $0 }
+        case .list(let list):
+            for item in list.items {
+                strings += item.title.allValues
+                strings += item.detail?.allValues ?? []
+                strings += item.subtitle?.allValues ?? []
+                strings += item.detail2?.allValues ?? []
+                if let done = item.done { strings.append(done) }
             }
+        case .progressBar(let bar): strings += [bar.progress, bar.markers].compactMap { $0 }
+        case .image(let image): strings.append(image.source)
+        case .states(let states): strings += states.expanded.compactMap(\.when) + [states.value].compactMap { $0 }
+        case .chart(let chart): strings.append(chart.values)
+        case .shape(let shape): strings += [shape.progress].compactMap { $0 }
+        case .calendarMonth, .stack, .spacer, .unknown: break
         }
         return strings.flatMap(Bindings.names(in:))
     }

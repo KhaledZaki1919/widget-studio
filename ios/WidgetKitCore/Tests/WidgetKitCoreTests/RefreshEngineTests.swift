@@ -10,7 +10,10 @@ struct RefreshEngineTests {
         var inputs = LiveInputs()
         inputs.device.live = DeviceFormat.events([("Past", now.addingTimeInterval(-1), nil), ("First", now, nil), ("Second", later, "Hall")],
                                                 now: now, calendar: .current)
-        inputs.device.live.merge(DeviceFormat.eventExtras([(now, later, "A", "#000000"), (later, end, "B", "#FFFFFF")],
+        inputs.device.live.merge(DeviceFormat.eventExtras([
+            .init(start: now, end: later, calendar: "A", color: "#000000"),
+            .init(start: later, end: end, calendar: "B", color: "#FFFFFF")
+        ],
                                                           now: now, calendar: .current)) { _, new in new }
         #expect(inputs.device.live["calendar.1.end"] == .date(later))
         #expect(inputs.device.live["calendar.2.calendar"] == .text("B"))

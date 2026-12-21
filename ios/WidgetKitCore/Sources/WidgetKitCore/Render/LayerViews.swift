@@ -248,21 +248,15 @@ struct IconLayerView: View {
     @Environment(\.specAccented) private var accented
 
     var body: some View {
-        let fallback: String = switch layer.symbol {
-        case "{{media.symbol}}": "music.note"
-        case "{{battery.symbol}}": "battery.0"
-        case "{{weather.symbol}}": "cloud"
-        default: layer.symbol
-        }
-        let raw = resolver.soleValue(layer.symbol)?.display ?? fallback
-        let symbol = IconRendering.symbol(Icons.styled(raw, layer.style))
+        let raw = resolver.soleValue(layer.symbol)?.display ?? layer.symbol
+        let symbol = IconRendering.resolve(raw, binding: layer.symbol, style: layer.style)
         Group {
             if symbol == "bluetooth" {
                 // SF Symbols has no Bluetooth mark (ADR-029): drawn as a path.
                 BluetoothGlyph().stroke(Color(hex: layer.color), style: StrokeStyle(lineWidth: layer.size * scale * 0.09, lineCap: .round,
                                                                                    lineJoin: .round))
                     .frame(width: layer.size * scale * 0.55, height: layer.size * scale)
-            } else {
+            } else if let symbol {
                 Image(systemName: symbol)
                     .font(.system(size: layer.size * scale))
                     .foregroundStyle(Color(hex: layer.color))
@@ -273,19 +267,30 @@ struct IconLayerView: View {
     }
 }
 
-/// Which symbol to draw for a spec's name (ADR-029): a known one as is; an unknown one by its
-/// closest existing parent (`cloud.sun.rain.fill` → `cloud.sun.rain` → `cloud.sun` …), else a question mark.
+/// Resolve supported symbols on the running OS. An unresolved binding is
+/// never an SF Symbol name. Keep its layout space without inventing a state.
 enum IconRendering {
-    static func symbol(_ name: String) -> String {
-        if name == "bluetooth" { return name }
-        guard Icons.isSymbolName(name) else { return "questionmark" }
+    static func resolve(_ raw: String, binding: String, style: IconStyle? = nil) -> String? {
+        if raw == "bluetooth" { return raw }
+        if let symbol = symbol(Icons.styled(raw, style)) ?? symbol(raw) { return symbol }
+        guard let name = Bindings.soleBinding(binding) else { return nil }
+        switch name {
+        case "media.symbol": return "music.note"
+        case "volume.symbol": return "speaker"
+        case "weather.symbol": return "cloud"
+        default: return nil
+        }
+    }
+
+    static func symbol(_ name: String) -> String? {
+        guard Icons.isSymbolName(name), !name.hasPrefix("questionmark") else { return nil }
         var parts = name.split(separator: ".").map(String.init)
         while !parts.isEmpty {
             let candidate = parts.joined(separator: ".")
             if exists(candidate) { return candidate }
             parts.removeLast()
         }
-        return "questionmark"
+        return nil
     }
 
     static func exists(_ name: String) -> Bool {

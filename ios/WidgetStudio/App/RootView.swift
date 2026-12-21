@@ -175,18 +175,22 @@ enum WidgetActions {
                 return .hint(needsValue(capability, language: language))
             }
             UIApplication.shared.open(target)
-        case "calendar.open": open("calshow://")
-        case "reminders.open": open("x-apple-reminderkit://")
-        case "weather.open": open("weather://")
-        // ADR-029: the Clock app (alarms, world clock) and Apple Health.
-        case "alarm.open": open("clock-alarm://")
-        case "clock.open": open("clock-worldclock://")
-        case "health.open": open("x-apple-health://")
-        case "media.open": open("music://")
-        default: break
+        default:
+            guard let link = appLinks[id] else { return .hint(capability.hintText(language: language, platform: .ios)) }
+            open(link)
         }
         return .done
     }
+
+    private static let appLinks = [
+        "calendar.open": "calshow://",
+        "reminders.open": "x-apple-reminderkit://",
+        "weather.open": "weather://",
+        "alarm.open": "clock-alarm://",
+        "clock.open": "clock-worldclock://",
+        "health.open": "x-apple-health://",
+        "media.open": "music://",
+    ]
 
     private static func open(_ link: String) {
         if let url = URL(string: link) { UIApplication.shared.open(url) }

@@ -102,7 +102,7 @@ class Icons(assets: AssetManager) {
     fun isAllowed(symbol: String) = map.containsKey(symbol)
 
     /** ADR-029: a whitelisted symbol by its name; any other SF Symbol by its closest known parent, then by its words. */
-    fun material(symbol: String): String {
+    fun material(symbol: String): String? {
         map[symbol]?.let { return it }
         var parts = symbol.split(".")
         while (parts.size > 1) {
@@ -110,7 +110,7 @@ class Icons(assets: AssetManager) {
             map[parts.joinToString(".")]?.let { return it }
             map[parts.joinToString(".") + ".fill"]?.let { return it }
         }
-        return symbol.split(".").firstNotNullOfOrNull { IconWords.words[it] } ?: "help"
+        return symbol.split(".").firstNotNullOfOrNull { IconWords.words[it] }
     }
 }
 

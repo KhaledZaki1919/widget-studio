@@ -277,7 +277,13 @@ internal class Drawing(val renderer: SpecRenderer, val spec: WidgetSpec, val con
         val raw = resolver.soleValue(icon.symbol)?.let(resolver::display) ?: icon.symbol
         // ADR-029: any SF Symbol name maps to a Material symbol; outline draws the unfilled font.
         val outline = icon.style == "outline" || (icon.style == null && !raw.contains(".fill") && renderer.icons.isAllowed(raw.replace(Regex("$"), ".fill")))
-        drawSymbol(canvas, renderer.icons.material(raw), rect.centerX(), rect.centerY(), (icon.size * scale).toFloat(), color(icon.color), outline)
+        val glyph = renderer.icons.material(raw) ?: when (icon.symbol) {
+            "{{media.symbol}}" -> "music_note"
+            "{{weather.symbol}}" -> "cloud"
+            "{{volume.symbol}}" -> "volume_up"
+            else -> return
+        }
+        drawSymbol(canvas, glyph, rect.centerX(), rect.centerY(), (icon.size * scale).toFloat(), color(icon.color), outline)
     }
 
     /** A Material Symbols glyph by ligature, centered on (cx, cy), about [size] px tall; [outline] uses the unfilled font. */

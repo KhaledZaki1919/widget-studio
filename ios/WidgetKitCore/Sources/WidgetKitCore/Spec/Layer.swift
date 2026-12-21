@@ -91,6 +91,10 @@ public struct Layer: Codable, Sendable, Equatable {
         try container.encodeIfPresent(shadow, forKey: .shadow)
         try container.encodeIfPresent(blur, forKey: .blur)
         try container.encodeIfPresent(blend, forKey: .blend)
+        try encodePayload(to: encoder)
+    }
+
+    private func encodePayload(to encoder: Encoder) throws {
         switch content {
         case .text(let layer): try layer.encode(to: encoder)
         case .image(let layer): try layer.encode(to: encoder)
@@ -118,7 +122,7 @@ extension Layer {
     /// `rotation` may be written as a number (`45`) or a string (`"{{qibla.bearing}}"`).
     static func decodeNumberOrString(_ container: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) throws -> String? {
         if let number = try? container.decodeIfPresent(Double.self, forKey: key) {
-            return number.rounded() == number ? String(Int(number)) : String(number)
+            return Int(exactly: number).map(String.init) ?? String(number)
         }
         return try container.decodeIfPresent(String.self, forKey: key)
     }

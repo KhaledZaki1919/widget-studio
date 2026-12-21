@@ -325,6 +325,9 @@ struct CreateFromImageView: View {
         }
     }
 
+}
+
+extension CreateFromImageView {
     // MARK: Actions
 
     private func load(_ item: PhotosPickerItem) async {

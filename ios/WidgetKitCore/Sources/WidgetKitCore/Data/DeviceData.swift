@@ -104,8 +104,15 @@ public enum DeviceFormat {
         return live
     }
 
+    public struct CalendarDetails: Sendable {
+        public let start: Date
+        public let end: Date
+        public let calendar: String
+        public let color: String
+    }
+
     /// ADR-029: `calendar.N.end`, `.calendar`, `.color` and `calendar.next.end`, in the order of `events`.
-    public static func eventExtras(_ events: [(start: Date, end: Date, calendar: String, color: String)], now: Date,
+    public static func eventExtras(_ events: [CalendarDetails], now: Date,
                                    calendar: Calendar) -> [String: BindingResolver.Value] {
         var live: [String: BindingResolver.Value] = [:]
         let upcoming = events.filter { $0.start >= now }.sorted { $0.start < $1.start }
@@ -238,7 +245,7 @@ public enum DeviceData {
         let events = found.map { (title: $0.title ?? "", start: $0.startDate ?? now, location: $0.location) }
         // ADR-029: end time, calendar name and color.
         let extras = found.map { event in
-            (start: event.startDate ?? now, end: event.endDate ?? now, calendar: event.calendar?.title ?? "",
+            CalendarDetails(start: event.startDate ?? now, end: event.endDate ?? now, calendar: event.calendar?.title ?? "",
              color: event.calendar.flatMap { HexColor.hex($0.cgColor) } ?? "#8E8E93")
         }
         return DeviceFormat.events(events, now: now, calendar: calendar)

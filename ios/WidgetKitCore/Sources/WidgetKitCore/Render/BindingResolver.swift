@@ -279,6 +279,9 @@ public struct BindingResolver {
         }
     }
 
+}
+
+extension BindingResolver {
     // MARK: Hours and week days (ADR-029)
 
     /// The hours from the current one on.

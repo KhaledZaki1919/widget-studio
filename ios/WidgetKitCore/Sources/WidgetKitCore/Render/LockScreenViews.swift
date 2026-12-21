@@ -14,8 +14,8 @@ public struct InlineSpecView: View {
 
     public var body: some View {
         let parts = InlineSpecLine.make(spec: spec, context: context)
-        if let symbol = parts.symbol {
-            Label { Text(verbatim: parts.text) } icon: { Image(systemName: IconRendering.symbol(symbol)) }
+        if let symbol = parts.symbol.flatMap(IconRendering.symbol) {
+            Label { Text(verbatim: parts.text) } icon: { Image(systemName: symbol) }
         } else {
             Text(verbatim: parts.text)
         }

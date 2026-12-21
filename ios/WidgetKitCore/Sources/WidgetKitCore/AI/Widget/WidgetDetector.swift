@@ -388,13 +388,23 @@ public enum WidgetDetector {
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         let ring = max(4, Int(0.04 * Double(max(rect.width, rect.height))))
         let outer = rect.insetBy(dx: CGFloat(-ring), dy: CGFloat(-ring))
-        var counts: [Int: (count: Int, r: Int, g: Int, b: Int)] = [:]
+        struct Bucket {
+            var samples = 0
+            var red = 0
+            var green = 0
+            var blue = 0
+        }
+        var counts: [Int: Bucket] = [:]
         func add(_ x: Int, _ y: Int) {
             let index = (y * width + x) * 4
             let (r, g, b) = (Int(pixels[index]), Int(pixels[index + 1]), Int(pixels[index + 2]))
             let key = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4)
-            let entry = counts[key] ?? (0, 0, 0, 0)
-            counts[key] = (entry.count + 1, entry.r + r, entry.g + g, entry.b + b)
+            var entry = counts[key] ?? Bucket()
+            entry.samples += 1
+            entry.red += r
+            entry.green += g
+            entry.blue += b
+            counts[key] = entry
         }
         let step = max(1, max(width, height) / 400)
         for y in stride(from: 0, to: height, by: step) {
@@ -405,7 +415,7 @@ public enum WidgetDetector {
                 if inRing || onEdge { add(x, y) }
             }
         }
-        guard let best = counts.values.max(by: { $0.count < $1.count }), best.count > 0 else { return nil }
-        return String(format: "#%02X%02X%02X", best.r / best.count, best.g / best.count, best.b / best.count)
+        guard let best = counts.values.max(by: { $0.samples < $1.samples }) else { return nil }
+        return String(format: "#%02X%02X%02X", best.red / best.samples, best.green / best.samples, best.blue / best.samples)
     }
 }
