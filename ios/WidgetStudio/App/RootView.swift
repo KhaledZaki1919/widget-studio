@@ -144,16 +144,11 @@ enum WidgetActions {
         if capability.support(on: .ios) == .unsupported {
             return .hint(capability.hintText(language: language, platform: .ios))
         }
-        if id == ButtonLayer.Action.shortcutRun.rawValue {
-            if arg.isEmpty { return .hint(needsValue(capability, language: language)) }
-            tiles.tap(arg)
+        if let name = ShortcutLinks.fallback(action: id, argument: arg) {
+            tiles.tap(name)
             return .done
         }
-        // Shortcut actions, and media controls that reach the app (arg "shortcut", or no Apple Music access).
-        if let shortcut = capability.shortcut, capability.support(on: .ios) == .shortcut || capability.group == "media" {
-            tiles.tap(shortcut.name)
-            return .done
-        }
+        if id == ButtonLayer.Action.shortcutRun.rawValue { return .hint(needsValue(capability, language: language)) }
         switch id {
         case "compass.open":
             return .compass

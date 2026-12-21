@@ -245,7 +245,7 @@ public enum DeviceData {
         let events = found.map { (title: $0.title ?? "", start: $0.startDate ?? now, location: $0.location) }
         // ADR-029: end time, calendar name and color.
         let extras = found.map { event in
-            CalendarDetails(start: event.startDate ?? now, end: event.endDate ?? now, calendar: event.calendar?.title ?? "",
+            DeviceFormat.CalendarDetails(start: event.startDate ?? now, end: event.endDate ?? now, calendar: event.calendar?.title ?? "",
              color: event.calendar.flatMap { HexColor.hex($0.cgColor) } ?? "#8E8E93")
         }
         return DeviceFormat.events(events, now: now, calendar: calendar)

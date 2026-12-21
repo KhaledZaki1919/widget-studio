@@ -407,8 +407,8 @@ struct ButtonLayerView: View {
     var body: some View {
         if let custom, let button = custom(layer.action, layer.arg.map(resolver.render)) {
             button
-        } else if layer.action == .shortcutRun, let name = layer.arg.map(resolver.render),
-                  TileSetupState.load().shouldRun(name), let destination = ShortcutLinks.run(name: name) {
+        } else if let name = ShortcutLinks.fallback(action: layer.action.rawValue, argument: layer.arg.map(resolver.render)),
+                  let destination = TileSetupState.load().destination(for: name) {
             Link(destination: destination) { Color.clear.contentShape(Rectangle()) }
         } else if let url = actionURL {
             Link(destination: url) {

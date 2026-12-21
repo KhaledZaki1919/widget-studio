@@ -9572,6 +9572,125 @@
         }
       }
     },
+    "tiles.link.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ربط اختصار موجود"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use an existing shortcut"
+          }
+        }
+      }
+    },
+    "tiles.link.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاسم بالضبط في تطبيق الاختصارات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exact name in Shortcuts"
+          }
+        }
+      }
+    },
+    "tiles.link.reuse": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختيار اسم محفوظ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a saved name"
+          }
+        }
+      }
+    },
+    "tiles.link.test": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ربط وتشغيل الآن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link and run now"
+          }
+        }
+      }
+    },
+    "tiles.link.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيُشغّل الاختصار ويحفظ اسمه لهذا الإجراء في كل الويدجت. قد يفتح تطبيق الاختصارات ويطلب إذنًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This runs the shortcut and saves the name for this action across widgets. Shortcuts may open and ask for permission."
+          }
+        }
+      }
+    },
+    "tiles.link.error": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر حفظ الاختصار. حاول مرة أخرى."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t save the shortcut. Try again."
+          }
+        }
+      }
+    },
+    "tiles.search": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابحث في الإجراءات والاختصارات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search actions and shortcuts"
+          }
+        }
+      }
+    },
     "tiles.list.title": {
       "extractionState": "manual",
       "localizations": {

@@ -287,7 +287,8 @@ internal class Drawing(val renderer: SpecRenderer, val spec: WidgetSpec, val con
     }
 
     /** A Material Symbols glyph by ligature, centered on (cx, cy), about [size] px tall; [outline] uses the unfilled font. */
-    fun drawSymbol(canvas: Canvas, name: String, cx: Float, cy: Float, size: Float, color: Int, outline: Boolean = false) {
+    fun drawSymbol(canvas: Canvas, name: String?, cx: Float, cy: Float, size: Float, color: Int, outline: Boolean = false) {
+        if (name == null) return
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = if (outline) renderer.fonts.symbolsOutline else renderer.fonts.symbols
             textSize = size * 1.1f

@@ -28,7 +28,8 @@ struct FeedDataTests {
         let feed = FeedData.parse(rss, fragment: nil, now: now)
         #expect(feed?.titles == ["First & best", "Second"])
         #expect(feed?.value == "First & best")
-        let atom = Data(#"<feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="text">A</title></entry>"#.utf8) + Data(#"<entry><title>B</title></entry><entry><title>C</title></entry><entry><title>D</title></entry></feed>"#.utf8)
+        let atom = Data(#"<feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="text">A</title></entry>"#.utf8)
+            + Data(#"<entry><title>B</title></entry><entry><title>C</title></entry><entry><title>D</title></entry></feed>"#.utf8)
         #expect(FeedData.parse(atom, fragment: nil, now: now)?.titles == ["A", "B", "C"])
     }
 

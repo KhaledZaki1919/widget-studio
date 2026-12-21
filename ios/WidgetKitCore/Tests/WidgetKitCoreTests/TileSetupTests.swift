@@ -5,6 +5,25 @@ import Testing
 struct TileSetupTests {
     let now = Date(timeIntervalSince1970: 1_792_591_500)
 
+    @Test func mappedShortcutSurvivesReloadAndReportsTheOriginalTile() throws {
+        var state = TileSetupState()
+        let target = "إضاءة + 50% & #1"
+        state.confirm("Torch", installedName: " \(target) ", now: now)
+        state.confirm("Other", installedName: target, now: now)
+        let restored = try JSONDecoder().decode(TileSetupState.self, from: JSONEncoder().encode(state))
+        #expect(restored.savedTargets == [target])
+        let url = try #require(restored.destination(for: "Torch"))
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+        #expect(items?.first { $0.name == "name" }?.value == target)
+        #expect(items?.first { $0.name == "x-error" }?.value == ShortcutLinks.setup(name: "Torch", error: true)?.absoluteString)
+        state.recordError("Torch", now: now)
+        #expect(state.destination(for: "Torch") == nil)
+        #expect(state.destination(for: "Other") != nil)
+        #expect(ShortcutLinks.fallback(action: "shortcut.run", argument: " {{field.name}} ") == nil)
+        #expect(ShortcutLinks.fallback(action: "shortcut.run", argument: " Torch ") == "Torch")
+        #expect(ShortcutLinks.fallback(action: "unknown", argument: target) == nil)
+    }
+
     @Test func templateNamesGetTheirExactActions() {
         #expect(ShortcutRecipe.forName("Wi-Fi").action == "Set Wi-Fi")
         #expect(ShortcutRecipe.forName("Torch").action == "Set Flashlight")

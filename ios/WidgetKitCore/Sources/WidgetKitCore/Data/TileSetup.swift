@@ -72,12 +72,12 @@ public struct ShortcutRecipe: Sendable, Equatable {
     }
 }
 
-/// Which tile Shortcuts the user has set up (the app's own container; tile taps always come to
-/// the app, so this needs no App Group).
+/// User-confirmed mappings shared with the widget through the App Group.
 public struct TileSetupState: Codable, Sendable, Equatable {
     public struct Entry: Codable, Sendable, Equatable {
         /// The name as the user wrote it (entries are keyed case-insensitively).
         public var name: String?
+        public var installedName: String?
         /// When the user said "I created it"; nil = not set up yet.
         public var confirmed: Date?
         public var lastRun: Date?
@@ -117,7 +117,25 @@ public struct TileSetupState: Codable, Sendable, Equatable {
         status(name) == .ready
     }
 
-    public mutating func confirm(_ name: String, now: Date = .now) {
+    public func target(for name: String) -> String {
+        let entry = entries[Self.key(name)]
+        return entry?.installedName ?? entry?.name ?? name
+    }
+
+    public func destination(for name: String) -> URL? {
+        guard shouldRun(name) else { return nil }
+        return ShortcutLinks.run(name: target(for: name), tile: name)
+    }
+
+    public var savedTargets: [String] {
+        Set(entries.values.compactMap(\.name).filter(shouldRun).map { target(for: $0) }).sorted()
+    }
+
+    public mutating func confirm(_ name: String, installedName: String? = nil, now: Date = .now) {
+        let target = (installedName ?? name).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !Self.key(name).isEmpty, !target.isEmpty else { return }
+        entries[Self.key(name), default: Entry()].installedName = target
+        entries[Self.key(name)]?.lastError = nil
         entries[Self.key(name), default: Entry()].confirmed = now
         entries[Self.key(name)]?.name = name
     }
@@ -147,14 +165,27 @@ public struct TileSetupState: Codable, Sendable, Equatable {
 public enum ShortcutLinks {
     /// Runs the Shortcut; if Shortcuts can't (no Shortcut with that name, or it failed), it calls
     /// back `widgetstudio://tiles/setup?name=…&error=1`, which opens the tile's setup screen.
-    public static func run(name: String) -> URL? {
+    /// Called only after the native widget control declined the action.
+    public static func fallback(action: String, argument: String?) -> String? {
+        guard let capability = Capabilities.action(action), capability.support(on: .ios) != .unsupported else { return nil }
+        if action == ButtonLayer.Action.shortcutRun.rawValue {
+            let name = argument?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !name.isEmpty, !name.contains("{{"), name != "--" else { return nil }
+            return name
+        }
+        guard capability.support(on: .ios) == .shortcut || capability.group == "media" else { return nil }
+        return capability.shortcut?.name
+    }
+
+    public static func run(name: String, tile: String? = nil) -> URL? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let error = setup(name: trimmed, error: true) else { return nil }
+        guard !trimmed.isEmpty, let error = setup(name: tile ?? trimmed, error: true) else { return nil }
         var components = URLComponents()
         components.scheme = "shortcuts"
         components.host = "x-callback-url"
         components.path = "/run-shortcut"
         components.queryItems = [URLQueryItem(name: "name", value: trimmed), URLQueryItem(name: "x-error", value: error.absoluteString)]
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return components.url
     }
 
@@ -165,6 +196,7 @@ public enum ShortcutLinks {
         components.host = "tiles"
         components.path = "/setup"
         components.queryItems = [URLQueryItem(name: "name", value: name)] + (error ? [URLQueryItem(name: "error", value: "1")] : [])
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return components.url
     }
 

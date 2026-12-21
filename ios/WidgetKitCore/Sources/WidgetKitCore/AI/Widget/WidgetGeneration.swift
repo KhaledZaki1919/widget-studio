@@ -495,6 +495,9 @@ public enum AIWidgetParser {
         return .object(card)
     }
 
+}
+
+extension AIWidgetParser {
     /// Every widget of a reply: one object, or `{"widgets": [...]}` (ADR-029). Each widget is parsed on its own;
     /// the failures are collected and named ("Widget 2 «Weather»: layers[3]…") so one fix request covers them all.
     public static func parseAll(_ text: String, options: GenerationOptions, idPrefix: String, enforceLayout: Bool = true) throws -> [Parsed] {
