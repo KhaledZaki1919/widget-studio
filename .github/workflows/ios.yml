@@ -414,6 +414,14 @@ jobs:
             CURRENT_PROJECT_VERSION=$((1000 + ${{ github.run_number }})) \
             2>&1 | tee build/archive.log | grep -E "error:|warning: .*(sign|profile|entitlement)|ARCHIVE" || true
           test -d build/WidgetStudio.xcarchive
+          app=build/WidgetStudio.xcarchive/Products/Applications/WidgetStudio.app
+          expected=$((1000 + ${{ github.run_number }}))
+          for plist in "$app/Info.plist" "$app"/PlugIns/*.appex/Info.plist; do
+            actual=$(plutil -extract CFBundleVersion raw -o - "$plist")
+            version=$(plutil -extract CFBundleShortVersionString raw -o - "$plist")
+            echo "$plist version $version build $actual"
+            test "$actual" = "$expected" || exit 1
+          done
 
       - name: Export and upload to App Store Connect
         if: steps.secrets.outputs.ready == 'true'
