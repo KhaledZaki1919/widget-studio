@@ -4,9 +4,9 @@
 #
 #   bash ~/Documents/widget/ios/scripts/upload-from-mac.sh
 #
-# It asks for the Issuer ID (App Store Connect → Users and Access → Integrations). It signs with the Apple Distribution
+# The Issuer ID comes from issuer-id.txt in the signing folder, else it asks (App Store Connect → Users and Access → Integrations). It signs with the Apple Distribution
 # certificate of the login keychain (macOS asks once to allow codesign: Always Allow), or, on a Mac without it, with
-# dist.p12 and its password. Nothing it asks for is saved.
+# dist.p12 and its password. Passwords are never saved.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
@@ -20,6 +20,7 @@ KEY_ID=$(basename "$KEY" .p8); KEY_ID=${KEY_ID#AuthKey_}
 HAS_IDENTITY=no
 if security find-identity -p codesigning | grep -q "Apple Distribution"; then HAS_IDENTITY=yes; fi
 if [ "$HAS_IDENTITY" = no ] && [ -z "${DIST_CERT_PASSWORD:-}" ]; then read -r -s -p "dist.p12 password: " DIST_CERT_PASSWORD; echo; fi
+if [ -z "${ASC_ISSUER_ID:-}" ] && [ -s "$SIGNING/issuer-id.txt" ]; then ASC_ISSUER_ID=$(cat "$SIGNING/issuer-id.txt"); fi
 if [ -z "${ASC_ISSUER_ID:-}" ]; then read -r -p "Issuer ID: " ASC_ISSUER_ID; fi
 
 TMP=$(mktemp -d)

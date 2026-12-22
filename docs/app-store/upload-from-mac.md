@@ -1,4 +1,18 @@
-# الرفع على App Store من الماك (ADR-040)
+# الرفع على TestFlight من الماك (ADR-043)
+
+```
+bash ~/Documents/widget/ios/scripts/upload-from-mac.sh      # يبني ويوقّع ويرفع
+bash ~/Documents/widget/ios/scripts/testflight-status.sh    # وصلت TestFlight ولا لسه
+```
+- **قبل الرفع:** كل الاختبارات تنجح على محاكي الماك. من غير GitHub.
+- **التوقيع:** بشهادة Apple Distribution الموجودة في Keychain الماك، من غير كلمة سر.
+- **ملفات التوقيع:** في `~/Documents/WidgetStudio-signing` (خارج المشروع). ممنوع تدخل git أو تتطبع أو تتبعت لحد، وكلمات السر ماتتحفظش في أي ملف.
+- **السجلات:** `ios/build/archive.log` و `ios/build/export.log`.
+- **التجديد:** الشهادة والـ profiles تنتهي 2027-12-20. ومن أبريل 2027 Apple تطلب Xcode 27.
+
+---
+
+# الطريقة القديمة: Xcode Organizer (ADR-040)
 
 ## مرة واحدة على الماك
 1. نزّل **Xcode** من Mac App Store (الأحدث؛ Xcode 27 يضيف المقاس الكبير جدًا تلقائيًا) وافتحه مرة ليكمل التثبيت.
