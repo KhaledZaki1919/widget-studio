@@ -112,10 +112,10 @@ struct CalendarListTests {
 
     @Test func progressBarRules() {
         #expect(issues(.progressBar(ProgressBarLayer(progress: "{{battery.level}}", color: "#000000"))).isEmpty)
-        #expect(issues(.progressBar(ProgressBarLayer(progress: "0.4", color: "#000000", segments: 10))).isEmpty)
+        #expect(issues(.progressBar(ProgressBarLayer(progress: "0.4", color: "#000000", segments: 60))).isEmpty)
         #expect(issues(.progressBar(ProgressBarLayer(progress: "1.5", color: "#000000"))).contains { $0.path == "layers[0].progress" })
         #expect(issues(.progressBar(ProgressBarLayer(progress: "{{weather.city}}", color: "#000000"))).contains { $0.path == "layers[0].progress" })
-        #expect(issues(.progressBar(ProgressBarLayer(progress: "0.5", color: "#000000", segments: 30))).contains { $0.path == "layers[0].segments" })
+        #expect(issues(.progressBar(ProgressBarLayer(progress: "0.5", color: "#000000", segments: 61))).contains { $0.path == "layers[0].segments" })
     }
 
     @Test func newLayersRoundTripThroughJSON() throws {

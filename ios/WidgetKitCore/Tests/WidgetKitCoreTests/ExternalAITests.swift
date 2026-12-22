@@ -39,7 +39,7 @@ struct ExternalAITests {
 
     @Test func instructionsAreSelfContained() {
         let text = ExternalAI.instructions(options: GenerationOptions())
-        #expect(text.contains("Design native Widget Studio layouts"))
+        #expect(text.contains("You design home-screen widgets for the app Widget Studio"))
         #expect(text.contains("one downloadable .json file"))
         // ADR-029: a readable reference of the schema, not the JSON Schema itself.
         #expect(text.contains(ExternalAI.schemaReference) && text.contains("Layer, one of") && !text.contains("\"additionalProperties\""))

@@ -70,7 +70,7 @@ public enum AISchemaReference {
     static func render(_ value: JSONValue, depth: Int) -> String {
         guard case .object(let object) = value else { return "any" }
         if let values = enumValues(value) {
-            if values.count > 14 { return "string (an id from the catalog)" }
+            if values.count > 30 { return "string (an id from the catalog)" }
             return values.map { "\"\($0)\"" }.joined(separator: " | ")
         }
         if case .array(let options)? = object["anyOf"] {
