@@ -1,3 +1,21 @@
+# Progress: owner's fixes after the Codex update (ADR-042), 2026-12-22
+
+## Done
+- Editor: Home or Lock Screen per design, a layout for each, My widgets section and card menu; pictures for app logos; exact battery through a Shortcuts action (Settings → Battery accuracy).
+- Prompt v10, review v2 (on by default), reply repairs, half and quarter circles, shaded halftone, 60 progress dots, one-letter week days. New eval cases `draw-q-*`.
+
+## AI eval for prompt v10 (gemini-3.5-flash-lite, review on)
+| Run | Returned | What it showed |
+|---|---|---|
+| 51043883118 | 4 of 6 | Quarter tiles mirrored; cloud swapped for the stock art; empty `path` bent text. One 503 |
+| 51047596073 | 1 of 6 | Four replies lost to `columns` on a stack, one to a missing `background`: now repaired |
+| 51049281073 | 4 of 5 | Cloud, player and 6 of 8 tiles match; the week strip fixed its mark on one day (rule added). One 429 |
+
+Wiring and the four rules were 100% on the widgets returned. The full 27-case set hasn't run on v10 (daily quota).
+
+## Not verified on a phone
+- Whether the Shortcuts automation reloads battery widgets promptly, and how the new Lock Screen layouts look on a real Lock Screen.
+
 # Progress: M8–M13 in one run (ADR-031 … ADR-036), 2026-12-09
 The owner asked for M8 to M13 in one go with one IPA and one APK at the end.
 
