@@ -183,7 +183,7 @@ object AIWidgetParser {
 
     /** [enforceLayout]: overlaps send the retry; false (the last attempt) repairs them locally. */
     fun parseWidget(text: String, options: GenerationOptions, id: String, enforceLayout: Boolean = true): Parsed {
-        val raw = extractJSON(text) ?: throw AIValidationError("no JSON object found")
+        val raw = extractJSON(text)?.let(::dayNames) ?: throw AIValidationError("no JSON object found")
         val parsed = runCatching { json.parseToJsonElement(raw) }.getOrNull() as? JsonObject ?: throw AIValidationError("no JSON object found")
         val obj = parsed.toMutableMap()
         val problems = mutableListOf<String>()
@@ -198,6 +198,10 @@ object AIWidgetParser {
             val ratio = contrast(bg, fg)
             if (ratio < MIN_CONTRAST) problems += "palette: fg on bg has contrast ${"%.1f".format(java.util.Locale.US, ratio)}:1; use at least 4.5:1"
             obj["theme"] = JsonPrimitive(if (luminance(bg) < 0.4) "dark" else "light")
+        }
+        // A reply without a background has the palette's.
+        if ((obj["background"] == null || obj["background"] is JsonNull) && obj["palette"]["bg"].str() != null) {
+            obj["background"] = JsonObject(mapOf("type" to JsonPrimitive("solid"), "color" to JsonPrimitive("@bg")))
         }
         // ADR-029: a v2 reply describes its card and places layers in the card's canvas; older replies keep v1.
         val version = version(obj)
@@ -364,6 +368,9 @@ object AIWidgetParser {
     )
     private val shapeKinds = setOf("rect", "roundedRect", "circle", "capsule", "line")
 
+    /** `EE` is the short day name in date patterns, as `EEE` is. */
+    internal fun dayNames(text: String): String = (1..7).fold(text) { all, n -> all.replace("{{week.d$n.EE}}", "{{week.d$n.EEE}}") }
+
     /** ADR-042: the same repairs as AIFrameRepair.swift: empty text paths, a clock over other words, child frames, masked dots. */
     internal fun cleanedLayers(layers: JsonElement, child: Boolean = false): JsonElement {
         val items = layers as? JsonArray ?: return layers
@@ -382,6 +389,8 @@ object AIWidgetParser {
                     if ((fields["path"] as? JsonObject)?.values?.all { it is JsonNull } == true) fields.remove("path")
                     if (fields["live"]["kind"].str() == "time" && "{{" in value && "{{time.h" !in value && "{{time.mm" !in value) fields.remove("live")
                 }
+                // Only a grid reads `columns`: on another stack it changes nothing (it failed 4 of 6 replies).
+                "stack" -> if (fields["axis"].str() != "grid") fields.remove("columns")
                 "dotGrid" -> {
                     val values = fields["values"].str() ?: ""
                     val rows = (fields["rows"] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()?.toInt() ?: 0

@@ -37,6 +37,18 @@ enum AIFrameRepair {
         }
     }
 
+    /// A reply without a background has the palette's: `@bg`.
+    static func background(_ object: inout [String: JSONValue]) {
+        if (object["background"] ?? .null) == .null, object["palette"]?["bg"]?.stringValue != nil {
+            object["background"] = ["type": "solid", "color": "@bg"]
+        }
+    }
+
+    /// `EE` is the short day name in date patterns, as `EEE` is.
+    static func dayNames(_ text: String) -> String {
+        (1...7).reduce(text) { $0.replacingOccurrences(of: "{{week.d\($1).EE}}", with: "{{week.d\($1).EEE}}") }
+    }
+
     /// A stack child has no position: a frame without one gives only its size.
     private static func childFrame(_ frame: [String: JSONValue], in fields: inout [String: JSONValue]) {
         guard (frame["x"] ?? .null) == .null || (frame["y"] ?? .null) == .null else { return }
@@ -57,8 +69,16 @@ enum AIFrameRepair {
     /// A masked picture written as a few `1`s means every dot is on.
     private static func fillMask(_ fields: inout [String: JSONValue]) {
         guard fields["mask"]?.stringValue != nil, let values = fields["values"]?.stringValue, !values.isEmpty, values.allSatisfy({ $0 == "1" }),
-              case .number(let rows)? = fields["rows"], case .number(let cols)? = fields["cols"], (1...60).contains(rows), (1...60).contains(cols) else { return }
-        fields["values"] = .string(String(repeating: "1", count: Int(rows) * Int(cols)))
+              let rows = whole(fields["rows"]), let cols = whole(fields["cols"]), (1...60).contains(rows), (1...60).contains(cols) else { return }
+        fields["values"] = .string(String(repeating: "1", count: rows * cols))
+    }
+
+    private static func whole(_ value: JSONValue?) -> Int? {
+        switch value {
+        case .int(let number)?: number
+        case .number(let number)?: Int(exactly: number)
+        default: nil
+        }
     }
 
     static func normalize(_ layers: JSONValue, depth: Int = 0) throws -> JSONValue {
@@ -76,6 +96,8 @@ enum AIFrameRepair {
             }
             if fields["type"] == "text" { cleanText(&fields) }
             if fields["type"] == "dotGrid" { fillMask(&fields) }
+            // Only a grid reads `columns`: on another stack it changes nothing (it failed 4 of 6 replies).
+            if fields["type"] == "stack", fields["axis"] != "grid" { fields["columns"] = nil }
             if let children = fields["children"] {
                 fields["children"] = try normalize(children, depth: depth + 1)
             }

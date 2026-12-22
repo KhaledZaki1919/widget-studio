@@ -344,7 +344,7 @@ public enum AIWidgetParser {
     /// `autoWire` false shows what the model wired by itself (the eval's before column).
     public static func parseWidget(_ text: String, options: GenerationOptions, id: String,
                                    enforceLayout: Bool = true, autoWire: Bool = true) throws -> Parsed {
-        guard let data = StructuredAI.extractJSON(text),
+        guard let data = StructuredAI.extractJSON(AIFrameRepair.dayNames(text)),
               case .object(let object)? = try? JSONDecoder().decode(JSONValue.self, from: data) else {
             throw AIValidationError("no JSON object found")
         }
@@ -414,6 +414,7 @@ public enum AIWidgetParser {
         if let layers = object["layers"] {
             object["layers"] = try AIFrameRepair.normalize(layers)
         }
+        AIFrameRepair.background(&object)
         if let raw = object["family"]?.stringValue, let family = AIFrameRepair.family(raw) {
             object["family"] = .string(family.rawValue)
         }

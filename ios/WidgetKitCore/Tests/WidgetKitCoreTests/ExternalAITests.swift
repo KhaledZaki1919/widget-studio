@@ -44,14 +44,20 @@ struct ExternalAITests {
             ["type": "text", "value": "{{time.words}}", "live": ["kind": "time"]],
             ["type": "text", "value": "{{time.hh}}:{{time.mm}}", "live": ["kind": "time"], "path": ["arc": 40]],
             ["type": "dotGrid", "rows": 9, "cols": 10, "mask": "weather", "values": "1"],
-            ["type": "stack", "children": [["type": "text", "value": "Mo", "frame": ["w": 20, "h": 12]]]],
+            ["type": "stack", "axis": "vertical", "columns": 1, "children": [["type": "text", "value": "Mo", "frame": ["w": 20, "h": 12]]]],
+            ["type": "stack", "axis": "grid", "columns": 3, "children": []],
         ]
         guard case .array(let fixed) = try AIFrameRepair.normalize(layers) else { Issue.record("not a list"); return }
         #expect(fixed[0] == ["type": "text", "value": "{{weather.temp}}°"])
         #expect(fixed[1] == ["type": "text", "value": "{{time.words}}"])
         #expect(fixed[2] == ["type": "text", "value": "{{time.hh}}:{{time.mm}}", "live": ["kind": "time"], "path": ["arc": 40]])
         #expect(fixed[3] == ["type": "dotGrid", "rows": 9, "cols": 10, "mask": "weather", "values": .string(String(repeating: "1", count: 90))])
-        #expect(fixed[4] == ["type": "stack", "children": [["type": "text", "value": "Mo", "width": 20, "height": 12]]])
+        #expect(fixed[4] == ["type": "stack", "axis": "vertical", "children": [["type": "text", "value": "Mo", "width": 20, "height": 12]]])
+        #expect(fixed[5] == ["type": "stack", "axis": "grid", "columns": 3, "children": []])
+        #expect(AIFrameRepair.dayNames("{{week.d1.EE}} {{week.d7.EEE}}") == "{{week.d1.EEE}} {{week.d7.EEE}}")
+        var reply: [String: JSONValue] = ["palette": ["bg": "#101010"], "background": .null]
+        AIFrameRepair.background(&reply)
+        #expect(reply["background"] == ["type": "solid", "color": "@bg"])
     }
 
     @Test func instructionsAreSelfContained() {

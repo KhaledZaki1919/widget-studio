@@ -82,13 +82,16 @@ class ShapePresetsTest {
             {"type":"text","value":"{{time.words}}","live":{"kind":"time"}},
             {"type":"text","value":"{{time.hh}}:{{time.mm}}","live":{"kind":"time"},"path":{"arc":40}},
             {"type":"dotGrid","rows":9,"cols":10,"mask":"weather","values":"1"},
-            {"type":"stack","children":[{"type":"text","value":"Mo","frame":{"w":20,"h":12}}]}]"""))
+            {"type":"stack","axis":"vertical","columns":1,"children":[{"type":"text","value":"Mo","frame":{"w":20,"h":12}}]},
+            {"type":"stack","axis":"grid","columns":3,"children":[]}]"""))
         assertEquals(parse("""[
             {"type":"text","value":"{{weather.temp}}°"},
             {"type":"text","value":"{{time.words}}"},
             {"type":"text","value":"{{time.hh}}:{{time.mm}}","live":{"kind":"time"},"path":{"arc":40}},
             {"type":"dotGrid","rows":9,"cols":10,"mask":"weather","values":"${"1".repeat(90)}"},
-            {"type":"stack","children":[{"type":"text","value":"Mo","width":20,"height":12}]}]"""), fixed)
+            {"type":"stack","axis":"vertical","children":[{"type":"text","value":"Mo","width":20,"height":12}]},
+            {"type":"stack","axis":"grid","columns":3,"children":[]}]"""), fixed)
+        assertEquals("{{week.d1.EEE}} {{week.d7.EEE}}", com.khaled.widgetstudio.ai.AIWidgetParser.dayNames("{{week.d1.EE}} {{week.d7.EEE}}"))
     }
 
     @Test fun volumeIsLitFromTheTopLeft() {
