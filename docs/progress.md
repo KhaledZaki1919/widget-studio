@@ -113,3 +113,8 @@ Handoff note for the run the owner asked for in one go: every widget live and in
 - Without an App Group (Fast Store), saved designs don't reach the iPhone home screen. The three new templates are how to test live controls there.
 - The compass arrow on Android moves once a minute.
 
+
+# Progress: tests on the Mac (2026-12-22)
+- The Mac now has the iOS 26.3 simulator, so app and UI tests run locally. Result on ADR-042: 399 package tests and 14 UI tests pass (7 opt-in UI tests skipped); every snapshot with a reference matches.
+- The test scheme sets `region: US`: weeks start on Saturday in an Egyptian region, which changed the week snapshots.
+- `StatesLayerView` is split up because the Intel compiler timed out on it.

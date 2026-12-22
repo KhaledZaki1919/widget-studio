@@ -190,6 +190,8 @@ schemes:
         WidgetStudioUITests: [test]
     test:
       config: Debug
+      # The snapshots were recorded with weeks starting on Sunday; the region decides that.
+      region: US
       targets:
         - WidgetStudioTests
         - WidgetStudioUITests

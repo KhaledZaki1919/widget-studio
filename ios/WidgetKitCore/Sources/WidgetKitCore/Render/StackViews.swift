@@ -235,22 +235,35 @@ struct StatesLayerView: View {
     var body: some View {
         GeometryReader { proxy in
             if let variant = resolver.variant(of: layer) {
-                let box = layer.boxSize(frame: frame)
-                let scale = min(proxy.size.width / box.w, proxy.size.height / box.h)
-                let left = (proxy.size.width - box.w * scale) / 2
-                let top = (proxy.size.height - box.h * scale) / 2
-                ZStack(alignment: .topLeading) {
-                    ForEach(Array(variant.layers.enumerated()), id: \.offset) { _, child in
-                        if child.when.map(resolver.isSatisfied) ?? true {
-                            LayerView(layer: child, resolver: resolver, scale: scale, mirrored: false)
-                                .frame(width: child.frame.w * scale, height: child.frame.h * scale)
-                                .modifier(LayerRotation(degrees: child.rotation.flatMap(resolver.number)))
-                                .opacity(child.opacity ?? 1)
-                                .position(x: left + (child.frame.x + child.frame.w / 2) * scale, y: top + (child.frame.y + child.frame.h / 2) * scale)
-                        }
-                    }
+                content(of: variant.layers, in: proxy.size)
+            }
+        }
+    }
+
+    // Split with explicit types: as one expression it is too slow to type-check on Intel Macs.
+    private func content(of layers: [Layer], in size: CGSize) -> some View {
+        let box = layer.boxSize(frame: frame)
+        let scale: CGFloat = min(size.width / box.w, size.height / box.h)
+        let left: CGFloat = (size.width - box.w * scale) / 2
+        let top: CGFloat = (size.height - box.h * scale) / 2
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(layers.enumerated()), id: \.offset) { _, child in
+                if child.when.map(resolver.isSatisfied) ?? true {
+                    placed(child, scale: scale, left: left, top: top)
                 }
             }
         }
+    }
+
+    private func placed(_ child: Layer, scale: CGFloat, left: CGFloat, top: CGFloat) -> some View {
+        let width: CGFloat = child.frame.w * scale
+        let height: CGFloat = child.frame.h * scale
+        let x: CGFloat = left + child.frame.x * scale + width / 2
+        let y: CGFloat = top + child.frame.y * scale + height / 2
+        return LayerView(layer: child, resolver: resolver, scale: scale, mirrored: false)
+            .frame(width: width, height: height)
+            .modifier(LayerRotation(degrees: child.rotation.flatMap(resolver.number)))
+            .opacity(child.opacity ?? 1)
+            .position(x: x, y: y)
     }
 }
