@@ -341,6 +341,9 @@ public struct ShapeLayer: Codable, Sendable, Equatable {
         case rect, roundedRect, circle, capsule, line, triangle, polygon, sector, star, scallop
         /// ADR-035 presets; `arrow` points along `direction` (default right).
         case heart, drop, arrow, cross
+        /// ADR-042: half a circle bulging toward `direction` (default up); a quarter of one whose round
+        /// corner is top right for `up`, bottom right for `right`, bottom left for `down`, top left for `left`.
+        case semicircle, quarter
     }
     /// Where a `line` runs or a `triangle` points.
     public enum Direction: String, Codable, Sendable, CaseIterable {
@@ -502,12 +505,13 @@ public struct DotGridLayer: Codable, Sendable, Equatable {
     /// A number binding lights dots by `rows` (left to right, top down; right to left when mirrored in
     /// Arabic), by `columns` (top down, column by column) or `bottomUp` (each column from the bottom).
     public var order: DotOrder?
-    /// A halftone fade: dots shrink toward this side.
+    /// A halftone fade: dots shrink toward this side, or with `volume` (ADR-042) away from a light at the
+    /// top left, so the masked drawing looks round.
     public var fade: DotFade?
 
     public enum DotMask: String, Codable, Sendable, CaseIterable { case circle, cloud, sun, moon, drop, heart, bolt, weather }
     public enum DotOrder: String, Codable, Sendable, CaseIterable { case rows, columns, bottomUp }
-    public enum DotFade: String, Codable, Sendable, CaseIterable { case none, left, right, up, down }
+    public enum DotFade: String, Codable, Sendable, CaseIterable { case none, left, right, up, down, volume }
 
     public init(rows: Int, cols: Int, dotSize: Double, gap: Double, onColor: String, offColor: String, values: String,
                 highlightColor: String? = nil) {

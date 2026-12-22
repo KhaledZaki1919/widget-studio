@@ -33,7 +33,25 @@ public enum ShapePresets {
                 default: Point(x: x, y: y)
                 }
             }
+        case "semicircle":
+            return arc(180) { t in ((1 - cos(t)) / 2, 1 - sin(t)) }.map { turned($0, direction) }
+        case "quarter":
+            return (arc(90) { t in (sin(t), 1 - cos(t)) } + [Point(x: 0, y: 1)]).map { turned($0, direction) }
         default: return []
+        }
+    }
+
+    private static func arc(_ degrees: Int, _ at: (Double) -> (Double, Double)) -> [Point] {
+        stride(from: 0, through: degrees, by: 5).map { let p = at(Double($0) * .pi / 180); return Point(x: p.0, y: p.1) }
+    }
+
+    /// `up` as drawn; the others turn it clockwise in the unit square.
+    private static func turned(_ p: Point, _ direction: String?) -> Point {
+        switch direction {
+        case "right": Point(x: 1 - p.y, y: p.x)
+        case "down": Point(x: 1 - p.x, y: 1 - p.y)
+        case "left": Point(x: p.y, y: 1 - p.x)
+        default: p
         }
     }
 

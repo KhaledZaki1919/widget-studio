@@ -377,5 +377,43 @@
     "wiring": [
       "assistant.open"
     ]
+  },
+  {
+    "file": "draw-q-tiles.png",
+    "mode": "recreate",
+    "size": "medium",
+    "note": "ADR-042: 4 x 2 geometric tiles (quarter, semicircle, triangle, circle), the day number"
+  },
+  {
+    "file": "draw-q-halftone.png",
+    "mode": "recreate",
+    "size": "small",
+    "note": "ADR-042: a shaded halftone cloud (dotGrid mask weather, fade volume)",
+    "wiring": [
+      "weather.temp",
+      "weather.kind|weather.cond"
+    ]
+  },
+  {
+    "file": "draw-q-daycircles.png",
+    "mode": "recreate",
+    "size": "medium",
+    "note": "ADR-042: seven day letters in circles, today highlighted",
+    "wiring": [
+      "time.words",
+      "week.d1.EEEEE",
+      "week.d1.isToday"
+    ]
+  },
+  {
+    "file": "draw-q-dotline.png",
+    "mode": "recreate",
+    "size": "medium",
+    "note": "ADR-042: a progress line of 40 round dots (progressBar segments)",
+    "wiring": [
+      "media.title",
+      "media.progress",
+      "media.playPause"
+    ]
   }
 ]

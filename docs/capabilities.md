@@ -42,24 +42,31 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 | `{{time.words}}` | Time in words | Yes | Yes |  |  |  |
 | `{{date.EE}}` | Weekday, two letters | Yes | Yes |  |  |  |
 | `{{week.d1.EEE}}` | Week day 1, name | Yes | Yes |  |  |  |
+| `{{week.d1.EEEEE}}` | Week day 1, letter | Yes | Yes |  |  |  |
 | `{{week.d1.d}}` | Week day 1, date | Yes | Yes |  |  |  |
 | `{{week.d1.isToday}}` | Week day 1 is today | Yes | Yes |  |  |  |
 | `{{week.d2.EEE}}` | Week day 2, name | Yes | Yes |  |  |  |
+| `{{week.d2.EEEEE}}` | Week day 2, letter | Yes | Yes |  |  |  |
 | `{{week.d2.d}}` | Week day 2, date | Yes | Yes |  |  |  |
 | `{{week.d2.isToday}}` | Week day 2 is today | Yes | Yes |  |  |  |
 | `{{week.d3.EEE}}` | Week day 3, name | Yes | Yes |  |  |  |
+| `{{week.d3.EEEEE}}` | Week day 3, letter | Yes | Yes |  |  |  |
 | `{{week.d3.d}}` | Week day 3, date | Yes | Yes |  |  |  |
 | `{{week.d3.isToday}}` | Week day 3 is today | Yes | Yes |  |  |  |
 | `{{week.d4.EEE}}` | Week day 4, name | Yes | Yes |  |  |  |
+| `{{week.d4.EEEEE}}` | Week day 4, letter | Yes | Yes |  |  |  |
 | `{{week.d4.d}}` | Week day 4, date | Yes | Yes |  |  |  |
 | `{{week.d4.isToday}}` | Week day 4 is today | Yes | Yes |  |  |  |
 | `{{week.d5.EEE}}` | Week day 5, name | Yes | Yes |  |  |  |
+| `{{week.d5.EEEEE}}` | Week day 5, letter | Yes | Yes |  |  |  |
 | `{{week.d5.d}}` | Week day 5, date | Yes | Yes |  |  |  |
 | `{{week.d5.isToday}}` | Week day 5 is today | Yes | Yes |  |  |  |
 | `{{week.d6.EEE}}` | Week day 6, name | Yes | Yes |  |  |  |
+| `{{week.d6.EEEEE}}` | Week day 6, letter | Yes | Yes |  |  |  |
 | `{{week.d6.d}}` | Week day 6, date | Yes | Yes |  |  |  |
 | `{{week.d6.isToday}}` | Week day 6 is today | Yes | Yes |  |  |  |
 | `{{week.d7.EEE}}` | Week day 7, name | Yes | Yes |  |  |  |
+| `{{week.d7.EEEEE}}` | Week day 7, letter | Yes | Yes |  |  |  |
 | `{{week.d7.d}}` | Week day 7, date | Yes | Yes |  |  |  |
 | `{{week.d7.isToday}}` | Week day 7 is today | Yes | Yes |  |  |  |
 
@@ -307,9 +314,9 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 | `{{media.progress}}` | Track progress | Yes | Yes | Apple Music | Notification access (now playing from any player) | iOS: Apple Music only. |
 | `{{media.artwork}}` | Album art | Yes | Yes | Apple Music | Notification access (now playing from any player) | iOS: Apple Music only. |
 | `{{media.appIcon}}` | Playing app icon | No | Yes |  | Notification access (now playing from any player) | iOS: iOS doesn't tell other apps which app is playing; the icon shows a music note. |
-| `media.playPause` | Play/pause | Yes | Yes | Apple Music | Notification access (now playing from any player) | iOS: Apple Music in the widget; with arg "shortcut" any player through a Shortcut. |
-| `media.next` | Next track | Yes | Yes | Apple Music | Notification access (now playing from any player) | iOS: Apple Music in the widget; with arg "shortcut" any player through a Shortcut. |
-| `media.previous` | Previous track | Yes | Yes | Apple Music | Notification access (now playing from any player) | iOS: Apple Music in the widget; with arg "shortcut" any player through a Shortcut. |
+| `media.playPause` | Play/pause | Yes | Yes | Apple Music | Notification access (now playing from any player) | iOS: Native Apple Music control. Requires music permission. Omit arg. |
+| `media.next` | Next track | Yes | Yes | Apple Music | Notification access (now playing from any player) | iOS: Native Apple Music control. Requires music permission. Omit arg. |
+| `media.previous` | Previous track | Yes | Yes | Apple Music | Notification access (now playing from any player) | iOS: Native Apple Music control. Requires music permission. Omit arg. |
 | `media.open` | Open the player | Yes | Yes |  |  |  |
 
 ## Volume and brightness

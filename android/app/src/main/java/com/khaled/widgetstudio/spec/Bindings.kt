@@ -451,7 +451,7 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
             val first = zoned.toLocalDate().with(TemporalAdjusters.previousOrSame(WeekFields.of(context.locale).firstDayOfWeek))
             val day = first.plusDays((n - 1).toLong())
             return when (parts[2]) {
-                "EEE" -> Value.Text(DateTimeFormatter.ofPattern("EEE", context.locale).format(day))
+                "EEE", "EEEEE" -> Value.Text(DateTimeFormatter.ofPattern(parts[2], context.locale).format(day))
                 "d" -> Value.Text(day.dayOfMonth.toString())
                 "isToday" -> Value.Text(if (day == zoned.toLocalDate()) "1" else "0")
                 else -> null

@@ -162,7 +162,7 @@ public enum AIWidgetSchema {
     ]
     static let progressBarProperties: [String: JSONValue] = [
         "progress": JSONSchema.string, "color": JSONSchema.string, "trackColor": nullableString,
-        "segments": JSONSchema.nullable(JSONSchema.integer(minimum: 1, maximum: 20)), "cornerRadius": nullableNumber,
+        "segments": JSONSchema.nullable(JSONSchema.integer(minimum: 1, maximum: 60)), "cornerRadius": nullableNumber,
         "vertical": JSONSchema.nullable(JSONSchema.boolean),
         "knob": JSONSchema.nullable(JSONSchema.object(["size": nullableNumber, "color": nullableString])),
         // ADR-035: timelines.

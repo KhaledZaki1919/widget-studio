@@ -314,7 +314,7 @@ extension BindingResolver {
             let offset = (calendar.component(.weekday, from: today) - calendar.firstWeekday + 7) % 7
             guard let day = calendar.date(byAdding: .day, value: n - 1 - offset, to: today) else { return nil }
             switch parts[2] {
-            case "EEE": return .text(FormatterCache.date("EEE", locale: context.localeIdentifier, zone: context.timeZone).string(from: day))
+            case "EEE", "EEEEE": return .text(FormatterCache.date(parts[2], locale: context.localeIdentifier, zone: context.timeZone).string(from: day))
             case "d": return .text(String(calendar.component(.day, from: day)))
             case "isToday": return .text(calendar.isDate(day, inSameDayAs: today) ? "1" : "0")
             default: return nil

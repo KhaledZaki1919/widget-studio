@@ -28,7 +28,7 @@ struct ReviewRoundTests {
     // MARK: Prompt v4 (v3 + text on shapes, corner rows, glass; ADR-023)
 
     @Test func promptAsksForInventoryFidelityAndStacks() {
-        #expect(WidgetPrompt.version == "generate_v9")
+        #expect(WidgetPrompt.version == "generate_v10")
         #expect(WidgetPrompt.system.contains("\"glass\": true") && WidgetPrompt.system.contains("a shape listed later would hide the text"))
         #expect(WidgetPrompt.system.contains("Never give a text its own absolute frame"))
         #expect(WidgetPrompt.system.contains("`spacer`") && WidgetPrompt.system.contains("`alignItems`"))
@@ -39,6 +39,9 @@ struct ReviewRoundTests {
         #expect(system.contains("{{date.MMM}}"))
         #expect(system.contains("handwritten or rounded-casual → `hand`"))
         #expect(system.contains("x = fraction × canvas width"))
+        // ADR-042: fidelity first again, with the drawings the owner reported.
+        #expect(system.contains("{{week.d1.EEEEE}}") && system.contains("\"fade\": \"volume\"") && system.contains("`quarter`"))
+        #expect(system.contains("Any SF Symbol name works") && system.contains("`inline` 240 × 24"))
         #expect(!WidgetPrompt.review.isEmpty)
     }
 

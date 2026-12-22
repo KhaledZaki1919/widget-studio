@@ -93,6 +93,8 @@ struct LayerDetailView: View {
                 Text("editor.layer.shape.drop").tag(ShapeLayer.Kind.drop)
                 Text("editor.layer.shape.arrow").tag(ShapeLayer.Kind.arrow)
                 Text("editor.layer.shape.cross").tag(ShapeLayer.Kind.cross)
+                Text("editor.layer.shape.semicircle").tag(ShapeLayer.Kind.semicircle)
+                Text("editor.layer.shape.quarter").tag(ShapeLayer.Kind.quarter)
             }
             ColorTokenPicker(title: "editor.layer.fill", value: Binding(get: { shape.fill ?? "@accent" }, set: {
                 var changed = shape

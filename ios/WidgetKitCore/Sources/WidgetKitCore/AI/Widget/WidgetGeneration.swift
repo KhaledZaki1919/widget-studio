@@ -102,12 +102,12 @@ public struct GeneratedWidget: Sendable, Equatable {
 
 // MARK: - Prompt
 
-/// Builds the request: the versioned system prompt (`Prompts/generate_v6.md`, ADR-019, ADR-023, ADR-027, ADR-028), the user
+/// Builds the request: the versioned system prompt (`Prompts/<version>.md`, ADR-019, ADR-023, ADR-027, ADR-028, ADR-042), the user
 /// text with mode, size and the user's instructions, the image, and the AI schema. Also the one
 /// self-review request (`Prompts/review_v1.md`).
 public enum WidgetPrompt {
-    public static let version = "generate_v9"
-    public static let reviewVersion = "review_v1"
+    public static let version = "generate_v10"
+    public static let reviewVersion = "review_v2"
     /// Room for 30 layers with their nulls; thinking providers get extra on top.
     public static let maxOutputTokens = 16000
     /// Per HTTP request: two attempts (structured, then prompt-only) fit the 240 s deadline.
@@ -202,7 +202,8 @@ public enum WidgetPrompt {
                 + "suggested: \"\(suggested.rawValue)\".")
         }
         if let family = options.size.family, family.isLockScreen {
-            lines.append("Lock Screen canvas \(Int(family.canvas.width)) x \(Int(family.canvas.height)). Use one tint and live read-only bindings. Omit buttons and cards.")
+            lines.append("Lock Screen canvas \(Int(family.canvas.width)) x \(Int(family.canvas.height)). Use one tint and live bindings, and no card."
+                + (family == .rectangular ? " Buttons only for player or timer controls the image shows." : " No buttons."))
             if family == .inline { lines.append("Use one short text layer with at most one icon and no stack.") }
         }
         let extra = sanitizedInstructions(options.instructions)

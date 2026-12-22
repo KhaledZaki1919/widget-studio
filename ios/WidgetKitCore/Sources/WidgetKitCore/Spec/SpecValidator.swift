@@ -672,7 +672,7 @@ private struct Check {
             }
             color("\(path).color", bar.color)
             color("\(path).trackColor", bar.trackColor)
-            if let segments = bar.segments { count("\(path).segments", segments, in: 1...20) }
+            if let segments = bar.segments { count("\(path).segments", segments, in: 1...60) }
             number("\(path).cornerRadius", bar.cornerRadius, in: 0...200)
             if let knob = bar.knob {
                 number("\(path).knob.size", knob.size, in: 0...80)

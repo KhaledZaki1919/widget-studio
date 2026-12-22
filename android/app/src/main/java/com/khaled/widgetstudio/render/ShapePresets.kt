@@ -27,7 +27,19 @@ object ShapePresets {
                 else -> x to y
             }
         }
+        "semicircle" -> arc(180) { t -> (1 - cos(t)) / 2 to 1 - sin(t) }.map { turned(it, direction) }
+        "quarter" -> (arc(90) { t -> sin(t) to 1 - cos(t) } + (0.0 to 1.0)).map { turned(it, direction) }
         else -> emptyList()
+    }
+
+    private fun arc(degrees: Int, at: (Double) -> Pair<Double, Double>) = (0..degrees step 5).map { at(it * Math.PI / 180) }
+
+    /** `up` as drawn; the others turn it clockwise in the unit square. */
+    private fun turned(p: Pair<Double, Double>, direction: String?): Pair<Double, Double> = when (direction) {
+        "right" -> 1 - p.second to p.first
+        "down" -> 1 - p.first to 1 - p.second
+        "left" -> p.second to 1 - p.first
+        else -> p
     }
 
     private fun fitted(raw: List<Pair<Double, Double>>): List<Pair<Double, Double>> {

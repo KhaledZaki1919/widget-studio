@@ -64,6 +64,23 @@ class ShapePresetsTest {
         assertEquals(0.0 to 0.5, com.khaled.widgetstudio.render.ShapePresets.points("arrow", "left")[3])
     }
 
+    @Test fun partsOfACircle() {
+        val presets = com.khaled.widgetstudio.render.ShapePresets
+        for (kind in listOf("semicircle", "quarter")) for (direction in listOf("up", "right", "down", "left")) {
+            val points = presets.points(kind, direction)
+            assertEquals(0.0, points.minOf { it.first }, 1e-6); assertEquals(1.0, points.maxOf { it.first }, 1e-6)
+            assertEquals(0.0, points.minOf { it.second }, 1e-6); assertEquals(1.0, points.maxOf { it.second }, 1e-6)
+        }
+        assertEquals(listOf(0.0 to 1.0, 0.0 to 0.0, 1.0 to 0.0, 1.0 to 1.0), listOf("up", "right", "down", "left").map { presets.points("quarter", it).last() })
+    }
+
+    @Test fun volumeIsLitFromTheTopLeft() {
+        val layout = com.khaled.widgetstudio.render.DotGridLayout
+        assertTrue(layout.volume("circle", 0.35f, 0.3f, 1f) > 0.95f)
+        assertTrue(layout.volume("circle", 0.7f, 0.8f, 1f) in 0.28f..0.6f)
+        assertEquals(0.9534f, layout.volume("cloud", 0.55f, 0.3f, 1.5f), 0.005f)
+    }
+
     @Test fun gaugeAndMarkersRoundTrip() {
         val json = """{"schemaVersion":1,"id":"t","name":{"en":"T","ar":"ت"},"family":"small","background":{"type":"solid","color":"#000000"},"layers":[
             {"type":"ring","progress":0.5,"color":"#FFFFFF","lineWidth":8,"sweep":240,"needle":"#FF0000","ticks":5,"frame":{"x":10,"y":10,"w":100,"h":100}},

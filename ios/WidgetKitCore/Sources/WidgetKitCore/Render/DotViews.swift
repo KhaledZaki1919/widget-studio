@@ -41,7 +41,9 @@ struct DotGridView: View {
                     let column = mirrored ? layer.cols - 1 - col : col
                     let center = CGPoint(x: box.minX + CGFloat(column) * (dot + gap) + dot / 2, y: box.minY + CGFloat(row) * (dot + gap) + dot / 2)
                     if let mask, !mask.contains(center) { continue }
-                    let fade = DotGridLayout.fade(layer.fade, x: CGFloat(column) / CGFloat(max(layer.cols - 1, 1)),
+                    let fade = layer.fade == .volume
+                        ? DotGridLayout.volume(mask: maskName, x: (center.x - box.minX) / box.width, y: (center.y - box.minY) / box.height, aspect: box.width / max(box.height, 1))
+                        : DotGridLayout.fade(layer.fade, x: CGFloat(column) / CGFloat(max(layer.cols - 1, 1)),
                                                   y: CGFloat(row) / CGFloat(max(layer.rows - 1, 1)))
                     let radius = dot / 2 * fade
                     func disc(_ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)) }
@@ -116,12 +118,34 @@ enum DotGridLayout {
     /// Dot size factor for a halftone fade toward a side (x, y are 0…1 across the grid).
     static func fade(_ side: DotGridLayer.DotFade?, x: CGFloat, y: CGFloat) -> CGFloat {
         switch side ?? .none {
-        case .none: 1
+        case .none, .volume: 1
         case .left: 0.25 + 0.75 * x
         case .right: 0.25 + 0.75 * (1 - x)
         case .up: 0.25 + 0.75 * y
         case .down: 0.25 + 0.75 * (1 - y)
         }
+    }
+
+    /// The round parts of a cloud: center as shares of the box, radius as a share of its shorter side.
+    static let cloudPuffs: [(x: CGFloat, y: CGFloat, r: CGFloat)] = [(0.21, 0.62, 0.2), (0.38, 0.44, 0.27), (0.62, 0.4, 0.3), (0.81, 0.62, 0.2), (0.5, 0.6, 0.24)]
+
+    /// ADR-042: dot size factor for a drawing lit from the top left (x, y are 0…1 in the box).
+    static func volume(mask: String?, x: CGFloat, y: CGFloat, aspect: CGFloat) -> CGFloat {
+        let puffs = mask == "cloud" ? cloudPuffs : [(x: 0.5, y: 0.5, r: 0.5)]
+        let w = max(aspect, 1), h = max(1 / aspect, 1)
+        var height: CGFloat = 0
+        var light: CGFloat = 0.1
+        for puff in puffs {
+            let u = (x - puff.x) * w / puff.r, v = (y - puff.y) * h / puff.r
+            let rest = 1 - u * u - v * v
+            guard rest > 0 else { continue }
+            let z = rest.squareRoot()
+            if z * puff.r > height {
+                height = z * puff.r
+                light = min(max(-0.45 * u - 0.6 * v + 0.66 * z, 0), 1)
+            }
+        }
+        return 0.28 + 0.72 * light
     }
 
     /// `weather` becomes the current condition's shape.
@@ -150,11 +174,10 @@ extension ShapeGeometry {
         let square = CGRect(x: box.midX - side / 2, y: box.midY - side / 2, width: side, height: side)
         switch name {
         case "cloud":
-            var path = circle(0.3, 0.6, 0.22)
-            path.addPath(circle(0.52, 0.42, 0.3))
-            path.addPath(circle(0.75, 0.6, 0.2))
-            path.addRoundedRect(in: CGRect(x: box.minX + 0.1 * box.width, y: box.minY + 0.55 * box.height, width: 0.84 * box.width,
-                                           height: 0.27 * box.height), cornerSize: CGSize(width: 0.13 * side, height: 0.13 * side))
+            var path = Path()
+            for puff in DotGridLayout.cloudPuffs { path.addPath(circle(puff.x, puff.y, puff.r)) }
+            path.addRoundedRect(in: CGRect(x: box.minX + 0.21 * box.width, y: box.minY + 0.58 * box.height, width: 0.6 * box.width,
+                                           height: 0.24 * box.height), cornerSize: CGSize(width: 0.1 * side, height: 0.1 * side))
             return path
         case "sun": return star(in: square, rays: 12, inner: 0.72)
         case "moon": return circle(0.5, 0.5, 0.45).subtracting(circle(0.68, 0.38, 0.38))

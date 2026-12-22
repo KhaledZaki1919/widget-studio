@@ -13158,6 +13158,40 @@
           }
         }
       }
+    },
+    "editor.layer.shape.semicircle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نصف دائرة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Half circle"
+          }
+        }
+      }
+    },
+    "editor.layer.shape.quarter": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ربع دائرة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quarter circle"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

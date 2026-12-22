@@ -78,7 +78,7 @@ public enum LockScreenLayout {
             var buttons: [(frame: Frame, button: ButtonLayer)] = []
             for item in items {
                 switch item.layer.content {
-                case .text(let text): add(text, item, order: texts.count)
+                case .text(let text): add(text, item)
                 case .list(let list): add(list, frame: item.frame)
                 case .calendarMonth: addText("{{date.d}} {{date.MMM}}", frame: item.frame, size: 20)
                 case .forecastRow where !spec.allLayers.contains(where: Self.showsTemperature):
@@ -110,7 +110,9 @@ public enum LockScreenLayout {
                 icon = Slot(layers: [Layer(frame: Frame(x: 0, y: 0, w: 1, h: 1), content: .icon(IconLayer(symbol: "{{battery.symbol}}", size: 12, color: LockScreenLayout.ink)))],
                             frame: Frame(x: 0, y: 0, w: 1, h: 1))
             }
-            texts = texts.enumerated().sorted { ($0.element.score, $1.offset) > ($1.element.score, $0.offset) }.map(\.element)
+            texts = texts.enumerated().sorted { a, b in
+                a.element.score == b.element.score ? a.offset < b.offset : a.element.score > b.element.score
+            }.map(\.element)
         }
 
         static func showsTemperature(_ layer: Layer) -> Bool {
@@ -150,13 +152,17 @@ public enum LockScreenLayout {
             }
         }
 
-        private mutating func add(_ text: TextLayer, _ item: AutoWire.Found, order: Int) {
+        private mutating func add(_ text: TextLayer, _ item: AutoWire.Found) {
             let english = text.value.resolved(language: "en").trimmingCharacters(in: .whitespacesAndNewlines)
             guard text.live != nil || !english.isEmpty else { return }
             let names = Bindings.names(in: english)
             // A bullet, an arrow or a play glyph is decoration here.
             if text.live == nil, names.isEmpty, !english.contains(where: { $0.isLetter || $0.isNumber }) { return }
-            if texts.contains(where: { slot in slot.layers.contains { if case .text(let other) = $0.content { other.value == text.value && other.live == text.live } else { false } } }) { return }
+            let isRepeated = texts.flatMap(\.layers).contains { layer in
+                guard case .text(let other) = layer.content else { return false }
+                return other.value == text.value && other.live == text.live
+            }
+            if isRepeated { return }
             var score = min(text.font.size, 90)
             if text.live != nil || !names.isEmpty { score += 100 }
             // One of many in a row: days of the week, hours of a forecast.
@@ -196,18 +202,22 @@ public enum LockScreenLayout {
     }
 
     private static func circular(_ parts: Parts) -> [Layer] {
-        if let control = parts.controls.first(where: { $0.button.action.rawValue == "media.playPause" }) ?? (parts.level == nil && parts.texts.first?.isLive != true ? parts.controls.first : nil) {
-            return icon(control.icon, Frame(x: 22, y: 22, w: 32, h: 32), size: 30)
-                + [Layer(frame: Frame(x: 0, y: 0, w: 76, h: 76), content: .button(control.button))]
+        let play = parts.controls.first { $0.button.action.rawValue == "media.playPause" }
+        let hasValue = parts.level != nil || parts.texts.first?.isLive == true
+        if let control = play ?? (hasValue ? nil : parts.controls.first) {
+            var layers = icon(control.icon, Frame(x: 22, y: 22, w: 32, h: 32), size: 30)
+            layers.append(Layer(frame: Frame(x: 0, y: 0, w: 76, h: 76), content: .button(control.button)))
+            return layers
         }
         if let clock = parts.clock { return [Layer(frame: Frame(x: 2, y: 2, w: 72, h: 72), content: .analogClock(plain(clock)))] }
         if let level = parts.level {
-            var ring = RingLayer(progress: level, color: LockScreenLayout.ink, trackColor: faint, lineWidth: 6)
-            ring.sweep = nil
+            let ring = RingLayer(progress: level, color: LockScreenLayout.ink, trackColor: faint, lineWidth: 6)
             let value = levelText(parts, level)
-            let top = parts.icon.map { icon($0, Frame(x: 30, y: 16, w: 16, h: 16), size: 14) } ?? []
-            return [Layer(frame: Frame(x: 3, y: 3, w: 70, h: 70), content: .ring(ring))] + top
-                + text(value, Frame(x: 14, y: top.isEmpty ? 25 : 33, w: 48, h: 26), size: 20, weight: .semibold, align: .center)
+            var layers = [Layer(frame: Frame(x: 3, y: 3, w: 70, h: 70), content: .ring(ring))]
+            if let slot = parts.icon { layers += icon(slot, Frame(x: 30, y: 16, w: 16, h: 16), size: 14) }
+            let top: Double = parts.icon == nil ? 25 : 33
+            layers += text(value, Frame(x: 14, y: top, w: 48, h: 26), size: 20, weight: .semibold, align: .center)
+            return layers
         }
         guard let best = parts.texts.first else {
             if let slot = parts.icon { return icon(slot, Frame(x: 18, y: 18, w: 40, h: 40), size: 36) }
@@ -217,12 +227,14 @@ public enum LockScreenLayout {
             return []
         }
         if let slot = parts.icon {
-            return icon(slot, Frame(x: 26, y: 9, w: 24, h: 24), size: 21)
-                + text(best, Frame(x: 6, y: 36, w: 64, h: 28), size: 21, weight: .semibold, align: .center)
+            var layers = icon(slot, Frame(x: 26, y: 9, w: 24, h: 24), size: 21)
+            layers += text(best, Frame(x: 6, y: 36, w: 64, h: 28), size: 21, weight: .semibold, align: .center)
+            return layers
         }
         guard parts.texts.count > 1 else { return text(best, Frame(x: 6, y: 20, w: 64, h: 36), size: 24, weight: .semibold, align: .center) }
-        return text(best, Frame(x: 6, y: 14, w: 64, h: 30), size: 23, weight: .semibold, align: .center)
-            + text(parts.texts[1], Frame(x: 10, y: 45, w: 56, h: 18), size: 12, align: .center)
+        var layers = text(best, Frame(x: 6, y: 14, w: 64, h: 30), size: 23, weight: .semibold, align: .center)
+        layers += text(parts.texts[1], Frame(x: 10, y: 45, w: 56, h: 18), size: 12, align: .center)
+        return layers
     }
 
     private static func rectangular(_ parts: Parts) -> [Layer] {
@@ -230,15 +242,18 @@ public enum LockScreenLayout {
             let centers: [Double] = switch parts.controls.count { case 1: [86]; case 2: [50, 122]; default: [30, 86, 142] }
             let title = parts.texts.first.map { text($0, Frame(x: 2, y: 0, w: 168, h: 22), size: 14, weight: .semibold, align: .center) } ?? []
             let y = title.isEmpty ? 16.0 : 26.0
-            return title + zip(parts.controls, centers).flatMap { control, center in
-                icon(control.icon, Frame(x: center - 11, y: y + 11, w: 22, h: 22), size: 20)
-                    + [Layer(frame: Frame(x: center - 22, y: y, w: 44, h: 44), content: .button(control.button))]
+            var layers: [Layer] = title
+            for (control, center) in zip(parts.controls, centers) {
+                layers += icon(control.icon, Frame(x: center - 11, y: y + 11, w: 22, h: 22), size: 20)
+                layers.append(Layer(frame: Frame(x: center - 22, y: y, w: 44, h: 44), content: .button(control.button)))
             }
+            return layers
         }
         if let clock = parts.clock {
             let date: [Slot] = parts.texts.isEmpty ? [slot("{{date.EEE}}", 18), slot("{{date.d}} {{date.MMM}}", 14)] : Array(parts.texts.prefix(2))
-            return [Layer(frame: Frame(x: 2, y: 3, w: 70, h: 70), mirror: true, content: .analogClock(plain(clock)))]
-                + lines(date, x: 80, width: 90, top: 0, height: 76)
+            var layers = [Layer(frame: Frame(x: 2, y: 3, w: 70, h: 70), mirror: true, content: .analogClock(plain(clock)))]
+            layers += lines(date, x: 80, width: 90, top: 0, height: 76)
+            return layers
         }
         var layers: [Layer] = []
         var height = 76.0
@@ -259,7 +274,9 @@ public enum LockScreenLayout {
             layers += icon(slot, Frame(x: 4, y: (height - 30) / 2, w: 30, h: 30), size: 26, mirror: true)
             left = 42
         }
-        return layers + lines(Array(texts.prefix(parts.level == nil ? 3 : 2)), x: left, width: 170 - left, top: 0, height: height)
+        let shown = Array(texts.prefix(parts.level == nil ? 3 : 2))
+        layers += lines(shown, x: left, width: 170 - left, top: 0, height: height)
+        return layers
     }
 
     /// Inline shows one text and one symbol, whatever the spec holds (`InlineSpecLine`).
@@ -275,7 +292,8 @@ public enum LockScreenLayout {
             line.layers[0] = joined(line.layers[0], withoutTicking(second.layers[0]))
         }
         let symbol = parts.icon.map { icon($0, Frame(x: 2, y: 2, w: 20, h: 20), size: 14, mirror: true) } ?? []
-        return symbol + text(line, Frame(x: symbol.isEmpty ? 2 : 26, y: 1, w: symbol.isEmpty ? 236 : 212, h: 22), size: 14, mirror: true)
+        let left: Double = symbol.isEmpty ? 2 : 26
+        return symbol + text(line, Frame(x: left, y: 1, w: 238 - left, h: 22), size: 14, mirror: true)
     }
 
     // MARK: Pieces
@@ -303,7 +321,11 @@ public enum LockScreenLayout {
     /// Up to three lines, in the design's reading order, the most important one larger.
     private static func lines(_ slots: [Slot], x: Double, width: Double, top: Double, height: Double) -> [Layer] {
         guard let best = slots.first else { return [] }
-        let ordered = slots.enumerated().sorted { ($0.element.frame.y, $0.element.frame.x, $0.offset) < ($1.element.frame.y, $1.element.frame.x, $1.offset) }.map(\.element)
+        let ordered = slots.enumerated().sorted { a, b in
+            let (first, second) = (a.element.frame, b.element.frame)
+            if first.y != second.y { return first.y < second.y }
+            return first.x == second.x ? a.offset < b.offset : first.x < second.x
+        }.map(\.element)
         let small = height < 60 ? 18.0 : 20.0
         let large = slots.count == 1 ? 34.0 : 30.0
         let total = large + Double(slots.count - 1) * small
@@ -314,8 +336,8 @@ public enum LockScreenLayout {
             if isBest { isBestPlaced = true }
             let lineHeight = isBest ? large : small
             defer { y += lineHeight }
-            return text(slot, Frame(x: x, y: y, w: width, h: lineHeight), size: isBest ? (slots.count == 1 ? 24 : 21) : 13,
-                        weight: isBest ? .bold : .medium, mirror: true)
+            let size: Double = isBest ? (slots.count == 1 ? 24 : 21) : 13
+            return text(slot, Frame(x: x, y: y, w: width, h: lineHeight), size: size, weight: isBest ? .bold : .medium, mirror: true)
         }
     }
 

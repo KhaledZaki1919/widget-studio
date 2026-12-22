@@ -599,7 +599,7 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
             is LayerContent.ProgressBar -> {
                 bindingOrLiteral("$path.progress", c.progress, number1, fraction)
                 color("$path.color", c.color); color("$path.trackColor", c.trackColor)
-                c.segments?.let { count("$path.segments", it, 1..20) }
+                c.segments?.let { count("$path.segments", it, 1..60) }
                 number("$path.cornerRadius", c.cornerRadius, 0.0..200.0)
                 c.knob?.let { k -> number("$path.knob.size", k.size, 0.0..80.0); color("$path.knob.color", k.color) }
                 c.markers?.let { m -> bindingOrLiteral("$path.markers", m, setOf(BindingCatalog.Kind.LEVELS)) { v -> v.split(",").map { it.trim().toDoubleOrNull() }.let { p -> p.isNotEmpty() && p.size <= 31 && p.all { it != null && it in 0.0..1.0 } } } }

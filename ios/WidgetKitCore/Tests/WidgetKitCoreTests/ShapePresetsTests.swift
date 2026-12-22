@@ -16,6 +16,28 @@ struct ShapePresetsTests {
         #expect(ShapePresets.points("arrow", direction: "left")[3] == .init(x: 0, y: 0.5))
     }
 
+    /// ADR-042: half and quarter circles fill their frame in every direction; same cases as FeedsTest.kt.
+    @Test func partsOfACircle() {
+        for kind in ["semicircle", "quarter"] {
+            for direction in ["up", "right", "down", "left"] {
+                let points = ShapePresets.points(kind, direction: direction)
+                #expect(abs((points.map(\.x).min() ?? 1)) < 1e-6 && abs((points.map(\.x).max() ?? 0) - 1) < 1e-6)
+                #expect(abs((points.map(\.y).min() ?? 1)) < 1e-6 && abs((points.map(\.y).max() ?? 0) - 1) < 1e-6)
+            }
+        }
+        // The circle's center is the corner opposite the round one.
+        #expect(ShapePresets.points("quarter").last == .init(x: 0, y: 1))
+        #expect(ShapePresets.points("quarter", direction: "right").last == .init(x: 0, y: 0))
+        #expect(ShapePresets.points("quarter", direction: "down").last == .init(x: 1, y: 0))
+        #expect(ShapePresets.points("quarter", direction: "left").last == .init(x: 1, y: 1))
+    }
+
+    @Test func volumeIsLitFromTheTopLeft() {
+        let lit = DotGridLayout.volume(mask: "circle", x: 0.35, y: 0.3, aspect: 1), dark = DotGridLayout.volume(mask: "circle", x: 0.7, y: 0.8, aspect: 1)
+        #expect(lit > 0.95 && dark < 0.6 && dark >= 0.28)
+        #expect(abs(DotGridLayout.volume(mask: "cloud", x: 0.55, y: 0.3, aspect: 1.5) - 0.9534) < 0.005)
+    }
+
     @Test func gaugeAndMarkersDecodeAndValidate() throws {
         let json = """
         {"schemaVersion":1,"id":"t","name":{"en":"T","ar":"ت"},"family":"small","background":{"type":"solid","color":"#000000"},"layers":[

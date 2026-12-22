@@ -92,7 +92,7 @@ object ShapeGeometry {
             ?: regular(rect, shape.sides ?: 6)
         "star" -> star(rect, shape.sides ?: 5, shape.innerRatio ?: 0.45)
         "scallop" -> scallop(rect, shape.sides ?: 12)
-        "heart", "drop", "arrow", "cross" -> polygon(ShapePresets.points(shape.kind, shape.direction).map { PointF(rect.left + it.first.toFloat() * rect.width(), rect.top + it.second.toFloat() * rect.height()) })
+        "heart", "drop", "arrow", "cross", "semicircle", "quarter" -> polygon(ShapePresets.points(shape.kind, shape.direction).map { PointF(rect.left + it.first.toFloat() * rect.width(), rect.top + it.second.toFloat() * rect.height()) })
         "sector" -> {
             val start = shape.startAngle ?: 0.0
             val end = progress?.let { start + 360 * it.coerceIn(0.0, 1.0) } ?: shape.endAngle ?: (start + 90)
@@ -270,7 +270,8 @@ internal class DotGridPainter(private val d: Drawing) {
         val left = rect.left + (rect.width() - width) / 2
         val top = rect.top + (rect.height() - height) / 2
         val box = RectF(left, top, left + width, top + height)
-        val mask = grid.mask?.let { DotGridLayout.maskName(it, d.resolver) }?.let { ShapeGeometry.mask(it, box) }
+        val maskName = grid.mask?.let { DotGridLayout.maskName(it, d.resolver) }
+        val mask = maskName?.let { ShapeGeometry.mask(it, box) }
         val region = mask?.let { android.graphics.Region().apply { setPath(it, android.graphics.Region(box.left.toInt() - 1, box.top.toInt() - 1, box.right.toInt() + 1, box.bottom.toInt() + 1)) } }
         for (index in 0 until cells) {
             val row = index / grid.cols
@@ -281,7 +282,8 @@ internal class DotGridPainter(private val d: Drawing) {
             val x = left + column * (dot + gap) + dot / 2
             val y = top + row * (dot + gap) + dot / 2
             if (region != null && !region.contains(x.toInt(), y.toInt())) continue
-            val fade = DotGridLayout.fade(grid.fade, column.toFloat() / maxOf(grid.cols - 1, 1), row.toFloat() / maxOf(grid.rows - 1, 1))
+            val fade = if (grid.fade == "volume") DotGridLayout.volume(maskName, (x - box.left) / box.width(), (y - box.top) / box.height(), box.width() / maxOf(box.height(), 1f))
+                else DotGridLayout.fade(grid.fade, column.toFloat() / maxOf(grid.cols - 1, 1), row.toFloat() / maxOf(grid.rows - 1, 1))
             val radius = dot / 2 * fade
             if (grid.sizeByLevel == true) {
                 if (level > 0) canvas.drawCircle(x, y, radius * maxOf(0.15f, level.coerceAtMost(1.0).toFloat()), d.paint(if (level >= 2) highlight else DotGridLayout.band(bands, level) ?: on))
@@ -336,6 +338,28 @@ object DotGridLayout {
         else -> 1f
     }
 
+    /** The round parts of a cloud: center as shares of the box, radius as a share of its shorter side. */
+    val cloudPuffs = listOf(Triple(0.21f, 0.62f, 0.2f), Triple(0.38f, 0.44f, 0.27f), Triple(0.62f, 0.4f, 0.3f), Triple(0.81f, 0.62f, 0.2f), Triple(0.5f, 0.6f, 0.24f))
+
+    /** ADR-042: dot size factor for a drawing lit from the top left (x, y are 0…1 in the box). */
+    fun volume(mask: String?, x: Float, y: Float, aspect: Float): Float {
+        val puffs = if (mask == "cloud") cloudPuffs else listOf(Triple(0.5f, 0.5f, 0.5f))
+        val w = maxOf(aspect, 1f); val h = maxOf(1 / aspect, 1f)
+        var height = 0f
+        var light = 0.1f
+        for ((cx, cy, r) in puffs) {
+            val u = (x - cx) * w / r; val v = (y - cy) * h / r
+            val rest = 1 - u * u - v * v
+            if (rest <= 0) continue
+            val z = kotlin.math.sqrt(rest)
+            if (z * r > height) {
+                height = z * r
+                light = (-0.45f * u - 0.6f * v + 0.66f * z).coerceIn(0f, 1f)
+            }
+        }
+        return 0.28f + 0.72f * light
+    }
+
     /** \`weather\` becomes the current condition's shape. */
     fun maskName(mask: String, resolver: com.khaled.widgetstudio.spec.BindingResolver): String {
         if (mask != "weather") return mask
@@ -357,8 +381,8 @@ fun ShapeGeometry.mask(name: String, box: RectF): Path {
     val square = RectF(box.centerX() - side / 2, box.centerY() - side / 2, box.centerX() + side / 2, box.centerY() + side / 2)
     return when (name) {
         "cloud" -> Path().apply {
-            addPath(circle(0.3f, 0.6f, 0.22f)); addPath(circle(0.52f, 0.42f, 0.3f)); addPath(circle(0.75f, 0.6f, 0.2f))
-            addRoundRect(RectF(box.left + 0.1f * box.width(), box.top + 0.55f * box.height(), box.left + 0.94f * box.width(), box.top + 0.82f * box.height()), 0.13f * side, 0.13f * side, Path.Direction.CW)
+            DotGridLayout.cloudPuffs.forEach { (x, y, r) -> addPath(circle(x, y, r)) }
+            addRoundRect(RectF(box.left + 0.21f * box.width(), box.top + 0.58f * box.height(), box.left + 0.81f * box.width(), box.top + 0.82f * box.height()), 0.1f * side, 0.1f * side, Path.Direction.CW)
         }
         "sun" -> star(square, 12, 0.72)
         "moon" -> Path().apply { op(circle(0.5f, 0.5f, 0.45f), circle(0.68f, 0.38f, 0.38f), Path.Op.DIFFERENCE) }

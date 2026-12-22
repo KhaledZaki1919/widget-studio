@@ -166,7 +166,7 @@ fun LayerDetail(state: EditorState, path: List<Int>, onOpenItems: (List<Int>) ->
             TokenColor(tr("Color", "اللون"), c.color) { v -> edit("color") { it.copy(content = (it.content as LayerContent.Icon).copy(color = v)) } }
         }
         is LayerContent.Shape -> SectionCard {
-            Dropdown(tr("Shape", "الشكل"), listOf("rect" to tr("Rectangle", "مستطيل"), "roundedRect" to tr("Rounded rectangle", "مستطيل بحواف دائرية"), "circle" to tr("Circle", "دائرة"), "capsule" to tr("Capsule", "كبسولة"), "star" to tr("Star", "نجمة"), "scallop" to tr("Scallop", "متموّج"), "heart" to tr("Heart", "قلب"), "drop" to tr("Drop", "قطرة"), "arrow" to tr("Arrow", "سهم"), "cross" to tr("Plus", "علامة زائد")), c.kind) { v ->
+            Dropdown(tr("Shape", "الشكل"), listOf("rect" to tr("Rectangle", "مستطيل"), "roundedRect" to tr("Rounded rectangle", "مستطيل بحواف دائرية"), "circle" to tr("Circle", "دائرة"), "capsule" to tr("Capsule", "كبسولة"), "star" to tr("Star", "نجمة"), "scallop" to tr("Scallop", "متموّج"), "heart" to tr("Heart", "قلب"), "drop" to tr("Drop", "قطرة"), "arrow" to tr("Arrow", "سهم"), "cross" to tr("Plus", "علامة زائد"), "semicircle" to tr("Half circle", "نصف دائرة"), "quarter" to tr("Quarter circle", "ربع دائرة")), c.kind) { v ->
                 edit("kind") { it.copy(content = (it.content as LayerContent.Shape).copy(kind = v)) }
             }
             TokenColor(tr("Fill", "التعبئة"), c.fill ?: "@accent") { v -> edit("fill") { it.copy(content = (it.content as LayerContent.Shape).copy(fill = v)) } }

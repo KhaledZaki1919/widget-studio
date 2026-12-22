@@ -171,7 +171,7 @@ public struct ProgressBarLayer: Codable, Sendable, Equatable {
     public var progress: String
     public var color: String
     public var trackColor: String?
-    /// 2…20 separate segments; nil or 1 = one continuous bar.
+    /// 2…60 separate segments, round dots when they are as wide as the bar is high; nil or 1 = one continuous bar.
     public var segments: Int?
     /// Defaults to half the bar's height (pill ends).
     public var cornerRadius: Double?
