@@ -180,10 +180,9 @@ public struct AISettings: Codable, Sendable, Equatable {
 
     public var model: String { model(for: provider) }
 
-    /// On for paid providers; off for Gemini, whose free keys have tight per-minute limits.
-    public static func defaultHighQuality(for provider: AIProviderKind) -> Bool {
-        provider != .gemini
-    }
+    /// On for every provider (ADR-042): the review is what brings the result close to the image. It
+    /// costs a second request; a failed or rate-limited review keeps the first result.
+    public static func defaultHighQuality(for provider: AIProviderKind) -> Bool { true }
 
     public func usesHighQuality(for provider: AIProviderKind) -> Bool {
         highQuality[provider.rawValue] ?? Self.defaultHighQuality(for: provider)

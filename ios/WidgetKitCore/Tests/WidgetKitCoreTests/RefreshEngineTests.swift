@@ -52,6 +52,27 @@ struct RefreshEngineTests {
         #expect(CounterState.load(DataCache(directory: directory)).value == 12)
     }
 
+    /// `UIDevice` rounds to 5% (iOS 17+); a Shortcuts automation gives the exact level (ADR-042).
+    @Test func exactBatteryRefinesOnlyWhileItAgrees() throws {
+        let now = Date(timeIntervalSince1970: 10_000)
+        let device = try #require(BatteryReading(level: 0.40, charging: false, measured: now))
+        let exact = try #require(BatteryReading.exact(shortcut: 42, charging: false, measured: now.addingTimeInterval(-600)))
+        #expect(device.refined(by: exact).level == 0.42 && device.refined(by: exact).exact == true)
+        #expect(device.refined(by: exact).measured == now)
+        #expect(device.refined(by: nil) == device)
+        let far = try #require(BatteryReading.exact(shortcut: 47, charging: false, measured: now))
+        let old = try #require(BatteryReading.exact(shortcut: 42, charging: false, measured: now.addingTimeInterval(-7300)))
+        let charging = try #require(BatteryReading.exact(shortcut: 42, charging: true, measured: now))
+        for stale in [far, old, charging] { #expect(device.refined(by: stale) == device) }
+        #expect(BatteryReading.exact(shortcut: 0.42, charging: nil, measured: now)?.level == 0.42)
+        #expect(BatteryReading.exact(shortcut: 1, charging: nil, measured: now)?.level == 0.01)
+        #expect(BatteryReading.exact(shortcut: 100, charging: nil, measured: now)?.level == 1)
+        #expect(BatteryReading.exact(shortcut: 101, charging: nil, measured: now) == nil)
+        // Readings cached by earlier versions have no `exact`.
+        let legacy = try JSONDecoder().decode(BatteryReading.self, from: Data(#"{"level":0.4,"measured":0}"#.utf8))
+        #expect(legacy.exact == nil)
+    }
+
     @Test func measurementOrderingAndExpiry() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

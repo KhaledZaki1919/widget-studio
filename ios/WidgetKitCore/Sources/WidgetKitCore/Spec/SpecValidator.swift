@@ -536,12 +536,12 @@ private struct Check {
             }
         }
         // ADR-032: effects.
-        number("(path).blur", layer.blur, in: 0...30)
+        number("\(path).blur", layer.blur, in: 0...30)
         if let shadow = layer.shadow {
-            color("(path).shadow.color", shadow.color)
-            number("(path).shadow.radius", shadow.radius, in: 0...40)
-            number("(path).shadow.x", shadow.x, in: -40...40)
-            number("(path).shadow.y", shadow.y, in: -40...40)
+            color("\(path).shadow.color", shadow.color)
+            number("\(path).shadow.radius", shadow.radius, in: 0...40)
+            number("\(path).shadow.x", shadow.x, in: -40...40)
+            number("\(path).shadow.y", shadow.y, in: -40...40)
         }
 
         switch layer.content {

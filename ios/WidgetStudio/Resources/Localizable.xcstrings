@@ -772,13 +772,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يرسم التطبيق النتيجة ويرسلها مع صورتك ليصحّح النموذج الفروق مرة واحدة. النتيجة أدق، لكنها تستهلك طلبين وتستغرق وقتًا أطول. مفعّل افتراضيًا مع المفاتيح المدفوعة، ومتوقف مع Gemini لأن حدود المفتاح المجاني ضيقة."
+            "value": "يرسم التطبيق النتيجة ويرسلها مع صورتك ليصحّح النموذج الفروق مرة واحدة. النتيجة أقرب إلى الصورة، لكنها تستهلك طلبين لكل ويدجت وتستغرق وقتًا أطول. أوقفها إذا كان مفتاحك مجانيًا ووصلت إلى حد الطلبات."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The app draws the result and sends it with your image so the model fixes the differences once. More accurate, but it uses two requests and takes longer. On by default for paid keys, off for Gemini because free keys have tight limits."
+            "value": "The app draws the result and sends it with your image so the model fixes the differences once. Closer to the image, but it uses two requests per widget and takes longer. Turn it off if your key is free and you reach its limit."
           }
         }
       }
@@ -12594,6 +12594,329 @@
           "stringUnit": {
             "state": "translated",
             "value": "Backup or QR code"
+          }
+        }
+      }
+    },
+    "settings.battery.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دقة البطارية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery accuracy"
+          }
+        }
+      }
+    },
+    "settings.battery.now": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النسبة في الويدجت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level in the widget"
+          }
+        }
+      }
+    },
+    "settings.battery.updated": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر قراءة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last reading"
+          }
+        }
+      }
+    },
+    "settings.battery.exact": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر نسبة دقيقة من الاختصارات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last exact level from Shortcuts"
+          }
+        }
+      }
+    },
+    "settings.battery.never": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تصل بعد"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None yet"
+          }
+        }
+      }
+    },
+    "settings.battery.why": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منذ iOS 17 يقرّب النظام نسبة البطارية التي يعطيها للتطبيقات إلى أقرب 5%، فقد تظهر 42% على أنها 40%. كما يحدد iOS عدد مرات تحديث الويدجت في اليوم، فلا يتغير الرقم لحظة بلحظة. تطبيق «الاختصارات» وحده يعرف النسبة الدقيقة، ويمكنه إرسالها إلى الويدجت تلقائيًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Since iOS 17 the system rounds the battery level it gives apps to the nearest 5%, so 42% can show as 40%. iOS also limits how often a widget updates in a day, so the number can't follow every change. Only the Shortcuts app knows the exact level, and it can send it to the widget automatically."
+          }
+        }
+      }
+    },
+    "settings.battery.steps": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرسل النسبة الدقيقة تلقائيًا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the exact level automatically"
+          }
+        }
+      }
+    },
+    "settings.battery.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح «الاختصارات» ثم تبويب «الأتمتة» واضغط +."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Shortcuts, go to the Automation tab and tap +."
+          }
+        }
+      }
+    },
+    "settings.battery.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر «تطبيق» وحدد التطبيقات التي تفتحها كثيرًا مع «فتح التطبيق» و«تشغيل فورًا». كلما فتحت واحدًا منها وصلت النسبة إلى الويدجت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose App, pick the apps you open often, with Is Opened and Run Immediately. Each time you open one, the widget gets the level."
+          }
+        }
+      }
+    },
+    "settings.battery.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أضف إجراء «الحصول على مستوى البطارية»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the action Get Battery Level."
+          }
+        }
+      }
+    },
+    "settings.battery.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أضف إجراء «تحديث البطارية في الويدجت» من Widget Studio، واختر «مستوى البطارية» في خانة النسبة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the action Update battery in widgets from Widget Studio, and choose Battery Level for its level."
+          }
+        }
+      }
+    },
+    "settings.battery.step5": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كرر ذلك مع «الشاحن» (متصل ومفصول) ليتغير الويدجت عند الشحن."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do the same with Charger (connected and disconnected) so the widget changes when you charge."
+          }
+        }
+      }
+    },
+    "settings.battery.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح الاختصارات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Shortcuts"
+          }
+        }
+      }
+    },
+    "settings.battery.shared.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا التثبيت لا يشارك البيانات بين التطبيق والويدجت، فلن تصل النسبة الدقيقة إلى الويدجت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This install doesn't share data between the app and the widget, so the exact level can't reach the widget."
+          }
+        }
+      }
+    },
+    "settings.battery.intent": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحديث البطارية في الويدجت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update battery in widgets"
+          }
+        }
+      }
+    },
+    "settings.battery.intent.about": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يأخذ النسبة من إجراء «الحصول على مستوى البطارية» ويعرضها في الويدجت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takes the level from the Get Battery Level action and shows it in your widgets."
+          }
+        }
+      }
+    },
+    "settings.battery.intent.level": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النسبة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level"
+          }
+        }
+      }
+    },
+    "settings.battery.intent.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يجب أن تكون النسبة بين 0 و100. اختر «مستوى البطارية» من الإجراء السابق."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The level must be from 0 to 100. Choose Battery Level from the previous action."
+          }
+        }
+      }
+    },
+    "settings.battery.intent ${level}": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحديث البطارية في الويدجت إلى ${level}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update battery in widgets to ${level}"
           }
         }
       }

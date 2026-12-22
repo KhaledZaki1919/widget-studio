@@ -93,6 +93,10 @@ struct SettingsView: View {
                     SettingsIcon(symbol: "square.grid.2x2.fill", color: .orange) { Text("tiles.list.title") }
                 }
                 .accessibilityIdentifier("ax.settings.tiles")
+                NavigationLink { BatteryAccuracyView() } label: {
+                    SettingsIcon(symbol: "battery.75percent", color: .green) { Text("settings.battery.title") }
+                }
+                .accessibilityIdentifier("ax.settings.battery")
                 NavigationLink { LiveActivityView() } label: {
                     SettingsIcon(symbol: "timer", color: .red) { Text("live.title.screen") }
                 }

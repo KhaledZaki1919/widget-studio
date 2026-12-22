@@ -100,12 +100,11 @@ struct ReviewRoundTests {
 
     @Test func highQualityDefaultsPerProvider() {
         var settings = AISettings()
-        #expect(!settings.usesHighQuality(for: .gemini))
-        #expect(settings.usesHighQuality(for: .anthropic) && settings.usesHighQuality(for: .openai) && settings.usesHighQuality(for: .openrouter))
-        settings.highQuality["gemini"] = true
+        #expect(AIProviderKind.allCases.allSatisfy { settings.usesHighQuality(for: $0) })
+        settings.highQuality["gemini"] = false
         let defaults = testDefaults()
         settings.save(to: defaults)
-        #expect(AISettings.load(from: defaults).usesHighQuality(for: .gemini))
+        #expect(!AISettings.load(from: defaults).usesHighQuality(for: .gemini))
     }
 }
 

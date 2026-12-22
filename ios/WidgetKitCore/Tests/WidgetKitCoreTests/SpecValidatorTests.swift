@@ -35,6 +35,15 @@ private func validate(_ spec: [String: Any], mode: SpecValidator.Mode = .standar
     SpecValidator(mode: mode).validate(data: try JSONSerialization.data(withJSONObject: spec))
 }
 
+/// Effect issues name the layer they are on (they once printed the literal "(path)").
+@Test func effectIssuesNameTheLayer() throws {
+    let found = try issues(layers: [layer("shape", ["shape": "circle", "fill": "#FFFFFF", "blur": 99,
+                                                    "shadow": ["color": "nope", "radius": 99, "x": 0, "y": 0]])])
+    #expect(found.contains { $0.description.contains("layers[0].blur") })
+    #expect(found.contains { $0.description.contains("layers[0].shadow.radius") })
+    #expect(!found.contains { $0.description.contains("(path)") })
+}
+
 /// Replaces the layers with `layers` (and optionally fields) and returns the issues.
 private func issues(layers: [[String: Any]], fields: [[String: Any]]? = nil, mode: SpecValidator.Mode = .standard) throws -> [SpecIssue] {
     var spec = exampleSpec()
