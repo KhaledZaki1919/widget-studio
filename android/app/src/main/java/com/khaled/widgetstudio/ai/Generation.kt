@@ -213,7 +213,7 @@ object AIWidgetParser {
         val inventory = (obj["inventory"] as? JsonArray)?.mapNotNull { it.str() } ?: emptyList()
         val wiring = (obj["wiring"] as? JsonArray)?.mapNotNull { item -> item["element"].str()?.let { AutoWire.WiringEntry(it, item["shows"].str()) } } ?: emptyList()
         listOf("card", "palette", "category", "inventory", "wiring", "differences").forEach { obj.remove(it) }
-        obj["layers"]?.let { obj["layers"] = withKnownColors(withKnownShapeKinds(withoutUnknownIcons(it))) }
+        obj["layers"]?.let { obj["layers"] = withKnownColors(withKnownShapeKinds(withoutUnknownIcons(cleanedLayers(it)))) }
         obj["fields"]?.let { obj["fields"] = withCleanFieldLabels(it) }
         obj.remove("specVersion")
         obj["schemaVersion"] = JsonPrimitive(if (version >= 2) WidgetSpec.CURRENT_VERSION else 1)
@@ -362,7 +362,37 @@ object AIWidgetParser {
         "rounded" to "roundedRect", "roundedRectangle" to "roundedRect", "roundRect" to "roundedRect", "card" to "roundedRect",
         "pill" to "capsule", "stadium" to "capsule", "oval" to "circle", "ellipse" to "circle", "dot" to "circle",
     )
-    private val shapeKinds = setOf("rect", "roundedRect", "circle", "capsule")
+    private val shapeKinds = setOf("rect", "roundedRect", "circle", "capsule", "line")
+
+    /** ADR-042: the same repairs as AIFrameRepair.swift: empty text paths, a clock over other words, child frames, masked dots. */
+    internal fun cleanedLayers(layers: JsonElement, child: Boolean = false): JsonElement {
+        val items = layers as? JsonArray ?: return layers
+        fun JsonElement?.isNone() = this == null || this is JsonNull
+        return JsonArray(items.map { layer ->
+            val fields = (layer as? JsonObject)?.toMutableMap() ?: return@map layer
+            (fields["frame"] as? JsonObject)?.let { frame ->
+                if (child && (frame["x"].isNone() || frame["y"].isNone())) {
+                    for ((side, key) in listOf("w" to "width", "h" to "height")) if (fields[key].isNone()) frame[side]?.takeIf { it !is JsonNull }?.let { fields[key] = it }
+                    fields.remove("frame")
+                }
+            }
+            val value = fields["value"].str() ?: ""
+            when (fields["type"].str()) {
+                "text" -> {
+                    if ((fields["path"] as? JsonObject)?.values?.all { it is JsonNull } == true) fields.remove("path")
+                    if (fields["live"]["kind"].str() == "time" && "{{" in value && "{{time.h" !in value && "{{time.mm" !in value) fields.remove("live")
+                }
+                "dotGrid" -> {
+                    val values = fields["values"].str() ?: ""
+                    val rows = (fields["rows"] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()?.toInt() ?: 0
+                    val cols = (fields["cols"] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()?.toInt() ?: 0
+                    if (fields["mask"].str() != null && values.isNotEmpty() && values.all { it == '1' } && rows in 1..60 && cols in 1..60) fields["values"] = JsonPrimitive("1".repeat(rows * cols))
+                }
+            }
+            fields["children"]?.let { fields["children"] = cleanedLayers(it, child = true) }
+            JsonObject(fields)
+        })
+    }
 
     /** Invented icon symbols are dropped instead of failing the widget (eval run 5). */
     private fun withoutUnknownIcons(layers: JsonElement): JsonElement {

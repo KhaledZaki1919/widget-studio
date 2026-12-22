@@ -74,6 +74,23 @@ class ShapePresetsTest {
         assertEquals(listOf(0.0 to 1.0, 0.0 to 0.0, 1.0 to 0.0, 1.0 to 1.0), listOf("up", "right", "down", "left").map { presets.points("quarter", it).last() })
     }
 
+    /** ADR-042 repairs; same cases as ExternalAITests.swift. */
+    @Test fun repliesAreRepaired() {
+        fun parse(text: String) = kotlinx.serialization.json.Json.parseToJsonElement(text)
+        val fixed = com.khaled.widgetstudio.ai.AIWidgetParser.cleanedLayers(parse("""[
+            {"type":"text","value":"{{weather.temp}}°","path":{"arc":null,"start":null}},
+            {"type":"text","value":"{{time.words}}","live":{"kind":"time"}},
+            {"type":"text","value":"{{time.hh}}:{{time.mm}}","live":{"kind":"time"},"path":{"arc":40}},
+            {"type":"dotGrid","rows":9,"cols":10,"mask":"weather","values":"1"},
+            {"type":"stack","children":[{"type":"text","value":"Mo","frame":{"w":20,"h":12}}]}]"""))
+        assertEquals(parse("""[
+            {"type":"text","value":"{{weather.temp}}°"},
+            {"type":"text","value":"{{time.words}}"},
+            {"type":"text","value":"{{time.hh}}:{{time.mm}}","live":{"kind":"time"},"path":{"arc":40}},
+            {"type":"dotGrid","rows":9,"cols":10,"mask":"weather","values":"${"1".repeat(90)}"},
+            {"type":"stack","children":[{"type":"text","value":"Mo","width":20,"height":12}]}]"""), fixed)
+    }
+
     @Test fun volumeIsLitFromTheTopLeft() {
         val layout = com.khaled.widgetstudio.render.DotGridLayout
         assertTrue(layout.volume("circle", 0.35f, 0.3f, 1f) > 0.95f)

@@ -190,7 +190,7 @@ object BindingNames {
             is LayerContent.Icon -> listOf(c.symbol)
             is LayerContent.Ring -> listOf(c.progress)
             is LayerContent.ProgressBar -> listOf(c.progress)
-            is LayerContent.DotGrid -> listOf(c.values)
+            is LayerContent.DotGrid -> listOf(c.values) + (if (c.mask == "weather") listOf("{{weather.kind}}", "{{time.isDay}}") else emptyList())
             is LayerContent.DotBars -> listOf(c.values) + (c.labels?.allValues ?: emptyList())
             is LayerContent.ListL -> c.items.flatMap { it.title.allValues + (it.detail?.allValues ?: emptyList()) + listOfNotNull(it.done) }
             is LayerContent.Button -> listOfNotNull(c.arg)

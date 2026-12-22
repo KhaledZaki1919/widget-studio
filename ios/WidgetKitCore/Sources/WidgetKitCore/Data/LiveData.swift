@@ -29,7 +29,7 @@ public enum DataRequirements {
             strings += text.value.allValues + [text.live?.target].compactMap { $0 }
             strings += (text.spans ?? []).flatMap(\.text.allValues)
         case .icon(let icon): strings.append(icon.symbol)
-        case .dotGrid(let grid): strings.append(grid.values)
+        case .dotGrid(let grid): strings += [grid.values] + (grid.mask == .weather ? ["{{weather.kind}}", "{{time.isDay}}"] : [])
         case .dotBars(let bars): strings += [bars.values] + (bars.labels?.allValues ?? [])
         case .ring(let ring): strings.append(ring.progress)
         case .forecastRow: break

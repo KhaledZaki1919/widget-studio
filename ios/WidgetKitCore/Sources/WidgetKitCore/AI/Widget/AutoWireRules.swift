@@ -233,6 +233,13 @@ extension AutoWire.Run {
                 guard !value.isEmpty, let set = Capabilities.stateSets.first(where: { $0.glyphs.contains(value) }),
                       set.topic.map(topics.has) ?? false else { continue }
                 swap(item, for: set, color: content.color)
+            case .dotGrid(let grid) where grid.mask != nil:
+                // ADR-042: a halftone picture keeps its look; a weather one follows the weather.
+                guard let mask = grid.mask, [.cloud, .sun, .moon, .drop, .bolt].contains(mask), topics.has("weather") else { continue }
+                var live = grid
+                live.mask = .weather
+                update(item.path) { $0.content = .dotGrid(live) }
+                log("frozen weather", "weather.kind")
             case .dotGrid(let grid):
                 guard grid.rows >= 8, grid.cols >= 8, Bindings.soleBinding(grid.values) == nil, !Self.isFillPattern(grid),
                       let set = artSet(for: item) else { continue }

@@ -45,12 +45,12 @@ public enum ShapePresets {
         stride(from: 0, through: degrees, by: 5).map { let p = at(Double($0) * .pi / 180); return Point(x: p.0, y: p.1) }
     }
 
-    /// `up` as drawn; the others turn it clockwise in the unit square.
+    /// `up` (`topRight`) as drawn; the others turn it clockwise in the unit square.
     private static func turned(_ p: Point, _ direction: String?) -> Point {
         switch direction {
-        case "right": Point(x: 1 - p.y, y: p.x)
-        case "down": Point(x: 1 - p.x, y: 1 - p.y)
-        case "left": Point(x: p.y, y: 1 - p.x)
+        case "right", "bottomRight": Point(x: 1 - p.y, y: p.x)
+        case "down", "bottomLeft": Point(x: 1 - p.x, y: 1 - p.y)
+        case "left", "topLeft": Point(x: p.y, y: 1 - p.x)
         default: p
         }
     }

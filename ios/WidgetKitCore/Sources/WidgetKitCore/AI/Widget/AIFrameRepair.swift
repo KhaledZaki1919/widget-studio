@@ -1,6 +1,7 @@
 import Foundation
 
-/// Normalize lossless frame spellings only. Never invent a position, action or binding.
+/// Normalize lossless spellings only (frames, empty objects). Never invent a position, action or binding.
+/// `cleanedLayers` in Generation.kt is its Android twin for the ADR-042 cases.
 enum AIFrameRepair {
     static func family(_ raw: String) -> SpecFamily? {
         let aliases: [String: SpecFamily] = [
@@ -36,6 +37,30 @@ enum AIFrameRepair {
         }
     }
 
+    /// A stack child has no position: a frame without one gives only its size.
+    private static func childFrame(_ frame: [String: JSONValue], in fields: inout [String: JSONValue]) {
+        guard (frame["x"] ?? .null) == .null || (frame["y"] ?? .null) == .null else { return }
+        for (side, key) in [("w", "width"), ("h", "height")] where (fields[key] ?? .null) == .null {
+            if let value = frame[side], value != .null { fields[key] = value }
+        }
+        fields["frame"] = nil
+    }
+
+    /// ADR-042 (eval 2026-12-22): an empty `path` bent straight text into a circle, and a live clock
+    /// replaced a value that isn't digits, such as `{{time.words}}`.
+    private static func cleanText(_ fields: inout [String: JSONValue]) {
+        if case .object(let path)? = fields["path"], path.values.allSatisfy({ $0 == .null }) { fields["path"] = nil }
+        if case .object(let live)? = fields["live"], live["kind"] == "time", let value = fields["value"]?.stringValue,
+           value.contains("{{"), !value.contains("{{time.h"), !value.contains("{{time.mm") { fields["live"] = nil }
+    }
+
+    /// A masked picture written as a few `1`s means every dot is on.
+    private static func fillMask(_ fields: inout [String: JSONValue]) {
+        guard fields["mask"]?.stringValue != nil, let values = fields["values"]?.stringValue, !values.isEmpty, values.allSatisfy({ $0 == "1" }),
+              case .number(let rows)? = fields["rows"], case .number(let cols)? = fields["cols"], (1...60).contains(rows), (1...60).contains(cols) else { return }
+        fields["values"] = .string(String(repeating: "1", count: Int(rows) * Int(cols)))
+    }
+
     static func normalize(_ layers: JSONValue, depth: Int = 0) throws -> JSONValue {
         guard depth <= 8 else { throw AIValidationError("Layers are nested too deeply.") }
         guard case .array(let entries) = layers else { return layers }
@@ -47,7 +72,10 @@ enum AIFrameRepair {
             if case .object(var frame)? = fields["frame"] {
                 try normalizeFrame(&frame)
                 fields["frame"] = .object(frame)
+                if depth > 0 { childFrame(frame, in: &fields) }
             }
+            if fields["type"] == "text" { cleanText(&fields) }
+            if fields["type"] == "dotGrid" { fillMask(&fields) }
             if let children = fields["children"] {
                 fields["children"] = try normalize(children, depth: depth + 1)
             }

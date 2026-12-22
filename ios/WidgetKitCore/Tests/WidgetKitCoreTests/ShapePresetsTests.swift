@@ -30,6 +30,9 @@ struct ShapePresetsTests {
         #expect(ShapePresets.points("quarter", direction: "right").last == .init(x: 0, y: 0))
         #expect(ShapePresets.points("quarter", direction: "down").last == .init(x: 1, y: 0))
         #expect(ShapePresets.points("quarter", direction: "left").last == .init(x: 1, y: 1))
+        for (corner, turn) in [("topRight", "up"), ("bottomRight", "right"), ("bottomLeft", "down"), ("topLeft", "left")] {
+            #expect(ShapePresets.points("quarter", direction: corner) == ShapePresets.points("quarter", direction: turn))
+        }
     }
 
     @Test func volumeIsLitFromTheTopLeft() {

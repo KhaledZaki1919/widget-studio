@@ -2639,5 +2639,61 @@
    "time.isDay"
   ],
   "notWired": []
+ },
+ {
+  "name": "a halftone cloud keeps its look and follows the weather",
+  "spec": {
+   "schemaVersion": 2,
+   "id": "v.halftone",
+   "name": {
+    "en": "Weather",
+    "ar": "Weather"
+   },
+   "family": "small",
+   "background": {
+    "type": "solid",
+    "color": "#111111"
+   },
+   "layers": [
+    {
+     "type": "dotGrid",
+     "frame": {
+      "x": 16,
+      "y": 14,
+      "w": 138,
+      "h": 90
+     },
+     "rows": 16,
+     "cols": 24,
+     "dotSize": 4,
+     "gap": 1.6,
+     "onColor": "#FFFFFF",
+     "offColor": "#FFFFFF00",
+     "mask": "cloud",
+     "fade": "volume",
+     "values": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+     "type": "text",
+     "value": "{{weather.temp}}°",
+     "font": {
+      "family": "system",
+      "size": 26
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 16,
+      "y": 120,
+      "w": 80,
+      "h": 34
+     }
+    }
+   ]
+  },
+  "wired": [
+   "weather.temp",
+   "weather.kind"
+  ],
+  "notWired": []
  }
 ]

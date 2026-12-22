@@ -426,6 +426,13 @@ object AutoWire {
                         swap(item, set.id, set.topic, c.color)
                     }
                     is LayerContent.DotGrid -> {
+                        if (c.mask != null) {
+                            // ADR-042: a halftone picture keeps its look; a weather one follows the weather.
+                            if (c.mask !in listOf("cloud", "sun", "moon", "drop", "bolt") || !topics.has("weather")) continue
+                            update(item.path) { it.copy(content = c.copy(mask = "weather")) }
+                            log("frozen weather", "weather.kind")
+                            continue
+                        }
                         if (c.rows < 8 || c.cols < 8 || Bindings.soleBinding(c.values) != null || isFillPattern(c)) continue
                         val set = artSet(item) ?: continue
                         swap(item, set.id, set.topic ?: "", c.onColor)
@@ -1029,7 +1036,7 @@ data class InteractiveSummary(val live: List<Item>, val tappable: List<Item>, va
                     is LayerContent.Icon -> names(c.symbol)
                     is LayerContent.Ring -> names(c.progress)
                     is LayerContent.ProgressBar -> names(c.progress)
-                    is LayerContent.DotGrid -> names(c.values)
+                    is LayerContent.DotGrid -> names(c.values) + (if (c.mask == "weather") listOf("weather.kind") else emptyList())
                     is LayerContent.DotBars -> names(c.values)
                     is LayerContent.Image -> names(c.source)
                     is LayerContent.ListL -> c.items.flatMap { names(it.title.resolved("en")) }

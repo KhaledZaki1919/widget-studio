@@ -342,12 +342,14 @@ public struct ShapeLayer: Codable, Sendable, Equatable {
         /// ADR-035 presets; `arrow` points along `direction` (default right).
         case heart, drop, arrow, cross
         /// ADR-042: half a circle bulging toward `direction` (default up); a quarter of one whose round
-        /// corner is top right for `up`, bottom right for `right`, bottom left for `down`, top left for `left`.
+        /// corner is where `direction` says (default topRight).
         case semicircle, quarter
     }
     /// Where a `line` runs or a `triangle` points.
     public enum Direction: String, Codable, Sendable, CaseIterable {
         case up, down, left, right, horizontal, vertical, diagonal, antidiagonal
+        /// Where a `quarter`'s round corner is (ADR-042).
+        case topLeft, topRight, bottomLeft, bottomRight
     }
 
     public var kind: Kind

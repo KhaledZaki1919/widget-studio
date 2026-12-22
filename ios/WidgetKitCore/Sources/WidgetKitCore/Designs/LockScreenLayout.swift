@@ -71,6 +71,7 @@ public enum LockScreenLayout {
         var tap: ButtonLayer?
         var photo: ImageLayer?
 
+        // swiftlint:disable:next cyclomatic_complexity
         init(_ spec: WidgetSpec) {
             let items = AutoWire.walk(spec.layers)
             let canvas = Double(spec.canvas.width * spec.canvas.height)

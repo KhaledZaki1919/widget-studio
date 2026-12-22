@@ -36,9 +36,9 @@ object ShapePresets {
 
     /** `up` as drawn; the others turn it clockwise in the unit square. */
     private fun turned(p: Pair<Double, Double>, direction: String?): Pair<Double, Double> = when (direction) {
-        "right" -> 1 - p.second to p.first
-        "down" -> 1 - p.first to 1 - p.second
-        "left" -> p.second to 1 - p.first
+        "right", "bottomRight" -> 1 - p.second to p.first
+        "down", "bottomLeft" -> 1 - p.first to 1 - p.second
+        "left", "topLeft" -> p.second to 1 - p.first
         else -> p
     }
 

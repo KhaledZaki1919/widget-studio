@@ -916,7 +916,11 @@
             "horizontal",
             "vertical",
             "diagonal",
-            "antidiagonal"
+            "antidiagonal",
+            "topLeft",
+            "topRight",
+            "bottomLeft",
+            "bottomRight"
           ]
         },
         "hourWidth": {
