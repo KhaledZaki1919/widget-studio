@@ -40,8 +40,8 @@ struct ExternalAITests {
     /// ADR-042 repairs, from the replies of the 2026-12-22 eval; same cases as SpecParsingTest.kt.
     @Test func repliesAreRepaired() throws {
         let layers: JSONValue = [
-            ["type": "text", "value": "{{weather.temp}}°", "path": ["arc": .null, "start": .null]],
-            ["type": "text", "value": "{{time.words}}", "live": ["kind": "time"]],
+            ["type": "text", "value": "{{weather.temp}}°", "case": "none", "path": ["arc": .null, "start": .null]],
+            ["type": "text", "value": "{{time.words}}", "case": "lower", "live": ["kind": "time"]],
             ["type": "text", "value": "{{time.hh}}:{{time.mm}}", "live": ["kind": "time"], "path": ["arc": 40]],
             ["type": "dotGrid", "rows": 9, "cols": 10, "mask": "weather", "values": "1"],
             ["type": "stack", "axis": "vertical", "columns": 1, "children": [["type": "text", "value": "Mo", "frame": ["w": 20, "h": 12]]]],
@@ -49,7 +49,7 @@ struct ExternalAITests {
         ]
         guard case .array(let fixed) = try AIFrameRepair.normalize(layers) else { Issue.record("not a list"); return }
         #expect(fixed[0] == ["type": "text", "value": "{{weather.temp}}°"])
-        #expect(fixed[1] == ["type": "text", "value": "{{time.words}}"])
+        #expect(fixed[1] == ["type": "text", "value": "{{time.words}}", "case": "lower"])
         #expect(fixed[2] == ["type": "text", "value": "{{time.hh}}:{{time.mm}}", "live": ["kind": "time"], "path": ["arc": 40]])
         #expect(fixed[3] == ["type": "dotGrid", "rows": 9, "cols": 10, "mask": "weather", "values": .string(String(repeating: "1", count: 90))])
         #expect(fixed[4] == ["type": "stack", "axis": "vertical", "children": [["type": "text", "value": "Mo", "width": 20, "height": 12]]])

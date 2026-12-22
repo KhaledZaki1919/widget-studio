@@ -387,6 +387,8 @@ object AIWidgetParser {
             when (fields["type"].str()) {
                 "text" -> {
                     if ((fields["path"] as? JsonObject)?.values?.all { it is JsonNull } == true) fields.remove("path")
+                    // `none`, `title` and the like mean the text as written.
+                    if (fields["case"].str() !in listOf("upper", "lower")) fields.remove("case")
                     if (fields["live"]["kind"].str() == "time" && "{{" in value && "{{time.h" !in value && "{{time.mm" !in value) fields.remove("live")
                 }
                 // Only a grid reads `columns`: on another stack it changes nothing (it failed 4 of 6 replies).

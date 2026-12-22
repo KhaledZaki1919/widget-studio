@@ -62,6 +62,8 @@ enum AIFrameRepair {
     /// replaced a value that isn't digits, such as `{{time.words}}`.
     private static func cleanText(_ fields: inout [String: JSONValue]) {
         if case .object(let path)? = fields["path"], path.values.allSatisfy({ $0 == .null }) { fields["path"] = nil }
+        // `none`, `title` and the like mean the text as written.
+        if let letters = fields["case"], letters != "upper", letters != "lower" { fields["case"] = nil }
         if case .object(let live)? = fields["live"], live["kind"] == "time", let value = fields["value"]?.stringValue,
            value.contains("{{"), !value.contains("{{time.h"), !value.contains("{{time.mm") { fields["live"] = nil }
     }
