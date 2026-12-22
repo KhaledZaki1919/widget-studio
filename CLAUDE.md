@@ -46,7 +46,7 @@ Enforced as a system, never by special cases:
 | `site/` | Privacy policy and support pages (ar/en), deployed to GitHub Pages by `pages.yml` (ADR-020) |
 
 ## Environment
-- **Mac (ADR-043, preferred by the owner since 2026-12-22):** tests run on the local simulator and uploads go through `ios/scripts/upload-from-mac.sh` (the owner runs it and types the password). Don't use GitHub Actions for iOS unless asked.
+- **Mac (ADR-043, preferred by the owner since 2026-12-22):** tests run on the local simulator and uploads go through `ios/scripts/upload-from-mac.sh` (signs with the login keychain's certificate; needs the Issuer ID in `ASC_ISSUER_ID` or typed). Don't use GitHub Actions for iOS unless asked.
 - The older machine is **Windows**. From there, iOS builds and tests run only in GitHub Actions (`.github/workflows/ios.yml`, `macos-15`; the IPA and the job "Compile with Xcode 27" run on `xcode-27`, ADR-030).
 - Node.js is at `C:\Program Files\nodejs` (no Python locally; CI has `python3`).
 - GitHub CLI is at `C:\Program Files\GitHub CLI\gh.exe`.

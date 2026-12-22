@@ -4,8 +4,9 @@
 #
 #   bash ~/Documents/widget/ios/scripts/upload-from-mac.sh
 #
-# It asks for the .p12 password (hidden) and the Issuer ID (App Store Connect → Users and Access → Integrations).
-# Nothing it asks for is saved or printed.
+# It asks for the Issuer ID (App Store Connect → Users and Access → Integrations). It signs with the Apple Distribution
+# certificate of the login keychain (macOS asks once to allow codesign: Always Allow), or, on a Mac without it, with
+# dist.p12 and its password. Nothing it asks for is saved.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
@@ -16,7 +17,9 @@ XCODEGEN="$HOME/.local/xcodegen/bin/xcodegen"
 KEY=$(ls "$SIGNING"/AuthKey_*.p8 | head -1)
 KEY_ID=$(basename "$KEY" .p8); KEY_ID=${KEY_ID#AuthKey_}
 
-if [ -z "${DIST_CERT_PASSWORD:-}" ]; then read -r -s -p "dist.p12 password: " DIST_CERT_PASSWORD; echo; fi
+HAS_IDENTITY=no
+if security find-identity -p codesigning | grep -q "Apple Distribution"; then HAS_IDENTITY=yes; fi
+if [ "$HAS_IDENTITY" = no ] && [ -z "${DIST_CERT_PASSWORD:-}" ]; then read -r -s -p "dist.p12 password: " DIST_CERT_PASSWORD; echo; fi
 if [ -z "${ASC_ISSUER_ID:-}" ]; then read -r -p "Issuer ID: " ASC_ISSUER_ID; fi
 
 TMP=$(mktemp -d)
@@ -37,13 +40,23 @@ KCP=$(openssl rand -hex 24)
 security create-keychain -p "$KCP" "$KC"
 security set-keychain-settings -lut 7200 "$KC"
 security unlock-keychain -p "$KCP" "$KC"
-security import "$SIGNING/dist.p12" -k "$KC" -P "$DIST_CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security >/dev/null \
-  || { echo "Could not open dist.p12: check the password." >&2; exit 1; }
+# Apple's public intermediate certificate (G3): without it macOS calls the distribution certificate invalid.
+G3_SHA256="DC:F2:18:78:C7:7F:41:98:E4:B4:61:4F:03:D6:96:D8:9C:66:C6:60:08:D4:24:4E:1B:99:16:1A:AC:91:60:1F"
+curl -fsS -m 30 -o "$TMP/g3.cer" https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer
+openssl x509 -inform DER -in "$TMP/g3.cer" -noout -fingerprint -sha256 | grep -q "$G3_SHA256" \
+  || { echo "Unexpected Apple intermediate certificate." >&2; exit 1; }
+security import "$TMP/g3.cer" -k "$KC" >/dev/null
+SIGN_FLAGS=""
+if [ "$HAS_IDENTITY" = no ]; then
+  security import "$SIGNING/dist.p12" -k "$KC" -P "$DIST_CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security >/dev/null \
+    || { echo "Could not open dist.p12: check the password." >&2; exit 1; }
+  security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCP" "$KC" >/dev/null 2>&1
+  SIGN_FLAGS="--keychain $KC"
+fi
 unset DIST_CERT_PASSWORD
-security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCP" "$KC" >/dev/null 2>&1
 security list-keychains -d user -s "$KC" "${OLD_KEYCHAINS[@]}"
-security find-identity -v -p codesigning "$KC" | grep -q "Apple Distribution" \
-  || { echo "No valid Apple Distribution certificate in dist.p12." >&2; exit 1; }
+security find-identity -v -p codesigning | grep -q "Apple Distribution" \
+  || { echo "No valid Apple Distribution certificate." >&2; exit 1; }
 
 mkdir -p "$PROFILES"
 field() { /usr/libexec/PlistBuddy -c "Print :$2" "$TMP/$1.plist"; }
@@ -70,7 +83,7 @@ mkdir -p build
 xcodebuild archive -project WidgetStudio.xcodeproj -scheme WidgetStudio -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" -derivedDataPath build/DerivedDataStore \
   "WS_EXTRA_CONDITIONS=$CONDITIONS" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Manual \
-  CODE_SIGN_IDENTITY="Apple Distribution" OTHER_CODE_SIGN_FLAGS="--keychain $KC" \
+  CODE_SIGN_IDENTITY="Apple Distribution" OTHER_CODE_SIGN_FLAGS="$SIGN_FLAGS" \
   WS_APP_PROFILE="$APP_PROFILE" WS_WIDGET_PROFILE="$WIDGET_PROFILE" CURRENT_PROJECT_VERSION="$BUILD" \
   > build/archive.log 2>&1 || { grep -E "error:" build/archive.log | sort -u; echo "Archive failed: ios/build/archive.log" >&2; exit 1; }
 echo "Archive signed. Uploading…"
