@@ -13,7 +13,7 @@ struct MyWidgetsView: View {
     @State private var deleting: SavedDesign?
     @State private var sharing: SavedDesign?
     /// Select mode: delete many at once (ADR-028).
-    @State private var destination = 0
+    private var destination: Int { appState.myWidgetsPlace }
     @State private var filterFamily: SpecFamily?
     private var filtered: [SavedDesign] {
         designs.designs.filter { design in
@@ -52,13 +52,14 @@ struct MyWidgetsView: View {
                         .accessibilityIdentifier("ax.mywidgets.storeMode")
                 }
                 if !designs.designs.isEmpty {
-                    Picker("create.size", selection: $destination) {
+                    Picker("create.size", selection: Binding(get: { appState.myWidgetsPlace }, set: { appState.myWidgetsPlace = $0 })) {
                         Text("library.all").tag(0)
                         Text(language.hasPrefix("ar") ? "الرئيسية" : "Home Screen").tag(1)
                         Text(language.hasPrefix("ar") ? "القفل" : "Lock Screen").tag(2)
                     }
                     .pickerStyle(.segmented)
                     .disabled(selecting)
+                    .accessibilityIdentifier("ax.mywidgets.place")
                     .onChange(of: destination) { _, _ in filterFamily = nil }
                     DestinationPicker(family: $filterFamily, destination: destination).disabled(selecting)
                 }
@@ -277,9 +278,31 @@ struct MyWidgetsView: View {
             Button { designs.duplicate(design, name: copyName(design)) } label: {
                 Label("mywidgets.duplicate", systemImage: "plus.square.on.square")
             }
+            if design.spec.family.isLockScreen {
+                Button { move(design, to: nil) } label: { Label("mywidgets.toHome", systemImage: "apps.iphone") }
+            } else {
+                Menu {
+                    Button("editor.place.circular") { move(design, to: .circular) }
+                    Button("editor.place.rectangular") { move(design, to: .rectangular) }
+                    Button("editor.place.inline") { move(design, to: .inline) }
+                } label: {
+                    Label("mywidgets.toLock", systemImage: "lock.iphone")
+                }
+            }
             Button { sharing = design } label: { Label("share.action", systemImage: "square.and.arrow.up") }
             Button(role: .destructive) { deleting = design } label: { Label("mywidgets.delete", systemImage: "trash") }
         }
+    }
+
+    /// To the Lock Screen section or back (ADR-042); the list follows it.
+    private func move(_ design: SavedDesign, to family: SpecFamily?) {
+        let moved = design.moved(to: family)
+        do { try designs.save(moved, newPhoto: nil) } catch {
+            designs.deletionFailed = true
+            return
+        }
+        filterFamily = nil
+        appState.showMyWidgets(containing: moved)
     }
 
     /// "Weather · Medium".

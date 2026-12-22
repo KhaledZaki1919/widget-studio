@@ -135,6 +135,41 @@ final class SmokeUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["ax.mywidgets.empty"].exists, "empty state still shown")
     }
 
+    /// ADR-042: a home design marked as a Lock Screen widget in the editor lands in that section, and comes back.
+    @MainActor
+    func testEditorMovesADesignToTheLockScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-uiTestingSeedDesigns", "-AppleLanguages", "(en)"]
+        app.launch()
+        let tabs = app.tabBars.firstMatch
+        XCTAssertTrue(tabs.waitForExistence(timeout: 15))
+        tabs.buttons.element(boundBy: 1).tap()
+        let cards = app.buttons.matching(identifier: "ax.mywidgets.design")
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 10))
+        let total = cards.count
+        let place = app.segmentedControls["ax.mywidgets.place"]
+
+        func setPlace(_ index: Int) {
+            cards.firstMatch.tap()
+            let picker = app.segmentedControls["ax.editor.place"]
+            XCTAssertTrue(picker.waitForExistence(timeout: 10), "Home / Lock Screen choice missing in the editor")
+            picker.buttons.element(boundBy: index).tap()
+            XCTAssertEqual(app.segmentedControls["ax.editor.place.shape"].waitForExistence(timeout: 3), index == 1)
+            let save = app.buttons["ax.editor.save"]
+            XCTAssertTrue(save.isEnabled, "Save is disabled after the move")
+            save.tap()
+        }
+
+        setPlace(1)
+        XCTAssertTrue(place.waitForExistence(timeout: 10))
+        XCTAssertTrue(place.buttons.element(boundBy: 2).isSelected, "My widgets did not open the Lock Screen section")
+        XCTAssertEqual(cards.count, 1)
+        setPlace(0)
+        XCTAssertTrue(place.waitForExistence(timeout: 10))
+        XCTAssertTrue(place.buttons.element(boundBy: 1).isSelected, "My widgets did not go back to the Home Screen section")
+        XCTAssertGreaterThanOrEqual(cards.count, min(total, 2))
+    }
+
     /// M4: the Settings tab shows units, prayer method, step goal and the permissions.
     @MainActor
     func testSettingsTabInArabic() {

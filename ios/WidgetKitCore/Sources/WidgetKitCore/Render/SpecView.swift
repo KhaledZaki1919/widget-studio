@@ -196,7 +196,8 @@ struct LayerView: View {
         switch layer.content {
         case .text(let text): TextLayerView(layer: text, resolver: resolver, scale: scale, mirrored: mirrored)
         case .image(let image):
-            ImageLayerView(layer: image, image: Self.picture(image.source, resolver: resolver), scale: scale)
+            ImageLayerView(layer: image, image: Self.picture(image.source, resolver: resolver), scale: scale,
+                           stand: Self.standIn(image.source, resolver: resolver))
         case .shape(let shape): ShapeLayerView(layer: shape, scale: scale, progress: shape.progress.flatMap(resolver.number))
         case .icon(let icon): IconLayerView(layer: icon, resolver: resolver, scale: scale)
         case .analogClock(let clock): AnalogClockView(layer: clock, resolver: resolver)
@@ -217,6 +218,15 @@ struct LayerView: View {
         case .chart(let chart): ChartView(layer: chart, resolver: resolver, scale: scale, mirrored: mirrored)
         case .spacer, .unknown: Color.clear
         }
+    }
+
+    /// What stands in for a logo without a picture (ADR-042): the app's first letter, or the note of the
+    /// Music app, the only player iOS shows.
+    static func standIn(_ source: String, resolver: BindingResolver) -> ImageLayerView.StandIn {
+        guard let raw = Bindings.soleBinding(source)?.trimmingCharacters(in: .whitespaces) else { return .symbol("photo") }
+        if raw.hasPrefix("media.") { return .symbol("music.note") }
+        guard case .appIcon(let key)? = Bindings.Name(raw) else { return .symbol("photo") }
+        return AppMonogram.letter(app: resolver.fieldValue(key)).map { .letter($0) } ?? .symbol("app.fill")
     }
 
     /// The picture an image layer shows: the user's photo, the album art, or another image binding (ADR-029).

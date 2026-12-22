@@ -151,7 +151,13 @@ struct ImageLayerView: View {
     let layer: ImageLayer
     let image: CGImage?
     let scale: CGFloat
+    var stand = StandIn.symbol("photo")
     @Environment(\.specAccented) private var accented
+
+    enum StandIn: Equatable {
+        case symbol(String)
+        case letter(String)
+    }
 
     var body: some View {
         picture
@@ -167,11 +173,20 @@ struct ImageLayerView: View {
                 .aspectRatio(contentMode: layer.fit == .fit ? .fit : .fill)
         } else {
             // No photo yet (or an asset that arrives with the template library): a neutral placeholder.
-            ZStack {
-                Color.gray.opacity(0.25)
-                Image(systemName: "photo")
-                    .font(.system(size: 18 * scale))
-                    .foregroundStyle(.secondary)
+            GeometryReader { proxy in
+                let side = min(proxy.size.width, proxy.size.height)
+                ZStack {
+                    Color.gray.opacity(0.25)
+                    switch stand {
+                    case .symbol("photo"):
+                        Image(systemName: "photo").font(.system(size: 18 * scale)).foregroundStyle(.secondary)
+                    case .symbol(let name):
+                        Image(systemName: name).font(.system(size: side * 0.5, weight: .medium)).foregroundStyle(.primary)
+                    case .letter(let letter):
+                        Text(verbatim: letter).font(.system(size: side * 0.56, weight: .bold, design: .rounded)).foregroundStyle(.primary)
+                    }
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
             }
         }
     }
@@ -182,6 +197,17 @@ struct ImageLayerView: View {
         case .roundedRect: AnyShape(RoundedRectangle(cornerRadius: (layer.cornerRadius ?? 16) * scale, style: .continuous))
         case .circle: AnyShape(Circle())
         }
+    }
+}
+
+/// The letter a logo without a picture shows.
+enum AppMonogram {
+    /// "S" for `com.spotify.music` or `Spotify`; nil without a letter.
+    static func letter(app: String?) -> String? {
+        let parts = (app ?? "").split(separator: ".").map(String.init)
+        let generic: Set<String> = ["com", "org", "net", "io", "co", "app", "me", "tv"]
+        let name = parts.count > 1 ? parts.first { !generic.contains($0.lowercased()) } ?? parts.last : parts.first
+        return name?.first { $0.isLetter || $0.isNumber }.map { String($0).uppercased() }
     }
 }
 

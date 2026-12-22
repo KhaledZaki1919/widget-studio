@@ -133,6 +133,13 @@ final class DesignsModel {
 final class AppState {
     enum Tab: Hashable { case library, myWidgets, create, tasks, settings }
     var tab: Tab = .library
+    /// My widgets' filter: 0 all, 1 Home Screen, 2 Lock Screen.
+    var myWidgetsPlace = 0
+    /// Opens My widgets where `design` is listed: a Lock Screen design opens that section (ADR-042).
+    func showMyWidgets(containing design: SavedDesign) {
+        if design.spec.family.isLockScreen { myWidgetsPlace = 2 } else if myWidgetsPlace == 2 { myWidgetsPlace = 1 }
+        tab = .myWidgets
+    }
     var creationFamily: SpecFamily?
     /// Create from image (M5), opened from the Library and My widgets.
     var isCreatingFromImage = false

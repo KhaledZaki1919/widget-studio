@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 import WidgetKitCore
 
@@ -23,9 +24,11 @@ struct FieldEditor: View {
                     .multilineTextAlignment(.leading)
                     .accessibilityIdentifier("ax.editor.field.\(field.key).en")
             }
-        case .app, .ticker:
+        case .app:
+            LogoField(field: field, title: title, model: model)
+        case .ticker:
             labeled(title) {
-                TextField(text: model.plain(field)) { Text(verbatim: field.type == .app ? "com.spotify.music" : "TSLA") }
+                TextField(text: model.plain(field)) { Text(verbatim: "TSLA") }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .environment(\.layoutDirection, .leftToRight)
@@ -97,6 +100,50 @@ struct FieldEditor: View {
             content()
         }
         .accessibilityIdentifier("ax.editor.field.\(field.key)")
+    }
+}
+
+/// An app's logo (ADR-042): iOS gives apps no way to read another app's icon, so the user picks a picture.
+/// Until then the widget shows the app's first letter.
+private struct LogoField: View {
+    let field: FieldSpec
+    let title: String
+    let model: EditorModel
+    @State private var item: PhotosPickerItem?
+
+    var body: some View {
+        let logo = model.design.logos?[field.key]
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: title).font(.subheadline.weight(.medium))
+            HStack(spacing: 12) {
+                if let logo, let image = UIImage(data: logo) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 36, height: 36)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .accessibilityHidden(true)
+                }
+                PhotosPicker(selection: $item, matching: .images) {
+                    Label(logo == nil ? LocalizedStringKey("editor.logo.pick") : LocalizedStringKey("editor.logo.change"), systemImage: "photo")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("ax.editor.field.\(field.key)")
+                Spacer()
+                if logo != nil {
+                    Button("editor.logo.remove", role: .destructive) { model.setLogo(nil, for: field) }
+                        .buttonStyle(.borderless)
+                }
+            }
+            Text("editor.logo.footer").font(.caption).foregroundStyle(.secondary)
+        }
+        .onChange(of: item) { _, picked in
+            guard let picked else { return }
+            Task {
+                if let data = try? await picked.loadTransferable(type: Data.self) { model.setLogo(data, for: field) }
+                item = nil
+            }
+        }
     }
 }
 

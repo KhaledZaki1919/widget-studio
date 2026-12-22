@@ -25,14 +25,45 @@ final class EditorModel {
     var previewOverrides: [String: String] = [:]
 
     /// The size the design is saved with as its main layout (ADR-037).
-    let primaryFamily: SpecFamily
+    var primaryFamily: SpecFamily {
+        design.spec.family.isLockScreen ? design.spec.family : homePrimary ?? design.spec.family
+    }
+    /// The main home size; nil until a Lock Screen design gets a home layout.
+    @ObservationIgnored private var homePrimary: SpecFamily?
 
     /// `photo`: an already processed photo (the AI flow's "Build around my photo").
     init(design: SavedDesign, isNew: Bool, photo: CGImage? = nil) {
         self.design = design
         self.isNew = isNew
         newPhoto = photo
-        primaryFamily = design.spec.family
+        homePrimary = design.homeFamily
+    }
+
+    // MARK: Home or Lock Screen (ADR-042)
+
+    var isLockScreen: Bool { design.spec.family.isLockScreen }
+
+    /// Moves the design to a Lock Screen shape, or back to the home layout with `nil`. Each screen keeps its layout.
+    func move(to family: SpecFamily?) {
+        let moved = designForSaving.moved(to: family)
+        guard moved != designForSaving else { return }
+        commitStep()
+        design = moved
+        commitStep()
+        if !isLockScreen, homePrimary == nil { homePrimary = design.spec.family }
+        previewForced = [:]
+        previewOverrides = [:]
+    }
+
+    // MARK: Logos (ADR-042)
+
+    /// The user's picture for an `app` field, or nil to remove it.
+    func setLogo(_ data: Data?, for field: FieldSpec) {
+        var logos = design.logos ?? [:]
+        logos[field.key] = data.flatMap(SavedDesign.logoData)
+        commitStep()
+        design.logos = logos.isEmpty ? nil : logos
+        commitStep()
     }
 
     // MARK: Sizes (ADR-037)
@@ -113,7 +144,10 @@ final class EditorModel {
     var canSave: Bool { issues.isEmpty && !isProcessingPhoto }
 
     /// Fields edited in their own sections (photos have the photo section).
-    var editableFields: [FieldSpec] { design.spec.fields.filter { $0.type != .image } }
+    /// A Lock Screen layout keeps every home field but lists only those it shows.
+    var editableFields: [FieldSpec] {
+        design.spec.fields.filter { $0.type != .image && (!isLockScreen || LockScreenLayout.uses($0.key, in: design.spec)) }
+    }
     var hasPhoto: Bool { design.imageLayer != nil }
 
     // MARK: Field bindings

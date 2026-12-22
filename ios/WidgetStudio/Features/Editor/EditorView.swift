@@ -198,7 +198,17 @@ struct EditorView: View {
                 .accessibilityLabel(Text("detail.preview.label \(model.design.name)"))
                 .accessibilityHint(Text("editor.preview.footer"))
                 .accessibilityIdentifier("ax.editor.preview")
+            placePicker
             HStack(spacing: 10) {
+                if model.isLockScreen {
+                    Picker("editor.place.shape", selection: Binding(get: { model.design.spec.family }, set: { model.move(to: $0) })) {
+                        Text("editor.place.circular").tag(SpecFamily.circular)
+                        Text("editor.place.rectangular").tag(SpecFamily.rectangular)
+                        Text("editor.place.inline").tag(SpecFamily.inline)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("ax.editor.place.shape")
+                }
                 if !model.editableSizes.isEmpty {
                     Picker("editor.size", selection: Binding(get: { model.editingSize }, set: { model.switchSize(to: $0) })) {
                         ForEach(model.editableSizes, id: \.self) { size in
@@ -227,6 +237,11 @@ struct EditorView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+            } else if model.isLockScreen {
+                Text("editor.place.lock.footer")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
         }
         .padding(.horizontal, 16)
@@ -239,6 +254,16 @@ struct EditorView: View {
 // MARK: Sections
 
 extension EditorView {
+    /// Home or Lock Screen (ADR-042): saving puts the design in that section of My widgets.
+    private var placePicker: some View {
+        Picker("editor.place", selection: Binding(get: { model.isLockScreen }, set: { model.move(to: $0 ? .rectangular : nil) })) {
+            Text("editor.place.home").tag(false)
+            Text("editor.place.lock").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("ax.editor.place")
+    }
+
     /// AI results: overlaps the model left that the app couldn't fix go to the layer editor.
     @ViewBuilder private var layoutSection: some View {
         switch layout {
@@ -400,7 +425,7 @@ extension EditorView {
             let spec = saved.spec
             let live = live
             dismiss()
-            appState.tab = .myWidgets
+            appState.showMyWidgets(containing: saved)
             // What this design needs, asked for right after saving (ADR-027).
             Task { await WidgetPermissions.request(for: [spec], live: live) }
         } catch {

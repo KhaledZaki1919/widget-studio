@@ -28,6 +28,9 @@ public enum DesignSharing {
         public var clockFormat: ClockFormat?
         /// The processed photo, base64.
         public var image: String?
+        /// ADR-042, iOS: layouts of the other screens, and logo pictures by field key.
+        public var parked: [String: WidgetSpec]?
+        public var logos: [String: Data]?
     }
 
     struct Backup: Codable {
@@ -46,7 +49,7 @@ public enum DesignSharing {
         Package(format: designFormat, version: 1, name: design.name, templateID: design.templateID, spec: design.spec,
                 fieldValues: design.fieldValues.isEmpty ? nil : design.fieldValues, theme: design.theme,
                 colors: design.colors.isEmpty ? nil : design.colors, clockFormat: design.clockFormat,
-                image: image?.base64EncodedString())
+                image: image?.base64EncodedString(), parked: design.parked, logos: design.logos)
     }
 
     public static func encode(_ design: SavedDesign, image: Data?) -> Data {
@@ -69,6 +72,11 @@ public enum DesignSharing {
                                  fieldValues: package.fieldValues ?? [:], theme: package.theme, colors: package.colors ?? [:], now: now)
         design.templateID = package.templateID
         design.clockFormat = package.clockFormat
+        let parked = (package.parked ?? [:]).filter { key, spec in
+            key == (spec.family.isLockScreen ? spec.family.rawValue : SavedDesign.homeKey) && (try? SpecValidator().validate(spec).get()) != nil
+        }
+        design.parked = parked.isEmpty ? nil : parked
+        design.logos = package.logos?.filter { $0.value.count < 400_000 && SavedDesign.picture($0.value) != nil }
         return (design, package.image.flatMap { Data(base64Encoded: $0) })
     }
 
@@ -76,7 +84,11 @@ public enum DesignSharing {
 
     /// The QR text for a design (without its photo), or `tooBigForQR`.
     public static func qrText(_ design: SavedDesign) throws -> String {
-        let json = encode(design, image: nil)
+        // Only the layout in use, without pictures.
+        var bare = design
+        bare.parked = nil
+        bare.logos = nil
+        let json = encode(bare, image: nil)
         guard let compressed = try? (json as NSData).compressed(using: .zlib) as Data else { throw ImportError.tooBigForQR }
         let text = qrPrefix + base64URL(compressed)
         guard text.utf8.count <= qrLimit else { throw ImportError.tooBigForQR }

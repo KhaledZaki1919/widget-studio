@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 
 /// A template the user customized and saved (M3, ADR-015): a copy of the template spec at save
 /// time (later template updates don't change it), the user's field values, theme and color
@@ -19,6 +20,11 @@ public struct SavedDesign: Codable, Sendable, Equatable, Identifiable {
     public var imageFile: String?
     /// 12/24-hour clock for this design; nil = the Settings default (ADR-017).
     public var clockFormat: ClockFormat?
+    /// Layouts of the screens this design is not on now (ADR-042): `home`, or a Lock Screen family.
+    public var parked: [String: WidgetSpec]?
+    /// The user's own logo pictures by `app` field key: small PNGs, kept in the design itself so
+    /// duplicates, the bin and backups carry them (ADR-042).
+    public var logos: [String: Data]?
     public var created: Date
     public var updated: Date
 
@@ -55,10 +61,30 @@ public struct SavedDesign: Codable, Sendable, Equatable, Identifiable {
     public func renderContext(date: Date = .now, language: String, data: DataSnapshot, image: CGImage? = nil,
                               defaultClock: ClockFormat = .device) -> RenderContext {
         var context = RenderContext(date: date, language: language, fieldValues: fieldValues, data: data, userImage: image)
+        // An image layer asks for `app.<field key>.icon`.
+        for (key, data) in logos ?? [:] { context.images["app.\(key).icon"] = Self.picture(data) }
         context.theme = theme
         context.tokenOverrides = colors
         context.uses24Hour = (clockFormat ?? defaultClock).uses24Hour()
         return context
+    }
+
+    /// Longest side of a stored logo, in pixels.
+    public static let logoSide = 160
+
+    static func picture(_ data: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+    }
+
+    /// A picked picture as a stored logo: at most `logoSide` pixels, PNG (keeps transparency).
+    public static func logoData(from data: Data) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let small = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: logoSide,
+              ] as [CFString: Any] as CFDictionary) else { return nil }
+        return SharedStore.encode(small, lossless: true)
     }
 
     /// The image layer the photo is processed for (size, mask, filter), if the template has one.
