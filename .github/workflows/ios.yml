@@ -120,7 +120,8 @@ jobs:
   # Every push: package unit tests, in parallel with the compile job.
   unit:
     name: Unit tests (WidgetKitCore)
-    runs-on: macos-15
+    # The runner that builds the shipped app; macos-15 often had none free and the job was cancelled (ADR-043).
+    runs-on: xcode-27
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -129,7 +130,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ios/WidgetKitCore/.build
-          key: spm-${{ runner.os }}-${{ hashFiles('ios/WidgetKitCore/Package.swift') }}
+          key: spm-xcode27-${{ runner.os }}-${{ hashFiles('ios/WidgetKitCore/Package.swift') }}
 
       - name: WidgetKitCore tests
         env:
