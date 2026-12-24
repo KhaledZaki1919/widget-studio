@@ -55,6 +55,13 @@ final class EditorModel {
         previewOverrides = [:]
     }
 
+    /// What a tap on the whole widget does (ADR-043).
+    func setTap(_ action: String?, value: String? = nil) {
+        commitStep()
+        WidgetTap.set(action, value: value, in: &design)
+        commitStep()
+    }
+
     // MARK: Logos (ADR-042)
 
     /// The user's picture for an `app` field, or nil to remove it.
@@ -146,7 +153,8 @@ final class EditorModel {
     /// Fields edited in their own sections (photos have the photo section).
     /// A Lock Screen layout keeps every home field but lists only those it shows.
     var editableFields: [FieldSpec] {
-        design.spec.fields.filter { $0.type != .image && (!isLockScreen || LockScreenLayout.uses($0.key, in: design.spec)) }
+        let tapKey = isLockScreen ? WidgetTap.field(in: design.spec)?.key : nil
+        return design.spec.fields.filter { $0.type != .image && $0.key != tapKey && !WidgetTap.isTapField($0.key) && (!isLockScreen || LockScreenLayout.uses($0.key, in: design.spec)) }
     }
     var hasPhoto: Bool { design.imageLayer != nil }
 

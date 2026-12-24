@@ -175,6 +175,27 @@ class DesignLogicTest {
         }
     }
 
+    /** ADR-043: one file holds every size; same cases as ExternalAITests.swift. */
+    @Test
+    fun oneFileHoldsEverySize() {
+        val prompt = WidgetPrompt(app.assets)
+        val text = ExternalAI.instructions(prompt, GenerationOptions(allWidgets = true))
+        assertTrue(text.contains(prompt.externalRules) && text.contains("one downloadable .zip file") && text.contains(prompt.sizesExample))
+        assertFalse(text.contains("Reply with exactly one JSON object") || text.contains("inside \"widgets\""))
+        val all = prompt.example.trim().dropLast(1) + "," + prompt.sizesExample + "}"
+        val spec = ExternalAI.importWidget(all).spec
+        assertEquals(listOf("small", "medium"), spec.layoutFamilies.map { it.raw })
+        assertEquals(ExternalAI.importWidget(prompt.example).spec.layers, spec.layers)
+        assertEquals(emptyList<String>(), SpecValidator(ai = false).validate(spec))
+        assertEquals("medium", ExternalAI.importWidget(all, "medium").spec.family.raw)
+        try {
+            ExternalAI.importWidget(all.replace("\"sizes\":{", "\"sizes\":{\"huge\":{\"layers\":[]},"))
+            fail("imported an unknown size")
+        } catch (error: ExternalAI.ImportError.Invalid) {
+            assertTrue(error.problems, error.problems.contains("sizes.huge: unknown size"))
+        }
+    }
+
     /** ADR-030: an event redraws only the widgets that read its data, and its delay is recorded. */
     @Test
     fun liveUpdatesTouchOnlyAffectedWidgets() {

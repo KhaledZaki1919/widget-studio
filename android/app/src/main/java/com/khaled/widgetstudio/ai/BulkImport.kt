@@ -157,6 +157,6 @@ object BulkImport {
     }
 
     fun fixRequest(failures: List<Failure>): String =
-        "Widget Studio could not import these widgets. Fix each one and reply with the corrected JSON objects only, as a JSON array.\n\n" +
+        "Widget Studio could not import these widgets. Fix and test each one, then send all the corrected files again in one .zip, one .json file per widget.\n\n" +
             failures.joinToString("\n\n") { "${it.name}: ${ExternalAI.fixRequest(it.error)}" }
 }

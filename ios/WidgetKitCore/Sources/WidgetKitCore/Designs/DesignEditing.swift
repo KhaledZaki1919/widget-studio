@@ -24,7 +24,9 @@ public enum DesignEditing {
                 issues.append(SpecIssue("fields.\(key)", "the template has no field \"\(key)\""))
                 continue
             }
-            for text in value.allValues {
+            // A link that opens another app isn't a web link (ADR-043).
+            let opensApps = field.type == .url && appLinkFields(design).contains(key)
+            for text in value.allValues where !(opensApps && (text.isEmpty || (text.count <= maxTextLength && AppLink.isAllowed(text)))) {
                 issues += self.issues(value: text, for: field).map { SpecIssue("fields.\(key)", $0.message) }
             }
         }
@@ -34,6 +36,16 @@ public enum DesignEditing {
             issues += failure.issues.map { SpecIssue("spec.\($0.path)", $0.message) }
         }
         return issues
+    }
+
+    /// Fields whose link may open another app: values of `open.deeplink` buttons, on either screen.
+    static func appLinkFields(_ design: SavedDesign) -> Set<String> {
+        let layouts = ([design.spec] + (design.parked ?? [:]).values).flatMap(\.allLayouts)
+        return Set(layouts.flatMap(\.layers).compactMap { layer in
+            guard case .button(let button) = layer.content, button.action.rawValue == "open.deeplink",
+                  let raw = button.arg.flatMap(Bindings.soleBinding), case .field(let key)? = Bindings.Name(raw) else { return nil }
+            return key
+        }).union(design.spec.fields.map(\.key).filter(WidgetTap.isTapField))
     }
 
     /// Issues of one user value for `field` (empty = valid).

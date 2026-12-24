@@ -445,17 +445,7 @@ struct ButtonLayerView: View {
         }
     }
 
-    /// `widgetstudio://action/<action>?arg=<value>&spec=<id>`
-    var actionURL: URL? {
-        var components = URLComponents()
-        components.scheme = "widgetstudio"
-        components.host = "action"
-        components.path = "/" + layer.action.rawValue
-        var items = [URLQueryItem(name: "spec", value: resolver.spec.id)]
-        if let arg = layer.arg { items.append(URLQueryItem(name: "arg", value: resolver.render(arg))) }
-        components.queryItems = items
-        return components.url
-    }
+    var actionURL: URL? { WidgetTap.link(for: layer, resolver: resolver) }
 }
 
 /// Builds the control for a button action, or nil to use the default link (ADR-016).

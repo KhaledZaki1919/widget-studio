@@ -131,7 +131,7 @@ struct RootView: View {
                     requestMusicAccess(command)
                     return
                 }
-                switch WidgetActions.perform(url, tiles: tiles) {
+                switch WidgetActions.perform(url, tiles: tiles, onFailure: { actionHint = $0 }) {
                 case .compass: showQibla = true
                 case .addTask:
                     appState.tab = .tasks
@@ -160,7 +160,7 @@ enum WidgetActions {
     }
 
     @MainActor
-    static func perform(_ url: URL, tiles: TilesModel) -> Outcome {
+    static func perform(_ url: URL, tiles: TilesModel, onFailure: @escaping @MainActor (String) -> Void = { _ in }) -> Outcome {
         let id = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         let arg = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "arg" }?.value ?? ""
         let language = RenderContext.preferredLanguage
@@ -173,13 +173,16 @@ enum WidgetActions {
             return .done
         }
         if id == ButtonLayer.Action.shortcutRun.rawValue { return .hint(needsValue(capability, language: language)) }
-        return openInApp(capability, argument: arg, language: language)
+        return openInApp(capability, argument: arg, language: language, onFailure: onFailure)
     }
 
     @MainActor
-    private static func openInApp(_ capability: Capability, argument arg: String, language: String) -> Outcome {
+    private static func openInApp(_ capability: Capability, argument arg: String, language: String,
+                                  onFailure: @escaping @MainActor (String) -> Void) -> Outcome {
         let id = capability.id
         switch id {
+        case "open.app":
+            return .done
         case "compass.open":
             return .compass
         case "task.add":
@@ -190,11 +193,15 @@ enum WidgetActions {
             }
             UIApplication.shared.open(target)
         case "open.deeplink":
-            guard let target = URL(string: arg), let scheme = target.scheme?.lowercased(),
-                  !["file", "javascript", "data"].contains(scheme) else {
+            guard AppLink.isAllowed(arg), let target = URL(string: arg) else {
                 return .hint(needsValue(capability, language: language))
             }
-            UIApplication.shared.open(target)
+            UIApplication.shared.open(target, options: [:]) { opened in
+                guard !opened else { return }
+                let name = AppLink.named(arg)?.name ?? arg
+                let text = language.hasPrefix("ar") ? "تعذّر فتح \(name). تأكد أنه مثبت على جهازك." : "Couldn't open \(name). Check that it is installed."
+                Task { @MainActor in onFailure(text) }
+            }
         case "call.dial", "message.open":
             let digits = arg.filter { $0.isNumber || $0 == "+" }
             guard !digits.isEmpty, let target = URL(string: (id == "call.dial" ? "tel:" : "sms:") + digits) else {

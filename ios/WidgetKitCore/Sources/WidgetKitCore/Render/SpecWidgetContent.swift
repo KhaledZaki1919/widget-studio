@@ -16,6 +16,10 @@ public struct SpecWidgetContent: View {
     }
 
     public var body: some View {
+        content.widgetTap(spec.flatMap { WidgetTap.url(for: $0, context: context) })
+    }
+
+    @ViewBuilder private var content: some View {
         if let spec, spec.family == .inline {
             // ADR-031: one line of text; the Lock Screen draws no background.
             InlineSpecView(spec: spec, context: context)
@@ -36,6 +40,15 @@ public struct SpecWidgetContent: View {
 }
 
 extension View {
+    /// `widgetURL` where WidgetKit exists (ADR-043).
+    @ViewBuilder func widgetTap(_ url: URL?) -> some View {
+        #if canImport(WidgetKit)
+        widgetURL(url)
+        #else
+        self
+        #endif
+    }
+
     /// `containerBackground(for: .widget)` where WidgetKit exists; a plain background elsewhere.
     @ViewBuilder func widgetBackground<Background: View>(@ViewBuilder _ background: () -> Background) -> some View {
         #if canImport(WidgetKit)

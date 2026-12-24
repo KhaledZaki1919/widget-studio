@@ -287,8 +287,6 @@ struct TemplateWidgetView: View {
             SpecWidgetContent(spec: entry.spec, context: context)
                 .environment(\.specActionButton, WidgetActionButtons.make)
                 .freshness(entry.inputs, family: entry.spec?.family)
-                // The widget can't read the compass: a tap opens the live Qibla compass in the app.
-                .widgetURL(entry.spec.map(DataRequirements.showsQibla) == true ? URL(string: "widgetstudio://qibla") : nil)
         }
     }
 

@@ -1,3 +1,7 @@
+# Progress: On tap and all-size AI files (ADR-043), 2026-12-24
+- Done: On tap for Lock Screen widgets, `sizes` in imported replies, the new copied instructions (sizes, buttons, self-test, ZIP).
+- Not verified: the instructions with a real ChatGPT, Claude or Gemini chat; the app links and taps on a real Lock Screen.
+
 # Progress: owner's fixes after the Codex update (ADR-042), 2026-12-22
 
 ## Done

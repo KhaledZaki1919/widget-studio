@@ -345,7 +345,7 @@ public enum BulkImport {
     /// One message for the AI that wrote the files, naming each failure.
     public static func fixRequest(_ failures: [Failure]) -> String {
         let lines = failures.map { "\($0.name): \(ExternalAI.fixRequest(for: $0.error))" }
-        return "Widget Studio could not import these widgets. Fix each one and reply with the corrected JSON objects only, as a JSON array.\n\n"
+        return "Widget Studio could not import these widgets. Fix and test each one, then send all the corrected files again in one .zip, one .json file per widget.\n\n"
             + lines.joined(separator: "\n\n")
     }
 }

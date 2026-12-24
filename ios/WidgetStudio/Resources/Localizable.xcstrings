@@ -2404,13 +2404,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الصقها في ChatGPT أو Claude أو Gemini على الويب، وأرفق صورتك في الرسالة نفسها."
+            "value": "الصقها في ChatGPT أو Claude أو Gemini على الويب، وأرفق صورتك في الرسالة نفسها. سيصمم كل ويدجت بكل المقاسات ويختبره، ثم يسلمك ملف ‎.zip‎."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paste them into ChatGPT, Claude or Gemini on the web and attach your image in the same message."
+            "value": "Paste them into ChatGPT, Claude or Gemini on the web and attach your image in the same message. It designs each widget in every size, tests it, and gives you a .zip file."
           }
         }
       }
@@ -2438,13 +2438,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "انسخ رد الذكاء الاصطناعي كاملًا. يُحذف النص الزائد وعلامات الكود، ولا يُقبل إلا تصميم ودجت، وليس كودًا أبدًا. ويمكنك أيضًا مشاركة ملف ‎.json‎ مع ستوديو الويدجت. عند اختيار ملفات: حدّدها ثم اضغط «فتح» أعلى الشاشة."
+            "value": "نزّل ملف ‎.zip‎ واختره من «ملفات»، أو انسخ رد الذكاء الاصطناعي كاملًا. يُحذف النص الزائد وعلامات الكود، ولا يُقبل إلا تصميم ودجت، وليس كودًا أبدًا. ويمكنك أيضًا مشاركة ملف ‎.zip‎ أو ‎.json‎ مع ستوديو الويدجت. عند اختيار ملفات: حدّدها ثم اضغط «فتح» أعلى الشاشة."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copy the AI's whole reply. Extra text and code fences are removed; only a widget design is accepted, never code. You can also share a .json file to Widget Studio. When picking files, select them, then tap Open at the top."
+            "value": "Download the .zip and pick it with the files button, or copy the AI's whole reply. Extra text and code fences are removed; only a widget design is accepted, never code. You can also share a .zip or .json file to Widget Studio. When picking files, select them, then tap Open at the top."
           }
         }
       }
@@ -13189,6 +13189,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quarter circle"
+          }
+        }
+      }
+    },
+    "editor.tap.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ما يحدث عند الضغط على الويدجت في شاشة القفل. يفتح iOS ستوديو الويدجت للحظة ثم ينتقل إلى اختيارك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What a tap on this Lock Screen widget does. iOS opens Widget Studio for a moment, then goes to your choice."
+          }
+        }
+      }
+    },
+    "editor.tap.studio": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح ستوديو الويدجت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Widget Studio"
+          }
+        }
+      }
+    },
+    "editor.tap.apps": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح تطبيق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open an app"
+          }
+        }
+      }
+    },
+    "editor.tap.otherApp": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تطبيق آخر أو رابط…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another app or a link…"
+          }
+        }
+      }
+    },
+    "editor.tap.actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إجراءات أخرى"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other actions"
+          }
+        }
+      }
+    },
+    "editor.tap.link.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتب رابط التطبيق مثل ‎spotify://‎ أو رابط صفحة يبدأ بـ ‎https://‎"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type the app's link, like spotify://, or a page starting with https://"
+          }
+        }
+      }
+    },
+    "editor.tap.value": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "القيمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value"
           }
         }
       }
