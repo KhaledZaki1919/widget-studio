@@ -209,7 +209,7 @@ jobs:
       contains(github.event.head_commit.message, '[full]') ||
       contains(github.event.head_commit.message, '[ipa]')
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
