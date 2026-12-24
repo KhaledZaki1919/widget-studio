@@ -15,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "full = app and UI tests only; ipa = tests, then the IPA"
+        description: "full = app and UI tests only; ipa = tests, then the IPA and TestFlight; testflight = only the upload, for a commit whose tests already passed"
         type: choice
-        options: [ipa, full]
+        options: [ipa, full, testflight]
         default: ipa
 
 concurrency:
@@ -35,6 +35,7 @@ permissions:
 jobs:
   build:
     name: Compile (Simulator)
+    if: inputs.mode != 'testflight'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -107,6 +108,7 @@ jobs:
 
   lint:
     name: SwiftLint (non-blocking)
+    if: inputs.mode != 'testflight'
     runs-on: macos-15
     timeout-minutes: 10
     continue-on-error: true
@@ -120,6 +122,7 @@ jobs:
   # Every push: package unit tests, in parallel with the compile job.
   unit:
     name: Unit tests (WidgetKitCore)
+    if: inputs.mode != 'testflight'
     # The runner that builds the shipped app; macos-15 often had none free and the job was cancelled (ADR-043).
     runs-on: xcode-27
     timeout-minutes: 20
@@ -150,6 +153,7 @@ jobs:
   # message, or a manual run.
   xcode27:
     name: Compile with Xcode 27 (4 x 6 widget)
+    if: inputs.mode != 'testflight'
     # ADR-030: catches iOS 27 SDK errors on every push, before the IPA job builds with it.
     runs-on: xcode-27
     timeout-minutes: 40
@@ -202,7 +206,7 @@ jobs:
     name: App and UI tests (Simulator)
     needs: [build, unit]
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode != 'testflight') ||
       contains(github.event.head_commit.message, '[full]') ||
       contains(github.event.head_commit.message, '[ipa]')
     runs-on: macos-15
@@ -264,7 +268,7 @@ jobs:
     name: Unsigned IPA
     needs: [build, unit, test, xcode27]
     if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.mode != 'full') ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'ipa') ||
       (github.event_name == 'push' && contains(github.event.head_commit.message, '[ipa]'))
     # ADR-030: the IPA is built with Xcode 27 (iOS 27 SDK), so the 4 x 6 widget (systemExtraLargePortrait) is compiled in.
     runs-on: xcode-27
@@ -311,9 +315,12 @@ jobs:
   testflight:
     name: TestFlight upload (App Store build, needs approval)
     needs: [build, unit, xcode27]
+    # "testflight" mode skips the jobs above, for a commit they already passed on.
     if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.mode != 'full') ||
-      (github.event_name == 'push' && contains(github.event.head_commit.message, '[testflight]'))
+      !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.mode == 'testflight') ||
+      (needs.build.result == 'success' && needs.unit.result == 'success' && needs.xcode27.result == 'success' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.mode == 'ipa') ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[testflight]')))))
     runs-on: xcode-27
     timeout-minutes: 60
     environment: app-store

@@ -846,3 +846,4 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **Lock Screen buttons in replies** are accepted; they were rejected although the prompt asked for player buttons. In circular and inline the one button is stretched to the whole canvas.
 - **Copied instructions:** `Resources/Spec/ai/external_rules.md`, shared by both platforms: all sizes in one file, working buttons, a self-test that must not be claimed when it wasn't run, and always one ZIP with one `.json` per widget. The app's own prompt (`generate_v10`) is unchanged, so no eval run was needed.
 - **CI:** the package unit tests run on `xcode-27`: `macos-15` had no free runner twice in a row.
+- **Upload only:** the manual mode `testflight` uploads without building and testing again, for a commit that already passed. The owner's approval still applies.
