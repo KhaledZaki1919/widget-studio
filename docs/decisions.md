@@ -860,6 +860,6 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **Never add** `prefs:`/`App-Prefs:` links: Apple rejects them (guideline 2.5.1).
 - **Open:** stock prices come from Yahoo Finance's unofficial endpoint, which guideline 5.2.2 (permission to use a service) doesn't clearly allow. The owner decides.
 
-## ADR-045: All iOS CI on the xcode-27 runner (2026-12-24)
-**Context:** `macos-15` jobs often waited 15 minutes without a runner and were cancelled, while `xcode-27` started within minutes. The repository is already public, so its visibility doesn't change this.
-**Decision:** compile, app and UI tests move to `xcode-27` (the SDK the shipped app uses); SwiftLint runs in its Linux container. `import-ui`, `screenshots` and `ai-eval` are manual and stay on `macos-15`. Snapshot references that differ on the new Simulator are looked at before they are recorded again.
+## ADR-045: CI on Intel Mac runners (2026-12-24)
+**Context:** `macos-15` jobs often waited 15 minutes without a runner and GitHub cancelled them. Moving them to `xcode-27` had the same result the same day. A probe on five labels: `macos-15-intel` and `macos-26-intel` started within 5 seconds; `macos-26`, `macos-15` and `xcode-27` (all arm64) stayed queued. The repository is already public, so its visibility changes nothing.
+**Decision:** compile, unit, app and UI tests run on `macos-26-intel` (Xcode 26.6). Only what needs the iOS 27 SDK stays on `xcode-27`: the Xcode 27 compile, the IPA and the TestFlight upload. SwiftLint runs in its Linux container. `import-ui`, `screenshots` and `ai-eval` are manual and unchanged. A cancelled job (never started) is rerun with `gh run rerun <id> --failed`. Snapshots that differ are looked at before they are recorded again.
