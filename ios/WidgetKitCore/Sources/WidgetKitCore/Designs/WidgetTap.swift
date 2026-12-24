@@ -32,12 +32,21 @@ public enum WidgetTap {
     /// Fields made for a tap: the editor shows them only in the On tap section.
     public static func isTapField(_ key: String) -> Bool { key.hasPrefix(fieldPrefix) }
 
-    /// Actions to offer: what iOS can do from this widget. An inline widget can only open the app, so
+    /// Apple's apps that the catalog opens; listed with `AppLink.apple`.
+    public static var systemApps: [Capability] {
+        ["camera.open", "qr.scan", "calendar.open", "clock.open", "alarm.open", "reminders.open", "weather.open", "media.open", "health.open"]
+            .compactMap { Capabilities.action($0) }
+    }
+
+    /// The other actions to offer: what iOS can do from this widget without a Shortcut (ADR-044), and
+    /// "Run a Shortcut" for whoever wants one. An inline widget can only open the app, so
     /// actions the widget itself runs are left out there. Links are typed as "Another app or a link", and a
     /// task needs its own row.
     public static func actions(for family: SpecFamily) -> [Capability] {
-        Capabilities.actions.filter { action in
-            !["open.app", "open.url", "open.deeplink", "task.toggle"].contains(action.id) && action.support(on: .ios) != .unsupported
+        let system = Set(systemApps.map(\.id))
+        return Capabilities.actions.filter { action in
+            !["open.app", "open.url", "open.deeplink", "task.toggle"].contains(action.id) && !system.contains(action.id)
+                && (action.support(on: .ios) == .native || action.id == "shortcut.run")
                 && !(family == .inline && NativeActions.widgetExtension.contains(action.id) && !MediaControl.isTransport(action.id))
         }
     }
@@ -91,21 +100,46 @@ public struct AppLink: Sendable, Equatable, Identifiable {
     public var id: String { url }
     public let name: String
     public let url: String
+    private let arabic: String?
 
-    init(_ name: String, _ url: String) {
+    init(_ name: String, _ url: String, ar arabic: String? = nil) {
         self.name = name
         self.url = url
+        self.arabic = arabic
     }
 
-    public static let all: [AppLink] = [
+    public func title(language: String) -> String {
+        language.hasPrefix("ar") ? arabic ?? name : name
+    }
+
+    public func matches(_ query: String) -> Bool {
+        [name, arabic ?? ""].contains { $0.lowercased().contains(query.lowercased()) }
+    }
+
+    public static let all = others + apple
+
+    public static let others: [AppLink] = [
         AppLink("WhatsApp", "whatsapp://"), AppLink("Instagram", "instagram://"), AppLink("YouTube", "youtube://"),
         AppLink("TikTok", "snssdk1233://"), AppLink("Facebook", "fb://"), AppLink("Messenger", "fb-messenger://"),
         AppLink("Snapchat", "snapchat://"), AppLink("Telegram", "tg://"), AppLink("X", "twitter://"),
         AppLink("Spotify", "spotify://"), AppLink("Netflix", "nflx://"), AppLink("ChatGPT", "chatgpt://"),
         AppLink("Claude", "claude://"), AppLink("Gmail", "googlegmail://"), AppLink("Google Maps", "comgooglemaps://"),
-        AppLink("Chrome", "googlechrome://"), AppLink("Apple Maps", "maps://"), AppLink("Mail", "message://"),
-        AppLink("Notes", "mobilenotes://"), AppLink("Photos", "photos-redirect://"), AppLink("Files", "shareddocuments://"),
-        AppLink("Shortcuts", "shortcuts://"),
+        AppLink("Chrome", "googlechrome://"),
+    ]
+
+    /// Apple's apps without a catalog action of their own (the others are `WidgetTap.systemApps`).
+    public static let apple: [AppLink] = [
+        AppLink("Photos", "photos-redirect://", ar: "الصور"), AppLink("Messages", "messages://", ar: "الرسائل"),
+        AppLink("Notes", "mobilenotes://", ar: "الملاحظات"), AppLink("Apple Maps", "maps://", ar: "خرائط Apple"),
+        AppLink("Mail", "message://", ar: "البريد"), AppLink("FaceTime", "facetime://", ar: "فيس تايم"),
+        AppLink("Contacts", "contacts://", ar: "جهات الاتصال"), AppLink("Files", "shareddocuments://", ar: "الملفات"),
+        AppLink("Wallet", "shoebox://", ar: "المحفظة"), AppLink("Calculator", "calc://", ar: "الحاسبة"),
+        AppLink("App Store", "itms-apps://itunes.apple.com"), AppLink("Voice Memos", "voicememos://", ar: "المذكرات الصوتية"),
+        AppLink("Translate", "translate://", ar: "الترجمة"), AppLink("Find My", "findmy://", ar: "تحديد الموقع"),
+        AppLink("Home", "com.apple.home://", ar: "المنزل"), AppLink("Fitness", "activitytoday://", ar: "اللياقة"),
+        AppLink("Podcasts", "podcasts://", ar: "بودكاست"), AppLink("Books", "ibooks://", ar: "الكتب"),
+        AppLink("TV", "videos://"), AppLink("Stocks", "stocks://", ar: "الأسهم"),
+        AppLink("Shortcuts", "shortcuts://", ar: "الاختصارات"),
     ]
 
     public static func named(_ url: String) -> AppLink? { all.first { $0.url == url } }

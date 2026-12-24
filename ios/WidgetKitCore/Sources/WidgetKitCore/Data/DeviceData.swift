@@ -75,6 +75,8 @@ public enum NativeActions {
         "compass.open", "weather.open", "media.open", "task.add",
         // ADR-029: the system apps, by their URL schemes.
         "alarm.open", "clock.open", "health.open",
+        // ADR-044: opened or done by the app itself, no Shortcut needed.
+        "camera.open", "qr.scan", "assistant.open", "system.toggle.torch", "brightness.up", "brightness.down",
     ]
 }
 

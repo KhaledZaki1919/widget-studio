@@ -15,7 +15,8 @@ Apple defines "collect" as sending data off the device so that the developer *or
 
 ## Data not collected
 
-- **Health & Fitness** (steps, sleep): read on the device through HealthKit, shown in widgets, never transmitted.
+- **Camera** (only when a camera tap can't open the Camera app): the photo is saved to the user's library, never transmitted.
+- **Health & Fitness** (steps, sleep, heart rate, activity): read on the device through HealthKit, shown in widgets, never transmitted.
 - **Precise Location**: never sent (only the rounded value above). Prayer times and the Qibla are calculated on the device.
 - **Contact info, identifiers, usage data, diagnostics, purchases, browsing history, search history, financial info, sensitive info, contacts, messages, audio**: none. There is no account, no analytics SDK, no crash reporter, no ads.
 - **User Content → Other**: the optional extra instructions typed for Create from image go to the same AI provider as the photo; they are short design wishes, covered by the same disclosure if Apple asks (declare "Other User Content", same answers as Photos, if the reviewer requests it).
@@ -37,4 +38,4 @@ No file-timestamp, system-boot-time, disk-space or active-keyboard APIs are used
 | Service | What it receives | Their terms |
 |---|---|---|
 | Open-Meteo | Rounded coordinates, temperature unit | https://open-meteo.com/en/terms |
-| Google Gemini / Anthropic / OpenAI / OpenRouter (user's choice, optional) | The picked image, the prompt, the user's own API key | The provider's own privacy policy |
+| Google Gemini / NVIDIA / Groq / OpenRouter / Anthropic / OpenAI / a server the user enters (user's choice, optional) | The picked image, the prompt, the user's own API key | The provider's own privacy policy |

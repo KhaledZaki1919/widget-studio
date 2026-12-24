@@ -4036,13 +4036,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "«الموقَّع» يُقرأ من توقيع الملف التنفيذي نفسه، و«الملف» من ملف التوقيع المرفق. متجر التوقيع (Fast Store) يحدد الاثنين."
+            "value": "«الموقَّع» يُقرأ من توقيع الملف التنفيذي نفسه، و«الملف» من ملف التوقيع المرفق."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Signed” is read from the executable’s own code signature, “Profile” from the embedded provisioning profile. The signing store (Fast Store) decides both."
+            "value": "“Signed” is read from the executable’s own code signature, “Profile” from the embedded provisioning profile."
           }
         }
       }
@@ -7215,13 +7215,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "في iOS لا تستطيع أزرار الويدجت تشغيل الكشاف أو الواي فاي مباشرة. لذلك يفتح الزر التطبيق، فيشغّل فورًا اختصارًا من تطبيق «الاختصارات» بالاسم الذي كتبته في القالب."
+            "value": "لا يسمح iOS للتطبيقات أو الويدجت بتغيير إعدادات مثل الواي فاي مباشرة. لذلك يفتح الزر التطبيق، فيشغّل فورًا اختصارًا من تطبيق «الاختصارات» بالاسم الذي كتبته في القالب. الكاميرا والتطبيقات الأخرى تُفتح بدون اختصار."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS widgets can't switch the torch or Wi-Fi directly. Instead, a tile opens the app, which immediately runs a Shortcut from the Shortcuts app with the name you set in the template."
+            "value": "iOS doesn't let apps or widgets switch settings like Wi-Fi directly. Instead, a tile opens the app, which immediately runs a Shortcut from the Shortcuts app with the name you set in the template. The camera and other apps open without a Shortcut."
           }
         }
       }
@@ -7980,13 +7980,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لعرض الخطوات والنوم. تُقرأ على جهازك فقط ولا تُرسل لأي مكان."
+            "value": "لعرض الخطوات والنوم ونبض القلب والنشاط من تطبيق «صحتي». تُقرأ على جهازك فقط ولا تُرسل لأي مكان."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To show steps and sleep. They are read on your phone only and never sent anywhere."
+            "value": "To show steps, sleep, heart rate and activity from Apple Health. They are read on your phone only and never sent anywhere."
           }
         }
       }
@@ -8490,13 +8490,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لعرض خطواتك ونومك في الويدجت. تُقرأ على جهازك فقط ولا تُرسل لأي مكان."
+            "value": "لعرض خطواتك ونومك ونبض قلبك ونشاطك من تطبيق «صحتي» في الويدجت. تُقرأ على جهازك فقط ولا تُرسل لأي مكان."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To show your steps and sleep in widgets. They are read on your phone only and never sent anywhere."
+            "value": "To show your steps, sleep, heart rate and activity from Apple Health in widgets. They are read on your phone only and never sent anywhere."
           }
         }
       }
@@ -8507,13 +8507,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "صحتي (الخطوات والنوم)"
+            "value": "صحتي (الخطوات والنوم والقلب والنشاط)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Health (steps and sleep)"
+            "value": "Health (steps, sleep, heart and activity)"
           }
         }
       }
@@ -8626,13 +8626,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الافتراضي لكل التصاميم؛ يمكن تغييره لكل تصميم في المحرّر. في هذه النسخة يتبع الويدجت إعداد الجهاز."
+            "value": "الافتراضي لكل التصاميم؛ يمكن تغييره لكل تصميم في المحرّر."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The default for all designs; each design can change it in the editor. In this version the widget follows the device setting."
+            "value": "The default for all designs; each design can change it in the editor."
           }
         }
       }
@@ -8694,13 +8694,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "السماح بقراءة الخطوات والنوم"
+            "value": "السماح بقراءة بيانات «صحتي»"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow reading steps and sleep"
+            "value": "Allow reading Health data"
           }
         }
       }
@@ -8711,13 +8711,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "صحتي (الخطوات والنوم)"
+            "value": "صحتي (الخطوات والنوم والقلب والنشاط)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Health (steps and sleep)"
+            "value": "Health (steps, sleep, heart and activity)"
           }
         }
       }
@@ -11720,13 +11720,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يفتح ملف التصميم في Widget Studio على آيفون أو أندرويد (الإعدادات ← النسخ الاحتياطي والمشاركة ← استيراد). الصورة للعرض فقط."
+            "value": "يفتح ملف التصميم في ستوديو الويدجت (الإعدادات ← النسخ الاحتياطي والمشاركة ← استيراد). الصورة للعرض فقط."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The design file opens in Widget Studio on iPhone or Android (Settings → Backup and sharing → Import). The picture is just to look at."
+            "value": "The design file opens in Widget Studio (Settings → Backup and sharing → Import). The picture is just to look at."
           }
         }
       }
@@ -13227,19 +13227,121 @@
         }
       }
     },
+    "editor.tap.apple": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تطبيقات Apple"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple apps"
+          }
+        }
+      }
+    },
+    "action.torch.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكشاف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torch"
+          }
+        }
+      }
+    },
+    "action.torch.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يطفئ iOS الكشاف عند الخروج من ستوديو الويدجت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS turns the torch off when you leave Widget Studio."
+          }
+        }
+      }
+    },
+    "action.torch.missing": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكشاف غير متاح على هذا الجهاز الآن."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device's torch isn't available right now."
+          }
+        }
+      }
+    },
+    "sources.weather": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بيانات الطقس من Open-Meteo.com"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather data by Open-Meteo.com"
+          }
+        }
+      }
+    },
+    "sources.licence": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرخصة: CC BY 4.0"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licence: CC BY 4.0"
+          }
+        }
+      }
+    },
     "editor.tap.apps": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "فتح تطبيق"
+            "value": "تطبيقات أخرى"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open an app"
+            "value": "Other apps"
           }
         }
       }

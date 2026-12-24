@@ -35,9 +35,11 @@ final class TilesModel {
     }
 
     /// Shortcuts called back with an error: the Shortcut is missing or failed.
+    /// A tile the app can do itself skips the setup screen (ADR-044).
     func shortcutFailed(_ name: String) {
         change { $0.recordError(name) }
         AppReloads.all("shortcut failed")
+        guard DirectActions.action(shortcutName: name) == nil else { return }
         request = TileSetupRequest(name: name, failed: true)
     }
 
@@ -79,7 +81,8 @@ final class TilesModel {
             ShortcutLinks.names(in: design.spec, fieldValues: design.fieldValues, language: language).forEach(add)
         }
         state.entries.values.compactMap(\.name).sorted().forEach(add)
-        return names
+        // Tiles the app does itself need no setup; a Shortcut the user linked stays listed.
+        return names.filter { DirectActions.action(shortcutName: $0) == nil || state.status($0) == .ready }
     }
 
     @discardableResult

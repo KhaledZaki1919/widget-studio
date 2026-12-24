@@ -58,8 +58,24 @@ struct WidgetTapTests {
         #expect(!AppLink.isAllowed("javascript:alert(1)") && !AppLink.isAllowed("file:///etc") && !AppLink.isAllowed("spotify"))
         #expect(AppLink.all.allSatisfy { AppLink.isAllowed($0.url) } && Set(AppLink.all.map(\.url)).count == AppLink.all.count)
         let inline = WidgetTap.actions(for: .inline).map(\.id)
-        #expect(inline.contains("calendar.open") && inline.contains("media.playPause") && !inline.contains("counter.increment"))
+        #expect(inline.contains("media.playPause") && !inline.contains("counter.increment"))
         #expect(WidgetTap.actions(for: .circular).map(\.id).contains("counter.increment"))
+    }
+
+    /// ADR-044: whatever the picker offers opens by itself; a Shortcut only when the user asks for one.
+    @Test func nothingOfferedNeedsAShortcut() throws {
+        for family in [SpecFamily.circular, .rectangular, .inline] {
+            for action in WidgetTap.systemApps + WidgetTap.actions(for: family) where action.id != "shortcut.run" {
+                #expect(action.support(on: .ios) == .native, "\(action.id) would open Shortcuts")
+                #expect(ShortcutLinks.fallback(action: action.id, argument: nil) == nil)
+            }
+        }
+        #expect(WidgetTap.systemApps.count == 9 && WidgetTap.systemApps.allSatisfy { !DirectActions.links(for: $0.id).isEmpty })
+        var design = try lockDesign(.circular)
+        WidgetTap.set("camera.open", in: &design)
+        #expect(url(design)?.path() == "/camera.open")
+        #expect(DirectActions.action(shortcutName: " Camera ") == "camera.open")
+        #expect(DirectActions.action(shortcutName: "Wi-Fi") == nil && DirectActions.action(shortcutName: "Security camera") == nil)
     }
 
     /// A web link field still takes only web pages.

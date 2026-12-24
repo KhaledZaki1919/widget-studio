@@ -10,6 +10,7 @@ struct DiagnosticsView: View {
 
     var body: some View {
         List {
+            #if !WS_APPSTORE
             Section {
                 NavigationLink("diag.testSpecs") {
                     TestSpecsView()
@@ -18,6 +19,7 @@ struct DiagnosticsView: View {
             } footer: {
                 Text("diag.testSpecs.footer")
             }
+            #endif
             dataSection
             buildSection
             ForEach(model.signings, id: \.name) { signing in

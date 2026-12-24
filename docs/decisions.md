@@ -847,3 +847,15 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **Copied instructions:** `Resources/Spec/ai/external_rules.md`, shared by both platforms: all sizes in one file, working buttons, a self-test that must not be claimed when it wasn't run, and always one ZIP with one `.json` per widget. The app's own prompt (`generate_v10`) is unchanged, so no eval run was needed.
 - **CI:** the package unit tests run on `xcode-27`: `macos-15` had no free runner twice in a row.
 - **Upload only:** the manual mode `testflight` uploads without building and testing again, for a commit that already passed. The owner's approval still applies.
+
+## ADR-044: Taps open directly, without a Shortcut; App Review pass (2026-12-24)
+**Context:** the owner chose the camera as a Lock Screen tap and got the Shortcut setup screen. Everything On tap offers must open by itself. The app also goes to App Review next.
+**Decision:**
+- **Direct actions** (`DirectActions.swift`): camera and QR (`camera://`), the assistant (ChatGPT, Gemini, Claude: the first one installed), torch and brightness are now `native` on iOS in the catalog. `WidgetActions.open` tries the links in order.
+- **Camera fallback:** `camera://` is undocumented and not confirmed on a phone yet. If iOS refuses it, the app shows the system camera (`CameraView`) and saves the photo to the library.
+- **Torch:** `TorchView`; iOS switches it off when the app leaves the screen. A Shortcut the user already linked for the torch or brightness still runs instead.
+- **Tiles** named Camera, Scan QR or Torch work without setup (`DirectActions.action(shortcutName:)`).
+- **On tap picker:** Apple apps, other apps, then actions. Actions iOS allows only through a Shortcut (Wi-Fi, Bluetooth…) are not offered; "Run a Shortcut" is, for whoever wants one.
+- **App Review:** weather credit with links (Open-Meteo, CC BY 4.0) in Settings and on weather templates; Health texts name all the data read; the reminders purpose says tasks are saved there; no mention of Android or a signing store in the app; Diagnostics is a visible row in Settings (changes ADR-020) and the App Store build has no test designs; the privacy page lists every AI provider and the camera; review notes updated.
+- **Never add** `prefs:`/`App-Prefs:` links: Apple rejects them (guideline 2.5.1).
+- **Open:** stock prices come from Yahoo Finance's unofficial endpoint, which guideline 5.2.2 (permission to use a service) doesn't clearly allow. The owner decides.

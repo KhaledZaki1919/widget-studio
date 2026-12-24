@@ -65,6 +65,7 @@ struct TemplateDetailView: View {
                 Text("detail.sampleData")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                if DataRequirements.groups(for: spec).contains(.weather) { WeatherCredit() }
             }
             .padding(16)
             .padding(.bottom, 70)

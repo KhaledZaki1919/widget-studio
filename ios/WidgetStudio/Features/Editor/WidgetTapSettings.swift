@@ -46,7 +46,7 @@ struct WidgetTapSection: View {
 
     @ViewBuilder private var current: some View {
         if let app {
-            Text(verbatim: app.name)
+            Text(verbatim: app.title(language: language))
         } else if let action, let capability = Capabilities.action(action) {
             Text(verbatim: capability.title.resolved(language: language))
         } else {
@@ -74,12 +74,11 @@ struct WidgetTapPicker: View {
 
     private var text: String { query.trimmingCharacters(in: .whitespaces).lowercased() }
 
-    private var apps: [AppLink] {
-        text.isEmpty ? AppLink.all : AppLink.all.filter { $0.name.lowercased().contains(text) }
+    private func matching(_ links: [AppLink]) -> [AppLink] {
+        text.isEmpty ? links : links.filter { $0.matches(text) }
     }
 
-    private var actions: [Capability] {
-        let all = WidgetTap.actions(for: model.design.spec.family)
+    private func matching(_ all: [Capability]) -> [Capability] {
         guard !text.isEmpty else { return all }
         return all.filter { capability in
             capability.title.resolved(language: language).lowercased().contains(text)
@@ -88,6 +87,8 @@ struct WidgetTapPicker: View {
     }
 
     var body: some View {
+        let system = matching(WidgetTap.systemApps), apple = matching(AppLink.apple)
+        let actions = matching(WidgetTap.actions(for: model.design.spec.family))
         List {
             if text.isEmpty {
                 Section {
@@ -95,11 +96,14 @@ struct WidgetTapPicker: View {
                         .accessibilityIdentifier("ax.editor.tap.studio")
                 }
             }
-            Section("editor.tap.apps") {
-                ForEach(apps) { link in
-                    row(Text(verbatim: link.name), isSelected: app == link) { model.setTap("open.deeplink", value: link.url) }
-                        .accessibilityIdentifier("ax.editor.tap.app.\(link.name)")
+            if !system.isEmpty || !apple.isEmpty {
+                Section("editor.tap.apple") {
+                    ForEach(system) { actionRow($0) }
+                    ForEach(apple) { appRow($0) }
                 }
+            }
+            Section("editor.tap.apps") {
+                ForEach(matching(AppLink.others)) { appRow($0) }
                 row(Text("editor.tap.otherApp"), isSelected: action == "open.deeplink" && app == nil) {
                     // Keep a link typed before.
                     if action != "open.deeplink" || app != nil { model.setTap("open.deeplink") }
@@ -108,18 +112,25 @@ struct WidgetTapPicker: View {
             }
             if !actions.isEmpty {
                 Section("editor.tap.actions") {
-                    ForEach(actions) { capability in
-                        row(Text(verbatim: capability.title.resolved(language: language)), isSelected: action == capability.id) {
-                            if action != capability.id { model.setTap(capability.id) }
-                        }
-                        .accessibilityIdentifier("ax.editor.tap.\(capability.id)")
-                    }
+                    ForEach(actions) { actionRow($0) }
                 }
             }
         }
         .searchable(text: $query)
         .navigationTitle("editor.layer.onTap")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func appRow(_ link: AppLink) -> some View {
+        row(Text(verbatim: link.title(language: language)), isSelected: app == link) { model.setTap("open.deeplink", value: link.url) }
+            .accessibilityIdentifier("ax.editor.tap.app.\(link.name)")
+    }
+
+    private func actionRow(_ capability: Capability) -> some View {
+        row(Text(verbatim: capability.title.resolved(language: language)), isSelected: action == capability.id) {
+            if action != capability.id { model.setTap(capability.id) }
+        }
+        .accessibilityIdentifier("ax.editor.tap.\(capability.id)")
     }
 
     private func row(_ title: Text, isSelected: Bool, pick: @escaping () -> Void) -> some View {

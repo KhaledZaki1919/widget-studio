@@ -24,13 +24,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يعرض الويدجت ما يُشغَّل في Apple Music ويتحكم في التشغيل."
+            "value": "يعرض الويدجت الأغنية التي تعمل في Apple Music ويتحكم في التشغيل."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows what is playing in Apple Music in widgets and controls playback."
+            "value": "Shows the song playing in Apple Music in widgets and controls playback."
           }
         }
       }
@@ -109,13 +109,47 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يعرض الويدجت تذكيراتك المفتوحة."
+            "value": "تُحفظ مهامك في قائمة «Widget Studio» في التذكيرات، ليعرضها الويدجت وينجزها."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows your open reminders in widgets."
+            "value": "Your tasks are kept in a \"Widget Studio\" list in Reminders, so widgets can show them and mark them done."
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يفتح الكاميرا عند الضغط على ويدجت الكاميرا. تُحفظ الصور في مكتبتك فقط."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the camera when you tap a camera widget. Photos are saved to your library only."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحفظ في مكتبتك الصورة التي تلتقطها بويدجت الكاميرا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves a photo you take with the camera widget to your library."
           }
         }
       }

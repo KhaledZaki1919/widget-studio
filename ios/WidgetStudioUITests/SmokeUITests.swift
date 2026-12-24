@@ -158,12 +158,12 @@ final class SmokeUITests: XCTestCase {
             let tap = app.descendants(matching: .any)["ax.editor.tap"].firstMatch
             XCTAssertEqual(tap.waitForExistence(timeout: 3), index == 1, "On tap belongs to Lock Screen widgets")
             if index == 1 {
-                // ADR-043: the tap opens the app picked here.
+                // ADR-043, ADR-044: the tap opens what is picked here.
                 tap.tap()
-                let whatsApp = app.buttons["ax.editor.tap.app.WhatsApp"]
-                XCTAssertTrue(whatsApp.waitForExistence(timeout: 10), "the app list is missing")
-                whatsApp.tap()
-                XCTAssertTrue(app.staticTexts["WhatsApp"].waitForExistence(timeout: 10), "the picked app is not shown")
+                let camera = app.buttons["ax.editor.tap.camera.open"]
+                XCTAssertTrue(camera.waitForExistence(timeout: 10), "the app list is missing")
+                camera.tap()
+                XCTAssertTrue(app.staticTexts["Open the camera"].waitForExistence(timeout: 10), "the picked app is not shown")
             }
             let save = app.buttons["ax.editor.save"]
             XCTAssertTrue(save.isEnabled, "Save is disabled after the move")

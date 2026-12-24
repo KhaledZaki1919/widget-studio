@@ -9,17 +9,25 @@ Thank you for reviewing Widget Studio.
 **No login.** The app has no account and no server. Everything works offline except the weather and the optional "Create from image" feature.
 
 **How to see the app's main function**
-1. Open the app → Templates → tap any template → Customize → Save. The design appears in "My widgets". Every template has its own layout for small, medium and large; the editor switches between them at the top.
+1. Open the app → Gallery → tap any template → Customize → Save. The design appears in "My widgets". Every template has its own layout for small, medium and large; the editor switches between them at the top.
 2. Add a widget from the Home Screen: touch and hold → Edit → Add Widget → Widget Studio → pick a size → Add Widget. Then touch and hold the widget → Edit Widget → Design: choose any saved design or template (searchable, with a Light/Dark appearance option). A new widget asks to choose a design until one is picked.
 3. Location (weather, prayer times, Qibla) and Health (steps, sleep) are optional. Without them the widgets show "--" and the app explains how to allow access.
 
-**Create from image (optional, bring your own key).** The app has no built-in AI account. The user pastes their own API key in Settings → AI (Google Gemini, Anthropic, OpenAI or OpenRouter). A free Google Gemini key works: https://aistudio.google.com/apikey. Before the first upload to a provider, the app shows a consent sheet naming the provider; consent can be withdrawn in Settings → AI. The image (downscaled, metadata removed) goes directly from the device to that provider; the AI returns a JSON description of a widget that the app validates and draws with its own native renderer. **No code is downloaded or executed.** All other features work without a key. If you'd like to try it, any free Gemini key will do; we can't include one because keys are personal.
+**Create from image (optional, bring your own key).** The app has no built-in AI account. The user pastes their own API key in Settings → AI (Google Gemini, NVIDIA, Groq, OpenRouter, Anthropic, OpenAI or a compatible server). A free Google Gemini key works: https://aistudio.google.com/apikey. Before the first upload to a provider, the app shows a consent sheet naming the provider; consent can be withdrawn in Settings → AI. The image (downscaled, metadata removed) goes directly from the device to that provider; the AI returns a JSON description of a widget that the app validates and draws with its own native renderer. **No code is downloaded or executed.** All other features work without a key. If you'd like to try it, any free Gemini key will do; we can't include one because keys are personal.
 
-**Shortcut tiles.** iOS widgets can't toggle Wi-Fi, the flashlight and similar settings, so tile widgets open the app, which runs a Shortcut the user created in Apple's Shortcuts app, through the public `shortcuts://x-callback-url/run-shortcut` URL scheme. On the first tap the app shows a setup screen that explains how to create the Shortcut. No private APIs are used.
+**Lock Screen widgets and On tap.** In the editor, set a design to Lock Screen, then Content → On tap chooses what a tap opens: an app, a link or an action. The app opens first and passes the tap on. A camera tap opens the Camera app; if iOS refuses, the app shows the system camera (this is the only use of the camera permission) and saves the photo to the user's library. The torch option turns the torch on while the app is open.
+
+**Tasks.** The Tasks tab keeps its tasks in a "Widget Studio" list in Reminders, after asking for access.
+
+**Health.** Steps, sleep, heart rate and activity are read from Apple Health to show them in widgets. Nothing is written, sent or used as medical advice.
+
+**Live Activity.** Settings → Live Activity starts a timer, countdown, stopwatch or next prayer.
+
+**Shortcut tiles.** iOS widgets can't toggle Wi-Fi, Bluetooth and similar settings, so tile widgets open the app, which runs a Shortcut the user created in Apple's Shortcuts app, through the public `shortcuts://x-callback-url/run-shortcut` URL scheme. On the first tap the app shows a setup screen that explains how to create the Shortcut. No private APIs are used.
 
 **Interactive widgets.** The tasbeeh counter and the stopwatch use App Intents buttons (`Button(intent:)`) inside the widget.
 
-**Support screen.** For user support, long-pressing the version number (bottom of Templates, or the Version row in Settings) opens a Diagnostics screen that shows permissions and storage status and can share a plain-text report. It doesn't unlock any feature.
+**Support screen.** Settings → About → Diagnostics shows permissions and storage status and can share a plain-text report. It doesn't unlock any feature.
 
 **Privacy.** No analytics, ads or tracking. Health data is read on the device only and never transmitted. Weather requests send coordinates rounded to about 1 km to Open-Meteo. Privacy policy: https://khaledzaki1919.github.io/widget-studio/privacy.html
 
