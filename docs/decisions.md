@@ -859,3 +859,7 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **App Review:** weather credit with links (Open-Meteo, CC BY 4.0) in Settings and on weather templates; Health texts name all the data read; the reminders purpose says tasks are saved there; no mention of Android or a signing store in the app; Diagnostics is a visible row in Settings (changes ADR-020) and the App Store build has no test designs; the privacy page lists every AI provider and the camera; review notes updated.
 - **Never add** `prefs:`/`App-Prefs:` links: Apple rejects them (guideline 2.5.1).
 - **Open:** stock prices come from Yahoo Finance's unofficial endpoint, which guideline 5.2.2 (permission to use a service) doesn't clearly allow. The owner decides.
+
+## ADR-045: All iOS CI on the xcode-27 runner (2026-12-24)
+**Context:** `macos-15` jobs often waited 15 minutes without a runner and were cancelled, while `xcode-27` started within minutes. The repository is already public, so its visibility doesn't change this.
+**Decision:** compile, app and UI tests move to `xcode-27` (the SDK the shipped app uses); SwiftLint runs in its Linux container. `import-ui`, `screenshots` and `ai-eval` are manual and stay on `macos-15`. Snapshot references that differ on the new Simulator are looked at before they are recorded again.

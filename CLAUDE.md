@@ -46,7 +46,7 @@ Enforced as a system, never by special cases:
 | `site/` | Privacy policy and support pages (ar/en), deployed to GitHub Pages by `pages.yml` (ADR-020) |
 
 ## Environment
-- Development machine is **Windows**; there is no Mac. iOS builds and tests run **only in GitHub Actions** (`.github/workflows/ios.yml`, `macos-15`; the unit tests, the IPA and the job "Compile with Xcode 27" run on `xcode-27`, ADR-030).
+- Development machine is **Windows**; there is no Mac. iOS builds and tests run **only in GitHub Actions** (`.github/workflows/ios.yml`; every Mac job runs on `xcode-27`, SwiftLint on Linux, ADR-045).
 - Node.js is at `C:\Program Files\nodejs` (no Python locally; CI has `python3`).
 - GitHub CLI is at `C:\Program Files\GitHub CLI\gh.exe`.
 - Android CI: `.github/workflows/android.yml` (Ubuntu, Gradle 8.14 via setup-gradle, no wrapper JAR). Since ADR-029 a local toolchain exists (JDK 17, Gradle 8.14.3, SDK 36 in `C:/Users/khale/widget-tools`): `bash scripts/android-local.sh :app:testDebugUnitTest` compiles and runs the unit tests in about 2 minutes. With `PRIVATE_EVAL=<dir>` it also runs `PrivateEvalTest` on the owner's private images.

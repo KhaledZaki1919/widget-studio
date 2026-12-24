@@ -36,7 +36,8 @@ jobs:
   build:
     name: Compile (Simulator)
     if: inputs.mode != 'testflight'
-    runs-on: macos-15
+    # Every Mac job uses xcode-27: macos-15 often had no free runner for 15 minutes and the job was cancelled (ADR-045).
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -109,21 +110,19 @@ jobs:
   lint:
     name: SwiftLint (non-blocking)
     if: inputs.mode != 'testflight'
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: SwiftLint
         run: |
-          command -v swiftlint || brew install swiftlint
-          swiftlint lint --quiet
+          docker run --rm -v "$PWD:/src:ro" -w /src ghcr.io/realm/swiftlint:0.65.1 swiftlint lint --quiet --no-cache
 
   # Every push: package unit tests, in parallel with the compile job.
   unit:
     name: Unit tests (WidgetKitCore)
     if: inputs.mode != 'testflight'
-    # The runner that builds the shipped app; macos-15 often had none free and the job was cancelled (ADR-043).
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -209,8 +208,8 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.mode != 'testflight') ||
       contains(github.event.head_commit.message, '[full]') ||
       contains(github.event.head_commit.message, '[ipa]')
-    runs-on: macos-15
-    timeout-minutes: 30
+    runs-on: xcode-27
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
