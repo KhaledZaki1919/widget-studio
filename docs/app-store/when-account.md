@@ -62,7 +62,7 @@ If a key or certificate ever leaks: revoke it (App Store Connect → Keys → Re
 ## 5. TestFlight build
 
 - The **TestFlight upload** job in `ios.yml` runs with `[testflight]` in the commit message, or a manual run of **iOS** in `ipa` mode. It then **waits for your approval**: Actions → the run → Review deployments → `app-store` → Approve.
-- It builds the App Store variant with Xcode 27 (developer mode + `WS_APPSTORE`, ADR-040: configurable **Widget Studio** widget per size, Lock Screen and Data widgets, Live Activity, no check or push widget), signs it in a throwaway keychain, uploads it and deletes the signing files. Build numbers: 1000 + run number.
+- It builds the App Store variant with Xcode 27 (developer mode + `WS_APPSTORE`, ADR-040: configurable **Widget Studio** widget per size, Lock Screen and Data widgets, Live Activity, no check or push widget), signs it in a throwaway keychain, uploads it and deletes the signing files. Build numbers: the date and time, like `scripts/appstore.sh`.
 - Logs: artifact `testflight-logs` (no secrets in them).
 - Then App Store Connect → TestFlight: the build appears after processing (10–30 min) → Internal Testing → add yourself → install it with the **TestFlight** app.
 - Delete the Fast Store copy first: a different signature can't share the App Group.

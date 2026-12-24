@@ -409,6 +409,8 @@ jobs:
         run: |
           mkdir -p build
           set -o pipefail
+          # The same numbering as scripts/appstore.sh, so uploads from the Mac and from here keep growing.
+          BUILD=$(TZ=Africa/Cairo date +%Y%m%d%H%M)
           xcodebuild archive \
             -project WidgetStudio.xcodeproj -scheme WidgetStudio \
             -configuration Release -destination 'generic/platform=iOS' \
@@ -418,11 +420,11 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
             OTHER_CODE_SIGN_FLAGS="--keychain $SIGNING_KEYCHAIN" \
             WS_APP_PROFILE="$WS_APP_PROFILE" WS_WIDGET_PROFILE="$WS_WIDGET_PROFILE" \
-            CURRENT_PROJECT_VERSION=$((1000 + ${{ github.run_number }})) \
+            CURRENT_PROJECT_VERSION="$BUILD" \
             2>&1 | tee build/archive.log | grep -E "error:|warning: .*(sign|profile|entitlement)|ARCHIVE" || true
           test -d build/WidgetStudio.xcarchive
           app=build/WidgetStudio.xcarchive/Products/Applications/WidgetStudio.app
-          expected=$((1000 + ${{ github.run_number }}))
+          expected=$BUILD
           for plist in "$app/Info.plist" "$app"/PlugIns/*.appex/Info.plist; do
             actual=$(plutil -extract CFBundleVersion raw -o - "$plist")
             version=$(plutil -extract CFBundleShortVersionString raw -o - "$plist")
