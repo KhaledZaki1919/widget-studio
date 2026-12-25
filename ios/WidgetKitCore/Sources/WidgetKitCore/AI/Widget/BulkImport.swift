@@ -155,12 +155,38 @@ public enum BulkImport {
     public struct Loaded: Sendable {
         public var sources: [Source] = []
         public var failed: [Failure] = []
-        public var shared: [(design: SavedDesign, image: Data?)] = []
+        public var shared: [Shared] = []
+        /// Something came out of a .zip.
+        public var hasArchive = false
+
+        /// Only the user's own full backups were read, nothing else.
+        public var isBackup: Bool {
+            sources.isEmpty && !shared.isEmpty && shared.allSatisfy { if case .backup = $0.origin { true } else { false } }
+        }
+
+        public var libraries: [String?] {
+            shared.reduce(into: []) { result, item in
+                if case .backup(let library) = item.origin, !result.contains(library) { result.append(library) }
+            }
+        }
+    }
+
+    public struct Shared: Sendable {
+        public let design: SavedDesign
+        public let image: Data?
+        public let origin: DesignSharing.Origin
+
+        public init(design: SavedDesign, image: Data?, origin: DesignSharing.Origin = .design) {
+            self.design = design
+            self.image = image
+            self.origin = origin
+        }
     }
 
     /// Everything importable at `urls`: files, zips and folders (nested too), with limits.
     public static func load(urls: [URL]) -> Loaded {
-        var shared: [(design: SavedDesign, image: Data?)] = []
+        var shared: [Shared] = []
+        var hasArchive = false
         var sources: [Source] = []
         var failed: [Failure] = []
         var total = 0
@@ -195,7 +221,7 @@ public enum BulkImport {
             if isShared || DesignSharing.recognizes(data) {
                 do {
                     let restored = try DesignSharing.restore(data)
-                    shared += restored.designs.map { (design: $0.0, image: $0.1) }
+                    shared += restored.designs.map { Shared(design: $0.0, image: $0.1, origin: restored.origin) }
                     if restored.skipped > 0 {
                         failed.append(Failure(name: name, error: .invalid("\(restored.skipped) designs in this file aren't valid")))
                     }
@@ -212,6 +238,7 @@ public enum BulkImport {
                 return
             }
             do {
+                if data.starts(with: [0x50, 0x4B]) { hasArchive = true }
                 let loaded = try contents(data: data, name: name)
                 expanded += loaded.sources.reduce(0) { $0 + $1.text.utf8.count }
                 guard expanded <= maxTotalBytes, sources.count + loaded.sources.count <= maxFiles else { throw ZipError.tooLarge }
@@ -244,7 +271,7 @@ public enum BulkImport {
         if overLimit > 0 {
             failed.append(Failure(name: "+\(overLimit)", error: .invalid("over the limit of \(maxFiles) files in one import; import these separately")))
         }
-        return Loaded(sources: sources, failed: failed, shared: shared)
+        return Loaded(sources: sources, failed: failed, shared: shared, hasArchive: hasArchive)
     }
 
     private static let sharedExtensions = [DesignSharing.designExtension, DesignSharing.backupExtension]

@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 1,
+  "id": "pro.atmosphere.weather",
+  "category": "weather",
+  "name": {
+    "en": "Horizon",
+    "ar": "أفق"
+  },
+  "family": "medium",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": {
+    "type": "gradient",
+    "colors": [
+      "#12264D",
+      "#3F6FA8"
+    ],
+    "angle": 80
+  },
+  "fields": [
+    {
+      "key": "city",
+      "type": "city",
+      "label": {
+        "en": "City",
+        "ar": "المدينة"
+      },
+      "default": {
+        "en": "Cairo",
+        "ar": "القاهرة"
+      }
+    }
+  ],
+  "layers": [
+    {
+      "type": "text",
+      "value": "{{weather.temp}}°",
+      "font": {
+        "family": "system-serif",
+        "size": 58
+      },
+      "color": "#FFFFFF",
+      "frame": {
+        "x": 18,
+        "y": 12,
+        "w": 130,
+        "h": 70
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{field.city}}",
+      "font": {
+        "family": "system",
+        "size": 14,
+        "weight": "semibold"
+      },
+      "color": "#FFFFFF",
+      "maxLines": 1,
+      "frame": {
+        "x": 18,
+        "y": 86,
+        "w": 130,
+        "h": 20
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": {
+        "en": "H {{weather.hi}}°  L {{weather.lo}}°",
+        "ar": "ع {{weather.hi}}°  ص {{weather.lo}}°"
+      },
+      "font": {
+        "family": "system",
+        "size": 11,
+        "weight": "medium"
+      },
+      "color": "#DCE6F5",
+      "frame": {
+        "x": 18,
+        "y": 108,
+        "w": 140,
+        "h": 16
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{weather.cond}}",
+      "font": {
+        "family": "system",
+        "size": 11
+      },
+      "color": "#DCE6F5",
+      "maxLines": 1,
+      "frame": {
+        "x": 18,
+        "y": 126,
+        "w": 140,
+        "h": 16
+      },
+      "mirror": true
+    },
+    {
+      "type": "states",
+      "set": "weather.art",
+      "frame": {
+        "x": 196,
+        "y": 8,
+        "w": 72,
+        "h": 72
+      },
+      "mirror": true
+    },
+    {
+      "type": "forecastRow",
+      "mode": "hourly",
+      "days": 4,
+      "color": "#FFFFFF",
+      "frame": {
+        "x": 160,
+        "y": 84,
+        "w": 192,
+        "h": 76
+      },
+      "mirror": true
+    }
+  ],
+  "sizes": {
+    "small": {
+      "layers": [
+        {
+          "type": "text",
+          "value": "{{weather.temp}}°",
+          "font": {
+            "family": "system-serif",
+            "size": 46
+          },
+          "color": "#FFFFFF",
+          "frame": {
+            "x": 14,
+            "y": 10,
+            "w": 90,
+            "h": 56
+          },
+          "mirror": true
+        },
+        {
+          "type": "states",
+          "set": "weather.art",
+          "frame": {
+            "x": 106,
+            "y": 12,
+            "w": 50,
+            "h": 50
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{field.city}}",
+          "font": {
+            "family": "system",
+            "size": 13,
+            "weight": "semibold"
+          },
+          "color": "#FFFFFF",
+          "maxLines": 1,
+          "frame": {
+            "x": 14,
+            "y": 74,
+            "w": 142,
+            "h": 18
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{weather.cond}}",
+          "font": {
+            "family": "system",
+            "size": 11
+          },
+          "color": "#DCE6F5",
+          "maxLines": 1,
+          "frame": {
+            "x": 14,
+            "y": 94,
+            "w": 142,
+            "h": 16
+          },
+          "mirror": true
+        },
+        {
+          "type": "chart",
+          "kind": "line",
+          "values": "{{hourly.temps}}",
+          "color": "#FFFFFF",
+          "frame": {
+            "x": 14,
+            "y": 118,
+            "w": 142,
+            "h": 38
+          },
+          "mirror": true
+        }
+      ]
+    },
+    "large": {
+      "layers": [
+        {
+          "type": "text",
+          "value": "{{weather.temp}}°",
+          "font": {
+            "family": "system-serif",
+            "size": 84
+          },
+          "color": "#FFFFFF",
+          "frame": {
+            "x": 22,
+            "y": 16,
+            "w": 180,
+            "h": 100
+          },
+          "mirror": true
+        },
+        {
+          "type": "states",
+          "set": "weather.art",
+          "frame": {
+            "x": 224,
+            "y": 20,
+            "w": 112,
+            "h": 112
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{field.city}}",
+          "font": {
+            "family": "system",
+            "size": 18,
+            "weight": "semibold"
+          },
+          "color": "#FFFFFF",
+          "maxLines": 1,
+          "frame": {
+            "x": 22,
+            "y": 118,
+            "w": 190,
+            "h": 24
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": {
+            "en": "H {{weather.hi}}°  L {{weather.lo}}°",
+            "ar": "ع {{weather.hi}}°  ص {{weather.lo}}°"
+          },
+          "font": {
+            "family": "system",
+            "size": 13,
+            "weight": "medium"
+          },
+          "color": "#DCE6F5",
+          "frame": {
+            "x": 22,
+            "y": 144,
+            "w": 190,
+            "h": 18
+          },
+          "mirror": true
+        },
+        {
+          "type": "forecastRow",
+          "mode": "hourly",
+          "days": 6,
+          "color": "#FFFFFF",
+          "frame": {
+            "x": 14,
+            "y": 172,
+            "w": 336,
+            "h": 88
+          },
+          "mirror": true
+        },
+        {
+          "type": "shape",
+          "kind": "capsule",
+          "fill": "#FFFFFF33",
+          "frame": {
+            "x": 22,
+            "y": 268,
+            "w": 320,
+            "h": 1.5
+          },
+          "mirror": true
+        },
+        {
+          "type": "forecastRow",
+          "days": 6,
+          "color": "#FFFFFF",
+          "frame": {
+            "x": 14,
+            "y": 276,
+            "w": 336,
+            "h": 94
+          },
+          "mirror": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,578 @@
+{
+  "schemaVersion": 1,
+  "id": "pro.atmosphere.agenda",
+  "category": "tasks",
+  "name": {
+    "en": "Dusk Agenda",
+    "ar": "أجندة الغسق"
+  },
+  "family": "medium",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": {
+    "type": "gradient",
+    "colors": [
+      "#1B1440",
+      "#5E2A63"
+    ],
+    "angle": 70
+  },
+  "fields": [],
+  "layers": [
+    {
+      "type": "text",
+      "value": "{{date.MMMM}}",
+      "font": {
+        "family": "system-rounded",
+        "size": 14,
+        "weight": "bold"
+      },
+      "color": "#FFB86B",
+      "frame": {
+        "x": 16,
+        "y": 10,
+        "w": 150,
+        "h": 20
+      },
+      "mirror": true
+    },
+    {
+      "type": "calendarMonth",
+      "font": {
+        "family": "system-rounded",
+        "size": 10,
+        "weight": "medium"
+      },
+      "color": "#FFFFFF",
+      "titleFormat": "none",
+      "weekdayColor": "#D3C2E6",
+      "weekendColor": "#D3C2E6",
+      "todayStyle": "filled",
+      "todayColor": "#FFB86B",
+      "todayTextColor": "#1B1440",
+      "frame": {
+        "x": 12,
+        "y": 32,
+        "w": 164,
+        "h": 128
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{date.EEEE}}",
+      "font": {
+        "family": "system-rounded",
+        "size": 14,
+        "weight": "bold"
+      },
+      "color": "#FFFFFF",
+      "maxLines": 1,
+      "frame": {
+        "x": 192,
+        "y": 10,
+        "w": 120,
+        "h": 20
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{tasks.today.count}}",
+      "font": {
+        "family": "system-rounded",
+        "size": 14,
+        "weight": "bold"
+      },
+      "color": "#FFB86B",
+      "align": "trailing",
+      "frame": {
+        "x": 312,
+        "y": 10,
+        "w": 36,
+        "h": 20
+      },
+      "mirror": true
+    },
+    {
+      "type": "states",
+      "set": "task.done",
+      "value": "{{tasks.1.done}}",
+      "accent": "#FFB86B",
+      "when": "{{tasks.1.title}}",
+      "frame": {
+        "x": 194,
+        "y": 45.0,
+        "w": 20,
+        "h": 20
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{tasks.1.title}}",
+      "font": {
+        "family": "system-rounded",
+        "size": 13,
+        "weight": "medium"
+      },
+      "color": "#FFFFFF",
+      "maxLines": 1,
+      "frame": {
+        "x": 222,
+        "y": 44.0,
+        "w": 126,
+        "h": 22
+      },
+      "mirror": true
+    },
+    {
+      "type": "button",
+      "action": "task.toggle",
+      "arg": "{{tasks.1.id}}",
+      "when": "{{tasks.1.title}}",
+      "frame": {
+        "x": 188,
+        "y": 36,
+        "w": 160,
+        "h": 38
+      },
+      "mirror": true
+    },
+    {
+      "type": "states",
+      "set": "task.done",
+      "value": "{{tasks.2.done}}",
+      "accent": "#FFB86B",
+      "when": "{{tasks.2.title}}",
+      "frame": {
+        "x": 194,
+        "y": 85.0,
+        "w": 20,
+        "h": 20
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{tasks.2.title}}",
+      "font": {
+        "family": "system-rounded",
+        "size": 13,
+        "weight": "medium"
+      },
+      "color": "#FFFFFF",
+      "maxLines": 1,
+      "frame": {
+        "x": 222,
+        "y": 84.0,
+        "w": 126,
+        "h": 22
+      },
+      "mirror": true
+    },
+    {
+      "type": "button",
+      "action": "task.toggle",
+      "arg": "{{tasks.2.id}}",
+      "when": "{{tasks.2.title}}",
+      "frame": {
+        "x": 188,
+        "y": 76,
+        "w": 160,
+        "h": 38
+      },
+      "mirror": true
+    },
+    {
+      "type": "states",
+      "set": "task.done",
+      "value": "{{tasks.3.done}}",
+      "accent": "#FFB86B",
+      "when": "{{tasks.3.title}}",
+      "frame": {
+        "x": 194,
+        "y": 125.0,
+        "w": 20,
+        "h": 20
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{tasks.3.title}}",
+      "font": {
+        "family": "system-rounded",
+        "size": 13,
+        "weight": "medium"
+      },
+      "color": "#FFFFFF",
+      "maxLines": 1,
+      "frame": {
+        "x": 222,
+        "y": 124.0,
+        "w": 126,
+        "h": 22
+      },
+      "mirror": true
+    },
+    {
+      "type": "button",
+      "action": "task.toggle",
+      "arg": "{{tasks.3.id}}",
+      "when": "{{tasks.3.title}}",
+      "frame": {
+        "x": 188,
+        "y": 116,
+        "w": 160,
+        "h": 38
+      },
+      "mirror": true
+    }
+  ],
+  "sizes": {
+    "small": {
+      "layers": [
+        {
+          "type": "text",
+          "value": "{{date.d}}",
+          "font": {
+            "family": "system-rounded",
+            "size": 42,
+            "weight": "bold"
+          },
+          "color": "#FFFFFF",
+          "frame": {
+            "x": 14,
+            "y": 8,
+            "w": 66,
+            "h": 50
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{date.EEE}}",
+          "font": {
+            "family": "system-rounded",
+            "size": 13,
+            "weight": "bold"
+          },
+          "color": "#FFB86B",
+          "align": "trailing",
+          "frame": {
+            "x": 80,
+            "y": 16,
+            "w": 76,
+            "h": 18
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{date.MMM}}",
+          "font": {
+            "family": "system-rounded",
+            "size": 12,
+            "weight": "medium"
+          },
+          "color": "#D3C2E6",
+          "align": "trailing",
+          "frame": {
+            "x": 80,
+            "y": 34,
+            "w": 76,
+            "h": 16
+          },
+          "mirror": true
+        },
+        {
+          "type": "states",
+          "set": "task.done",
+          "value": "{{tasks.1.done}}",
+          "accent": "#FFB86B",
+          "when": "{{tasks.1.title}}",
+          "frame": {
+            "x": 16,
+            "y": 76.0,
+            "w": 20,
+            "h": 20
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{tasks.1.title}}",
+          "font": {
+            "family": "system-rounded",
+            "size": 13,
+            "weight": "medium"
+          },
+          "color": "#FFFFFF",
+          "maxLines": 1,
+          "frame": {
+            "x": 44,
+            "y": 75.0,
+            "w": 112,
+            "h": 22
+          },
+          "mirror": true
+        },
+        {
+          "type": "button",
+          "action": "task.toggle",
+          "arg": "{{tasks.1.id}}",
+          "when": "{{tasks.1.title}}",
+          "frame": {
+            "x": 10,
+            "y": 64,
+            "w": 146,
+            "h": 44
+          },
+          "mirror": true
+        },
+        {
+          "type": "states",
+          "set": "task.done",
+          "value": "{{tasks.2.done}}",
+          "accent": "#FFB86B",
+          "when": "{{tasks.2.title}}",
+          "frame": {
+            "x": 16,
+            "y": 122.0,
+            "w": 20,
+            "h": 20
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{tasks.2.title}}",
+          "font": {
+            "family": "system-rounded",
+            "size": 13,
+            "weight": "medium"
+          },
+          "color": "#FFFFFF",
+          "maxLines": 1,
+          "frame": {
+            "x": 44,
+            "y": 121.0,
+            "w": 112,
+            "h": 22
+          },
+          "mirror": true
+        },
+        {
+          "type": "button",
+          "action": "task.toggle",
+          "arg": "{{tasks.2.id}}",
+          "when": "{{tasks.2.title}}",
+          "frame": {
+            "x": 10,
+            "y": 110,
+            "w": 146,
+            "h": 44
+          },
+          "mirror": true
+        }
+      ]
+    },
+    "large": {
+      "layers": [
+        {
+          "type": "text",
+          "value": "{{date.MMMM}} {{date.yyyy}}",
+          "font": {
+            "family": "system-rounded",
+            "size": 18,
+            "weight": "bold"
+          },
+          "color": "#FFB86B",
+          "frame": {
+            "x": 20,
+            "y": 16,
+            "w": 220,
+            "h": 26
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{tasks.today.count}}",
+          "font": {
+            "family": "dot",
+            "size": 22,
+            "weight": "bold"
+          },
+          "color": "#FFFFFF",
+          "align": "trailing",
+          "frame": {
+            "x": 284,
+            "y": 14,
+            "w": 60,
+            "h": 30
+          },
+          "mirror": true
+        },
+        {
+          "type": "calendarMonth",
+          "font": {
+            "family": "system-rounded",
+            "size": 13,
+            "weight": "medium"
+          },
+          "color": "#FFFFFF",
+          "titleFormat": "none",
+          "weekdayColor": "#D3C2E6",
+          "weekendColor": "#D3C2E6",
+          "todayStyle": "filled",
+          "todayColor": "#FFB86B",
+          "todayTextColor": "#1B1440",
+          "frame": {
+            "x": 16,
+            "y": 46,
+            "w": 332,
+            "h": 184
+          },
+          "mirror": true
+        },
+        {
+          "type": "states",
+          "set": "task.done",
+          "value": "{{tasks.1.done}}",
+          "accent": "#FFB86B",
+          "when": "{{tasks.1.title}}",
+          "frame": {
+            "x": 24,
+            "y": 250.0,
+            "w": 20,
+            "h": 20
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{tasks.1.title}}",
+          "font": {
+            "family": "system-rounded",
+            "size": 14,
+            "weight": "medium"
+          },
+          "color": "#FFFFFF",
+          "maxLines": 1,
+          "frame": {
+            "x": 52,
+            "y": 249.0,
+            "w": 288,
+            "h": 22
+          },
+          "mirror": true
+        },
+        {
+          "type": "button",
+          "action": "task.toggle",
+          "arg": "{{tasks.1.id}}",
+          "when": "{{tasks.1.title}}",
+          "frame": {
+            "x": 18,
+            "y": 238,
+            "w": 322,
+            "h": 44
+          },
+          "mirror": true
+        },
+        {
+          "type": "states",
+          "set": "task.done",
+          "value": "{{tasks.2.done}}",
+          "accent": "#FFB86B",
+          "when": "{{tasks.2.title}}",
+          "frame": {
+            "x": 24,
+            "y": 294.0,
+            "w": 20,
+            "h": 20
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{tasks.2.title}}",
+          "font": {
+            "family": "system-rounded",
+            "size": 14,
+            "weight": "medium"
+          },
+          "color": "#FFFFFF",
+          "maxLines": 1,
+          "frame": {
+            "x": 52,
+            "y": 293.0,
+            "w": 288,
+            "h": 22
+          },
+          "mirror": true
+        },
+        {
+          "type": "button",
+          "action": "task.toggle",
+          "arg": "{{tasks.2.id}}",
+          "when": "{{tasks.2.title}}",
+          "frame": {
+            "x": 18,
+            "y": 282,
+            "w": 322,
+            "h": 44
+          },
+          "mirror": true
+        },
+        {
+          "type": "states",
+          "set": "task.done",
+          "value": "{{tasks.3.done}}",
+          "accent": "#FFB86B",
+          "when": "{{tasks.3.title}}",
+          "frame": {
+            "x": 24,
+            "y": 338.0,
+            "w": 20,
+            "h": 20
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{tasks.3.title}}",
+          "font": {
+            "family": "system-rounded",
+            "size": 14,
+            "weight": "medium"
+          },
+          "color": "#FFFFFF",
+          "maxLines": 1,
+          "frame": {
+            "x": 52,
+            "y": 337.0,
+            "w": 288,
+            "h": 22
+          },
+          "mirror": true
+        },
+        {
+          "type": "button",
+          "action": "task.toggle",
+          "arg": "{{tasks.3.id}}",
+          "when": "{{tasks.3.title}}",
+          "frame": {
+            "x": 18,
+            "y": 326,
+            "w": 322,
+            "h": 44
+          },
+          "mirror": true
+        }
+      ]
+    }
+  }
+}

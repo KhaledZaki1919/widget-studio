@@ -1,3 +1,4 @@
+import Compression
 import CryptoKit
 import Foundation
 
@@ -37,11 +38,27 @@ public enum DesignSharing {
     struct Backup: Codable {
         var format: String
         var version: Int
+        /// ADR-048: the library a full backup belongs to, or `"share"` for designs sent together. Older apps ignore both.
+        var library: String?
+        var purpose: String?
         var designs: [Package]
+    }
+
+    /// Where received designs come from: what may be restored without a limit is only one's own backup.
+    public enum Origin: Sendable, Equatable {
+        case design
+        case bundle
+        case backup(library: String?)
     }
 
     public enum ImportError: Error, Equatable {
         case notWidgetStudio, newerVersion, invalid(String), tooBigForQR
+        /// A Widget Studio code or file that is cut off or changed.
+        case damaged
+        /// Expands past what a design can be.
+        case tooLarge
+        /// A `WS2` code made from another revision of a bundled template.
+        case otherTemplate
     }
 
     // MARK: Received files
@@ -64,6 +81,28 @@ public enum DesignSharing {
     public static func identity(_ design: SavedDesign, image: Data?) -> String {
         let hash = SHA256.hash(data: image ?? Data()).map { String(format: "%02x", $0) }.joined()
         return String(decoding: encode(design, image: nil), as: UTF8.self) + hash
+    }
+
+    /// The same design whatever carried it (QR or file), whatever it is called and whether its pictures came along:
+    /// everything a share keeps (ADR-048).
+    public static func fingerprint(_ design: SavedDesign) -> String {
+        var plain = ShareSanitizer.sanitize(design, hasPhoto: false).design
+        plain.name = ""
+        plain.templateID = ""
+        plain.logos = nil
+        plain.spec.id = ""
+        plain.parked = plain.parked?.mapValues { spec in
+            var spec = spec
+            spec.id = ""
+            return spec
+        }
+        return SHA256.hash(data: encode(plain, image: nil)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// One line, no control characters, at most a name's length.
+    static func cleanName(_ name: String) -> String {
+        let line = name.components(separatedBy: .controlCharacters).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        return line.isEmpty ? "Widget" : String(line.prefix(SavedDesign.maxNameLength))
     }
 
     // MARK: One design
@@ -91,7 +130,7 @@ public enum DesignSharing {
         if case .failure(let failure) = SpecValidator().validate(package.spec) {
             throw ImportError.invalid(failure.issues.first.map { "\($0.path): \($0.message)" } ?? "invalid spec")
         }
-        var design = SavedDesign(name: String(package.name.prefix(SavedDesign.maxNameLength)), template: package.spec,
+        var design = SavedDesign(name: cleanName(package.name), template: package.spec,
                                  fieldValues: package.fieldValues ?? [:], theme: package.theme, colors: package.colors ?? [:], now: now)
         design.templateID = package.templateID
         design.clockFormat = package.clockFormat
@@ -107,9 +146,8 @@ public enum DesignSharing {
 
     /// The QR text for a design (without its photo), or `tooBigForQR`.
     public static func qrText(_ design: SavedDesign) throws -> String {
-        // Only the layout in use, without pictures.
+        // Every layout, without pictures (ADR-048; before, the other screen's layouts were left out).
         var bare = design
-        bare.parked = nil
         bare.logos = nil
         let json = encode(bare, image: nil)
         guard let compressed = try? (json as NSData).compressed(using: .zlib) as Data else { throw ImportError.tooBigForQR }
@@ -120,21 +158,40 @@ public enum DesignSharing {
 
     public static func decodeQR(_ text: String, now: Date = .now) throws -> (SavedDesign, Data?) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.hasPrefix(qrPrefix), let compressed = fromBase64URL(String(trimmed.dropFirst(qrPrefix.count))),
-              let json = try? (compressed as NSData).decompressed(using: .zlib) as Data else { throw ImportError.notWidgetStudio }
-        return try decode(json, now: now)
+        guard trimmed.hasPrefix(qrPrefix) else { throw ImportError.notWidgetStudio }
+        let json = try inflate(String(trimmed.dropFirst(qrPrefix.count)))
+        do { return try decode(json, now: now) } catch ImportError.notWidgetStudio { throw ImportError.damaged }
+    }
+
+    /// No design is bigger; a code that expands further is refused before it fills the memory.
+    static let maxQRBytes = 1_000_000
+
+    /// The raw-DEFLATE JSON of a code, never more than `maxQRBytes`.
+    static func inflate(_ text: String) throws -> Data {
+        guard text.utf8.count <= 8_192, let compressed = fromBase64URL(text), !compressed.isEmpty else { throw ImportError.damaged }
+        var output = [UInt8](repeating: 0, count: maxQRBytes + 1)
+        let count = [UInt8](compressed).withUnsafeBufferPointer { source in
+            output.withUnsafeMutableBufferPointer { target -> Int in
+                guard let from = source.baseAddress, let into = target.baseAddress else { return 0 }
+                return compression_decode_buffer(into, target.count, from, source.count, nil, COMPRESSION_ZLIB)
+            }
+        }
+        guard count <= maxQRBytes else { throw ImportError.tooLarge }
+        guard count > 0 else { throw ImportError.damaged }
+        return Data(output[0..<count])
     }
 
     // MARK: Backup
 
-    public static func backup(_ designs: [SavedDesign], image: (SavedDesign) -> Data?) -> Data {
-        let backup = Backup(format: backupFormat, version: 1, designs: designs.map { package($0, image: image($0)) })
+    /// `library`: the user's whole library, kept private; nil: designs sent to someone.
+    public static func backup(_ designs: [SavedDesign], library: String? = nil, image: (SavedDesign) -> Data?) -> Data {
+        let backup = Backup(format: backupFormat, version: 1, library: library, purpose: library == nil ? "share" : nil, designs: designs.map { package($0, image: image($0)) })
         return (try? encoder.encode(backup)) ?? Data()
     }
 
     /// Every design of a backup (or the one design of a design file), each with a new id. Designs that
     /// fail validation are skipped and counted.
-    public static func restore(_ data: Data, now: Date = .now) throws -> (designs: [(SavedDesign, Data?)], skipped: Int) {
+    public static func restore(_ data: Data, now: Date = .now) throws -> (designs: [(SavedDesign, Data?)], skipped: Int, origin: Origin) {
         if let backup = try? JSONDecoder().decode(Backup.self, from: data), backup.format == backupFormat {
             guard backup.version <= 1 else { throw ImportError.newerVersion }
             var designs: [(SavedDesign, Data?)] = []
@@ -147,9 +204,9 @@ public enum DesignSharing {
                     skipped += 1
                 }
             }
-            return (designs, skipped)
+            return (designs, skipped, backup.purpose == "share" ? .bundle : .backup(library: backup.library))
         }
-        return ([try decode(data, now: now)], 0)
+        return ([try decode(data, now: now)], 0, .design)
     }
 
     // MARK: Helpers

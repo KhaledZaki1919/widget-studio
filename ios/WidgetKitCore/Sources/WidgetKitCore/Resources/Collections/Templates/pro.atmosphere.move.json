@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 1,
+  "id": "pro.atmosphere.move",
+  "category": "health",
+  "name": {
+    "en": "Aurora Move",
+    "ar": "حركة الشفق"
+  },
+  "family": "small",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": {
+    "type": "gradient",
+    "colors": [
+      "#071E22",
+      "#11605F"
+    ],
+    "angle": 65
+  },
+  "fields": [
+    {
+      "key": "goal",
+      "type": "number",
+      "label": {
+        "en": "Daily goal",
+        "ar": "الهدف اليومي"
+      },
+      "default": "8000"
+    }
+  ],
+  "layers": [
+    {
+      "type": "ring",
+      "progress": "{{steps.progress}}",
+      "color": "#7CF5C4",
+      "trackColor": "#FFFFFF26",
+      "lineWidth": 12,
+      "frame": {
+        "x": 24,
+        "y": 12,
+        "w": 122,
+        "h": 122
+      },
+      "mirror": true
+    },
+    {
+      "type": "states",
+      "set": "goal.reached",
+      "value": "{{steps.progress}}",
+      "frame": {
+        "x": 68,
+        "y": 32,
+        "w": 34,
+        "h": 34
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{steps.today}}",
+      "font": {
+        "family": "system-rounded",
+        "size": 20,
+        "weight": "bold"
+      },
+      "color": "#FFFFFF",
+      "align": "center",
+      "maxLines": 1,
+      "frame": {
+        "x": 45,
+        "y": 72,
+        "w": 80,
+        "h": 26
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": {
+        "en": "of {{field.goal}} steps",
+        "ar": "من {{field.goal}} خطوة"
+      },
+      "font": {
+        "family": "system-rounded",
+        "size": 11,
+        "weight": "medium"
+      },
+      "color": "#A9D6D5",
+      "align": "center",
+      "frame": {
+        "x": 14,
+        "y": 142,
+        "w": 142,
+        "h": 16
+      },
+      "mirror": true
+    }
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        {
+          "type": "ring",
+          "progress": "{{steps.progress}}",
+          "color": "#7CF5C4",
+          "trackColor": "#FFFFFF26",
+          "lineWidth": 13,
+          "frame": {
+            "x": 18,
+            "y": 17,
+            "w": 136,
+            "h": 136
+          },
+          "mirror": true
+        },
+        {
+          "type": "states",
+          "set": "goal.reached",
+          "value": "{{steps.progress}}",
+          "frame": {
+            "x": 66,
+            "y": 65,
+            "w": 40,
+            "h": 40
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{steps.today}}",
+          "font": {
+            "family": "system-rounded",
+            "size": 36,
+            "weight": "bold"
+          },
+          "color": "#FFFFFF",
+          "maxLines": 1,
+          "frame": {
+            "x": 174,
+            "y": 18,
+            "w": 172,
+            "h": 46
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": {
+            "en": "of {{field.goal}} steps",
+            "ar": "من {{field.goal}} خطوة"
+          },
+          "font": {
+            "family": "system-rounded",
+            "size": 12,
+            "weight": "medium"
+          },
+          "color": "#A9D6D5",
+          "frame": {
+            "x": 174,
+            "y": 64,
+            "w": 172,
+            "h": 18
+          },
+          "mirror": true
+        },
+        {
+          "type": "chart",
+          "kind": "bars",
+          "values": "{{steps.hourly}}",
+          "color": "#7CF5C4",
+          "frame": {
+            "x": 174,
+            "y": 92,
+            "w": 172,
+            "h": 60
+          },
+          "mirror": true
+        }
+      ]
+    },
+    "large": {
+      "layers": [
+        {
+          "type": "ring",
+          "progress": "{{steps.progress}}",
+          "color": "#7CF5C4",
+          "trackColor": "#FFFFFF26",
+          "lineWidth": 18,
+          "frame": {
+            "x": 82,
+            "y": 18,
+            "w": 200,
+            "h": 200
+          },
+          "mirror": true
+        },
+        {
+          "type": "states",
+          "set": "goal.reached",
+          "value": "{{steps.progress}}",
+          "frame": {
+            "x": 155,
+            "y": 56,
+            "w": 54,
+            "h": 54
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{steps.today}}",
+          "font": {
+            "family": "system-rounded",
+            "size": 32,
+            "weight": "bold"
+          },
+          "color": "#FFFFFF",
+          "align": "center",
+          "maxLines": 1,
+          "frame": {
+            "x": 112,
+            "y": 118,
+            "w": 140,
+            "h": 40
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": {
+            "en": "of {{field.goal}} steps",
+            "ar": "من {{field.goal}} خطوة"
+          },
+          "font": {
+            "family": "system-rounded",
+            "size": 13,
+            "weight": "medium"
+          },
+          "color": "#A9D6D5",
+          "align": "center",
+          "frame": {
+            "x": 20,
+            "y": 228,
+            "w": 324,
+            "h": 18
+          },
+          "mirror": true
+        },
+        {
+          "type": "chart",
+          "kind": "bars",
+          "values": "{{steps.hourly}}",
+          "color": "#7CF5C4",
+          "frame": {
+            "x": 24,
+            "y": 260,
+            "w": 316,
+            "h": 98
+          },
+          "mirror": true
+        }
+      ]
+    }
+  }
+}

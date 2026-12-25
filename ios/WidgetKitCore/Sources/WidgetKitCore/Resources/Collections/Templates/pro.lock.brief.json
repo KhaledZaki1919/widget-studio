@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "id": "pro.lock.brief",
+  "category": "lock",
+  "name": {
+    "en": "Morning Brief",
+    "ar": "موجز الصباح"
+  },
+  "family": "rectangular",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": {
+    "type": "solid",
+    "color": "@bg"
+  },
+  "fields": [],
+  "layers": [
+    {
+      "type": "icon",
+      "symbol": "{{weather.symbol}}",
+      "size": 20,
+      "color": "@fg",
+      "frame": {
+        "x": 4,
+        "y": 6,
+        "w": 26,
+        "h": 26
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{weather.temp}}°  {{date.EEE}} {{date.d}} {{date.MMM}}",
+      "font": {
+        "family": "system",
+        "size": 15,
+        "weight": "semibold"
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "frame": {
+        "x": 36,
+        "y": 6,
+        "w": 132,
+        "h": 26
+      },
+      "mirror": true
+    },
+    {
+      "type": "icon",
+      "symbol": "checklist",
+      "size": 16,
+      "color": "@fg",
+      "frame": {
+        "x": 6,
+        "y": 42,
+        "w": 22,
+        "h": 22
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{tasks.next.title}}",
+      "font": {
+        "family": "system",
+        "size": 14,
+        "weight": "medium"
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "frame": {
+        "x": 36,
+        "y": 40,
+        "w": 132,
+        "h": 26
+      },
+      "mirror": true
+    }
+  ]
+}

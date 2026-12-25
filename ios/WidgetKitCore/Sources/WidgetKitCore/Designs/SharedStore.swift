@@ -13,6 +13,12 @@ import UniformTypeIdentifiers
 /// 30 days with their photos) and the photo stash `<container>/Designs/Stash/` (ADR-036).
 public struct SharedStore: Sendable {
     public let location: StoreLocation
+    /// One writer at a time: counting the designs and writing them is one step, so two imports can't both take the last
+    /// Free place (ADR-048).
+    private static let lock = NSRecursiveLock()
+
+    /// The list is full on Free. Nothing was written.
+    public enum LimitError: Error, Equatable { case designLimit }
 
     public init(location: StoreLocation = AppGroupResolver.resolve()) {
         self.location = location
@@ -64,18 +70,54 @@ public struct SharedStore: Sendable {
         designs().filter { $0.spec.fits(in: size) }
     }
 
-    /// Inserts or replaces by id, stamping `updated`.
+    /// Inserts or replaces by id, stamping `updated`. `limit` is the most designs a new one may bring the list to
+    /// (nil = no limit); replacing a saved design never counts, even over the limit.
     @discardableResult
-    public func save(_ design: SavedDesign, now: Date = .now) throws -> SavedDesign {
+    public func save(_ design: SavedDesign, limit: Int? = nil, now: Date = .now) throws -> SavedDesign {
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
         var design = design
         design.updated = now
-        var all = try editableDesigns().filter { $0.id != design.id }
+        let saved = try editableDesigns()
+        var all = saved.filter { $0.id != design.id }
+        if let limit, all.count == saved.count, all.count >= limit { throw LimitError.designLimit }
         all.insert(design, at: 0)
         try write(all)
         return design
     }
 
+    /// Adds several received designs as one step: all of them or none (ADR-048). `limit` as in `save`.
+    @discardableResult
+    public func add(_ items: [(design: SavedDesign, image: Data?)], limit: Int? = nil, now: Date = .now) throws -> [SavedDesign] {
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
+        let saved = try editableDesigns()
+        if let limit, !items.isEmpty, saved.count + items.count > limit { throw LimitError.designLimit }
+        var added: [SavedDesign] = []
+        do {
+            for item in items {
+                var design = item.design
+                // Never lands on a design that is already here.
+                if (saved + added).contains(where: { $0.id == design.id }) { design.id = UUID().uuidString }
+                design.updated = now
+                design.imageFile = nil
+                if let image = item.image, design.imageLayer != nil {
+                    let isPNG = image.starts(with: [0x89, 0x50, 0x4E, 0x47])
+                    design.imageFile = try storeImageData(image, designID: design.id, fileExtension: isPNG ? "png" : "jpg")
+                }
+                added.append(design)
+            }
+            try write(added + saved)
+        } catch {
+            for file in added.compactMap(\.imageFile) { try? FileManager.default.removeItem(at: imagesFolder.appendingPathComponent(file)) }
+            throw error
+        }
+        return added
+    }
+
     public func rename(id: String, to name: String, now: Date = .now) throws {
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
         guard var design = design(id: id) else { return }
         design.name = name
         try save(design, now: now)
@@ -83,8 +125,11 @@ public struct SharedStore: Sendable {
 
     /// A copy with a new id and name, including a copy of the photo.
     @discardableResult
-    public func duplicate(id: String, name: String, now: Date = .now) throws -> SavedDesign? {
+    public func duplicate(id: String, name: String, limit: Int? = nil, now: Date = .now) throws -> SavedDesign? {
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
         guard let original = design(id: id) else { return nil }
+        if let limit, try editableDesigns().count >= limit { throw LimitError.designLimit }
         var copy = original
         copy.id = UUID().uuidString
         copy.name = name
@@ -92,7 +137,7 @@ public struct SharedStore: Sendable {
         if let file = original.imageFile, let data = try? Data(contentsOf: imagesFolder.appendingPathComponent(file)) {
             copy.imageFile = try storeImageData(data, designID: copy.id, fileExtension: (file as NSString).pathExtension)
         }
-        return try save(copy, now: now)
+        return try save(copy, limit: limit, now: now)
     }
 
     /// The bytes of a photo, kept while a delete can still be undone.
@@ -100,21 +145,13 @@ public struct SharedStore: Sendable {
         try? Data(contentsOf: imagesFolder.appendingPathComponent(file))
     }
 
-    /// Puts a deleted design back, with its photo (Undo, ADR-028).
-    public func restore(_ design: SavedDesign, image: Data?) throws {
-        if let file = design.imageFile, let image { try FileProtection.write(image, to: imagesFolder.appendingPathComponent(file)) }
-        var all = try editableDesigns().filter { $0.id != design.id }
-        all.append(design)
-        try write(all)
-        try writeBin(bin().filter { $0.design.id != design.id })
-        try? FileManager.default.removeItem(at: deletedMark)
-    }
-
     // MARK: Bin (ADR-036)
 
     public struct BinEntry: Codable, Sendable, Equatable, Identifiable {
         public var design: SavedDesign
         public var deleted: Date
+        /// How many designs there were before this delete (ADR-048); nil in bins from before Pro.
+        public var activeBefore: Int?
         public var id: String { design.id }
     }
 
@@ -130,15 +167,27 @@ public struct SharedStore: Sendable {
         return entries.filter { $0.deleted > limit }.sorted { $0.deleted > $1.deleted }
     }
 
-    /// Moves a design from the bin back to the list.
-    public func restoreFromBin(id: String, now: Date = .now) throws {
-        guard let entry = bin(now: now).first(where: { $0.id == id }) else { return }
-        try writeBin(bin(now: now).filter { $0.id != id })
-        try save(entry.design, now: now)
+    /// Moves a design from the bin back to the list, with its own dates. It may fill the list up to `limit`, or to as many designs as
+    /// there were when it was deleted: getting back what one had always works, but deleting to make room
+    /// and restoring isn't a way around the limit. A refused design stays in the bin.
+    public func restoreFromBin(id: String, limit: Int? = nil, now: Date = .now) throws {
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
+        let entries = bin(now: now)
+        guard let entry = entries.first(where: { $0.id == id }) else { return }
+        let saved = try editableDesigns()
+        if let limit, let before = entry.activeBefore, !saved.contains(where: { $0.id == id }), saved.count >= max(limit, before) {
+            throw LimitError.designLimit
+        }
+        try write([entry.design] + saved.filter { $0.id != id })
+        try writeBin(entries.filter { $0.id != id })
+        try? FileManager.default.removeItem(at: deletedMark)
     }
 
     /// Deletes for good (one design, or all with `nil`), with the photos.
     public func removeFromBin(id: String?, now: Date = .now) throws {
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
         try writeBin(id.map { id in bin(now: now).filter { $0.id != id } } ?? [])
         removeUnusedImages()
     }
@@ -163,13 +212,15 @@ public struct SharedStore: Sendable {
     /// Preserve photos in the bin. Write the recoverable copy before removing
     /// any active records, even when the filesystem runs out of space.
     public func delete(ids: Set<String>, now: Date = .now) throws {
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
         guard !ids.isEmpty else { return }
         let all = try editableDesigns()
         let removed = all.filter { ids.contains($0.id) }
         guard !removed.isEmpty else { return }
         let previous = bin(now: now)
         let moved = Set(removed.map(\.id))
-        try writeBin(removed.map { BinEntry(design: $0, deleted: now) } + previous.filter { !moved.contains($0.id) })
+        try writeBin(removed.map { BinEntry(design: $0, deleted: now, activeBefore: all.count) } + previous.filter { !moved.contains($0.id) })
         do {
             try write(all.filter { !moved.contains($0.id) })
         } catch {
@@ -185,6 +236,53 @@ public struct SharedStore: Sendable {
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
         try FileProtection.write(try encoder.encode(designs), to: designsURL)
+    }
+
+    // MARK: This device's library (ADR-048)
+
+    private struct Library: Codable {
+        var id = UUID().uuidString
+        /// Libraries of other devices whose backup was restored here.
+        var adopted: [String] = []
+    }
+
+    private var libraryURL: URL { folder.appendingPathComponent("library.json") }
+
+    private func library() -> Library {
+        if let data = try? Data(contentsOf: libraryURL), let library = try? JSONDecoder().decode(Library.self, from: data) { return library }
+        let library = Library()
+        try? FileProtection.write((try? JSONEncoder().encode(library)) ?? Data(), to: libraryURL)
+        return library
+    }
+
+    /// Written into backups, so a backup is recognized on the device (or its replacement) it belongs to.
+    public var libraryID: String {
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
+        return library().id
+    }
+
+    /// Whether a backup is the user's own data coming back, which no limit applies to: it was made here, or restored
+    /// here before, or it holds a design that is here or in the bin, or nothing is saved yet, or it is the first backup this
+    /// install restores (a new phone). Any other backup is an ordinary import of several designs.
+    public func isRecovery(library id: String?, designs restored: [SavedDesign]) -> Bool {
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
+        let mine = library()
+        if let id, id == mine.id || mine.adopted.contains(id) { return true }
+        guard !mine.adopted.isEmpty, !designs().isEmpty else { return true }
+        let known = Set((designs() + bin().map(\.design)).map { DesignSharing.identity($0, image: nil) })
+        return restored.contains { known.contains(DesignSharing.identity($0, image: nil)) }
+    }
+
+    /// Remembers a restored backup's library.
+    public func adopt(library id: String?) {
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
+        var mine = library()
+        let key = id ?? "before-pro"
+        guard key != mine.id, !mine.adopted.contains(key), let data = { mine.adopted.append(key); return try? JSONEncoder().encode(mine) }() else { return }
+        try? FileProtection.write(data, to: libraryURL)
     }
 
     // MARK: Images

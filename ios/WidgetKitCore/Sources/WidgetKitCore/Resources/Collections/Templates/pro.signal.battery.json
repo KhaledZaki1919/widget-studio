@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "id": "pro.signal.battery",
+  "category": "tiles",
+  "name": {
+    "en": "Pixel Battery",
+    "ar": "بطارية بيكسل"
+  },
+  "family": "small",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": {
+    "type": "solid",
+    "color": "@bg"
+  },
+  "fields": [],
+  "layers": [
+    {
+      "type": "text",
+      "value": "{{battery.level}}%",
+      "font": {
+        "family": "dot",
+        "size": 34,
+        "weight": "black"
+      },
+      "color": "@fg",
+      "frame": {
+        "x": 14,
+        "y": 12,
+        "w": 112,
+        "h": 42
+      },
+      "mirror": true
+    },
+    {
+      "type": "states",
+      "set": "battery.mood",
+      "frame": {
+        "x": 128,
+        "y": 16,
+        "w": 28,
+        "h": 28
+      },
+      "mirror": true
+    },
+    {
+      "type": "dotGrid",
+      "rows": 7,
+      "cols": 11,
+      "dotSize": 10,
+      "gap": 2.6,
+      "onColor": "@accent",
+      "offColor": "@dim",
+      "values": "{{battery.level}}",
+      "order": "columns",
+      "frame": {
+        "x": 17,
+        "y": 62,
+        "w": 136,
+        "h": 88
+      },
+      "mirror": true
+    }
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        {
+          "type": "states",
+          "set": "battery.mood",
+          "frame": {
+            "x": 18,
+            "y": 20,
+            "w": 64,
+            "h": 64
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{battery.level}}%",
+          "font": {
+            "family": "dot",
+            "size": 42,
+            "weight": "black"
+          },
+          "color": "@fg",
+          "frame": {
+            "x": 14,
+            "y": 98,
+            "w": 140,
+            "h": 52
+          },
+          "mirror": true
+        },
+        {
+          "type": "dotGrid",
+          "rows": 9,
+          "cols": 13,
+          "dotSize": 11,
+          "gap": 3,
+          "onColor": "@accent",
+          "offColor": "@dim",
+          "values": "{{battery.level}}",
+          "order": "columns",
+          "frame": {
+            "x": 166,
+            "y": 22,
+            "w": 180,
+            "h": 126
+          },
+          "mirror": true
+        }
+      ]
+    },
+    "large": {
+      "layers": [
+        {
+          "type": "text",
+          "value": "{{battery.level}}%",
+          "font": {
+            "family": "dot",
+            "size": 66,
+            "weight": "black"
+          },
+          "color": "@fg",
+          "frame": {
+            "x": 20,
+            "y": 18,
+            "w": 220,
+            "h": 80
+          },
+          "mirror": true
+        },
+        {
+          "type": "states",
+          "set": "battery.mood",
+          "frame": {
+            "x": 264,
+            "y": 20,
+            "w": 76,
+            "h": 76
+          },
+          "mirror": true
+        },
+        {
+          "type": "dotGrid",
+          "rows": 12,
+          "cols": 20,
+          "dotSize": 12,
+          "gap": 4,
+          "onColor": "@accent",
+          "offColor": "@dim",
+          "values": "{{battery.level}}",
+          "order": "columns",
+          "frame": {
+            "x": 24,
+            "y": 118,
+            "w": 316,
+            "h": 196
+          },
+          "mirror": true
+        },
+        {
+          "type": "icon",
+          "symbol": "{{battery.symbol}}",
+          "size": 20,
+          "color": "@muted",
+          "frame": {
+            "x": 20,
+            "y": 334,
+            "w": 30,
+            "h": 24
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": {
+            "en": "Charging",
+            "ar": "يشحن"
+          },
+          "font": {
+            "family": "system",
+            "size": 14,
+            "weight": "semibold"
+          },
+          "color": "@fg",
+          "when": "{{battery.charging}}",
+          "frame": {
+            "x": 60,
+            "y": 336,
+            "w": 200,
+            "h": 20
+          },
+          "mirror": true
+        }
+      ]
+    }
+  }
+}
