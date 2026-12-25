@@ -1,5 +1,5 @@
 # Progress: brief + sharing (ADR-047), 2026-12-25
-- Done on iOS and tested on the simulator; the Kotlin twins are written.
+- Done on iOS and tested on the simulator; the Kotlin twins are written. Android's spec, design and AI code compiled on the Mac and passed 152 logic checks (auto-wire vectors, imports, sharing); its screens and the Gradle suite haven't been built.
 - Not verified: the live AI eval on prompt v11, and everything that needs a phone (battery against the status bar, taps, opening a shared file from WhatsApp).
 
 # Progress: On tap and all-size AI files (ADR-043), 2026-12-24
