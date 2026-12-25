@@ -14,6 +14,7 @@ import com.khaled.widgetstudio.design.SpecValidator
 import com.khaled.widgetstudio.render.Drawing
 import com.khaled.widgetstudio.spec.Bindings
 import com.khaled.widgetstudio.spec.DecorativeNote
+import com.khaled.widgetstudio.spec.Family
 import com.khaled.widgetstudio.spec.LayerContent
 import com.khaled.widgetstudio.spec.SpecParser
 import com.khaled.widgetstudio.spec.WidgetSpec
@@ -85,6 +86,9 @@ class WidgetPrompt(assets: AssetManager) {
     val example: String = assets.open("spec/ai/external_example.json").bufferedReader().readText()
     /** ADR-029: the schema as a readable reference for "Use another AI" (exported from Swift). */
     val schemaReference: String = runCatching { assets.open("spec/ai/schema_reference.md").bufferedReader().readText() }.getOrDefault("")
+    /** All sizes in one file, working buttons, the self-test and the ZIP (ADR-043). */
+    val externalRules: String = runCatching { assets.open("spec/ai/external_rules.md").bufferedReader().readText() }.getOrDefault("")
+    val sizesExample: String = runCatching { assets.open("spec/ai/external_sizes_example.json").bufferedReader().readText() }.getOrDefault("")
     private val many: String = runCatching { assets.open("spec/ai/schema.many.json").bufferedReader().readText() }.getOrDefault("")
 
     fun schema(mode: GenerationMode) = schemas.getValue(mode)
@@ -185,9 +189,80 @@ object AIWidgetParser {
     fun parseWidget(text: String, options: GenerationOptions, id: String, enforceLayout: Boolean = true): Parsed {
         val raw = extractJSON(text)?.let(::dayNames) ?: throw AIValidationError("no JSON object found")
         val parsed = runCatching { json.parseToJsonElement(raw) }.getOrNull() as? JsonObject ?: throw AIValidationError("no JSON object found")
+        val sizes = (parsed["sizes"] as? JsonObject)?.takeIf { it.isNotEmpty() } ?: return parseLayout(parsed, options, id, enforceLayout)
+        return parseSizes(sizes, parsed, options, id, enforceLayout)
+    }
+
+    /**
+     * ADR-043 (AIWidgetSizes.swift): the main layout at the top level, the others in `sizes`. Android has no
+     * Lock Screen widgets, so those layouts are skipped unless one is the main layout.
+     */
+    private fun parseSizes(sizes: JsonObject, root: JsonObject, options: GenerationOptions, id: String, enforceLayout: Boolean): Parsed {
+        val problems = mutableListOf<String>()
+        val layouts = mutableMapOf<Family, JsonObject>()
+        for ((key, value) in sizes.entries.sortedBy { it.key }) {
+            if (value is JsonNull) continue
+            val family = Family.ofOrNull(key)
+            when {
+                family == null -> problems += "sizes.$key: unknown size; use ${Family.entries.joinToString(", ") { it.raw }}"
+                value !is JsonObject -> problems += "sizes.$key: must be an object with \"layers\""
+                else -> layouts[family] = value
+            }
+        }
+        val written = Family.ofOrNull(root["family"].str() ?: "small") ?: Family.SMALL
+        layouts[written] = root
+        val asked = options.family?.let(Family::ofOrNull)
+        val main = asked?.takeIf { it in layouts } ?: written
+
+        fun parse(family: Family, shared: Map<String, String>): Parsed {
+            val obj = root.toMutableMap()
+            if (family != written) {
+                val layout = layouts.getValue(family)
+                obj["card"] = layout["card"] ?: JsonNull
+                obj["layers"] = layout["layers"] ?: JsonArray(emptyList())
+                layout["background"]?.takeIf { it !is JsonNull }?.let { obj["background"] = it }
+            }
+            obj["family"] = JsonPrimitive(family.raw)
+            // A size the reply doesn't have is still forced on the main layout.
+            val size = if (family == main && asked != null && asked !in layouts) options.size else family.raw
+            val own = options.copy(size = size, detectedCard = options.detectedCard.takeIf { family == written })
+            return parseLayout(JsonObject(obj), own, id, enforceLayout, shared)
+        }
+
+        val first = try { parse(main, emptyMap()) } catch (error: AIValidationError) { problems += error.message ?: ""; null }
+        val others = mutableListOf<Pair<Family, Parsed>>()
+        for (family in Family.HOME.filter { it != main && it in layouts }) {
+            try {
+                others += family to parse(family, first?.colors ?: emptyMap())
+            } catch (error: AIValidationError) {
+                problems += (error.message ?: "").split("; ").filter { !it.startsWith("palette") }.map { "sizes.${family.raw}: $it" }
+            }
+        }
+        if (first == null || problems.isNotEmpty()) throw AIValidationError(problems.joinToString("; "))
+        if (first.spec.family.isLockScreen) return first
+        var spec = first.spec
+        for ((family, parsed) in others) spec = spec.withLayout(parsed.spec, family)
+        val refreshes = (listOf(first) + others.map { it.second }).map { it.spec.refresh }
+        spec = spec.copy(
+            fields = (first.spec.fields + others.flatMap { it.second.spec.fields }).distinctBy { it.key },
+            refresh = listOf("minute", "hourly", "daily").firstOrNull { it in refreshes } ?: spec.refresh,
+        )
+        val left = (listOf("" to first) + others.map { "sizes.${it.first.raw}: " to it.second })
+            .flatMap { (prefix, parsed) -> (parsed.layout as? LayoutRepair.NeedsEditing)?.problems?.map { prefix + it } ?: emptyList() }
+        val layout = when {
+            left.isNotEmpty() -> LayoutRepair.NeedsEditing(left)
+            first.layout == LayoutRepair.Clean -> others.firstOrNull { it.second.layout is LayoutRepair.Fixed }?.second?.layout ?: first.layout
+            else -> first.layout
+        }
+        val colors = others.fold(first.colors) { all, item -> item.second.colors + all }
+        return Parsed(spec, colors, layout, first.autoWired + others.flatMap { it.second.autoWired })
+    }
+
+    /** One size's layout. [shared]: the main layout's colors, so every size uses the same tokens. */
+    private fun parseLayout(parsed: JsonObject, options: GenerationOptions, id: String, enforceLayout: Boolean, shared: Map<String, String> = emptyMap()): Parsed {
         val obj = parsed.toMutableMap()
         val problems = mutableListOf<String>()
-        val colors = mutableMapOf<String, String>()
+        val colors = shared.toMutableMap()
         for (token in listOf("accent", "bg", "fg")) {
             val hex = obj["palette"][token].str()
             if (hex == null || Drawing.parseHex(hex) == null) problems += "palette.$token: must be a #RRGGBB color" else colors[token] = hex.uppercase()
@@ -216,7 +291,7 @@ object AIWidgetParser {
         val notes = decorativeNotes(obj["wiring"])
         val inventory = (obj["inventory"] as? JsonArray)?.mapNotNull { it.str() } ?: emptyList()
         val wiring = (obj["wiring"] as? JsonArray)?.mapNotNull { item -> item["element"].str()?.let { AutoWire.WiringEntry(it, item["shows"].str()) } } ?: emptyList()
-        listOf("card", "palette", "category", "inventory", "wiring", "differences").forEach { obj.remove(it) }
+        listOf("card", "palette", "category", "inventory", "wiring", "differences", "sizes").forEach { obj.remove(it) }
         obj["layers"]?.let { obj["layers"] = withKnownColors(withKnownShapeKinds(withoutUnknownIcons(cleanedLayers(it)))) }
         obj["fields"]?.let { obj["fields"] = withCleanFieldLabels(it) }
         obj.remove("specVersion")
@@ -637,13 +712,20 @@ object ExternalAI {
             }
         }
         // ADR-029: the readable schema reference (exported from Swift), not the JSON Schema on one line.
-        val reply = if (recreate.allWidgets) "Reply with only the JSON object {\"specVersion\": 2, \"widgets\": [ … ]}, one widget object per widget" else "Reply with only the JSON object"
+        task = task.replace("each in its own object inside \"widgets\"", "each in its own independent file")
+        // The files replace the app's own one-object reply (ADR-043).
+        val rules = prompt.system.lines().filter {
+            "Reply with exactly one JSON object" !in it && "then see \"Several widgets\"" !in it &&
+                !it.startsWith("# Several widgets") && !it.startsWith("When the task asks for every widget")
+        }.joinToString("\n")
         return listOf(
-            "You are designing a home-screen widget for the app Widget Studio (iPhone and Android). The user attached an image of the widget they want. Follow every rule below and answer with JSON that the app imports.",
-            prompt.system,
+            "You are designing a home-screen widget for the app Widget Studio (iPhone and Android). The user attached an image of the widget they want. Follow every rule below and answer with files that the app imports.",
+            rules,
             "# Task\n\n$task",
-            "# Answer format\n\n$reply: no explanation before or after it, no code fences, no code of any kind. The structure:\n\n" + prompt.schemaReference,
-            "# Example of the shape (not of the design)\n\n" + prompt.example,
+            prompt.externalRules,
+            prompt.schemaReference,
+            "# Example of the shape (not of the design)\n\n" + prompt.example +
+                "\n\nThe same file also has `sizes`, each with its own layers. For example, two of them:\n\n" + prompt.sizesExample,
         ).joinToString("\n\n")
     }
 

@@ -63,7 +63,10 @@ struct ExternalAITests {
     @Test func instructionsAreSelfContained() {
         let text = ExternalAI.instructions(options: GenerationOptions())
         #expect(text.contains("You design home-screen widgets for the app Widget Studio"))
-        #expect(text.contains("one downloadable .json file"))
+        // ADR-043: every size in one file, working buttons, a self-test, one ZIP.
+        #expect(text.contains(ExternalAI.fileContract) && text.contains("one downloadable .zip file") && text.contains("Never claim a test you did not run"))
+        #expect(SpecFamily.allCases.allSatisfy { ExternalAI.fileContract.contains("`\($0.rawValue)` \(Int($0.canvas.width)) × \(Int($0.canvas.height))") })
+        #expect(!ExternalAI.instructions(options: GenerationOptions(size: .circular)).contains("No buttons."))
         // ADR-029: a readable reference of the schema, not the JSON Schema itself.
         #expect(text.contains(ExternalAI.schemaReference) && text.contains("Layer, one of") && !text.contains("\"additionalProperties\""))
         #expect(text.contains("\"specVersion\":2,\"inventory\""))               // the example
@@ -71,13 +74,51 @@ struct ExternalAITests {
         var all = GenerationOptions()
         all.allWidgets = true
         let multi = ExternalAI.instructions(options: all)
-        #expect(multi.contains("one downloadable .zip archive"))
+        #expect(multi.contains("each in its own independent file"))
         #expect(!multi.contains("\"widgets\": [ … ]"))
         #expect(!multi.contains("inside \"widgets\""))
         #expect(!text.contains("0×0"))
         #expect(ExternalAI.instructions(options: GenerationOptions(size: .medium)).contains("\"family\" must be \"medium\""))
         // Photo mode can't travel to a web chat: the task is always to recreate.
         #expect(!ExternalAI.instructions(options: GenerationOptions(mode: .photo)).contains("user_image\" for the photo"))
+    }
+
+    /// ADR-043: the reply's layouts for the other sizes; same cases as SpecParsingTest.kt.
+    static let allSizes = String(ExternalAI.example.dropLast()) + "," + ExternalAI.sizesExample + "}"
+
+    @Test func oneFileHoldsEverySize() throws {
+        let widget = try ExternalAI.importWidget(Self.allSizes)
+        #expect(widget.spec.family == .small && widget.spec.layoutFamilies == [.small, .medium])
+        #expect(widget.spec.layers == (try ExternalAI.importWidget(ExternalAI.example)).spec.layers)
+        #expect(widget.parked.keys.sorted() == ["rectangular"])
+        let design = widget.design(language: "en")
+        #expect(DesignEditing.validate(design).isEmpty)
+        // The editor's Lock Screen switch uses the reply's layout, with its tap.
+        let lock = design.moved(to: .rectangular)
+        #expect(lock.spec.family == .rectangular && lock.spec.layers == widget.parked["rectangular"]?.layers)
+        #expect(WidgetTap.action(in: lock.spec) == "clock.open")
+        #expect(lock.moved(to: nil).spec == design.spec)
+    }
+
+    @Test func aSizePickedInTheAppIsTheMainLayout() throws {
+        let medium = try ExternalAI.importWidget(Self.allSizes, size: .medium).spec
+        #expect(medium.family == .medium && medium.layoutFamilies == [.small, .medium])
+        let lock = try ExternalAI.importWidget(Self.allSizes, size: .rectangular)
+        #expect(lock.spec.family == .rectangular)
+        #expect(lock.parked["home"]?.layoutFamilies == [.small, .medium])
+        #expect(DesignEditing.validate(lock.design(language: "ar").moved(to: nil)).isEmpty)
+    }
+
+    @Test func aBrokenSizeIsNamed() throws {
+        let broken = Self.allSizes.replacingOccurrences(of: "\"sizes\":{\"medium\"", with: "\"sizes\":{\"huge\":{\"layers\":[]},\"medium\"")
+            .replacingOccurrences(of: "\"w\":172,\"h\":76}}]}}", with: "\"w\":172,\"h\":76}},{\"type\":\"button\",\"action\":\"fly.away\",\"arg\":null,"
+                + "\"frame\":{\"x\":0,\"y\":0,\"w\":50,\"h\":50}}]}}")
+        do {
+            _ = try ExternalAI.importWidget(broken)
+            Issue.record("imported a broken size")
+        } catch ExternalAI.ImportError.invalid(let problems) {
+            #expect(problems.contains("sizes.huge: unknown size") && problems.contains("sizes.rectangular: "), "\(problems)")
+        }
     }
 
     @Test func importsAReplyWithFencesAndProse() throws {

@@ -73,9 +73,13 @@ public struct GeneratedWidget: Sendable, Equatable {
     public let autoWired: [String]
     /// The model's reply as received (the eval records it).
     public let reply: String
+    /// Layouts for the other screen, by `SavedDesign.parked` key (ADR-043).
+    public let parked: [String: WidgetSpec]
 
     public init(spec: WidgetSpec, colors: [String: String], model: String, attempts: Int, reviewed: Bool = false,
-                differences: [String] = [], layout: LayoutRepair = .clean, autoWired: [String] = [], reply: String = "") {
+                differences: [String] = [], layout: LayoutRepair = .clean, autoWired: [String] = [], reply: String = "",
+                parked: [String: WidgetSpec] = [:]) {
+        self.parked = parked
         self.autoWired = autoWired
         self.reply = reply
         self.spec = spec
@@ -96,7 +100,9 @@ public struct GeneratedWidget: Sendable, Equatable {
     /// A new, unsaved design named after the widget in `language`.
     public func design(language: String, now: Date = .now) -> SavedDesign {
         let name = String(spec.name.resolved(language: language).prefix(SavedDesign.maxNameLength))
-        return SavedDesign(name: name.isEmpty ? spec.id : name, template: spec, colors: colors, now: now)
+        var design = SavedDesign(name: name.isEmpty ? spec.id : name, template: spec, colors: colors, now: now)
+        design.parked = parked.isEmpty ? nil : parked
+        return design
     }
 }
 
@@ -289,6 +295,8 @@ public enum AIWidgetParser {
         public var autoWired: [String] = []
         /// The model's reply as received (the eval records it).
         public var reply = ""
+        /// Layouts for the other screen, by `SavedDesign.parked` key (ADR-043).
+        public var parked: [String: WidgetSpec] = [:]
     }
 
     /// Prompt v5's `decorative` entries, and the `inventory` for the post-pass.
@@ -345,13 +353,23 @@ public enum AIWidgetParser {
     public static func parseWidget(_ text: String, options: GenerationOptions, id: String,
                                    enforceLayout: Bool = true, autoWire: Bool = true) throws -> Parsed {
         guard let data = StructuredAI.extractJSON(AIFrameRepair.dayNames(text)),
-              case .object(let object)? = try? JSONDecoder().decode(JSONValue.self, from: data) else {
+              case .object(let root)? = try? JSONDecoder().decode(JSONValue.self, from: data) else {
             throw AIValidationError("no JSON object found")
         }
+        // ADR-043: one reply may hold a layout for every size.
+        if case .object(let sizes)? = root["sizes"], !sizes.isEmpty {
+            return try parseSizes(sizes, of: root, options: options, id: id, enforceLayout: enforceLayout, autoWire: autoWire, reply: text)
+        }
+        return try parseLayout(root, options: options, id: id, enforceLayout: enforceLayout, autoWire: autoWire, reply: text)
+    }
+
+    /// One size's layout. `shared`: the main layout's colors, so every size uses the same tokens.
+    static func parseLayout(_ object: [String: JSONValue], options: GenerationOptions, id: String, enforceLayout: Bool,
+                            autoWire: Bool, reply text: String, shared: [String: String] = [:]) throws -> Parsed {
         var problems: [String] = []
 
         var paletteSource = object
-        var colors = palette(&paletteSource, problems: &problems)
+        var colors = shared.merging(palette(&paletteSource, problems: &problems)) { $1 }
         let cleaned = try normalize(paletteSource, options: options, id: id, colors: &colors)
         let notes = decorativeNotes(object["wiring"])
         let listed = Self.inventory(object["inventory"])
@@ -362,6 +380,7 @@ public enum AIWidgetParser {
             throw AIValidationError(problems.joined(separator: "; "))
         case .success(var spec):
             problems += modeProblems(spec, mode: options.mode)
+            spec = withWholeTap(spec)
             problems += accessoryProblems(spec)
             if enforceLayout { problems += overlappingTexts(spec) }
             guard problems.isEmpty else { throw AIValidationError(problems.joined(separator: "; ")) }
@@ -436,6 +455,7 @@ public enum AIWidgetParser {
         object["inventory"] = nil
         object["wiring"] = nil
         object["differences"] = nil
+        object["sizes"] = nil
         object["layers"] = object["layers"].map(withoutUnknownIcons).map(withKnownShapeKinds).map(withKnownColors)
         object["fields"] = object["fields"].map(withCleanFieldLabels)
         object["specVersion"] = nil
@@ -447,12 +467,23 @@ public enum AIWidgetParser {
         return AIColorTokens.tokenize(JSONValue.object(object).removingNulls(), colors: &colors)
     }
 
+    /// Circular and inline widgets have one tap area, the whole widget: its button covers the canvas (ADR-043).
+    private static func withWholeTap(_ spec: WidgetSpec) -> WidgetSpec {
+        guard spec.family == .circular || spec.family == .inline else { return spec }
+        var result = spec
+        for index in result.layers.indices where result.layers[index].content.typeName == "button" {
+            result.layers[index].frame = Frame(x: 0, y: 0, w: Double(spec.canvas.width), h: Double(spec.canvas.height))
+        }
+        return result
+    }
+
     private static func accessoryProblems(_ spec: WidgetSpec) -> [String] {
         guard spec.family.isLockScreen else { return [] }
         var problems: [String] = []
-        let layers = spec.allLayers
-        if layers.contains(where: { $0.content.typeName == "button" }) {
-            problems.append("Remove buttons from this Lock Screen design.")
+        // The renderer reads an inline text inside a stack too, as the prompt writes it.
+        let layers = spec.allLayers.filter { !["button", "stack", "spacer"].contains($0.content.typeName) }
+        if spec.family != .rectangular, spec.layers.filter({ $0.content.typeName == "button" }).count > 1 {
+            problems.append("A \(spec.family.rawValue) widget has one tap: keep one button.")
         }
         if spec.family == .inline {
             let kinds = layers.map { $0.content.typeName }
@@ -749,7 +780,8 @@ public struct WidgetGenerator: Sendable {
             try AIWidgetParser.parseWidget(text, options: options, id: id, enforceLayout: firstRound.next() == 1)
         }
         let first = GeneratedWidget(spec: result.value.spec, colors: result.value.colors, model: result.model, attempts: result.attempts,
-                                    layout: result.value.layout, autoWired: result.value.autoWired, reply: result.value.reply)
+                                    layout: result.value.layout, autoWired: result.value.autoWired, reply: result.value.reply,
+                                    parked: result.value.parked)
         guard let review, let render = await review(first.spec, first.colors) else { return first }
         if Task.isCancelled { throw AIError.cancelled }
 
@@ -765,7 +797,8 @@ public struct WidgetGenerator: Sendable {
             if case .needsEditing = reviewed.value.0.layout, !first.needsEditing { return first }
             return GeneratedWidget(spec: reviewed.value.0.spec, colors: reviewed.value.0.colors, model: reviewed.model,
                                    attempts: first.attempts + reviewed.attempts, reviewed: true, differences: reviewed.value.1,
-                                   layout: reviewed.value.0.layout, autoWired: reviewed.value.0.autoWired, reply: reviewed.value.0.reply)
+                                   layout: reviewed.value.0.layout, autoWired: reviewed.value.0.autoWired, reply: reviewed.value.0.reply,
+                                   parked: reviewed.value.0.parked)
         } catch AIError.cancelled {
             throw AIError.cancelled
         } catch {

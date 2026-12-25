@@ -124,7 +124,12 @@ struct SettingsView: View {
                     SettingsIcon(symbol: "questionmark.circle.fill", color: .gray) { Text("settings.support").foregroundStyle(.primary) }
                 }
                 .accessibilityIdentifier("ax.settings.support")
-                // Long-press opens the hidden Diagnostics (M6).
+                WeatherCredit()
+                // Visible, so nothing in the app is hidden from App Review (ADR-044); the long press stays.
+                NavigationLink { DiagnosticsView() } label: {
+                    SettingsIcon(symbol: "stethoscope", color: .gray) { Text("diag.title") }
+                }
+                .accessibilityIdentifier("ax.settings.diagnostics")
                 LabeledContent("settings.version", value: AppInfo.versionText)
                     .contentShape(Rectangle())
                     .onLongPressGesture { showDiagnostics = true }

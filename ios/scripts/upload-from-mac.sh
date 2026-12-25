@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds, signs and uploads the App Store build from the Mac, without GitHub (ADR-043). Same least-privilege signing as
+# Builds, signs and uploads the App Store build from the Mac, without GitHub (ADR-046). Same least-privilege signing as
 # the CI job (ADR-041): manual signing, a Developer-role key, a throwaway keychain. Run it in Terminal:
 #
 #   bash ~/Documents/widget/ios/scripts/upload-from-mac.sh

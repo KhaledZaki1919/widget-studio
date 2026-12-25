@@ -13,7 +13,23 @@ struct RootView: View {
     @State private var showQibla = false
     /// What a widget tap couldn't do here, and why (ADR-027).
     @State private var actionHint: String?
+    /// ADR-044: the app's own camera (only when the Camera app can't be opened) and the torch.
+    @State private var showCamera = false
+    @State private var showTorch = false
     @Environment(TilesModel.self) private var tiles
+
+    private func handle(_ outcome: WidgetActions.Outcome) {
+        switch outcome {
+        case .compass: showQibla = true
+        case .camera: showCamera = true
+        case .torch: showTorch = true
+        case .addTask:
+            appState.tab = .tasks
+            appState.isAddingTask = true
+        case .hint(let text): actionHint = text
+        case .done: break
+        }
+    }
 
     private func requestMusicAccess(_ command: String) {
         Task { @MainActor in
@@ -90,6 +106,8 @@ struct RootView: View {
                     }
             }
         }
+        .fullScreenCover(isPresented: $showCamera) { CameraView().ignoresSafeArea() }
+        .sheet(isPresented: $showTorch) { TorchView().presentationDetents([.medium]) }
         .sheet(item: $tiles.request) { request in
             NavigationStack {
                 TileSetupView(name: request.name, failed: request.failed)
@@ -131,16 +149,9 @@ struct RootView: View {
                     requestMusicAccess(command)
                     return
                 }
-                switch WidgetActions.perform(url, tiles: tiles) {
-                case .compass: showQibla = true
-                case .addTask:
-                    appState.tab = .tasks
-                    appState.isAddingTask = true
-                case .hint(let text): actionHint = text
-                case .done: break
-                }
+                handle(WidgetActions.perform(url, tiles: tiles, later: handle))
             case "tiles":
-                WidgetActions.tileSetup(url, tiles: tiles)
+                handle(WidgetActions.tileSetup(url, tiles: tiles, later: handle))
             default:
                 break
             }
@@ -155,12 +166,15 @@ enum WidgetActions {
     enum Outcome: Equatable {
         case done
         case compass
+        case camera
+        case torch
         case addTask
         case hint(String)
     }
 
+    /// `later` gets what turns out only after iOS tried to open a link.
     @MainActor
-    static func perform(_ url: URL, tiles: TilesModel) -> Outcome {
+    static func perform(_ url: URL, tiles: TilesModel, later: @escaping @MainActor (Outcome) -> Void) -> Outcome {
         let id = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         let arg = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "arg" }?.value ?? ""
         let language = RenderContext.preferredLanguage
@@ -169,17 +183,28 @@ enum WidgetActions {
             return .hint(capability.hintText(language: language, platform: .ios))
         }
         if let name = ShortcutLinks.fallback(action: id, argument: arg) {
+            if tiles.status(name) != .ready, let direct = DirectActions.action(shortcutName: name).flatMap({ Capabilities.action($0) }) {
+                return openInApp(direct, argument: "", language: language, later: later)
+            }
             tiles.tap(name)
             return .done
         }
+        // A Shortcut the user linked for the torch or the brightness also works with the app closed.
+        if id == "system.toggle.torch" || id.hasPrefix("brightness."), let name = capability.shortcut?.name, tiles.status(name) == .ready {
+            tiles.run(name)
+            return .done
+        }
         if id == ButtonLayer.Action.shortcutRun.rawValue { return .hint(needsValue(capability, language: language)) }
-        return openInApp(capability, argument: arg, language: language)
+        return openInApp(capability, argument: arg, language: language, later: later)
     }
 
     @MainActor
-    private static func openInApp(_ capability: Capability, argument arg: String, language: String) -> Outcome {
+    private static func openInApp(_ capability: Capability, argument arg: String, language: String,
+                                  later: @escaping @MainActor (Outcome) -> Void) -> Outcome {
         let id = capability.id
         switch id {
+        case "open.app":
+            return .done
         case "compass.open":
             return .compass
         case "task.add":
@@ -190,11 +215,16 @@ enum WidgetActions {
             }
             UIApplication.shared.open(target)
         case "open.deeplink":
-            guard let target = URL(string: arg), let scheme = target.scheme?.lowercased(),
-                  !["file", "javascript", "data"].contains(scheme) else {
+            guard AppLink.isAllowed(arg), let target = URL(string: arg) else {
                 return .hint(needsValue(capability, language: language))
             }
-            UIApplication.shared.open(target)
+            open([target]) { later(cannotOpen(AppLink.named(arg)?.title(language: language) ?? arg, language: language)) }
+        case "system.toggle.torch":
+            return .torch
+        case "brightness.up", "brightness.down":
+            let screen = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen }.first
+            guard let screen else { return .done }
+            screen.brightness = min(max(screen.brightness + (id == "brightness.up" ? 0.1 : -0.1), 0), 1)
         case "call.dial", "message.open":
             let digits = arg.filter { $0.isNumber || $0 == "+" }
             guard !digits.isEmpty, let target = URL(string: (id == "call.dial" ? "tel:" : "sms:") + digits) else {
@@ -202,24 +232,32 @@ enum WidgetActions {
             }
             UIApplication.shared.open(target)
         default:
-            guard let link = appLinks[id] else { return .hint(capability.hintText(language: language, platform: .ios)) }
-            open(link)
+            let links = DirectActions.links(for: id).compactMap(URL.init(string:))
+            guard !links.isEmpty else { return .hint(capability.hintText(language: language, platform: .ios)) }
+            open(links) {
+                if id == "camera.open", CameraView.isAvailable {
+                    later(.camera)
+                } else {
+                    later(cannotOpen(id == "assistant.open" ? "ChatGPT / Gemini / Claude" : capability.title.resolved(language: language),
+                                     language: language))
+                }
+            }
         }
         return .done
     }
 
-    private static let appLinks = [
-        "calendar.open": "calshow://",
-        "reminders.open": "x-apple-reminderkit://",
-        "weather.open": "weather://",
-        "alarm.open": "clock-alarm://",
-        "clock.open": "clock-worldclock://",
-        "health.open": "x-apple-health://",
-        "media.open": "music://",
-    ]
+    /// Opens the first link iOS accepts; `failed` runs when it accepts none.
+    @MainActor
+    private static func open(_ links: [URL], failed: @escaping @MainActor () -> Void) {
+        guard let link = links.first else { return failed() }
+        UIApplication.shared.open(link, options: [:]) { opened in
+            guard !opened else { return }
+            Task { @MainActor in open(Array(links.dropFirst()), failed: failed) }
+        }
+    }
 
-    private static func open(_ link: String) {
-        if let url = URL(string: link) { UIApplication.shared.open(url) }
+    private static func cannotOpen(_ name: String, language: String) -> Outcome {
+        .hint(language.hasPrefix("ar") ? "تعذّر فتح «\(name)». تأكد أن التطبيق مثبت على جهازك." : "Couldn't open \(name). Check that the app is installed.")
     }
 
     private static func needsValue(_ capability: Capability, language: String) -> String {
@@ -229,14 +267,18 @@ enum WidgetActions {
 
     /// `widgetstudio://tiles/setup?name=…[&error=1]`: a tile's setup screen, or Shortcuts' error callback.
     @MainActor
-    static func tileSetup(_ url: URL, tiles: TilesModel) {
+    static func tileSetup(_ url: URL, tiles: TilesModel, later: @escaping @MainActor (Outcome) -> Void) -> Outcome {
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        guard let name = items.first(where: { $0.name == "name" })?.value, !name.isEmpty else { return }
-        if items.contains(where: { $0.name == "error" }) {
-            tiles.shortcutFailed(name)
-        } else {
+        guard let name = items.first(where: { $0.name == "name" })?.value, !name.isEmpty else { return .done }
+        let failed = items.contains { $0.name == "error" }
+        if failed { tiles.shortcutFailed(name) }
+        if let direct = DirectActions.action(shortcutName: name).flatMap({ Capabilities.action($0) }) {
+            return openInApp(direct, argument: "", language: RenderContext.preferredLanguage, later: later)
+        }
+        if !failed {
             tiles.request = TileSetupRequest(name: name, failed: tiles.status(name) == .failed)
         }
+        return .done
     }
 }
 

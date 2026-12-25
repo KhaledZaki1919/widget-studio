@@ -140,6 +140,7 @@ struct EditorView: View {
             TextField("editor.name", text: $model.design.name)
                 .accessibilityIdentifier("ax.editor.name")
         }
+        if model.isLockScreen { WidgetTapSection(model: model) }
         if model.hasPhoto { photoSection }
         if !model.editableFields.isEmpty {
             Section("editor.fields") {

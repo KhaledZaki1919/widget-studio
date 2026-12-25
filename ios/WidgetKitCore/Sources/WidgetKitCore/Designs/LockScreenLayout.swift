@@ -195,7 +195,7 @@ public enum LockScreenLayout {
                 TextLayer(value: spec.name, font: FontSpec(family: "system", size: 14), color: LockScreenLayout.ink)))], frame: Frame(x: 0, y: 0, w: 1, h: 1)),
                           Frame(x: 4, y: 4, w: canvas.width - 8, h: canvas.height - 8), size: 14, align: .center, lines: 2)
         }
-        if family != .inline, let tap = parts.tap, !layers.contains(where: { if case .button = $0.content { true } else { false } }) {
+        if let tap = parts.tap, family != .inline || NativeActions.app.contains(tap.action.rawValue), !layers.contains(where: { if case .button = $0.content { true } else { false } }) {
             layers.append(Layer(frame: Frame(x: 0, y: 0, w: family.canvas.width, h: family.canvas.height), content: .button(tap)))
         }
         result.layers = layers
@@ -435,6 +435,11 @@ extension SavedDesign {
             next = LockScreenLayout.home(from: spec)
         }
         layouts[target] = nil
+        // The other Lock Screen shapes open the same app or link (ADR-043).
+        if spec.family.isLockScreen, next.family.isLockScreen, WidgetTap.button(in: next) == nil,
+           let tap = WidgetTap.button(in: spec)?.button, !NativeActions.widgetExtension.contains(tap.action.rawValue) {
+            WidgetTap.insert(tap, in: &next)
+        }
         // Fields added since then keep their values.
         next.fields += spec.fields.filter { next.field($0.key) == nil }
         var copy = self

@@ -1,0 +1,29 @@
+# One file holds every size
+The user can switch the same widget to any size in the app, so design all of them from the start, in the same file. The top level is the main layout, the one that follows the image. Add `sizes` with a layout for every other size, keyed by family: `"sizes": {"medium": {"card": …, "background": …, "layers": [ … ]}, …}`. `card` and `background` are optional there: without them the size has no special card and uses the main background. All sizes share `name`, `palette` and `fields`; `inventory` and `wiring` describe the main layout.
+Cover all of these, and leave out only the main one: `small` 170 × 170, `medium` 364 × 170, `large` 364 × 382, `circular` 76 × 76, `rectangular` 172 × 76, `inline` 240 × 24. Add `xlarge` 364 × 570 when the design has enough content for it.
+- Compose each size again for its own canvas; never scale or stretch another layout. Frames start at 0, 0 and stay inside that size's canvas.
+- Decide what matters most, then: `small` shows the one main thing; `medium` places content side by side; `large` adds useful detail (more days, more rows, a chart), never empty space. Keep the same style, colors, fonts and motifs, so all sizes look like one family.
+- Text must stay readable: at least 11 units on Home Screen sizes, 12 on Lock Screen sizes. Leave room for the longest value (100%, 12:59, Wednesday) and for Arabic.
+- Lock Screen sizes (`circular`, `rectangular`, `inline`) are tinted by the system: only white shapes, text and icons, no `card`, no `background`, no pictures. `circular`: one value (a ring with its number, or an icon over a number). `rectangular`: up to three lines, or a title over up to three player buttons. `inline`: exactly one text and at most one icon.
+
+# Every button works
+- Everything that looks tappable, in every size, has its own top-level `button` layer over it with an action id from the catalog. A button in the main layout keeps the same action in each size that shows it.
+- Tap areas are at least 44 × 44 on Home Screen sizes, stay inside the canvas and don't overlap each other. List them after the layers they cover.
+- `arg` is only for actions that need it, and it is `{{field.<key>}}` of a field you declare. Player controls are `media.playPause`, `media.previous` and `media.next` with no arg; never `shortcut.run` for them.
+- A control that switches shows its state with live data (play and pause, on and off).
+- Each Lock Screen layout has one `button` over its whole canvas that opens the matching app (`weather.open`, `calendar.open`, `clock.open`, `health.open`, `media.open`…). In `rectangular`, player buttons replace it. No other Lock Screen buttons.
+- Never invent an action, a binding or a reading. If no action fits, draw the element so it doesn't look tappable.
+
+# Test before you deliver
+Test every file before you give the answer. If you can run code, write a script and run it on the finished files; otherwise check each point by hand. For every widget and every size:
+1. The file parses as JSON, is one object with `specVersion` 2, and has all the sizes above.
+2. Every layer type, property, binding, action, font family and icon is one from this message, spelled exactly.
+3. Every frame has x, y, w and h, is inside that size's canvas, and no two texts overlap.
+4. Every tappable-looking element has its button, every button has a real action, and every `{{field.…}}` has its field.
+5. Draw each layout (rectangles and text at their frames, with sample values, both an empty and a full one) and compare the main one with the image. Fix clipped text, empty areas and wrong proportions.
+6. Read each state: 0% and 100%, playing and paused, day and night, a long song title.
+Fix what fails and test again until everything passes. Then say in one short line which checks you ran and how (with code or by hand). Never claim a test you did not run.
+
+# Deliver one ZIP file
+Finish with one downloadable .zip file, also when there is only one widget. Inside it, each widget is its own .json file at the top level, with a clear name like battery.json, music.json or weather.json. All sizes of a widget are in its one file, so never make a file per size. Each file holds only that widget's JSON object: no arrays, no `widgets` wrapper, no Markdown fences, no comments, no code. Put nothing else in the ZIP, and open it once to check that every file is there and parses.
+If you can't create files here, say so, then write each file name as a heading with its raw JSON below it. Never invent a link.

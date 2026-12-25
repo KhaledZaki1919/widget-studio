@@ -283,7 +283,14 @@ object DesignEditing {
                 issues += "fields.$key: the template has no field \"$key\""
                 continue
             }
-            for (text in value.allValues) issues += fieldIssues(text, field.type).map { "fields.$key: $it" }
+            // A link that opens another app isn't a web link (ADR-043).
+            val opensApps = field.type == "url" && (key.startsWith("tap_") || design.spec.allLayouts.any { layout ->
+                layout.layers.any { (it.content as? LayerContent.Button)?.let { b -> b.action == "open.deeplink" && b.arg?.replace(" ", "") == "{{field.$key}}" } == true }
+            })
+            for (text in value.allValues) {
+                if (opensApps && text.length <= MAX_TEXT_LENGTH && isAppLink(text)) continue
+                issues += fieldIssues(text, field.type).map { "fields.$key: $it" }
+            }
         }
         issues += SpecValidator(ai = false).validate(design.spec).map { "spec.$it" }
         return issues
@@ -301,6 +308,10 @@ object DesignEditing {
             else -> emptyList()
         }
     }
+
+    /** Any scheme but the ones that could read files or run code (AppLink.isAllowed). */
+    fun isAppLink(value: String): Boolean =
+        Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):.*").matchEntire(value)?.groupValues?.get(1)?.lowercase()?.let { it !in setOf("file", "javascript", "data") } == true
 
     fun containsUrl(value: String): Boolean {
         val lower = value.lowercase()

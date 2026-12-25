@@ -1,4 +1,4 @@
-// Prints the newest TestFlight builds and waits up to 4 minutes while the newest is processing (ADR-043). Read-only.
+// Prints the newest TestFlight builds and waits up to 4 minutes while the newest is processing (ADR-046). Read-only.
 //   bash ios/scripts/testflight-status.sh
 import Foundation
 import CryptoKit

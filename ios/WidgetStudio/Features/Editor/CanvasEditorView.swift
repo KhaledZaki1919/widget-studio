@@ -58,7 +58,6 @@ struct CanvasEditorView: View {
 
     private var canvasView: some View {
         let family = spec.family.canvas
-        let card = spec.cardFrame
         return GeometryReader { proxy in
             let scale = min(proxy.size.width / family.width, proxy.size.height / family.height)
             ZStack(alignment: .topLeading) {
@@ -67,49 +66,14 @@ struct CanvasEditorView: View {
                     .allowsHitTesting(false)
                 Color.clear.contentShape(Rectangle()).onTapGesture { selection.removeAll() }
                 ForEach(Array(spec.layers.enumerated()), id: \.offset) { index, layer in
-                    let frame = shown(layer)
-                    let selected = selection.contains(index)
-                    Rectangle()
-                        .fill(Color.accentColor.opacity(selected ? 0.12 : 0.001))
-                        .overlay(Rectangle().stroke(selected ? Color.accentColor : Color.secondary.opacity(0.35),
-                                                    style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: selected ? [] : [3, 3])))
-                        .frame(width: max(frame.w * scale, 8), height: max(frame.h * scale, 8))
-                        .position(x: (card.x + frame.x + frame.w / 2) * scale, y: (card.y + frame.y + frame.h / 2) * scale)
-                        .onTapGesture { select(index) }
-                        .zIndex(selected ? 1 : 0)
-                        .highPriorityGesture(moveGesture(index, scale: scale))
-                        .accessibilityElement()
-                        .accessibilityLabel(Text(LayerRow.kind(layer.content)))
-                        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+                    layerBox(index, layer: layer, scale: scale)
                 }
                 if selection.count == 1, let index = selection.first, spec.layers.indices.contains(index) {
-                    let frame = shown(spec.layers[index])
                     ForEach(0..<9, id: \.self) { handle in
-                        let x = handle % 3 - 1
-                        let y = handle / 3 - 1
-                        if (x != 0 || y != 0) && (x != 0 || frame.w * scale > 52) && (y != 0 || frame.h * scale > 52) {
-                            Circle()
-                                .fill(Color.accentColor)
-                                .frame(width: 13, height: 13)
-                                .overlay(Circle().stroke(.white, lineWidth: 1.5))
-                                .frame(width: 26, height: 26)
-                                .contentShape(Rectangle())
-                                .highPriorityGesture(resizeGesture(index, scale: scale, x: x, y: y))
-                                .position(x: (card.x + frame.x + frame.w * CGFloat(x + 1) / 2) * scale,
-                                          y: (card.y + frame.y + frame.h * CGFloat(y + 1) / 2) * scale)
-                                .zIndex(2)
-                                .accessibilityLabel(Text("canvas.resize"))
-                        }
+                        resizeHandle(index, x: handle % 3 - 1, y: handle / 3 - 1, scale: scale)
                     }
                 }
-                ForEach(guidesX, id: \.self) { x in
-                    Rectangle().fill(Color.pink).frame(width: 1, height: family.height * scale)
-                        .position(x: (card.x + x) * scale, y: family.height * scale / 2)
-                }
-                ForEach(guidesY, id: \.self) { y in
-                    Rectangle().fill(Color.pink).frame(width: family.width * scale, height: 1)
-                        .position(x: family.width * scale / 2, y: (card.y + y) * scale)
-                }
+                guides(scale: scale)
             }
             .frame(width: family.width * scale, height: family.height * scale)
             .frame(maxWidth: .infinity)
@@ -119,6 +83,69 @@ struct CanvasEditorView: View {
         .frame(maxWidth: .infinity)
         .environment(\.layoutDirection, .leftToRight)
         .accessibilityIdentifier("ax.canvas.view")
+    }
+
+    // Small typed pieces: Intel Macs give up on type-checking the canvas as one expression.
+
+    /// A layer's place on the screen, in points.
+    private func screenRect(_ layer: Layer, scale: CGFloat) -> CGRect {
+        let frame = shown(layer)
+        let card = spec.cardFrame
+        let left: Double = card.x + frame.x
+        let top: Double = card.y + frame.y
+        return CGRect(x: CGFloat(left) * scale, y: CGFloat(top) * scale, width: CGFloat(frame.w) * scale, height: CGFloat(frame.h) * scale)
+    }
+
+    private func layerBox(_ index: Int, layer: Layer, scale: CGFloat) -> some View {
+        let rect = screenRect(layer, scale: scale)
+        let selected: Bool = selection.contains(index)
+        let border: Color = selected ? Color.accentColor : Color.secondary.opacity(0.35)
+        let line = StrokeStyle(lineWidth: selected ? 2 : 1, dash: selected ? [] : [3, 3])
+        let traits: AccessibilityTraits = selected ? [.isButton, .isSelected] : .isButton
+        return Rectangle()
+            .fill(Color.accentColor.opacity(selected ? 0.12 : 0.001))
+            .overlay(Rectangle().stroke(border, style: line))
+            .frame(width: max(rect.width, 8), height: max(rect.height, 8))
+            .position(x: rect.midX, y: rect.midY)
+            .onTapGesture { select(index) }
+            .zIndex(selected ? 1 : 0)
+            .highPriorityGesture(moveGesture(index, scale: scale))
+            .accessibilityElement()
+            .accessibilityLabel(Text(LayerRow.kind(layer.content)))
+            .accessibilityAddTraits(traits)
+    }
+
+    /// One of the eight handles around the selected layer; `x` and `y` are -1, 0 or 1.
+    @ViewBuilder private func resizeHandle(_ index: Int, x: Int, y: Int, scale: CGFloat) -> some View {
+        let rect = screenRect(spec.layers[index], scale: scale)
+        let isCenter: Bool = x == 0 && y == 0
+        let fits: Bool = (x != 0 || rect.width > 52) && (y != 0 || rect.height > 52)
+        if !isCenter && fits {
+            Circle()
+                .fill(Color.accentColor)
+                .frame(width: 13, height: 13)
+                .overlay(Circle().stroke(.white, lineWidth: 1.5))
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
+                .highPriorityGesture(resizeGesture(index, scale: scale, x: x, y: y))
+                .position(x: rect.minX + rect.width * CGFloat(x + 1) / 2, y: rect.minY + rect.height * CGFloat(y + 1) / 2)
+                .zIndex(2)
+                .accessibilityLabel(Text("canvas.resize"))
+        }
+    }
+
+    @ViewBuilder private func guides(scale: CGFloat) -> some View {
+        let width: CGFloat = spec.family.canvas.width * scale
+        let height: CGFloat = spec.family.canvas.height * scale
+        let card = spec.cardFrame
+        ForEach(guidesX, id: \.self) { x in
+            Rectangle().fill(Color.pink).frame(width: 1, height: height)
+                .position(x: CGFloat(card.x + x) * scale, y: height / 2)
+        }
+        ForEach(guidesY, id: \.self) { y in
+            Rectangle().fill(Color.pink).frame(width: width, height: 1)
+                .position(x: width / 2, y: CGFloat(card.y + y) * scale)
+        }
     }
 
     /// The frame as drawn: mirrored layers sit at their mirrored frame in Arabic.

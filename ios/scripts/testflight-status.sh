@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TestFlight state of the newest builds (ADR-043). Uses the key and Issuer ID in the signing folder; prints neither.
+# TestFlight state of the newest builds (ADR-046). Uses the key and Issuer ID in the signing folder; prints neither.
 set -euo pipefail
 SIGNING="${WS_SIGNING_DIR:-$HOME/Documents/WidgetStudio-signing}"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT

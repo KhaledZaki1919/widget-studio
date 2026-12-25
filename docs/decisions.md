@@ -836,7 +836,35 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **Drawing (both platforms):** shapes `semicircle` and `quarter` (`direction` names the corner it bulges toward, because the model mirrored `up`/`right`/`down`/`left`; a `sector` needs a frame of the whole circle, which leaves the canvas at the edges), `fade: volume` and a finer `cloud` outline for shaded halftones, up to 60 `segments`, bindings `week.dN.EEEEE`.
 - **Logos.** iOS can't read other apps' icons, so an `app` field takes a picture from Photos, stored as a small PNG inside the design (`SavedDesign.logos`). Without one the app's first letter shows; `media.appIcon` shows a note.
 
-## ADR-043: Test and upload from the Mac (2026-12-22)
+## ADR-043: On tap for Lock Screen widgets, every size in one AI file (2026-12-24)
+**Context:** the owner couldn't choose what a tap on a Lock Screen widget opens. The copied instructions ("Use another AI") should make widgets that work in every size, with working buttons, tested by the AI, and delivered as one ZIP with a file per widget.
+**Decision:**
+- **On tap** (`WidgetTap`, editor → Content, Lock Screen designs only): Widget Studio (default), a well-known app (`AppLink`, by URL scheme; iOS can't list installed apps), another app or link, or a catalog action. It is a full-canvas button layer under any smaller buttons. The other Lock Screen shapes keep the choice.
+- **`widgetURL`:** iOS ignores links inside small, circular and inline widgets, so `SpecWidgetContent` also passes the full-canvas button to the system as the widget's URL. This replaces the Qibla link of `SpecWidget`. The app opens first, then the chosen app; a scheme that fails to open shows a hint.
+- **Links:** a `url` field used by `open.deeplink` now accepts app links; before, only http(s) could be saved, so that action could never work.
+- **`sizes` in AI replies** (`AIWidgetSizes.swift`, `parseSizes` in Kotlin): the main layout stays at the top level, the others are `{card, background, layers}` by family. Every layout is validated on its own canvas; an error names its size. Home sizes go to the spec's `sizes`, Lock Screen ones to `SavedDesign.parked`, where the editor's switch finds them (Android skips them).
+- **Lock Screen buttons in replies** are accepted; they were rejected although the prompt asked for player buttons. In circular and inline the one button is stretched to the whole canvas.
+- **Copied instructions:** `Resources/Spec/ai/external_rules.md`, shared by both platforms: all sizes in one file, working buttons, a self-test that must not be claimed when it wasn't run, and always one ZIP with one `.json` per widget. The app's own prompt (`generate_v10`) is unchanged, so no eval run was needed.
+- **CI:** the package unit tests run on `xcode-27`: `macos-15` had no free runner twice in a row.
+- **Upload only:** the manual mode `testflight` uploads without building and testing again, for a commit that already passed. The owner's approval still applies.
+
+## ADR-044: Taps open directly, without a Shortcut; App Review pass (2026-12-24)
+**Context:** the owner chose the camera as a Lock Screen tap and got the Shortcut setup screen. Everything On tap offers must open by itself. The app also goes to App Review next.
+**Decision:**
+- **Direct actions** (`DirectActions.swift`): camera and QR (`camera://`), the assistant (ChatGPT, Gemini, Claude: the first one installed), torch and brightness are now `native` on iOS in the catalog. `WidgetActions.open` tries the links in order.
+- **Camera fallback:** `camera://` is undocumented and not confirmed on a phone yet. If iOS refuses it, the app shows the system camera (`CameraView`) and saves the photo to the library.
+- **Torch:** `TorchView`; iOS switches it off when the app leaves the screen. A Shortcut the user already linked for the torch or brightness still runs instead.
+- **Tiles** named Camera, Scan QR or Torch work without setup (`DirectActions.action(shortcutName:)`).
+- **On tap picker:** Apple apps, other apps, then actions. Actions iOS allows only through a Shortcut (Wi-Fi, Bluetooth…) are not offered; "Run a Shortcut" is, for whoever wants one.
+- **App Review:** weather credit with links (Open-Meteo, CC BY 4.0) in Settings and on weather templates; Health texts name all the data read; the reminders purpose says tasks are saved there; no mention of Android or a signing store in the app; Diagnostics is a visible row in Settings (changes ADR-020) and the App Store build has no test designs; the privacy page lists every AI provider and the camera; review notes updated.
+- **Never add** `prefs:`/`App-Prefs:` links: Apple rejects them (guideline 2.5.1).
+- **Open:** stock prices come from Yahoo Finance's unofficial endpoint, which guideline 5.2.2 (permission to use a service) doesn't clearly allow. The owner decides.
+
+## ADR-045: CI on Intel Mac runners (2026-12-24)
+**Context:** `macos-15` jobs often waited 15 minutes without a runner and GitHub cancelled them. Moving them to `xcode-27` had the same result the same day. A probe on five labels: `macos-15-intel` and `macos-26-intel` started within 5 seconds; `macos-26`, `macos-15` and `xcode-27` (all arm64) stayed queued. The repository is already public, so its visibility changes nothing.
+**Decision:** compile, unit, app and UI tests run on `macos-26-intel` (Xcode 26.6). Only what needs the iOS 27 SDK stays on `xcode-27`: the Xcode 27 compile, the IPA and the TestFlight upload. SwiftLint runs in its Linux container. `import-ui`, `screenshots` and `ai-eval` are manual and unchanged. A cancelled job (never started) is rerun with `gh run rerun <id> --failed`. Snapshots that differ are looked at before they are recorded again.
+
+## ADR-046: Test and upload from the Mac (2026-12-22)
 **Context:** the Mac now has the iOS platform and simulator, and GitHub's macOS runners repeatedly weren't available. The owner asked for tests and uploads on the Mac, without GitHub.
 **Decision:** `ios/scripts/upload-from-mac.sh` archives, signs and uploads with ADR-041's certificate, profiles and Developer-role key from `~/Documents/WidgetStudio-signing`, through a throwaway keychain that is removed at the end. It signs with the Apple Distribution certificate in the login keychain, else with `dist.p12` and its password, and adds Apple's G3 intermediate (missing on this Mac) for the run. The Issuer ID is read from `issuer-id.txt` in the signing folder (mode 600), never committed; passwords are never stored. `testflight-status.sh` shows whether a build has arrived. First upload: build 1229.20261222.1526. Build numbers are `1229.<date>.<time>`: above the last CI run (229), below the next one (`WS_BUILD_BASE` overrides). The CI job stays as a fallback.
 **Limit:** with Xcode 26 the build has no `WS_XL27` code, and from April 2027 Apple only accepts builds made with Xcode 27.

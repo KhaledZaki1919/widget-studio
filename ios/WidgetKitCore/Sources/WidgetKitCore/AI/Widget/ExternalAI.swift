@@ -38,28 +38,24 @@ public enum ExternalAI {
                 && !$0.hasPrefix("# Several widgets") && !$0.hasPrefix("When the task asks for every widget")
         }.joined(separator: "\n")
         task = task.replacingOccurrences(of: "each in its own object inside \"widgets\"", with: "each in its own independent file")
+            // Every Lock Screen layout opens an app (see "Every button works").
+            .replacingOccurrences(of: " No buttons.", with: "")
         return [
             "You are designing a widget for the app Widget Studio (iPhone and Android). The user attached an image of the "
-                + "widget they want. Follow every rule below and answer with JSON that the app imports.",
+                + "widget they want. Follow every rule below and answer with files that the app imports.",
             rules,
             "# Task\n\n" + task + "\n" + scope,
             fileContract,
             schemaReference,
-            "# Example of the shape (not of the design)\n\n" + example(for: recreate.size),
+            "# Example of the shape (not of the design)\n\n" + example(for: recreate.size)
+                + "\n\nThe same file also has `sizes`, each with its own layers. For example, two of them:\n\n" + sizesExample,
         ].joined(separator: "\n\n")
     }
 
-    static let fileContract = """
-    # Downloadable files
-    For exactly one design, create one downloadable .json file, for example battery-home-small.json. No ZIP for one design.
-    For multiple designs, sizes or variations, create a separate independent .json file per design and one downloadable .zip archive.
-    Use unique descriptive names like music-home-medium.json, weather-lock-circular.json or date-lock-inline.json.
-    Each file contains only one specVersion 2 widget object. No arrays of designs, widgets wrapper, Markdown fences, prose or executable code.
-    If downloads are unavailable, explain that limitation and give separate filename headings with raw JSON beneath each. Never invent links.
-    Use family to encode destination. Home Screen uses small, medium, large or xlarge. Lock Screen uses circular, rectangular or inline.
-    Map controls to registered actions, changing values to live bindings, and decoration to visuals. Never invent device readings.
-    Use media.playPause, media.previous and media.next without arg for Apple Music on Home Screen. Never substitute shortcut.run.
-    """
+    /// All sizes in one file, working buttons, the self-test and the ZIP (ADR-043). A file, because Android
+    /// shows the same text (`Resources/Spec/ai/external_rules.md`).
+    public static let fileContract: String = Bundle.module.url(forResource: "external_rules", withExtension: "md", subdirectory: "Spec/ai")
+        .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
 
     /// The schema as the copied instructions show it (exported for Android as `schema_reference.md`).
     public static var schemaReference: String { AISchemaReference.text(AIWidgetSchema.schema(mode: .recreate)) }
@@ -75,6 +71,20 @@ public enum ExternalAI {
         "frame":{"x":0,"y":0,"w":\(Int(canvas.width)),"h":\(Int(canvas.height))}}]}
         """
     }
+
+    /// The `sizes` property of the example (ADR-043): one Home and one Lock Screen layout.
+    static let sizesExample = """
+    "sizes":{"medium":{"layers":[{"type":"stack","axis":"horizontal","spacing":16,"alignItems":"center","justify":"center",\
+    "frame":{"x":16,"y":30,"w":332,"h":110},"children":[{"type":"text","value":"{{time.hh}}:{{time.mm}}",\
+    "font":{"family":"dot","size":72,"weight":"black"},"color":"@fg","maxLines":1},\
+    {"type":"text","value":"{{date.EEEE}}","font":{"family":"system","size":18,"weight":"semibold"},"color":"@accent","maxLines":1}]},\
+    {"type":"button","action":"clock.open","arg":null,"frame":{"x":0,"y":0,"w":364,"h":170}}]},\
+    "rectangular":{"layers":[{"type":"stack","axis":"vertical","spacing":2,"alignItems":"start","justify":"center",\
+    "frame":{"x":4,"y":4,"w":164,"h":68},"children":[{"type":"text","value":"{{time.hh}}:{{time.mm}}",\
+    "font":{"family":"system","size":28,"weight":"bold"},"color":"#FFFFFF","maxLines":1},\
+    {"type":"text","value":"{{date.EEEE}}","font":{"family":"system","size":14,"weight":"medium"},"color":"#FFFFFF","maxLines":1}]},\
+    {"type":"button","action":"clock.open","arg":null,"frame":{"x":0,"y":0,"w":172,"h":76}}]}}
+    """
 
     /// A small valid answer (texts inside a stack, palette tokens), so the external AI sees the exact shape.
     /// A small valid v2 answer (ADR-029): a card with its ratio, texts in a stack, a run with a raised "AM",
@@ -105,7 +115,8 @@ public enum ExternalAI {
             let parsed = try AIWidgetParser.parseAll(trimmed, options: GenerationOptions(mode: .recreate, size: size), idPrefix: id,
                                                      enforceLayout: false)
             return parsed.map { item in
-                GeneratedWidget(spec: item.spec, colors: item.colors, model: "external", attempts: 1, layout: item.layout, autoWired: item.autoWired)
+                GeneratedWidget(spec: item.spec, colors: item.colors, model: "external", attempts: 1, layout: item.layout, autoWired: item.autoWired,
+                                parked: item.parked)
             }
         } catch let error as AIValidationError {
             if error.description.contains("no JSON object found") { throw ImportError.noJSON }
@@ -125,7 +136,7 @@ public enum ExternalAI {
             let parsed = try AIWidgetParser.parseWidget(trimmed, options: GenerationOptions(mode: .recreate, size: size), id: id,
                                                         enforceLayout: false)
             return GeneratedWidget(spec: parsed.spec, colors: parsed.colors, model: "external", attempts: 1, layout: parsed.layout,
-                                   autoWired: parsed.autoWired)
+                                   autoWired: parsed.autoWired, parked: parsed.parked)
         } catch let error as AIValidationError {
             if error.description.contains("no JSON object found") { throw ImportError.noJSON }
             throw ImportError.invalid(error.description)

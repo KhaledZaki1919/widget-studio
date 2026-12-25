@@ -155,6 +155,16 @@ final class SmokeUITests: XCTestCase {
             XCTAssertTrue(picker.waitForExistence(timeout: 10), "Home / Lock Screen choice missing in the editor")
             picker.buttons.element(boundBy: index).tap()
             XCTAssertEqual(app.segmentedControls["ax.editor.place.shape"].waitForExistence(timeout: 3), index == 1)
+            let tap = app.descendants(matching: .any)["ax.editor.tap"].firstMatch
+            XCTAssertEqual(tap.waitForExistence(timeout: 3), index == 1, "On tap belongs to Lock Screen widgets")
+            if index == 1 {
+                // ADR-043, ADR-044: the tap opens what is picked here.
+                tap.tap()
+                let camera = app.buttons["ax.editor.tap.camera.open"]
+                XCTAssertTrue(camera.waitForExistence(timeout: 10), "the app list is missing")
+                camera.tap()
+                XCTAssertTrue(app.staticTexts["Open the camera"].waitForExistence(timeout: 10), "the picked app is not shown")
+            }
             let save = app.buttons["ax.editor.save"]
             XCTAssertTrue(save.isEnabled, "Save is disabled after the move")
             save.tap()

@@ -333,8 +333,8 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 | `volume.mute` | Mute | Shortcut | Yes | A Shortcut you create once |  |  |
 | `volume.ringUp` | Ringer up | No | Yes |  |  |  |
 | `volume.ringDown` | Ringer down | No | Yes |  |  |  |
-| `brightness.up` | Brightness up | Shortcut | Yes | A Shortcut you create once | Modify system settings |  |
-| `brightness.down` | Brightness down | Shortcut | Yes | A Shortcut you create once | Modify system settings |  |
+| `brightness.up` | Brightness up | Yes | Yes |  | Modify system settings |  |
+| `brightness.down` | Brightness down | Yes | Yes |  | Modify system settings |  |
 | `captions.toggle` | Live captions | Shortcut | System panel | A Shortcut you create once |  |  |
 
 ## System switches
@@ -353,7 +353,7 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 | `{{system.rotationLock}}` | Rotation is locked | No | Yes |  |  | iOS: A widget can't read it; the switch keeps its off look. |
 | `{{system.dnd}}` | Do Not Disturb is on | No | Yes |  |  | iOS: A widget can't read it; the switch keeps its off look. |
 | `{{system.torch}}` | Torch is on | No | Yes |  |  | iOS: A widget can't read it; the switch keeps its off look. |
-| `system.toggle.torch` | Torch | Shortcut | Yes | A Shortcut you create once |  |  |
+| `system.toggle.torch` | Torch | Yes | Yes |  |  |  |
 | `system.toggle.wifi` | Wi-Fi | Shortcut | System panel | A Shortcut you create once |  |  |
 | `system.toggle.bluetooth` | Bluetooth | Shortcut | System panel | A Shortcut you create once |  |  |
 | `system.toggle.airplane` | Airplane mode | Shortcut | System panel | A Shortcut you create once |  |  |
@@ -384,13 +384,13 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 | `call.dial` | Call a number | Yes | Yes |  |  |  |
 | `message.open` | Message a number | Yes | Yes |  |  |  |
 | `shortcut.run` | Run a Shortcut | Shortcut | System panel | A Shortcut you create once |  | Android: Common names (Wi-Fi, Torch…) map to Android; others show a hint. |
-| `camera.open` | Open the camera | Shortcut | Yes | A Shortcut you create once |  |  |
-| `qr.scan` | Scan a QR code | Shortcut | Yes | A Shortcut you create once |  |  |
+| `camera.open` | Open the camera | Yes | Yes |  |  |  |
+| `qr.scan` | Scan a QR code | Yes | Yes |  |  |  |
 | `calendar.open` | Open the calendar | Yes | Yes |  |  |  |
 | `reminders.open` | Open Reminders | Yes | No |  |  |  |
 | `compass.open` | Open the live compass | Yes | Yes |  |  |  |
 | `weather.open` | Open the weather | Yes | System panel |  |  | Android: Opens the web forecast for your place. |
-| `assistant.open` | Open the assistant | Shortcut | Yes | A Shortcut you create once |  |  |
+| `assistant.open` | Open the assistant | Yes | Yes |  |  |  |
 | `screen.record` | Record the screen | No | No |  |  |  |
 | `search.open` | Search | No | Yes |  |  | iOS: iOS can't open Search from an app. |
 | `alarm.open` | Open alarms | Yes | Yes |  |  |  |

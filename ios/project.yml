@@ -96,6 +96,9 @@ targets:
         NSAppleMusicUsageDescription: "يعرض الويدجت ما يُشغَّل في Apple Music ويتحكم في التشغيل."
         NSCalendarsFullAccessUsageDescription: "يعرض الويدجت أحداث تقويمك القادمة."
         NSRemindersFullAccessUsageDescription: "تُحفظ مهامك في قائمة «Widget Studio» في التذكيرات، ليعرضها الويدجت وينجزها."
+        # ADR-044: the in-app camera, used only when a camera tap can't open the Camera app.
+        NSCameraUsageDescription: "يفتح الكاميرا عند الضغط على ويدجت الكاميرا. تُحفظ الصور في مكتبتك فقط."
+        NSPhotoLibraryAddUsageDescription: "يحفظ في مكتبتك الصورة التي تلتقطها بويدجت الكاميرا."
         UIRequiredDeviceCapabilities: [arm64]
         # Live Activities (ADR-031): timer, countdown, stopwatch, next prayer.
         NSSupportsLiveActivities: true

@@ -1,4 +1,4 @@
-# الرفع على TestFlight من الماك (ADR-043)
+# الرفع على TestFlight من الماك (ADR-046)
 
 ```
 bash ~/Documents/widget/ios/scripts/upload-from-mac.sh      # يبني ويوقّع ويرفع
