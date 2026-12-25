@@ -74,8 +74,8 @@ WIDGET_ID=$(field widget Entitlements:application-identifier); WIDGET_ID=${WIDGE
 CONDITIONS="WS_DEVELOPER WS_APPSTORE"
 # Xcode 27's SDK adds the extra large widget sizes (ADR-030).
 [ "$(xcodebuild -version | awk '/^Xcode/ {split($2, v, "."); print v[1]}')" -ge 27 ] && CONDITIONS="WS_XL27 $CONDITIONS"
-# CI uses 1000 + its run number (229 on 2026-12-22). Sorts after it, before the next run, and grows with time.
-BUILD="${WS_BUILD_BASE:-1229}.$(date +%Y%m%d).$((10#$(date +%H%M) + 1))"
+# The same numbering as the CI job: Cairo time, whatever the Mac's time zone, so every upload is newer than the last.
+BUILD=$(TZ=Africa/Cairo date +%Y%m%d%H%M)
 ARCHIVE="build/WidgetStudio-$BUILD.xcarchive"
 echo "Build $BUILD · $CONDITIONS"
 

@@ -27,7 +27,7 @@ CONDITIONS="WS_DEVELOPER WS_APPSTORE"
 [ "${XCODE_MAJOR:-0}" -ge 27 ] && CONDITIONS="WS_XL27 $CONDITIONS"
 
 # Build numbers only have to grow: the date and time do.
-BUILD=$(date +%Y%m%d%H%M)
+BUILD=$(TZ=Africa/Cairo date +%Y%m%d%H%M)
 ARCHIVE="build/WidgetStudio-$BUILD.xcarchive"
 
 echo "Xcode $XCODE_MAJOR · conditions: $CONDITIONS · build $BUILD"
