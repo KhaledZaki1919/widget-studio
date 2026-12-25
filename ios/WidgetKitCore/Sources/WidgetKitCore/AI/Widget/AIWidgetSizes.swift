@@ -36,8 +36,11 @@ extension AIWidgetParser {
             object["family"] = .string(family.rawValue)
             object["sizes"] = nil
             var own = options
-            // A size the reply doesn't have is still forced on the main layout, as for one-size replies.
-            if family != main || layouts[options.size.family ?? main] != nil { own.size = SizeChoice(rawValue: family.rawValue) ?? .auto }
+            // A requested size the reply doesn't have stays missing: the main layout keeps its own size, and only
+            // a strict round asks for it again (ADR-047).
+            if family != main || !enforceLayout || layouts[options.size.family ?? main] != nil {
+                own.size = SizeChoice(rawValue: family.rawValue) ?? .auto
+            }
             // What the app saw in the image is about the layout that follows the image.
             if family != written { own.detectedCard = nil }
             return try parseLayout(object, options: own, id: id, enforceLayout: enforceLayout, autoWire: autoWire, reply: reply, shared: shared)

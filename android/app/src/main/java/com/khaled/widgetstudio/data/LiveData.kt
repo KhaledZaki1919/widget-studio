@@ -542,29 +542,16 @@ enum class DataGap { NO_LOCATION, NO_WEATHER, NO_HEALTH, NO_BATTERY }
 /** The data groups a spec reads (DataRequirements.swift). */
 object DataRequirements {
     fun groups(spec: WidgetSpec): Set<String> {
-        val names = mutableSetOf<String>()
-        for (layer in spec.layers.flatMap { it.flattened }) {
-            val texts = when (val c = layer.content) {
-                is LayerContent.Text -> c.value.allValues + listOfNotNull(c.liveTarget)
-                is LayerContent.Icon -> listOf(c.symbol)
-                is LayerContent.Ring -> listOf(c.progress)
-                is LayerContent.ProgressBar -> listOfNotNull(c.progress, c.markers)
-                is LayerContent.DotGrid -> listOf(c.values) + (if (c.mask == "weather") listOf("{{weather.kind}}", "{{time.isDay}}") else emptyList())
-                is LayerContent.DotBars -> listOf(c.values) + (c.labels?.allValues ?: emptyList())
-                is LayerContent.ListL -> c.items.flatMap { it.title.allValues + (it.detail?.allValues ?: emptyList()) }
-                is LayerContent.ForecastRow -> listOf("{{weather.temp}}")
-                is LayerContent.States -> c.expanded.mapNotNull { it.condition } + listOfNotNull(c.value)
-                else -> emptyList()
-            } + listOfNotNull(layer.condition, layer.rotation)
-            texts.forEach { text -> Bindings.tokenize(text).filterIsInstance<Bindings.Token.Binding>().forEach { names += it.name.trim() } }
-        }
+        // One list of what every layer reads (BindingNames), plus the layers that draw data by themselves.
+        val names = com.khaled.widgetstudio.spec.BindingNames.names(spec).toMutableSet()
+        if (spec.layers.flatMap { it.flattened }.any { it.content is LayerContent.ForecastRow }) names += "weather.temp"
         return names.mapNotNull { name ->
             when {
-                name.startsWith("weather.") || name.startsWith("forecast.") -> "weather"
+                name.startsWith("weather.") || name.startsWith("forecast.") || name.startsWith("hourly.") -> "weather"
                 name.startsWith("prayer.") || name.startsWith("qibla.") -> "prayer"
                 name.startsWith("location.") -> "location"
                 name.startsWith("steps.") || name.startsWith("sleep.") -> "health"
-                name == "battery.level" -> "device"
+                name == "battery.level" || name == "battery.symbol" -> "device"
                 else -> null
             }
         }.toSet()

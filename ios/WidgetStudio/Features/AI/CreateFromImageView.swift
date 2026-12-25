@@ -373,7 +373,7 @@ extension CreateFromImageView {
         var total = 0
         var current = 0
         var created = 0
-        var failed = 0
+        var failed: [DetectedWidget] = []
         var finished = false
         var lastError: AIError?
     }
@@ -406,7 +406,7 @@ extension CreateFromImageView {
                 if Task.isCancelled { break }
                 batch.current = index
                 guard let image = WidgetDetector.crop(picked, to: widget.rect), let prepared = AIImage.prepare(image: image) else {
-                    batch.failed += 1
+                    batch.failed.append(widget)
                     continue
                 }
                 var options = base
@@ -422,7 +422,7 @@ extension CreateFromImageView {
                 } catch AIError.cancelled {
                     break
                 } catch {
-                    batch.failed += 1
+                    batch.failed.append(widget)
                     batch.lastError = error as? AIError
                 }
             }
@@ -439,10 +439,13 @@ extension CreateFromImageView {
                 Text("create.batch.done \(batch.created) \(batch.total)")
                     .font(.headline)
                     .multilineTextAlignment(.center)
-                if batch.failed > 0 {
-                    Text("create.batch.failed \(batch.failed)")
+                if !batch.failed.isEmpty {
+                    Text("create.batch.failed \(batch.failed.count)")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    Button("bulk.retry") { createAll(batch.failed) }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("ax.create.batch.retry")
                 }
                 Button {
                     dismiss()

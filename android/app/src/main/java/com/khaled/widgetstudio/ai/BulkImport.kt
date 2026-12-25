@@ -7,9 +7,10 @@ import com.khaled.widgetstudio.spec.WidgetSpec
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.util.zip.ZipInputStream
+import java.io.File
+import java.io.IOException
+import java.util.zip.ZipFile
 
 /**
  * Many designs at once (BulkImport.swift, ADR-027): files, a .zip, a folder, a JSON array or several
@@ -23,7 +24,8 @@ object BulkImport {
     data class Source(val name: String, val text: String)
     data class Failure(val name: String, val error: ExternalAI.ImportError)
     data class Added(val design: SavedDesign, val fixed: Boolean, val needsEditing: Boolean)
-    data class Summary(val added: List<Added>, val failed: List<Failure>, val duplicates: List<String>) {
+    /** [skipped]: the sources not tried, because the import was stopped. */
+    data class Summary(val added: List<Added>, val failed: List<Failure>, val duplicates: List<String>, val skipped: List<String> = emptyList()) {
         val fixedCount get() = added.count { it.fixed }
     }
 
@@ -35,7 +37,11 @@ object BulkImport {
             val root = runCatching { Json.parseToJsonElement(objects[0]) }.getOrNull() as? JsonObject
             if (root != null && "layers" !in root) {
                 for (value in root.values) {
-                    val nested = (value as? JsonArray)?.filterIsInstance<JsonObject>()?.map { it.toString() } ?: continue
+                    val nested = (value as? JsonArray)?.filterIsInstance<JsonObject>()?.map { widget ->
+                        // ADR-029: each widget keeps the reply's specVersion.
+                        val version = root["specVersion"]
+                        (if (version != null && "specVersion" !in widget) JsonObject(widget + ("specVersion" to version)) else widget).toString()
+                    } ?: continue
                     if (nested.isNotEmpty()) return nested
                 }
             }
@@ -76,10 +82,15 @@ object BulkImport {
         return parts.mapIndexed { index, part -> Source(if (parts.size > 1) "$name #${index + 1}" else name, part) }
     }
 
-    /** The sources in one file's bytes: a zip by its signature, anything else as text. */
-    fun sources(data: ByteArray, name: String): List<Source> {
+    data class Contents(val sources: List<Source>, val failed: List<Failure>)
+
+    /** What one file holds: a zip by its signature, anything else as text. A bad file inside a zip is reported by name (ADR-047). */
+    fun contents(data: ByteArray, name: String): Contents {
         val zip = data.size >= 4 && data[0] == 0x50.toByte() && data[1] == 0x4B.toByte() && (data[2] == 3.toByte() || data[2] == 5.toByte())
-        return if (zip) zipEntries(data).flatMap { sources(it.text, it.name) } else sources(decoded(data), name)
+        if (!zip) return Contents(sources(decoded(data), name), emptyList())
+        val read = readZip(data)
+        if (read.sources.isEmpty() && read.failed.isEmpty()) throw ExternalAI.ImportError.Invalid("No JSON files in archive")
+        return Contents(read.sources.flatMap { sources(it.text, it.name) }, read.failed)
     }
 
     fun decoded(data: ByteArray): String = when {
@@ -91,32 +102,61 @@ object BulkImport {
     /** A safe name inside a zip: relative, no `..`, no backslashes or drive letters. */
     fun isSafe(name: String) = name.isNotEmpty() && !name.startsWith("/") && !name.contains('\\') && !name.contains(':') && ".." !in name.split("/")
 
-    /** The `.json` files in a zip, nested folders too; other files are ignored. An unsafe name or a broken limit fails the whole zip. */
-    fun zipEntries(data: ByteArray): List<Source> {
-        val entries = mutableListOf<Source>()
+    /**
+     * The `.json` files in a zip, nested folders too; other files are ignored. A damaged file, an unsafe path or
+     * a repeated name fails on its own; a broken archive or a limit fails the whole zip. (Android 14 and later
+     * refuse to open an archive with an unsafe path at all.)
+     */
+    fun readZip(data: ByteArray): Contents {
+        val file = File.createTempFile("import", ".zip")
+        try {
+            file.writeBytes(data)
+            return try { ZipFile(file).use(::entries) } catch (error: IOException) {
+                throw ExternalAI.ImportError.Invalid("this zip can't be read: ${error.message}")
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    private fun entries(zip: ZipFile): Contents {
+        val sources = mutableListOf<Source>()
+        val failed = mutableListOf<Failure>()
+        val names = mutableSetOf<String>()
         var total = 0L
-        ZipInputStream(ByteArrayInputStream(data)).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                val name = entry.name
-                if (!isSafe(name)) throw ExternalAI.ImportError.Invalid("unsafe path in the zip: $name")
-                val leaf = name.substringAfterLast('/')
-                if (entry.isDirectory || name.startsWith("__MACOSX/") || leaf.startsWith(".") || !leaf.lowercase().endsWith(".json")) continue
-                if (entries.size >= MAX_FILES) throw ExternalAI.ImportError.Invalid("too many files in the zip")
-                // Reads by hand, so a bomb stops at the limit whatever the header says.
-                val out = ByteArrayOutputStream()
-                val buffer = ByteArray(16 * 1024)
-                while (true) {
-                    val read = zip.read(buffer)
-                    if (read < 0) break
-                    total += read
-                    if (total > MAX_TOTAL_BYTES) throw ExternalAI.ImportError.TooLarge
-                    out.write(buffer, 0, read)
+        fun reject(name: String, reason: String) { failed += Failure(name, ExternalAI.ImportError.Invalid(reason)) }
+        for (entry in zip.entries()) {
+            val name = entry.name
+            if (!isSafe(name)) {
+                reject(name, "unsafe path in the zip")
+                continue
+            }
+            val leaf = name.substringAfterLast('/')
+            if (entry.isDirectory || name.startsWith("__MACOSX/") || leaf.startsWith(".") || !leaf.lowercase().endsWith(".json")) continue
+            if (sources.size + failed.size >= MAX_FILES) throw ExternalAI.ImportError.Invalid("too many files in the zip")
+            if (!names.add(name.lowercase())) {
+                reject(name, "another file in the zip has the same name")
+                continue
+            }
+            // Reads by hand, so a bomb stops at the limit whatever the header says.
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(16 * 1024)
+            try {
+                zip.getInputStream(entry).use { stream ->
+                    while (true) {
+                        val read = stream.read(buffer)
+                        if (read < 0) break
+                        total += read
+                        if (total > MAX_TOTAL_BYTES) throw ExternalAI.ImportError.TooLarge
+                        out.write(buffer, 0, read)
+                    }
                 }
-                entries += Source(name, decoded(out.toByteArray()))
+                sources += Source(name, decoded(out.toByteArray()))
+            } catch (error: IOException) {
+                reject(name, "the file is damaged")
             }
         }
-        return entries
+        return Contents(sources, failed)
     }
 
     /** What makes two designs the same: everything but ids and dates. */
@@ -124,13 +164,14 @@ object BulkImport {
         SpecWriter.write(spec.copy(id = "")).toString() + colors.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }
 
     /** Runs every source through the import pipeline; duplicates are skipped, a taken name gets " (2)". */
-    fun run(sources: List<Source>, existing: List<SavedDesign>, language: String, size: String = "auto", progress: (Int) -> Unit = {}): Summary {
+    fun run(sources: List<Source>, existing: List<SavedDesign>, language: String, size: String = "auto", isStopped: () -> Boolean = { false }, progress: (Int) -> Unit = {}): Summary {
         val added = mutableListOf<Added>()
         val failed = mutableListOf<Failure>()
         val duplicates = mutableListOf<String>()
         val seen = existing.map { fingerprint(it.spec, it.colors) }.toMutableSet()
         val names = existing.map { it.name }.toMutableSet()
-        sources.forEachIndexed { index, source ->
+        for ((index, source) in sources.withIndex()) {
+            if (isStopped()) return Summary(added, failed, duplicates, sources.drop(index).map { it.name })
             progress(index)
             try {
                 val widget = ExternalAI.importWidget(source.text, size)

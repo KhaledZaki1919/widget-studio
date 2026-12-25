@@ -1,3 +1,7 @@
+# Progress: brief + sharing (ADR-047), 2026-12-25
+- Done on iOS and tested on the simulator; the Kotlin twins are written.
+- Not verified: the live AI eval on prompt v11, and everything that needs a phone (battery against the status bar, taps, opening a shared file from WhatsApp).
+
 # Progress: On tap and all-size AI files (ADR-043), 2026-12-24
 - Done: On tap for Lock Screen widgets, `sizes` in imported replies, the new copied instructions (sizes, buttons, self-test, ZIP).
 - Not verified: the instructions with a real ChatGPT, Claude or Gemini chat; the app links and taps on a real Lock Screen.

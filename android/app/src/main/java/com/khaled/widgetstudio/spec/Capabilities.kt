@@ -186,13 +186,17 @@ object Capabilities {
 object BindingNames {
     fun names(spec: WidgetSpec): List<String> = spec.layers.flatMap { it.flattened }.flatMap { layer ->
         val texts = when (val c = layer.content) {
-            is LayerContent.Text -> c.value.allValues + listOfNotNull(c.liveTarget)
+            is LayerContent.Text -> c.value.allValues + listOfNotNull(c.liveTarget) + (c.spans?.flatMap { it.text.allValues } ?: emptyList())
             is LayerContent.Icon -> listOf(c.symbol)
             is LayerContent.Ring -> listOf(c.progress)
-            is LayerContent.ProgressBar -> listOf(c.progress)
+            is LayerContent.ProgressBar -> listOfNotNull(c.progress, c.markers)
+            is LayerContent.Shape -> listOfNotNull(c.progress)
+            is LayerContent.Chart -> listOfNotNull(c.values, c.baseline) + (c.xLabels?.allValues ?: emptyList()) + (c.yLabels?.allValues ?: emptyList())
             is LayerContent.DotGrid -> listOf(c.values) + (if (c.mask == "weather") listOf("{{weather.kind}}", "{{time.isDay}}") else emptyList())
             is LayerContent.DotBars -> listOf(c.values) + (c.labels?.allValues ?: emptyList())
-            is LayerContent.ListL -> c.items.flatMap { it.title.allValues + (it.detail?.allValues ?: emptyList()) + listOfNotNull(it.done) }
+            is LayerContent.ListL -> c.items.flatMap { item ->
+                listOfNotNull(item.title, item.subtitle, item.detail, item.detail2).flatMap { it.allValues } + listOfNotNull(item.done, item.color, item.icon)
+            }
             is LayerContent.Button -> listOfNotNull(c.arg)
             is LayerContent.AnalogClock -> listOfNotNull(c.timezone)
             is LayerContent.Image -> listOf(c.source)

@@ -2,6 +2,32 @@ import XCTest
 
 /// Simulator smoke test (brief §9): the app launches in both languages and Diagnostics opens.
 final class SmokeUITests: XCTestCase {
+    /// Select mode sends designs as one file, and My widgets leads to the backup screen (ADR-047).
+    @MainActor
+    func testShareSelectionAndBackup() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-uiTestingSeedDesigns", "-AppleLanguages", "(en)"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 15))
+        app.tabBars.firstMatch.buttons.element(boundBy: 1).tap()
+        let select = app.buttons["ax.mywidgets.select"]
+        XCTAssertTrue(select.waitForExistence(timeout: 5))
+        select.tap()
+        XCTAssertFalse(app.buttons["ax.mywidgets.shareMany"].exists, "Share is on with nothing selected")
+        let cards = app.buttons.matching(identifier: "ax.mywidgets.design")
+        cards.element(boundBy: 0).tap()
+        cards.element(boundBy: 1).tap()
+        XCTAssertTrue(app.buttons["ax.mywidgets.shareMany"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["ax.mywidgets.shareMany"].isHittable && app.buttons["ax.mywidgets.deleteMany"].isHittable)
+        select.tap()
+        app.buttons["ax.mywidgets.add"].tap()
+        let backup = app.buttons["ax.mywidgets.backup"]
+        XCTAssertTrue(backup.waitForExistence(timeout: 5))
+        backup.tap()
+        XCTAssertTrue(app.buttons["ax.share.backup.export"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["ax.share.backup.import"].exists)
+    }
+
     @MainActor
     func testRepeatedBatchSelection() {
         let app = XCUIApplication()
@@ -189,7 +215,10 @@ final class SmokeUITests: XCTestCase {
         tabs.buttons.element(boundBy: 4).tap()
         XCTAssertTrue(app.descendants(matching: .any)["ax.settings.units"].waitForExistence(timeout: 10), "units picker missing")
         XCTAssertTrue(app.descendants(matching: .any)["ax.settings.method"].exists, "prayer method missing")
-        XCTAssertTrue(app.descendants(matching: .any)["ax.settings.stepGoal"].exists, "step goal missing")
+        // The list only builds rows near the screen, and this one is below the fold on some iPhones.
+        let stepGoal = app.descendants(matching: .any)["ax.settings.stepGoal"]
+        for _ in 0..<5 where !stepGoal.exists { app.swipeUp() }
+        XCTAssertTrue(stepGoal.exists, "step goal missing")
     }
 
     @MainActor

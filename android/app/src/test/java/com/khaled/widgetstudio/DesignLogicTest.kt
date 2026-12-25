@@ -182,6 +182,10 @@ class DesignLogicTest {
         val text = ExternalAI.instructions(prompt, GenerationOptions(allWidgets = true))
         assertTrue(text.contains(prompt.externalRules) && text.contains("one downloadable .zip file") && text.contains(prompt.sizesExample))
         assertFalse(text.contains("Reply with exactly one JSON object") || text.contains("inside \"widgets\""))
+        // ADR-047: the scope says one thing; 44 x 44 everywhere; a reply in another size is never renamed.
+        assertTrue(text.contains("Recreate every widget in the image") && ExternalAI.instructions(prompt, GenerationOptions()).contains("Recreate one widget only"))
+        assertFalse(text.contains("36 × 36"))
+        assertEquals("small", ExternalAI.importWidget(prompt.example, "medium").spec.family.raw)
         val all = prompt.example.trim().dropLast(1) + "," + prompt.sizesExample + "}"
         val spec = ExternalAI.importWidget(all).spec
         assertEquals(listOf("small", "medium"), spec.layoutFamilies.map { it.raw })

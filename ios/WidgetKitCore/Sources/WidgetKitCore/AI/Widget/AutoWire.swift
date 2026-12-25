@@ -867,13 +867,43 @@ public enum AutoWire {
                 seen.append(frame)
                 planned.append(Planned(frame: frame, action: action, mirror: item.mirror, element: symbol ?? "glyph"))
             }
-            add(planned)
+            add(Self.separated(planned))
         }
 
-        /// A tap area at least 36 units on each side.
+        /// The smallest tap area on each side (ADR-047).
+        static let minimumTap: Double = 44
+
+        /// Tap areas that grew over a neighbor meet halfway, so one tap never has two actions.
+        static func separated(_ planned: [Planned]) -> [Planned] {
+            var result = planned
+            for first in result.indices {
+                for second in result.indices where second > first {
+                    let (a, b) = (result[first].frame, result[second].frame)
+                    guard [a.w, a.h, b.w, b.h].allSatisfy({ $0 <= minimumTap }),
+                          a.x < b.x + b.w, b.x < a.x + a.w, a.y < b.y + b.h, b.y < a.y + a.h else { continue }
+                    let dx = (b.x + b.w / 2) - (a.x + a.w / 2)
+                    let dy = (b.y + b.h / 2) - (a.y + a.h / 2)
+                    guard dx != 0 || dy != 0 else { continue }
+                    let (low, high) = (abs(dx) >= abs(dy) ? dx : dy) > 0 ? (first, second) : (second, first)
+                    if abs(dx) >= abs(dy) {
+                        let (left, right) = (result[low].frame, result[high].frame)
+                        let edge = (left.x + left.w + right.x) / 2
+                        result[low].frame = Frame(x: left.x, y: left.y, w: edge - left.x, h: left.h)
+                        result[high].frame = Frame(x: edge, y: right.y, w: right.x + right.w - edge, h: right.h)
+                    } else {
+                        let (top, bottom) = (result[low].frame, result[high].frame)
+                        let edge = (top.y + top.h + bottom.y) / 2
+                        result[low].frame = Frame(x: top.x, y: top.y, w: top.w, h: edge - top.y)
+                        result[high].frame = Frame(x: bottom.x, y: edge, w: bottom.w, h: bottom.y + bottom.h - edge)
+                    }
+                }
+            }
+            return result
+        }
+
         static func padded(_ frame: Frame) -> Frame {
-            let width = max(frame.w, 36)
-            let height = max(frame.h, 36)
+            let width = max(frame.w, minimumTap)
+            let height = max(frame.h, minimumTap)
             return Frame(x: frame.x + frame.w / 2 - width / 2, y: frame.y + frame.h / 2 - height / 2, w: width, h: height)
         }
 

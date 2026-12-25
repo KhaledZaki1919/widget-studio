@@ -87,6 +87,22 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.zip-archive, com.pkware.zip-archive]
+          # What the app itself shares (ADR-036, ADR-047): tapping one in a chat or Files opens the app and adds it.
+          - CFBundleTypeName: Widget Studio design
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.khaled.widgetstudio.design, com.khaled.widgetstudio.backup]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.khaled.widgetstudio.design
+            UTTypeDescription: Widget Studio design
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [widgetstudio]
+          - UTTypeIdentifier: com.khaled.widgetstudio.backup
+            UTTypeDescription: Widget Studio backup
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [wsbackup]
         LSSupportsOpeningDocumentsInPlace: false
         # Localized in Resources/InfoPlist.xcstrings.
         NSLocationWhenInUseUsageDescription: "يُستخدم موقعك لعرض الطقس ومواقيت الصلاة واتجاه القبلة في الويدجت."

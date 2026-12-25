@@ -76,9 +76,7 @@ struct ShareDesignView: View {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("share", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let base = Self.fileName(design.name)
-        let image = design.imageFile.flatMap { designs.store.imageData(named: $0) }
-        let fileURL = folder.appendingPathComponent(base + ".widgetstudio")
-        if (try? DesignSharing.encode(design, image: image).write(to: fileURL)) != nil { file = fileURL }
+        file = try? designs.shareFile([design], name: base)
         if let png = renderPicture() {
             let pictureURL = folder.appendingPathComponent(base + ".png")
             if (try? png.write(to: pictureURL)) != nil { picture = pictureURL }

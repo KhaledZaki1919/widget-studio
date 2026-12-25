@@ -21,9 +21,11 @@ public enum BulkImport {
     }
 
     public struct Failure: Sendable, Equatable, Identifiable {
-        public var id: String { name }
+        public let id = UUID()
         public let name: String
         public let error: ExternalAI.ImportError
+
+        public static func == (left: Failure, right: Failure) -> Bool { left.name == right.name && left.error == right.error }
 
         public init(name: String, error: ExternalAI.ImportError) {
             self.name = name
@@ -37,6 +39,12 @@ public enum BulkImport {
         /// The layout was repaired or the post-pass wired something.
         public let fixed: Bool
         public let needsEditing: Bool
+
+        public init(design: SavedDesign, fixed: Bool = false, needsEditing: Bool = false) {
+            self.design = design
+            self.fixed = fixed
+            self.needsEditing = needsEditing
+        }
     }
 
     public struct Summary: Sendable, Equatable {
@@ -44,6 +52,8 @@ public enum BulkImport {
         public var failed: [Failure] = []
         /// Identical to a design already saved.
         public var duplicates: [String] = []
+        /// The sources not tried, because the import was stopped.
+        public var skipped: [String] = []
 
         public init() {}
 
@@ -111,18 +121,20 @@ public enum BulkImport {
     // MARK: Files
 
     /// The `Source`s in one file's bytes: a zip by its signature, anything else as text.
-    public static func sources(data: Data, name: String) throws -> [Source] {
+    /// A bad file inside a zip is reported by name; the others still come in (ADR-047).
+    public static func contents(data: Data, name: String) throws -> (sources: [Source], failed: [Failure]) {
         guard data.count <= maxTotalBytes else { throw ZipError.tooLarge }
         if data.starts(with: [0x50, 0x4B, 0x03, 0x04]) || data.starts(with: [0x50, 0x4B, 0x05, 0x06]) {
             var result: [Source] = []
-            for entry in try zipEntries(data) {
+            let zip = try readZip(data)
+            for entry in zip.entries {
                 result += sources(text: entry.text, name: entry.name)
                 guard result.count <= maxFiles else { throw ZipError.tooManyFiles }
             }
-            guard !result.isEmpty else { throw ExternalAI.ImportError.invalid("No JSON files in archive") }
-            return result
+            guard !result.isEmpty || !zip.failed.isEmpty else { throw ExternalAI.ImportError.invalid("No JSON files in archive") }
+            return (result, zip.failed)
         }
-        return sources(text: decoded(data), name: name)
+        return (sources(text: decoded(data), name: name), [])
     }
 
     public static func sources(text: String, name: String) -> [Source] {
@@ -139,22 +151,35 @@ public enum BulkImport {
         return String(decoding: data, as: UTF8.self)
     }
 
+    /// What was read: AI designs still to check, and shared designs or backups (ADR-036) ready to add.
+    public struct Loaded: Sendable {
+        public var sources: [Source] = []
+        public var failed: [Failure] = []
+        public var shared: [(design: SavedDesign, image: Data?)] = []
+    }
+
     /// Everything importable at `urls`: files, zips and folders (nested too), with limits.
-    public static func load(urls: [URL]) -> (sources: [Source], failed: [Failure]) {
+    public static func load(urls: [URL]) -> Loaded {
+        var shared: [(design: SavedDesign, image: Data?)] = []
         var sources: [Source] = []
         var failed: [Failure] = []
         var total = 0
         var expanded = 0
+        var overLimit = 0
 
         func read(_ url: URL, name: String) {
-            guard sources.count + failed.count < maxFiles else { return }
+            guard sources.count + failed.count < maxFiles else {
+                overLimit += 1
+                return
+            }
             guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
                   values.isRegularFile == true, values.isSymbolicLink != true,
                   let size = values.fileSize else {
                 failed.append(Failure(name: name, error: .unreadable))
                 return
             }
-            guard size <= maxTotalBytes - total else {
+            let isShared = sharedExtensions.contains(url.pathExtension.lowercased())
+            guard isShared ? size <= DesignSharing.maxFileBytes : size <= maxTotalBytes - total else {
                 failed.append(Failure(name: name, error: .tooLarge))
                 return
             }
@@ -167,16 +192,31 @@ public enum BulkImport {
                 failed.append(Failure(name: name, error: .unreadable))
                 return
             }
+            if isShared || DesignSharing.recognizes(data) {
+                do {
+                    let restored = try DesignSharing.restore(data)
+                    shared += restored.designs.map { (design: $0.0, image: $0.1) }
+                    if restored.skipped > 0 {
+                        failed.append(Failure(name: name, error: .invalid("\(restored.skipped) designs in this file aren't valid")))
+                    }
+                } catch DesignSharing.ImportError.newerVersion {
+                    failed.append(Failure(name: name, error: .invalid("this file comes from a newer version of Widget Studio")))
+                } catch {
+                    failed.append(Failure(name: name, error: .invalid("this file isn't a Widget Studio design or backup")))
+                }
+                return
+            }
             total += data.count
             if total > maxTotalBytes {
                 failed.append(Failure(name: name, error: .tooLarge))
                 return
             }
             do {
-                let loaded = try Self.sources(data: data, name: name)
-                expanded += loaded.reduce(0) { $0 + $1.text.utf8.count }
-                guard expanded <= maxTotalBytes, sources.count + loaded.count <= maxFiles else { throw ZipError.tooLarge }
-                sources += loaded
+                let loaded = try contents(data: data, name: name)
+                expanded += loaded.sources.reduce(0) { $0 + $1.text.utf8.count }
+                guard expanded <= maxTotalBytes, sources.count + loaded.sources.count <= maxFiles else { throw ZipError.tooLarge }
+                sources += loaded.sources
+                failed += loaded.failed
             } catch let error as ExternalAI.ImportError {
                 failed.append(Failure(name: name, error: error))
             } catch ZipError.tooLarge, ZipError.tooManyFiles {
@@ -194,16 +234,20 @@ public enum BulkImport {
             if isFolder.boolValue {
                 let walker = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])
                 while let file = walker?.nextObject() as? URL {
-                    guard ["json", "zip"].contains(file.pathExtension.lowercased()) else { continue }
-                    read(file, name: file.path.replacingOccurrences(of: url.path + "/", with: ""))
+                    guard (["json", "zip"] + sharedExtensions).contains(file.pathExtension.lowercased()) else { continue }
+                    read(file, name: file.resolvingSymlinksInPath().path.replacingOccurrences(of: url.resolvingSymlinksInPath().path + "/", with: ""))
                 }
             } else {
                 read(url, name: url.lastPathComponent)
             }
         }
-        if sources.count > maxFiles { sources = Array(sources.prefix(maxFiles)) }
-        return (sources, failed)
+        if overLimit > 0 {
+            failed.append(Failure(name: "+\(overLimit)", error: .invalid("over the limit of \(maxFiles) files in one import; import these separately")))
+        }
+        return Loaded(sources: sources, failed: failed, shared: shared)
     }
+
+    private static let sharedExtensions = [DesignSharing.designExtension, DesignSharing.backupExtension]
 
     // MARK: Zip
 
@@ -213,9 +257,9 @@ public enum BulkImport {
         return !name.split(separator: "/").contains("..")
     }
 
-    /// The `.json` files in a zip, nested folders too. Other files are ignored; a name that tries to
-    /// leave the archive fails the whole zip, and so do the limits.
-    public static func zipEntries(_ data: Data) throws -> [Source] {
+    /// The `.json` files in a zip, nested folders too. Other files are ignored. A damaged file, an unsafe
+    /// path or a repeated name fails on its own; a broken archive or a limit fails the whole zip.
+    public static func readZip(_ data: Data) throws -> (entries: [Source], failed: [Failure]) {
         guard data.count <= maxTotalBytes else { throw ZipError.tooLarge }
         let bytes = [UInt8](data)
         func u16(_ at: Int) -> Int { Int(bytes[at]) | Int(bytes[at + 1]) << 8 }
@@ -233,6 +277,8 @@ public enum BulkImport {
         guard count <= maxFiles * 5 else { throw ZipError.tooManyFiles }
 
         var entries: [Source] = []
+        var failed: [Failure] = []
+        var names = Set<String>()
         var total = 0
         for _ in 0..<count {
             guard cursor + 46 <= bytes.count, u32(cursor) == 0x0201_4B50 else { throw ZipError.notAZip }
@@ -248,33 +294,53 @@ public enum BulkImport {
             let name = String(decoding: bytes[(cursor + 46)..<(cursor + 46 + nameLength)], as: UTF8.self)
             cursor += 46 + nameLength + extra + comment
 
-            guard isSafe(name) else { throw ExternalAI.ImportError.invalid("unsafe path in the zip: \(name)") }
+            func reject(_ reason: String) { failed.append(Failure(name: name, error: .invalid(reason))) }
+            guard isSafe(name) else {
+                reject("unsafe path in the zip")
+                continue
+            }
             let leaf = name.split(separator: "/").last.map(String.init) ?? name
             guard !name.hasSuffix("/"), !name.hasPrefix("__MACOSX/"), !leaf.hasPrefix("."), leaf.lowercased().hasSuffix(".json") else { continue }
-            guard entries.count < maxFiles else { throw ZipError.tooManyFiles }
-            guard flags & 1 == 0 else { throw ZipError.encrypted }
+            guard entries.count + failed.count < maxFiles else { throw ZipError.tooManyFiles }
+            guard names.insert(name.lowercased()).inserted else {
+                reject("another file in the zip has the same name")
+                continue
+            }
+            guard flags & 1 == 0 else {
+                reject("the file is encrypted")
+                continue
+            }
             total += size
             guard total <= maxTotalBytes, size <= maxTotalBytes else { throw ZipError.tooLarge }
-            guard offset + 30 <= bytes.count, u32(offset) == 0x0403_4B50 else { throw ZipError.notAZip }
+            guard offset + 30 <= bytes.count, u32(offset) == 0x0403_4B50 else {
+                reject("the file is damaged")
+                continue
+            }
             let start = offset + 30 + u16(offset + 26) + u16(offset + 28)
             guard start + compressed <= u32(end + 16), u16(offset + 8) == method, u16(offset + 6) == flags,
                   u16(offset + 26) == nameLength, !name.utf8.contains(0),
                   bytes[(offset + 30)..<(offset + 30 + nameLength)].elementsEqual(name.utf8),
-                  method != 0 || size == compressed else { throw ZipError.notAZip }
-            let stored = Array(bytes[start..<(start + compressed)])
-            let content: [UInt8]
-            switch method {
-            case 0: content = stored
-            case 8: content = try inflate(stored, size: size)
-            default: throw ExternalAI.ImportError.invalid("unsupported compression in \(name)")
+                  method != 0 || size == compressed else {
+                reject("the file is damaged")
+                continue
             }
-            entries.append(Source(name: name, text: decoded(Data(content))))
+            let stored = Array(bytes[start..<(start + compressed)])
+            switch method {
+            case 0: entries.append(Source(name: name, text: decoded(Data(stored))))
+            case 8:
+                if let content = inflate(stored, size: size) {
+                    entries.append(Source(name: name, text: decoded(Data(content))))
+                } else {
+                    reject("the file is damaged")
+                }
+            default: reject("unsupported compression")
+            }
         }
-        return entries
+        return (entries, failed)
     }
 
     /// Raw DEFLATE, into exactly the size the archive declares (so a bomb can't grow past it).
-    static func inflate(_ input: [UInt8], size: Int) throws -> [UInt8] {
+    static func inflate(_ input: [UInt8], size: Int) -> [UInt8]? {
         guard size > 0 else { return [] }
         var output = [UInt8](repeating: 0, count: size + 1)
         let written = input.withUnsafeBufferPointer { source -> Int in
@@ -283,25 +349,29 @@ public enum BulkImport {
                 return compression_decode_buffer(into, size + 1, from, input.count, nil, COMPRESSION_ZLIB)
             }
         }
-        guard written == size else { throw ExternalAI.ImportError.invalid("a file in the zip is damaged") }
+        guard written == size else { return nil }
         output.removeLast()
         return output
     }
 
     // MARK: The pipeline
 
-    /// What makes two designs the same: everything but ids and dates.
-    public static func fingerprint(spec: WidgetSpec, colors: [String: String]) -> String {
-        var plain = spec
-        plain.id = ""
+    /// What makes two designs the same: everything but ids and dates. The other screen's layouts count too.
+    public static func fingerprint(spec: WidgetSpec, colors: [String: String], parked: [String: WidgetSpec]? = nil) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        let body = (try? encoder.encode(plain)).map { String(decoding: $0, as: UTF8.self) } ?? ""
-        return body + colors.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
+        func body(_ spec: WidgetSpec) -> String {
+            var plain = spec
+            plain.id = ""
+            return (try? encoder.encode(plain)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+        }
+        let others = (parked ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key):\(body($0.value))" }.joined()
+        return body(spec) + others + colors.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
     }
 
     /// Runs every source through the import pipeline. Duplicates of `existing` (or of an earlier
-    /// source) are skipped; a new design with a taken name gets " (2)".
+    /// source) are skipped; a new design with a taken name gets " (2)". Cancelling the task keeps what is done
+    /// and counts the rest in `skipped`.
     public static func run(_ sources: [Source], existing: [SavedDesign], language: String, size: SizeChoice = .auto,
                            progress: (Int) -> Void = { _ in }) -> Summary {
         var summary = Summary()
@@ -309,13 +379,17 @@ public enum BulkImport {
             summary.failed.append(Failure(name: "Import", error: .tooLarge))
             return summary
         }
-        var seen = Set(existing.map { fingerprint(spec: $0.spec, colors: $0.colors) })
+        var seen = Set(existing.map { fingerprint(spec: $0.spec, colors: $0.colors, parked: $0.parked) })
         var names = Set(existing.map(\.name))
         for (index, source) in sources.enumerated() {
+            if Task.isCancelled {
+                summary.skipped = sources[index...].map(\.name)
+                break
+            }
             progress(index)
             do {
                 let widget = try ExternalAI.importWidget(source.text, size: size)
-                guard seen.insert(fingerprint(spec: widget.spec, colors: widget.colors)).inserted else {
+                guard seen.insert(fingerprint(spec: widget.spec, colors: widget.colors, parked: widget.parked)).inserted else {
                     summary.duplicates.append(source.name)
                     continue
                 }
@@ -331,7 +405,7 @@ public enum BulkImport {
                 summary.failed.append(Failure(name: source.name, error: .noJSON))
             }
         }
-        progress(sources.count)
+        progress(sources.count - summary.skipped.count)
         return summary
     }
 

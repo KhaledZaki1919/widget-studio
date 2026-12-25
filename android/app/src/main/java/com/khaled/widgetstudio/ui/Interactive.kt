@@ -54,6 +54,7 @@ import androidx.health.connect.client.PermissionController
 import com.khaled.widgetstudio.ai.BulkImport
 import com.khaled.widgetstudio.ai.ExternalAI
 import com.khaled.widgetstudio.data.MediaHub
+import com.khaled.widgetstudio.design.DesignSharing
 import com.khaled.widgetstudio.design.DesignStore
 import com.khaled.widgetstudio.design.InteractiveSummary
 import com.khaled.widgetstudio.design.LayerEditing
@@ -252,17 +253,36 @@ fun needsPermissions(context: Context, specs: List<WidgetSpec>): Boolean =
 data class BulkRequest(val uris: List<Uri> = emptyList(), val folder: Uri? = null, val text: String? = null)
 
 /** The sources behind a request, with what couldn't be read. */
-private fun load(context: Context, request: BulkRequest): Pair<List<BulkImport.Source>, List<BulkImport.Failure>> {
+private class Loaded(val sources: List<BulkImport.Source>, val failed: List<BulkImport.Failure>, val shared: List<Pair<SavedDesign, ByteArray?>>)
+
+private fun load(context: Context, request: BulkRequest): Loaded {
+    val shared = mutableListOf<Pair<SavedDesign, ByteArray?>>()
+    var overLimit = 0
     val sources = mutableListOf<BulkImport.Source>()
     val failed = mutableListOf<BulkImport.Failure>()
     var total = 0L
     fun read(uri: Uri, name: String) {
-        if (sources.size >= BulkImport.MAX_FILES) return
+        if (sources.size + failed.size >= BulkImport.MAX_FILES) {
+            overLimit++
+            return
+        }
         try {
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IllegalStateException()
+            // What the app itself shares: a design file or a backup (ADR-036, ADR-047).
+            if (DesignSharing.recognizes(bytes)) {
+                val restored = DesignSharing.restore(bytes)
+                shared += restored.designs
+                if (restored.skipped > 0) failed += BulkImport.Failure(name, ExternalAI.ImportError.Invalid("${restored.skipped} designs in this file aren't valid"))
+                return
+            }
             total += bytes.size
             if (total > BulkImport.MAX_TOTAL_BYTES) throw ExternalAI.ImportError.TooLarge
-            sources += BulkImport.sources(bytes, name)
+            val contents = BulkImport.contents(bytes, name)
+            if (sources.size + contents.sources.size > BulkImport.MAX_FILES) throw ExternalAI.ImportError.TooLarge
+            sources += contents.sources
+            failed += contents.failed
+        } catch (error: DesignSharing.ImportException) {
+            failed += BulkImport.Failure(name, ExternalAI.ImportError.Invalid(error.message ?: "not a valid design"))
         } catch (error: ExternalAI.ImportError) {
             failed += BulkImport.Failure(name, error)
         } catch (error: Exception) {
@@ -273,13 +293,14 @@ private fun load(context: Context, request: BulkRequest): Pair<List<BulkImport.S
         for (file in folder.listFiles()) {
             val name = file.name ?: continue
             if (file.isDirectory) walk(file, "$prefix$name/")
-            else if (name.lowercase().endsWith(".json") || name.lowercase().endsWith(".zip")) read(file.uri, prefix + name)
+            else if (listOf(".json", ".zip", ".widgetstudio", ".wsbackup").any(name.lowercase()::endsWith)) read(file.uri, prefix + name)
         }
     }
     for (uri in request.uris) read(uri, DocumentFile.fromSingleUri(context, uri)?.name ?: uri.lastPathSegment ?: "file")
     request.folder?.let { uri -> DocumentFile.fromTreeUri(context, uri)?.let { walk(it, "") } }
     request.text?.let { sources += BulkImport.sources(it, "1") }
-    return sources.take(BulkImport.MAX_FILES) to failed
+    if (overLimit > 0) failed += BulkImport.Failure("+$overLimit", ExternalAI.ImportError.Invalid("over the limit of ${BulkImport.MAX_FILES} files in one import; import these separately"))
+    return Loaded(sources, failed, shared)
 }
 
 /** Bulk import (ADR-027): progress, then what happened. Valid designs are already in My widgets. */
@@ -293,15 +314,31 @@ fun BulkImportScreen(request: BulkRequest, onOpen: (SavedDesign) -> Unit, onClos
     var summary by remember { mutableStateOf<BulkImport.Summary?>(null) }
     var unread by remember { mutableStateOf(emptyList<BulkImport.Failure>()) }
     var copied by remember { mutableStateOf(false) }
-    LaunchedEffect(request) {
+    val stopped = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    /** The sources to try again; null for the first round. */
+    var retrying by remember { mutableStateOf<Set<String>?>(null) }
+    var round by remember { mutableIntStateOf(0) }
+    LaunchedEffect(request, round) {
+        val before = summary
+        summary = null
+        copied = false
+        done = 0
+        stopped.set(false)
         val result = withContext(Dispatchers.IO) {
             val store = DesignStore.get(context)
-            val (sources, failed) = load(context, request)
-            unread = failed
+            val loaded = load(context, request)
+            val names = retrying
+            val sources = if (names == null) loaded.sources else loaded.sources.filter { it.name in names }
+            unread = loaded.failed
             total = sources.size
-            val outcome = BulkImport.run(sources, store.designs.value, language) { done = it }
+            val outcome = BulkImport.run(sources, store.designs.value, language, isStopped = stopped::get) { done = it }
             outcome.added.forEach { store.save(it.design) }
-            outcome
+            val restored = store.restoreShared(loaded.shared)
+            outcome.copy(
+                added = (before?.added ?: emptyList()) + outcome.added + restored.added.map { BulkImport.Added(it, fixed = false, needsEditing = false) },
+                // Shared designs added in the first round aren't duplicates in the second.
+                duplicates = if (before == null) outcome.duplicates + List(restored.duplicates) { "" } else before.duplicates + outcome.duplicates,
+            )
         }
         Widgets.updateAll(context)
         summary = result
@@ -316,6 +353,7 @@ fun BulkImportScreen(request: BulkRequest, onOpen: (SavedDesign) -> Unit, onClos
             if (result == null) {
                 LinearProgressIndicator(progress = { if (total > 0) done.toFloat() / total else 0f }, modifier = Modifier.fillMaxWidth())
                 Text("$done / $total", style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = { stopped.set(true) }) { Text(tr("Stop", "إيقاف")) }
             } else {
                 val failed = unread + result.failed
                 SectionCard {
@@ -323,6 +361,11 @@ fun BulkImportScreen(request: BulkRequest, onOpen: (SavedDesign) -> Unit, onClos
                     if (result.fixedCount > 0) Text(tr("${result.fixedCount} fixed automatically", "أُصلح ${result.fixedCount} تلقائيًا"))
                     if (result.duplicates.isNotEmpty()) Text(tr("${result.duplicates.size} skipped as duplicates", "تُخطي ${result.duplicates.size} لأنها مكررة"))
                     if (failed.isNotEmpty()) Text(tr("${failed.size} failed", "فشل ${failed.size}"), color = MaterialTheme.colorScheme.error)
+                    if (result.skipped.isNotEmpty()) Text(tr("${result.skipped.size} not imported (stopped)", "لم يُستورد ${result.skipped.size} (تم الإيقاف)"))
+                    if (failed.isNotEmpty() || result.skipped.isNotEmpty()) OutlinedButton(onClick = {
+                        retrying = (failed.map { it.name } + result.skipped).toSet()
+                        round++
+                    }) { Text(tr("Try the failed ones again", "أعد محاولة ما فشل")) }
                 }
                 if (result.added.isNotEmpty()) SectionCard {
                     result.added.forEach { item ->

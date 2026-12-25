@@ -58,7 +58,8 @@ struct RefreshEngineTests {
         let device = try #require(BatteryReading(level: 0.40, charging: false, measured: now))
         let exact = try #require(BatteryReading.exact(shortcut: 42, charging: false, measured: now.addingTimeInterval(-600)))
         #expect(device.refined(by: exact).level == 0.42 && device.refined(by: exact).exact == true)
-        #expect(device.refined(by: exact).measured == now)
+        // The read orders the cache; the number keeps the precise sample's own time (ADR-047).
+        #expect(device.refined(by: exact).measured == now && device.refined(by: exact).levelMeasured == exact.measured)
         #expect(device.refined(by: nil) == device)
         let far = try #require(BatteryReading.exact(shortcut: 47, charging: false, measured: now))
         let old = try #require(BatteryReading.exact(shortcut: 42, charging: false, measured: now.addingTimeInterval(-7300)))
@@ -70,7 +71,48 @@ struct RefreshEngineTests {
         #expect(BatteryReading.exact(shortcut: 101, charging: nil, measured: now) == nil)
         // Readings cached by earlier versions have no `exact`.
         let legacy = try JSONDecoder().decode(BatteryReading.self, from: Data(#"{"level":0.4,"measured":0}"#.utf8))
-        #expect(legacy.exact == nil)
+        #expect(legacy.exact == nil && legacy.levelMeasured == legacy.measured)
+    }
+
+    /// The brief's battery case: exact 49% at 10:00, rounded 50% later (ADR-047).
+    @Test func aRoundedReadingNeverRenewsAnExactOne() throws {
+        let ten = Date(timeIntervalSince1970: 36_000)
+        let exact = try #require(BatteryReading.exact(shortcut: 49, charging: false, measured: ten))
+        func device(_ level: Double, minutes: Double, charging: Bool = false) throws -> BatteryReading {
+            try #require(BatteryReading(level: level, charging: charging, measured: ten.addingTimeInterval(minutes * 60)))
+        }
+        for minutes in [30.0, 45, 60, 119] {
+            let shown = try device(0.5, minutes: minutes).refined(by: exact)
+            #expect(shown.level == 0.49 && shown.levelMeasured == ten, "\(minutes)")
+        }
+        // Refining what was already refined can't extend it either.
+        let twice = try device(0.5, minutes: 90).refined(by: try device(0.5, minutes: 30).refined(by: exact))
+        #expect(twice.levelMeasured <= ten.addingTimeInterval(1800))
+        // At two hours the precise level is over, and the device's own reading is used.
+        #expect(try device(0.5, minutes: 120).refined(by: exact).level == 0.5)
+        #expect(try device(0.5, minutes: 30, charging: true).refined(by: exact).level == 0.5)
+        // A cached refined reading ends with its precise sample.
+        let cached = try device(0.5, minutes: 118).refined(by: exact)
+        #expect(cached.usable(at: ten.addingTimeInterval(119 * 60)) && !cached.usable(at: ten.addingTimeInterval(121 * 60)))
+    }
+
+    /// Text, progress, icon and charging agree on every level; an unknown level shows no number.
+    @Test func batteryLevelsAgreeEverywhere() throws {
+        let spec = try #require(TemplateLibrary.template(id: "mono.countdown.trip"))
+        for (percent, icon) in [(0, "battery.0"), (1, "battery.0"), (20, "battery.25"), (49, "battery.50"), (50, "battery.50"),
+                                (51, "battery.50"), (87, "battery.75"), (100, "battery.100")] {
+            let reading = try #require(BatteryReading.exact(shortcut: Double(percent), charging: true, measured: .now))
+            var data = DataSnapshot()
+            data.batteryLevel = reading.level
+            data.live = ["battery.symbol": .text(DeviceFormat.batterySymbol(reading.level)), "battery.charging": .text("1")]
+            let resolver = BindingResolver(spec: spec, context: RenderContext(date: .now, language: "en", data: data))
+            #expect(resolver.render("{{battery.level}}%") == "\(percent)%")
+            #expect(resolver.number("{{battery.level}}") == Double(percent) / 100)
+            #expect(resolver.render("{{battery.symbol}}") == icon)
+        }
+        let unknown = BindingResolver(spec: spec, context: RenderContext(date: .now, language: "en", data: DataSnapshot()))
+        #expect(unknown.render("{{battery.level}}%") == "--%" && unknown.number("{{battery.level}}") == nil)
+        #expect(!unknown.isSatisfied("{{battery.level}} < 0.2") && !unknown.isSatisfied("{{battery.level}} == 50"))
     }
 
     @Test func measurementOrderingAndExpiry() throws {

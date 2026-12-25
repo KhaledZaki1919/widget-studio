@@ -69,6 +69,8 @@ struct BulkImportView: View {
     @State private var failedToLoad: [BulkImport.Failure] = []
     @State private var opened: SavedDesign?
     @State private var fixCopied = false
+    /// The import in progress; Stop cancels it and keeps what is done.
+    @State private var working: Task<BulkImport.Summary, Never>?
     private let language = RenderContext.preferredLanguage
 
     private var failed: [BulkImport.Failure] { failedToLoad + (summary?.failed ?? []) }
@@ -81,6 +83,11 @@ struct BulkImportView: View {
                 VStack(spacing: 12) {
                     ProgressView(value: Double(done), total: Double(max(total, 1)))
                     Text("bulk.progress \(done) \(total)").font(.footnote).foregroundStyle(.secondary)
+                    if let working {
+                        Button("create.batch.stop", role: .destructive) { working.cancel() }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("ax.bulk.stop")
+                    }
                 }
                 .padding(32)
                 .accessibilityIdentifier("ax.bulk.progress")
@@ -94,25 +101,34 @@ struct BulkImportView: View {
         }
     }
 
-    private func run() async {
+    /// Reads and imports everything, or only the sources in `names` again.
+    private func run(retrying names: Set<String>? = nil) async {
         let request = request
         let existing = designs.designs
         let language = language
-        let (sources, unread) = await Task.detached(priority: .userInitiated) { () -> ([BulkImport.Source], [BulkImport.Failure]) in
-            var (sources, unread) = BulkImport.load(urls: request.urls)
-            if let text = request.text { sources += BulkImport.sources(text: text, name: "1") }
-            return (sources, unread)
+        let before = summary
+        summary = nil
+        done = 0
+        total = 0
+        let loaded = await Task.detached(priority: .userInitiated) { () -> BulkImport.Loaded in
+            var loaded = BulkImport.load(urls: request.urls)
+            if let text = request.text { loaded.sources += BulkImport.sources(text: text, name: "1") }
+            if let names { loaded.sources.removeAll { !names.contains($0.name) } }
+            return loaded
         }.value
-        failedToLoad = unread
-        total = sources.count
-        let result = await Task.detached(priority: .userInitiated) { () -> BulkImport.Summary in
+        failedToLoad = loaded.failed
+        total = loaded.sources.count
+        let sources = loaded.sources
+        let work = Task.detached(priority: .userInitiated) { () -> BulkImport.Summary in
             BulkImport.run(sources, existing: existing, language: language) { index in
                 Task { @MainActor in done = index }
             }
-        }.value
-        var finished = result
+        }
+        working = work
+        var finished = await work.value
+        working = nil
         var saved: [BulkImport.Added] = []
-        for item in result.added {
+        for item in finished.added {
             do {
                 try designs.save(item.design, newPhoto: nil)
                 saved.append(item)
@@ -120,7 +136,16 @@ struct BulkImportView: View {
                 finished.failed.append(BulkImport.Failure(name: item.design.name, error: .unreadable))
             }
         }
-        finished.added = saved
+        let restored = designs.restore(loaded.shared)
+        saved += restored.added.map { BulkImport.Added(design: $0) }
+        finished.failed += restored.failed.map { BulkImport.Failure(name: $0, error: .unreadable) }
+        finished.added = (before?.added ?? []) + saved
+        // Shared designs added in the first round aren't duplicates in the second.
+        if let before {
+            finished.duplicates = before.duplicates + finished.duplicates
+        } else {
+            finished.duplicates += Array(repeating: "", count: restored.duplicates)
+        }
         summary = finished
         await WidgetPermissions.request(for: saved.map(\.design.spec), live: live)
     }
@@ -134,6 +159,16 @@ struct BulkImportView: View {
                 if !summary.duplicates.isEmpty { Label("bulk.duplicates \(summary.duplicates.count)", systemImage: "equal.circle") }
                 if !failed.isEmpty {
                     Label("bulk.failed \(failed.count)", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                }
+                if !summary.skipped.isEmpty { Label("bulk.skipped \(summary.skipped.count)", systemImage: "pause.circle") }
+                if !failed.isEmpty || !summary.skipped.isEmpty {
+                    Button {
+                        let names = Set(failed.map(\.name) + summary.skipped)
+                        Task { await run(retrying: names) }
+                    } label: {
+                        Label("bulk.retry", systemImage: "arrow.clockwise")
+                    }
+                    .accessibilityIdentifier("ax.bulk.retry")
                 }
             }
             if !summary.added.isEmpty {

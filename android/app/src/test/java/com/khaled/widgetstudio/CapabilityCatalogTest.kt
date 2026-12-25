@@ -138,11 +138,12 @@ class CapabilityCatalogTest {
     @Test
     fun bulkImportSplitsAndReadsZips() {
         val folder = File("../../ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/Bulk")
-        val names = BulkImport.zipEntries(File(folder, "nested.zip").readBytes()).map { it.name }.sorted()
+        val names = BulkImport.readZip(File(folder, "nested.zip").readBytes()).sources.map { it.name }.sorted()
         assertEquals(listOf("a.json", "deep/er/c.json", "deep/stored.json"), names)
+        // An unsafe path fails on its own, or the system refuses the archive; it never comes in.
         try {
-            BulkImport.zipEntries(File(folder, "traversal.zip").readBytes())
-            fail("a traversal path must fail the zip")
+            val read = BulkImport.readZip(File(folder, "traversal.zip").readBytes())
+            assertTrue(read.failed.isNotEmpty() && read.sources.all { BulkImport.isSafe(it.name) })
         } catch (error: ExternalAI.ImportError) {
             assertTrue(error is ExternalAI.ImportError.Invalid)
         }
@@ -154,6 +155,8 @@ class CapabilityCatalogTest {
         assertEquals(1, summary.added.size)
         assertEquals(listOf("2"), summary.duplicates)
         assertEquals(listOf("3"), summary.failed.map { it.name })
+        val stopped = BulkImport.run(listOf(BulkImport.Source("1", reply)), emptyList(), "en", isStopped = { true })
+        assertEquals(listOf("1"), stopped.skipped)
     }
 
     @Test

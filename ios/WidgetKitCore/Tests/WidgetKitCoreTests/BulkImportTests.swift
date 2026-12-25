@@ -15,15 +15,17 @@ struct BulkImportTests {
 
     @Test func independentDestinationsAndPartialFailure() throws {
         let bytes = try Data(contentsOf: Self.folder.appendingPathComponent("destinations.zip"))
-        let files = try BulkImport.sources(data: bytes, name: "widgets.zip")
+        let files = try BulkImport.contents(data: bytes, name: "widgets.zip").sources
         let result = BulkImport.run(files, existing: [], language: "en")
         #expect(result.added.map(\.design.spec.family) == [.small, .inline])
         #expect(Set(result.added.map(\.design.id)).count == 2)
         #expect(result.failed.map(\.name) == ["broken.json"])
         var damaged = bytes
         damaged[30] = 46
-        #expect(throws: BulkImport.ZipError.self) { try BulkImport.zipEntries(damaged) }
-        #expect(throws: BulkImport.ZipError.self) { try BulkImport.zipEntries(Data(count: BulkImport.maxTotalBytes + 1)) }
+        // One damaged file is reported; the others still come in (ADR-047).
+        let partial = try BulkImport.readZip(damaged)
+        #expect(partial.failed.count == 1 && partial.entries.count == files.count - 1)
+        #expect(throws: BulkImport.ZipError.self) { try BulkImport.readZip(Data(count: BulkImport.maxTotalBytes + 1)) }
     }
 
     @Test func splitsArraysAndObjectsInARow() {
@@ -38,7 +40,7 @@ struct BulkImportTests {
 
     @Test func readsNestedZipsAndIgnoresOtherFiles() throws {
         let data = try Data(contentsOf: Self.folder.appendingPathComponent("nested.zip"))
-        let entries = try BulkImport.zipEntries(data)
+        let entries = try BulkImport.readZip(data).entries
         #expect(entries.map(\.name).sorted() == ["a.json", "deep/er/c.json", "deep/stored.json"])
         #expect(entries.allSatisfy { $0.text.contains("layers") })
     }
@@ -47,11 +49,13 @@ struct BulkImportTests {
         #expect(!BulkImport.isSafe("../x.json") && !BulkImport.isSafe("/etc/x.json") && !BulkImport.isSafe("a/../../x.json"))
         #expect(!BulkImport.isSafe("a\\x.json") && !BulkImport.isSafe("C:/x.json") && BulkImport.isSafe("a/b.json"))
         let data = try Data(contentsOf: Self.folder.appendingPathComponent("traversal.zip"))
-        #expect(throws: ExternalAI.ImportError.self) { try BulkImport.zipEntries(data) }
+        let zip = try BulkImport.readZip(data)
+        #expect(zip.failed.contains { $0.error == .invalid("unsafe path in the zip") })
+        #expect(zip.entries.allSatisfy { BulkImport.isSafe($0.name) })
     }
 
     @Test func aFileThatIsNoZipSaysSo() {
-        #expect(throws: BulkImport.ZipError.self) { try BulkImport.zipEntries(Data("PK\u{03}\u{04}broken".utf8)) }
+        #expect(throws: BulkImport.ZipError.self) { try BulkImport.readZip(Data("PK\u{03}\u{04}broken".utf8)) }
     }
 
     @Test func runAddsSkipsDuplicatesAndNumbersNames() throws {
@@ -67,6 +71,79 @@ struct BulkImportTests {
         // What is already saved counts too.
         let again = BulkImport.run([sources[0]], existing: summary.added.map(\.design), language: "en")
         #expect(again.added.isEmpty && again.duplicates == ["1"])
+    }
+
+    /// A stored (uncompressed) zip, so a test can repeat a name.
+    static func zip(_ files: [(name: String, text: String)]) -> Data {
+        var local = Data()
+        var central = Data()
+        func u16(_ value: Int) -> Data { Data([UInt8(value & 255), UInt8(value >> 8 & 255)]) }
+        func u32(_ value: Int) -> Data { u16(value & 0xFFFF) + u16(value >> 16) }
+        func join(_ parts: [Data]) -> Data { parts.reduce(Data(), +) }
+        for file in files {
+            let name = Data(file.name.utf8)
+            let body = Data(file.text.utf8)
+            let offset = local.count
+            let sizes = join([u32(body.count), u32(body.count), u16(name.count), u16(0)])
+            let shared = join([u16(0), u16(0), u32(0), u32(0), sizes])
+            local += join([u32(0x0403_4B50), u16(20), shared, name, body])
+            central += join([u32(0x0201_4B50), u16(20), u16(20), shared, u16(0), u16(0), u16(0), u32(0), u32(offset), name])
+        }
+        let counts = join([u32(0), u16(files.count), u16(files.count)])
+        return join([local, central, u32(0x0605_4B50), counts, u32(central.count), u32(local.count), u16(0)])
+    }
+
+    @Test func repeatedNamesInAZipAreReported() throws {
+        let zip = try BulkImport.readZip(Self.zip([("a.json", Self.widget), ("A.json", Self.widget), ("b.json", Self.widget)]))
+        #expect(zip.entries.map(\.name) == ["a.json", "b.json"])
+        #expect(zip.failed.map(\.name) == ["A.json"])
+    }
+
+    /// Nothing over the limit disappears without a word.
+    @Test func filesOverTheLimitAreReported() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for index in 0..<(BulkImport.maxFiles + 3) {
+            try "{}".write(to: folder.appendingPathComponent("\(index).json"), atomically: false, encoding: .utf8)
+        }
+        let loaded = BulkImport.load(urls: [folder])
+        #expect(loaded.sources.count == BulkImport.maxFiles && loaded.failed.map(\.name) == ["+3"])
+    }
+
+    @Test func designsThatDifferOnlyOnTheLockScreenAreNotDuplicates() throws {
+        let other = ExternalAITests.allSizes.replacingOccurrences(of: "\"size\":28,\"weight\":\"bold\"", with: "\"size\":24,\"weight\":\"bold\"")
+        #expect(other != ExternalAITests.allSizes)
+        let sources = [ExternalAITests.allSizes, other, other].enumerated().map { BulkImport.Source(name: "\($0.offset)", text: $0.element) }
+        let summary = BulkImport.run(sources, existing: [], language: "en")
+        #expect(summary.added.count == 2 && summary.duplicates == ["2"])
+    }
+
+    @Test func stoppingKeepsWhatIsDoneAndNamesTheRest() async {
+        let sources = (0..<3).map { BulkImport.Source(name: "\($0)", text: Self.widget) }
+        let task = Task { () -> BulkImport.Summary in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return BulkImport.run(sources, existing: [], language: "en")
+        }
+        let summary = await task.value
+        #expect(summary.added.isEmpty && summary.failed.isEmpty && summary.skipped == ["0", "1", "2"])
+    }
+
+    /// A shared design or a backup is recognized, even when a chat app renamed it (ADR-047).
+    @Test func sharedFilesAndBackupsComeIn() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let design = try ExternalAI.importWidget(ExternalAITests.allSizes).design(language: "en")
+        try DesignSharing.encode(design, image: Data([1])).write(to: folder.appendingPathComponent("one.widgetstudio"))
+        try DesignSharing.backup([design, design]) { _ in nil }.write(to: folder.appendingPathComponent("two.json"))
+        try Data("nope".utf8).write(to: folder.appendingPathComponent("bad.wsbackup"))
+        let loaded = BulkImport.load(urls: [folder])
+        #expect(loaded.shared.count == 3 && loaded.sources.isEmpty && loaded.failed.map(\.name) == ["bad.wsbackup"])
+        // The same design keeps its identity through a file; another photo or name changes it.
+        let copy = try #require(loaded.shared.first { $0.image != nil })
+        #expect(DesignSharing.identity(copy.design, image: copy.image) == DesignSharing.identity(design, image: Data([1])))
+        #expect(DesignSharing.identity(design, image: nil) != DesignSharing.identity(design, image: Data([1])))
     }
 
     @Test func eachDesignGoesThroughAutoWire() {

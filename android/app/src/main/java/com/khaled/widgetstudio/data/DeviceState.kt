@@ -64,9 +64,11 @@ object DeviceState {
     private fun share(value: Double) = Value.Number(value, Math.round(value.coerceIn(0.0, 1.0) * 100).toString())
 
     fun batterySymbol(level: Double) = when {
-        level < 0.2 -> "battery.25"
-        level < 0.45 -> "battery.50"
-        level < 0.8 -> "battery.75"
+        // The same steps as iOS (DeviceFormat.batterySymbol): the nearest drawing, so 51% is half full.
+        level < 0.125 -> "battery.0"
+        level < 0.375 -> "battery.25"
+        level < 0.625 -> "battery.50"
+        level < 0.875 -> "battery.75"
         else -> "battery.100"
     }
 

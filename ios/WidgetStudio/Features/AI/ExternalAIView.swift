@@ -19,8 +19,8 @@ struct ExternalAIView: View {
         self.onImported = onImported
     }
 
-    /// ADR-029: every widget in the image, as {"widgets": [...]}.
-    @State private var allWidgets = false
+    /// Every widget in the image, one file each (ADR-029). On for a whole image, off once one widget is cropped (ADR-047).
+    @State private var allWidgets = true
     @State private var copied = false
     @State private var pasted = ""
     @State private var error: ExternalAI.ImportError?
@@ -182,6 +182,7 @@ struct ExternalAIView: View {
         crop = nil
         cardShape = nil
         croppedFile = nil
+        allWidgets = true
         detected = await Task.detached(priority: .userInitiated) { WidgetDetector.detect(image) }.value
         showCrop = true
     }
@@ -191,6 +192,7 @@ struct ExternalAIView: View {
         guard case .one(let rect, let shape, let suggested) = choice else { return }
         crop = rect
         cardShape = shape
+        allWidgets = rect == nil
         if size == .auto, suggested != .auto { size = suggested }
         // The image to upload to the web chat: the crop (or the whole image), as a PNG file.
         guard let shareable = cropped ?? picked, let data = UIImage(cgImage: shareable).pngData() else { return }

@@ -73,7 +73,7 @@ struct BackupView: View {
             guard case .success(let urls) = result, let url = urls.first else { return }
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
-            if let data = try? Data(contentsOf: url) { importData(data) }
+            if let data = try? Data(contentsOf: url) { importData(data) } else { message = "share.import.failed" }
         }
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
@@ -92,26 +92,33 @@ struct BackupView: View {
             backupURL = nil
             return
         }
-        let data = DesignSharing.backup(all) { design in design.imageFile.flatMap { designs.store.imageData(named: $0) } }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("WidgetStudio-\(formatter.string(from: .now)).wsbackup")
-        backupURL = (try? data.write(to: url)) != nil ? url : nil
+        backupURL = try? designs.shareFile(all, name: "WidgetStudio-\(formatter.string(from: .now))")
     }
 
     private func importData(_ data: Data) {
         do {
             let restored = try DesignSharing.restore(data)
-            for (design, image) in restored.designs { designs.add(design, imageData: image) }
-            message = restored.skipped > 0 ? "share.import.partial \(restored.designs.count) \(restored.skipped)"
-                : "share.import.done \(restored.designs.count)"
+            show(designs.restore(restored.designs.map { (design: $0.0, image: $0.1) }), skipped: restored.skipped)
         } catch DesignSharing.ImportError.newerVersion {
             message = "share.import.newer"
         } catch {
             message = "share.import.failed"
         }
         refresh()
+    }
+
+    private func show(_ result: DesignsModel.Restored, skipped: Int) {
+        let left = skipped + result.failed.count
+        message = if left > 0 {
+            "share.import.partial \(result.added.count) \(left)"
+        } else if result.duplicates > 0 {
+            "share.import.duplicates \(result.added.count) \(result.duplicates)"
+        } else {
+            "share.import.done \(result.added.count)"
+        }
     }
 
     private func scan(_ item: PhotosPickerItem) async {
@@ -129,8 +136,7 @@ struct BackupView: View {
         }
         do {
             let (design, image) = try DesignSharing.decodeQR(text)
-            designs.add(design, imageData: image)
-            message = "share.import.done \(1)"
+            show(designs.restore([(design: design, image: image)]), skipped: 0)
         } catch {
             message = "share.import.failed"
         }

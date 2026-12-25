@@ -102,7 +102,7 @@ private sealed class CreateStep {
     data object Crop : CreateStep()
     data object Generating : CreateStep()
     data class Failed(val error: AIError) : CreateStep()
-    data class Batch(val total: Int, val current: Int, val created: Int, val failed: Int, val finished: Boolean) : CreateStep()
+    data class Batch(val total: Int, val current: Int, val created: Int, val failed: List<DetectedWidget>, val finished: Boolean) : CreateStep()
     data object External : CreateStep()
 }
 
@@ -182,12 +182,12 @@ fun CreateScreen(onClose: () -> Unit, onResult: (SavedDesign, Bitmap?, LayoutRep
         val image = picked ?: return
         job?.cancel()
         var created = 0
-        var failed = 0
-        step = CreateStep.Batch(widgets.size, 0, 0, 0, false)
+        val failed = mutableListOf<DetectedWidget>()
+        step = CreateStep.Batch(widgets.size, 0, 0, emptyList(), false)
         job = scope.launch {
             for ((index, widget) in widgets.withIndex()) {
-                step = CreateStep.Batch(widgets.size, index, created, failed, false)
-                val source = WidgetDetector.crop(image, widget.rect) ?: run { failed++; null } ?: continue
+                step = CreateStep.Batch(widgets.size, index, created, failed.toList(), false)
+                val source = WidgetDetector.crop(image, widget.rect) ?: run { failed += widget; null } ?: continue
                 val run = options.copy(mode = GenerationMode.RECREATE, size = if (options.size == "auto") widget.suggestedSize(image.width) else options.size,
                     detectedCard = widget.shape, cropped = true, wallpaperColor = WidgetDetector.wallpaperColor(image, widget.rect))
                 try {
@@ -197,11 +197,11 @@ fun CreateScreen(onClose: () -> Unit, onResult: (SavedDesign, Bitmap?, LayoutRep
                 } catch (cancel: CancellationException) {
                     break
                 } catch (error: Exception) {
-                    failed++
+                    failed += widget
                 }
             }
             Widgets.updateAll(context)
-            step = CreateStep.Batch(widgets.size, widgets.size, created, failed, true)
+            step = CreateStep.Batch(widgets.size, widgets.size, created, failed.toList(), true)
         }
     }
 
@@ -269,7 +269,10 @@ fun CreateScreen(onClose: () -> Unit, onResult: (SavedDesign, Bitmap?, LayoutRep
                     if (s.finished) {
                         MaterialSymbol(if (s.created > 0) "check_circle" else "error", 48)
                         Text(tr("Created ${s.created} of ${s.total} widgets", "أُنشئ ${s.created} من ${s.total} ويدجت"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-                        if (s.failed > 0) Footnote(tr("${s.failed} couldn't be created. Try them one at a time.", "تعذّر إنشاء ${s.failed}. جرّبها واحدًا تلو الآخر."))
+                        if (s.failed.isNotEmpty()) {
+                            Footnote(tr("${s.failed.size} couldn't be created.", "تعذّر إنشاء ${s.failed.size}."))
+                            OutlinedButton(onClick = { createAll(s.failed) }) { Text(tr("Try the failed ones again", "أعد محاولة ما فشل")) }
+                        }
                         Button(onClick = onCreatedAll, modifier = Modifier.padding(top = 16.dp)) { Text(tr("Show My widgets", "اعرض ودجاتي")) }
                     } else {
                         LinearProgressIndicator(progress = { s.current / maxOf(s.total, 1).toFloat() }, modifier = Modifier.fillMaxWidth())
@@ -396,8 +399,8 @@ private fun ExternalAIView(
     var pasted by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<ExternalAI.ImportError?>(null) }
     var fixCopied by remember { mutableStateOf(false) }
-    /** ADR-029: every widget in the image, as {"widgets": [...]}. */
-    var allWidgets by remember { mutableStateOf(false) }
+    /** Every widget in the image, one file each (ADR-029). On for a whole image, off once one widget is cropped (ADR-047). */
+    var allWidgets by remember(crop) { mutableStateOf(crop == null) }
     fun importText(text: String) {
         fixCopied = false
         // A JSON array or several objects in one paste (ADR-027).

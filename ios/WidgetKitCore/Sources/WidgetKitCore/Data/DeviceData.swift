@@ -12,12 +12,16 @@ import UIKit
 public struct BatteryReading: Codable, Equatable, Sendable {
     public let level: Double
     public let charging: Bool?
+    /// When the device itself was read: orders readings and expires the cache.
     public let measured: Date
+    /// When the precise level this reading borrows was sent (ADR-047); nil for the device's own level.
+    public var sampled: Date?
     /// The level the Shortcuts app gave (1% steps). `UIDevice` rounds to 5% since iOS 17 (ADR-042).
     public var exact: Bool?
 
-    public init?(level: Double, charging: Bool?, measured: Date, exact: Bool? = nil) {
+    public init?(level: Double, charging: Bool?, measured: Date, exact: Bool? = nil, sampled: Date? = nil) {
         self.exact = exact
+        self.sampled = sampled
         guard (0...1).contains(level) else { return nil }
         self.level = level
         self.charging = charging
@@ -26,7 +30,14 @@ public struct BatteryReading: Codable, Equatable, Sendable {
 
     public func usable(at now: Date) -> Bool {
         (0...1).contains(level) && (0..<900).contains(now.timeIntervalSince(measured))
+            && (sampled.map { (0..<Self.exactLifetime).contains(now.timeIntervalSince($0)) } ?? true)
     }
+
+    /// The age of the number shown: a later rounded reading never makes a precise one look newer.
+    public var levelMeasured: Date { sampled ?? measured }
+
+    /// How long a precise level may refine the device's rounded one.
+    public static let exactLifetime: TimeInterval = 7200
 
     public static let cacheName = "battery-v1"
     /// The last level sent by the user's Shortcuts automation.
@@ -41,12 +52,13 @@ public struct BatteryReading: Codable, Equatable, Sendable {
 
     /// The device's rounded reading, or the exact one while it still agrees with it: within one
     /// rounding step, on the same side of the charger and under two hours old. So the number shown is
-    /// never further off than the device's own.
+    /// never further off than the device's own. The precise level keeps its own time in `sampled`.
     public func refined(by exact: BatteryReading?) -> BatteryReading {
         guard let exact, abs(exact.level - level) < Self.step - 0.0001,
-              (0..<7200).contains(measured.timeIntervalSince(exact.measured)),
+              (0..<Self.exactLifetime).contains(measured.timeIntervalSince(exact.measured)),
               exact.charging == nil || charging == nil || exact.charging == charging else { return self }
-        return BatteryReading(level: exact.level, charging: charging ?? exact.charging, measured: measured, exact: true) ?? self
+        return BatteryReading(level: exact.level, charging: charging ?? exact.charging, measured: measured, exact: true,
+                              sampled: exact.measured) ?? self
     }
 }
 

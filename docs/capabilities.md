@@ -343,10 +343,10 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 |---|---|---|---|---|---|---|
 | `{{compass.north}}` | North arrow angle | No | Yes |  |  | iOS: A widget can't read the compass; a tap opens the live compass. Android: Read when the widget redraws (once a minute); a tap opens the live compass. |
 | `{{compass.heading}}` | Compass heading | No | Yes |  |  | iOS: A widget can't read the compass; a tap opens the live compass. Android: Read when the widget redraws (once a minute); a tap opens the live compass. |
-| `{{system.wifi}}` | Wi-Fi is on | Yes | Yes |  |  | iOS: 1 only while connected to Wi-Fi. |
+| `{{system.wifi}}` | Wi-Fi is on | Yes | Yes |  |  | iOS: 1 only while connected to Wi-Fi; not connected doesn't mean it is switched off. |
 | `{{system.bluetooth}}` | Bluetooth is on | No | Yes |  |  | iOS: A widget can't read it; the switch keeps its off look. |
 | `{{system.airplane}}` | Airplane mode is on | No | Yes |  |  | iOS: A widget can't read it; the switch keeps its off look. |
-| `{{system.mobileData}}` | Mobile data is on | Yes | Yes |  |  | iOS: 1 only while using cellular. |
+| `{{system.mobileData}}` | Mobile data is on | Yes | Yes |  |  | iOS: 1 only while using cellular; on Wi-Fi it is 0 even when mobile data is on. |
 | `{{system.darkMode}}` | Dark mode is on | Yes | Yes |  |  |  |
 | `{{system.lowPower}}` | Low power mode is on | Yes | Yes |  |  |  |
 | `{{system.silent}}` | Silent is on | No | Yes |  |  | iOS: A widget can't read it; the switch keeps its off look. |

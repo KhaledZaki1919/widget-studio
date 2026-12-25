@@ -93,7 +93,7 @@ public enum Wiring {
         if let existing {
             spec.layers[existing.index].content = .button(button)
         } else if let frame = frame(at: path, in: spec) {
-            spec.layers.append(Layer(frame: AutoWire.Run.padded(frame), content: .button(button)))
+            spec.layers.append(Layer(frame: AutoWire.Run.padded(frame).clamped(width: spec.canvas.width, height: spec.canvas.height), content: .button(button)))
         }
     }
 }

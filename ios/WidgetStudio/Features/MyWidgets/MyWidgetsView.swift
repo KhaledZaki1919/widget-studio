@@ -12,6 +12,9 @@ struct MyWidgetsView: View {
     @State private var newName = ""
     @State private var deleting: SavedDesign?
     @State private var sharing: SavedDesign?
+    /// The selected designs as one file, ready for the share sheet (ADR-047).
+    @State private var selectionFile: URL?
+    @State private var showBackup = false
     /// Select mode: delete many at once (ADR-028).
     private var destination: Int { appState.myWidgetsPlace }
     @State private var filterFamily: SpecFamily?
@@ -39,7 +42,18 @@ struct MyWidgetsView: View {
         bulk = BulkRequest(text: UIPasteboard.general.string ?? "")
     }
 
-    var body: some View {
+    /// Writes the selected designs to one file, ready for the share sheet.
+    private func prepareSelectionFile(_ ids: Set<String>) {
+        let picked = designs.designs.filter { ids.contains($0.id) }
+        guard let first = picked.first else {
+            selectionFile = nil
+            return
+        }
+        let name = picked.count == 1 ? ShareDesignView.fileName(first.name) : "WidgetStudio-\(picked.count)"
+        selectionFile = try? designs.shareFile(picked, name: name)
+    }
+
+    private var list: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if !designs.isShared {
@@ -108,6 +122,12 @@ struct MyWidgetsView: View {
                         Label("mywidgets.importClipboard", systemImage: "doc.on.clipboard")
                     }
                     .accessibilityIdentifier("ax.mywidgets.importClipboard")
+                    Button {
+                        showBackup = true
+                    } label: {
+                        Label("share.backup.title", systemImage: "externaldrive")
+                    }
+                    .accessibilityIdentifier("ax.mywidgets.backup")
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -124,6 +144,10 @@ struct MyWidgetsView: View {
                 }
             }
         }
+    }
+
+    var body: some View {
+        list
         .safeAreaInset(edge: .bottom) { bottomBar }
         .confirmationDialog("mywidgets.delete.many", isPresented: $confirmingMany, titleVisibility: .visible) {
             Button("mywidgets.delete.confirm", role: .destructive) {
@@ -148,6 +172,8 @@ struct MyWidgetsView: View {
         }
         .onChange(of: appState.pendingBulk) { _, _ in takePendingBulk() }
         .navigationDestination(item: $bulk) { BulkImportView(request: $0) }
+        .navigationDestination(isPresented: $showBackup) { BackupView() }
+        .onChange(of: selected) { _, ids in prepareSelectionFile(ids) }
         .sheet(item: $editing) { design in
             EditorView(design: design, isNew: false)
         }
@@ -208,17 +234,26 @@ struct MyWidgetsView: View {
     /// Delete for the selection, or Undo after a delete.
     @ViewBuilder private var bottomBar: some View {
         if selecting {
-            Button(role: .destructive) {
-                confirmingMany = true
-            } label: {
-                Label("mywidgets.delete", systemImage: "trash")
-                    .frame(maxWidth: .infinity)
+            HStack(spacing: 10) {
+                if let selectionFile {
+                    ShareLink(item: selectionFile) { Label("share.action", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity) }
+                        .accessibilityIdentifier("ax.mywidgets.shareMany")
+                } else {
+                    Button {} label: { Label("share.action", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity) }
+                        .disabled(true)
+                }
+                Button(role: .destructive) {
+                    confirmingMany = true
+                } label: {
+                    Label("mywidgets.delete", systemImage: "trash")
+                        .frame(maxWidth: .infinity)
+                }
+                .disabled(selected.isEmpty)
+                .accessibilityIdentifier("ax.mywidgets.deleteMany")
             }
             .buttonStyle(.bordered)
-            .disabled(selected.isEmpty)
             .padding(12)
             .background(.bar)
-            .accessibilityIdentifier("ax.mywidgets.deleteMany")
         } else if designs.undoable != nil {
             HStack {
                 Text("mywidgets.deleted").font(.footnote)

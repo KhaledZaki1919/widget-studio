@@ -394,7 +394,7 @@ struct WidgetProblemView: View {
 extension View {
     func freshness(_ inputs: LiveInputs, family: SpecFamily?) -> some View {
         overlay(alignment: .bottomTrailing) {
-            if let date = inputs.fallbackDate ?? (inputs.device.batteryCached ? inputs.device.battery?.measured : nil),
+            if let date = inputs.fallbackDate ?? (inputs.device.batteryCached ? inputs.device.battery?.levelMeasured : nil),
                family?.isLockScreen != true {
                 HStack(spacing: 3) {
                     Image(systemName: "clock.arrow.circlepath")

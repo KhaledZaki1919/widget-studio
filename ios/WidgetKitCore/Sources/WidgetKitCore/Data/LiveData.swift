@@ -41,12 +41,13 @@ public enum DataRequirements {
                 strings += item.detail?.allValues ?? []
                 strings += item.subtitle?.allValues ?? []
                 strings += item.detail2?.allValues ?? []
-                if let done = item.done { strings.append(done) }
+                strings += [item.done, item.color, item.icon].compactMap { $0 }
             }
         case .progressBar(let bar): strings += [bar.progress, bar.markers].compactMap { $0 }
         case .image(let image): strings.append(image.source)
         case .states(let states): strings += states.expanded.compactMap(\.when) + [states.value].compactMap { $0 }
-        case .chart(let chart): strings.append(chart.values)
+        case .chart(let chart):
+            strings += [chart.values, chart.baseline].compactMap { $0 } + (chart.xLabels?.allValues ?? []) + (chart.yLabels?.allValues ?? [])
         case .shape(let shape): strings += [shape.progress].compactMap { $0 }
         case .calendarMonth, .stack, .spacer, .unknown: break
         }

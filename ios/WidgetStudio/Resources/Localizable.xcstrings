@@ -1792,13 +1792,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تعذّر إنشاء %lld. جرّبها واحدًا تلو الآخر."
+            "value": "تعذّر إنشاء %lld."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld couldn't be created. Try them one at a time."
+            "value": "%lld couldn't be created."
           }
         }
       }
@@ -11720,13 +11720,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يفتح ملف التصميم في ستوديو الويدجت (الإعدادات ← النسخ الاحتياطي والمشاركة ← استيراد). الصورة للعرض فقط."
+            "value": "عند فتح ملف التصميم على هاتف آخر عليه ستوديو الويدجت، يُضاف الويدجت إلى ودجاتي بصورته والنصوص التي كتبتها. الصورة للعرض فقط."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The design file opens in Widget Studio (Settings → Backup and sharing → Import). The picture is just to look at."
+            "value": "On another phone with Widget Studio, opening the design file adds the widget to My widgets, with its photo and the text you typed. The picture is just to look at."
           }
         }
       }
@@ -13410,6 +13410,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Value"
+          }
+        }
+      }
+    },
+    "bulk.skipped %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُستورد %lld (تم الإيقاف)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld not imported (stopped)"
+          }
+        }
+      }
+    },
+    "bulk.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أعد محاولة ما فشل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try the failed ones again"
+          }
+        }
+      }
+    },
+    "share.import.duplicates %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُضيف: %1$lld، و%2$lld موجود بالفعل في ودجاتي."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %1$lld; %2$lld were already in My widgets."
           }
         }
       }

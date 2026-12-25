@@ -312,8 +312,13 @@ fun MyWidgetsScreen(onEdit: (SavedDesign) -> Unit, onBrowse: () -> Unit, onCreat
     }
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }, bottomBar = {
         if (selecting) {
-            Button(enabled = selected.isNotEmpty(), onClick = { deleting = designs.filter { it.id in selected } }, modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                Text(tr("Delete", "حذف") + " (" + selected.size + ")")
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(enabled = selected.isNotEmpty(), onClick = { shareDesigns(context, designs.filter { it.id in selected }) }, modifier = Modifier.weight(1f)) {
+                    Text(tr("Share", "مشاركة") + " (" + selected.size + ")")
+                }
+                Button(enabled = selected.isNotEmpty(), onClick = { deleting = designs.filter { it.id in selected } }, modifier = Modifier.weight(1f)) {
+                    Text(tr("Delete", "حذف") + " (" + selected.size + ")")
+                }
             }
         }
     }, topBar = {

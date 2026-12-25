@@ -54,14 +54,56 @@ final class DesignsModel {
     }
 
     /// An imported design (ADR-036) with its already processed photo.
-    func add(_ design: SavedDesign, imageData: Data?) {
+    @discardableResult
+    func add(_ design: SavedDesign, imageData: Data?) throws -> SavedDesign {
         var design = design
         if let imageData, design.imageLayer != nil {
             let isPNG = imageData.starts(with: [0x89, 0x50, 0x4E, 0x47])
-            design.imageFile = try? store.storeImageData(imageData, designID: design.id, fileExtension: isPNG ? "png" : "jpg")
+            design.imageFile = try store.storeImageData(imageData, designID: design.id, fileExtension: isPNG ? "png" : "jpg")
         }
-        try? store.save(design)
+        try store.save(design)
         changed()
+        return design
+    }
+
+    struct Restored {
+        var added: [SavedDesign] = []
+        var duplicates = 0
+        var failed: [String] = []
+    }
+
+    /// Designs from a shared file, a backup or a QR code: each is added with a new id, and one that is
+    /// already here, unchanged, is skipped (ADR-047). Nothing is ever replaced.
+    func restore(_ items: [(design: SavedDesign, image: Data?)]) -> Restored {
+        var result = Restored()
+        var seen = Set(store.designs().map { DesignSharing.identity($0, image: imageData(for: $0)) })
+        for item in items {
+            let image = item.design.imageLayer == nil ? nil : item.image
+            guard seen.insert(DesignSharing.identity(item.design, image: image)).inserted else {
+                result.duplicates += 1
+                continue
+            }
+            do { result.added.append(try add(item.design, imageData: image)) } catch { result.failed.append(item.design.name) }
+        }
+        return result
+    }
+
+    /// The saved photo's bytes.
+    func imageData(for design: SavedDesign) -> Data? {
+        design.imageFile.flatMap { store.imageData(named: $0) }
+    }
+
+    /// One file to send: a design file for one design, a backup file for several (ADR-036).
+    func shareFile(_ list: [SavedDesign], name: String) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("share", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let isOne = list.count == 1
+        let url = folder.appendingPathComponent(name + "." + (isOne ? DesignSharing.designExtension : DesignSharing.backupExtension))
+        let data = if isOne, let design = list.first { DesignSharing.encode(design, image: imageData(for: design)) } else {
+            DesignSharing.backup(list) { self.imageData(for: $0) }
+        }
+        try data.write(to: url, options: .atomic)
+        return url
     }
 
     /// After the bin gives a design back.

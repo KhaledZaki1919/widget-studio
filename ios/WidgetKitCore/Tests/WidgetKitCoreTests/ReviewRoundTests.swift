@@ -28,7 +28,7 @@ struct ReviewRoundTests {
     // MARK: Prompt v4 (v3 + text on shapes, corner rows, glass; ADR-023)
 
     @Test func promptAsksForInventoryFidelityAndStacks() {
-        #expect(WidgetPrompt.version == "generate_v10")
+        #expect(WidgetPrompt.version == "generate_v11")
         #expect(WidgetPrompt.system.contains("\"glass\": true") && WidgetPrompt.system.contains("a shape listed later would hide the text"))
         #expect(WidgetPrompt.system.contains("Never give a text its own absolute frame"))
         #expect(WidgetPrompt.system.contains("`spacer`") && WidgetPrompt.system.contains("`alignItems`"))

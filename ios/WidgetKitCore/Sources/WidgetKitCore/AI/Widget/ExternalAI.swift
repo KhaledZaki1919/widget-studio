@@ -32,7 +32,8 @@ public enum ExternalAI {
         }
         // ADR-029: a readable reference of the schema instead of the 30 000-character JSON Schema on one line,
         // so any chat model (ChatGPT, Claude, Gemini) can follow it.
-        let scope = recreate.allWidgets ? "Recreate every widget separately." : "Recreate the primary design unless more are requested."
+        let scope = recreate.allWidgets ? "Recreate every widget in the image, each in its own file (see Which widgets to make)."
+            : "Recreate one widget only: the one in the image, or the biggest one when there are several."
         let rules = WidgetPrompt.system.components(separatedBy: "\n").filter {
             !$0.contains("Reply with exactly one JSON object") && !$0.contains("then see \"Several widgets\"")
                 && !$0.hasPrefix("# Several widgets") && !$0.hasPrefix("When the task asks for every widget")
@@ -41,8 +42,8 @@ public enum ExternalAI {
             // Every Lock Screen layout opens an app (see "Every button works").
             .replacingOccurrences(of: " No buttons.", with: "")
         return [
-            "You are designing a widget for the app Widget Studio (iPhone and Android). The user attached an image of the "
-                + "widget they want. Follow every rule below and answer with files that the app imports.",
+            "You are designing a widget for the app Widget Studio (iPhone and Android). The user attached an image of "
+                + (recreate.allWidgets ? "the widgets they want." : "the widget they want.") + " Follow every rule below and answer with files that the app imports.",
             rules,
             "# Task\n\n" + task + "\n" + scope,
             fileContract,

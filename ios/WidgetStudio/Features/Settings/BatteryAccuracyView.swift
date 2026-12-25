@@ -14,7 +14,7 @@ struct BatteryAccuracyView: View {
             Section {
                 LabeledContent("settings.battery.now") { Text(verbatim: percent(live.inputs.device.battery)) }
                     .accessibilityIdentifier("ax.settings.battery.now")
-                if let measured = live.inputs.device.battery?.measured {
+                if let measured = live.inputs.device.battery?.levelMeasured {
                     LabeledContent("settings.battery.updated") { Text(measured, style: .relative) }
                 }
                 LabeledContent("settings.battery.exact") {

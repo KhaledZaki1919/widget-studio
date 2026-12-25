@@ -120,7 +120,7 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
     private func recordBattery(_ device: DeviceValues) {
         let detail = inputs.battery.map { "\(Int(($0 * 100).rounded()))%" } ?? "unknown"
         let entry = SourceStatus.Entry(ok: inputs.battery != nil, detail: device.batteryCached ? "cached " + detail : detail,
-                                       updated: device.battery?.measured, checked: .now)
+                                       updated: device.battery?.levelMeasured, checked: .now)
         status.entries[.battery] = entry
         SourceStatus.record([.battery: entry], cache: cache, name: Self.appStatusName)
 

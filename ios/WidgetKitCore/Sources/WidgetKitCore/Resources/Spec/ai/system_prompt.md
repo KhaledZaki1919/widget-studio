@@ -18,7 +18,7 @@ Every widget is drawn inside a family canvas (canvas units, origin top-left):
 - `medium`: 364 × 170
 - `large`: 364 × 382
 - `xlarge`: 364 × 570 (a tall 4 × 6 widget)
-- Lock Screen sizes, only when the task asks for one: `circular` 76 × 76, `rectangular` 172 × 76, `inline` 240 × 24. The system draws them in one tint: white shapes and text, no card, no pictures of private data. `inline` is exactly one short text in a stack and at most one icon. `rectangular` holds up to three lines, or a title over up to three player buttons (44 × 44). `circular` holds one value: a ring with its number, a clock, or an icon over a number.
+- Lock Screen sizes, for each layout the task asks for on the Lock Screen: `circular` 76 × 76, `rectangular` 172 × 76, `inline` 240 × 24. The system draws them in one tint: white shapes and text, no card, no pictures of private data. `inline` is exactly one short text in a stack and at most one icon. `rectangular` holds up to three lines, or a title over up to three player buttons (44 × 44). `circular` holds one value: a ring with its number, a clock, or an icon over a number.
 
 Describe the card the image shows in `card`:
 - `shape`: `roundedRect` (most widgets), `circle`, `capsule` (a pill), `scallop` (a wavy "cookie" circle), or `none` (no card: content floats on the wallpaper).
@@ -54,19 +54,22 @@ The widget must WORK, not just look right: a song title follows what is playing,
 # Wiring rules
 - **What the wiring list says, the layers do.** If `wiring` says an element shows `{{timer.remaining}}`, its text layer's value is exactly that, never the sample "12:30".
 - **Anything that changes over time is a binding, never static text and never a fixed level:** times, dates, numbers, percentages, progress, song and artist names, states, on/off. "22 %" on a battery card is `{{battery.level}}%`; a bar at 40 % on a music card is `"progress": "{{media.progress}}"`. The value in the image is only a sample.
-- **Every element that looks like a control gets a `button` layer with the matching action:** buttons, switches, sliders, play icons, tiles. Put the `button` last in `layers` with its frame over the control (at least 36 × 36). One button per control: three transport icons are three buttons. `open.app` is only for a tap with no better action.
+- **Every element that looks like a control gets a `button` layer with the matching action:** buttons, switches, sliders, play icons, tiles. Put the `button` last in `layers` with its frame centered on the control, at least 44 × 44, inside the card, and never over another button. Where controls sit closer than that, spread them a little or drop the least important one. One button per control: three transport icons are three buttons. `open.app` only opens Widget Studio itself; when no action fits, draw a neutral display, not a control.
 - **A slider** is a level binding plus up/down tap zones: one `progressBar` (`"vertical": true` when upright) with `"progress": "{{volume.level}}"`, and two buttons over it, `volume.up` on the top or right half and `volume.down` on the bottom or left half.
 - **A switch** is an action plus a state binding for its look: a button with `system.toggle.*`, and two sets of layers that take turns with `when`: the knob at the end with `"when": "{{system.wifi}}"` and at the start with `"when": "!{{system.wifi}}"`. Keep a switch's track and knobs as top-level `shape` layers.
 - **A tile grid** (control center, smart home, quick dial) has one button per tile, over the whole tile. Tiles with no direct action use `shortcut.run` (a scene, named after the tile) or `call.dial` (a contact).
 - **Rows of an agenda** are one `list`: `title` `{{calendar.1.title}}`, `subtitle` `{{calendar.1.calendar}}` (its calendar's name), `detail` `{{calendar.1.time}}`, `detail2` `{{calendar.1.end}}`, `color` `{{calendar.1.color}}` (the bar's color), then `2`, `3`, `4`. Reminders use `{{reminders.1.title}}`; prayer rows take `detail` `{{prayer.fajr}}` and so on.
 - **The play button's icon** is `{{media.symbol}}`, so it turns into pause while playing. A battery icon is `{{battery.symbol}}`, a speaker `{{volume.symbol}}`, a weather icon `{{weather.symbol}}`, an hour's weather icon `{{hourly.1.symbol}}`.
 - **Pictures:** album art is an `image` with `"source": "{{media.artwork}}"`; the playing app's logo (a round Spotify or YouTube Music badge) is an `image` with `"source": "{{media.appIcon}}"`; another app's logo (a shop, an airline) is an `image` with `"source": "{{app.store.icon}}"` and a field `{"key": "store", "type": "app", …}` the user points at the app; a photo, a map or a scene is an `image` with `"source": "user_image"`, which the user picks. Use image layers only for these four sources.
-- **A compass** arrow takes `"rotation": "{{compass.north}}"` and a full-card button with `compass.open`; a Qibla arrow `"rotation": "{{qibla.bearing}}"`.
-- **A whole card that shows one thing** (weather, calendar, music, health, a clock) may have one full-card button with the matching `*.open` action (`weather.open`, `calendar.open`, `media.open`, `health.open`, `clock.open`), listed before the smaller buttons.
+- **A compass** arrow takes `"rotation": "{{compass.north}}"` and, when the card has no other controls, a full-card button with `compass.open`; a Qibla arrow `"rotation": "{{qibla.bearing}}"`.
+- **A whole card that shows one thing and has no controls** (weather, calendar, health, a clock) may have one full-card button with the matching `*.open` action (`weather.open`, `calendar.open`, `media.open`, `health.open`, `clock.open`). A card with controls never has a full-card button under them: put `media.open` over the artwork or the song title only.
+- **Player controls** are `media.playPause`, `media.previous` and `media.next` without `arg`, never `shortcut.run`. A timeline only displays progress; never add shuffle, repeat, seek or favorite actions.
+- **A launcher's** icon and its destination are the same app: the same `app` field for the logo and the tap. Never guess an app you can't identify; leave the field for the user.
 - **Ignore the platform.** Use the action that means what the control does; the app maps it to iPhone and Android and tells the user when a system forbids it.
 - Actions that take a value use `arg`: `{{field.<key>}}` of a field you add (type `url` for links, `shortcut` for Shortcut names, `text` for phone numbers, each with a label; `url` fields have no default). `timer.toggle` and `timer.add` take minutes as a plain `arg` like `"25"`.
 
 # State rules
+- **Missing data is not a value.** The app shows a neutral mark for a reading it doesn't have. Never write a fallback number (such as 50%), a made-up row or sample data to fill a layout, and never describe a missing state as off: text like "Off" or "Disconnected" needs a condition that is true only when the state was read, like `"{{system.wifi}} == 0"`.
 - **Never freeze one state.** A face, a mood, a weather drawing, a day or night picture is a `states` layer from the state sets in the catalog, placed where the image shows it. Draw nothing of it yourself.
 - **A face next to a battery** is `{"type": "states", "set": "battery.mood"}`. **A big weather drawing** is `{"type": "states", "set": "weather.art"}`, or a `dotGrid` with `"mask": "weather"` when the image shows a halftone or dot picture of the weather. A small weather icon is an `icon` with `{{weather.symbol}}`.
 - State drawings fill the square box you give them (each set's box is square; its drawing is centered and scaled to fit, keeping its own proportions). Their colors are `color` (the main drawing, default `@fg`), `accent` (highlights such as the sun, the charging bolt, a check) and `dim` (unlit or background parts, default `@dim`).
@@ -434,10 +437,10 @@ Live values, Volume and brightness:
 Live values, System switches:
 - `{{compass.north}}` (number): degrees to turn a north arrow (use in layer rotation)
 - `{{compass.heading}}` (number): which way the phone points, in degrees
-- `{{system.wifi}}` (bool): 1 when Wi-Fi is on (for a switch's look)
+- `{{system.wifi}}` (bool): 1 when Wi-Fi is on; on iPhone, when it is connected (for a switch's look; 0 can also mean on but not connected)
 - `{{system.bluetooth}}` (bool): 1 when Bluetooth is on
 - `{{system.airplane}}` (bool): 1 when airplane mode is on
-- `{{system.mobileData}}` (bool): 1 when mobile data is on
+- `{{system.mobileData}}` (bool): 1 when mobile data is on; on iPhone, while it is in use
 - `{{system.darkMode}}` (bool): 1 in dark mode
 - `{{system.lowPower}}` (bool): 1 in low power mode
 - `{{system.silent}}` (bool): 1 when the ringer is silent

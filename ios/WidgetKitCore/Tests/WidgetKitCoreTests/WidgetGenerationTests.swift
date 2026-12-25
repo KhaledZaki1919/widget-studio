@@ -158,9 +158,12 @@ struct WidgetGenerationTests {
         #expect(calendar.spec.refresh == .daily)
     }
 
-    @Test func requestedSizeWins() throws {
-        let (spec, _) = try AIWidgetParser.parse(try reply("spec-recreate"), options: GenerationOptions(size: .medium), id: "gen.test")
-        #expect(spec.family == .medium)
+    /// ADR-047: a reply in another size is asked for again, never renamed; one without a size takes the requested one.
+    @Test func requestedSizeIsAskedForAgainNotRenamed() throws {
+        let options = GenerationOptions(size: .medium)
+        #expect(throws: AIValidationError.self) { try AIWidgetParser.parse(try reply("spec-recreate"), options: options, id: "gen.test") }
+        let unnamed = try editedReply { $0["family"] = nil }
+        #expect(try AIWidgetParser.parse(unnamed, options: options, id: "gen.test").0.family == .medium)
     }
 
     @Test func photoModeNeedsThePhoto() throws {

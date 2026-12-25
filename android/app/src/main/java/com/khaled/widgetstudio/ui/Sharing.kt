@@ -88,6 +88,16 @@ private fun shareFile(context: Context, name: String, mime: String, write: (File
     context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
+/** One file to send: a design file for one design, a backup for several (ADR-036, ADR-047). */
+fun shareDesigns(context: Context, designs: List<SavedDesign>) {
+    val store = DesignStore.get(context)
+    val one = designs.singleOrNull()
+    val name = if (one != null) safeName(one.name) + ".widgetstudio" else "WidgetStudio-${designs.size}.wsbackup"
+    shareFile(context, name, "application/json") { file ->
+        file.writeBytes(if (one != null) DesignSharing.encode(one, store.imageBytes(one)) else DesignSharing.backup(designs, store::imageBytes))
+    }
+}
+
 /** One design: the file (with its photo), a picture of the widget, or a QR code (ADR-036). */
 @Composable
 fun ShareDesignDialog(design: SavedDesign, onDismiss: () -> Unit) {
@@ -98,7 +108,7 @@ fun ShareDesignDialog(design: SavedDesign, onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Done", "تم")) } }, title = { Text(design.name) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
-                shareFile(context, safeName(design.name) + ".widgetstudio", "application/json") { it.writeBytes(DesignSharing.encode(design, store.imageBytes(design))) }
+                shareDesigns(context, listOf(design))
             }, modifier = Modifier.fillMaxWidth()) { Text(tr("Send the design file", "إرسال ملف التصميم")) }
             OutlinedButton(onClick = {
                 shareFile(context, safeName(design.name) + ".png", "image/png") { file ->
@@ -108,7 +118,7 @@ fun ShareDesignDialog(design: SavedDesign, onDismiss: () -> Unit) {
                     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text(tr("Send a picture of the widget", "إرسال صورة الويدجت")) }
-            Footnote(tr("The design file opens in Widget Studio on Android or iPhone (Settings → Backup and sharing → Import).", "يفتح ملف التصميم في Widget Studio على أندرويد أو آيفون (الإعدادات ← النسخ الاحتياطي والمشاركة ← استيراد)."))
+            Footnote(tr("The design file opens in Widget Studio on Android or iPhone with its photo and the text you typed.", "يفتح ملف التصميم في Widget Studio على أندرويد أو آيفون، بصورته والنصوص التي كتبتها."))
             if (qr != null) {
                 Image(qr.asImageBitmap(), contentDescription = tr("QR code", "رمز QR"), modifier = Modifier.size(220.dp).align(Alignment.CenterHorizontally))
                 OutlinedButton(onClick = { shareFile(context, safeName(design.name) + "-qr.png", "image/png") { f -> f.outputStream().use { qr.compress(Bitmap.CompressFormat.PNG, 100, it) } } }, modifier = Modifier.fillMaxWidth()) {
@@ -135,6 +145,7 @@ fun BackupSection() {
     val failed = tr("This file isn't a Widget Studio backup or design.", "هذا الملف ليس نسخة احتياطية أو تصميمًا من Widget Studio.")
     val newer = tr("This file comes from a newer version of the app. Update the app and try again.", "هذا الملف من إصدار أحدث من التطبيق. حدّث التطبيق ثم أعد المحاولة.")
     val noCode = tr("No design QR code found in this photo.", "لم يُعثر على رمز QR لتصميم في هذه الصورة.")
+    val already = tr("Added %1\$d; %2\$d were already in My widgets.", "أُضيف: %1\$d، و%2\$d موجود بالفعل في ودجاتي.")
     fun report(error: Throwable) {
         message = if ((error as? DesignSharing.ImportException)?.reason == DesignSharing.Reason.NEWER_VERSION) newer else failed
     }
@@ -142,8 +153,12 @@ fun BackupSection() {
         if (uri != null) scope.launch {
             val bytes = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() }
             runCatching { DesignSharing.restore(bytes ?: ByteArray(0)) }.onSuccess { restored ->
-                restored.designs.forEach { (design, image) -> store.add(design, image) }
-                message = if (restored.skipped > 0) String.format(skippedText, restored.designs.size, restored.skipped) else String.format(added, restored.designs.size)
+                val result = store.restoreShared(restored.designs)
+                message = when {
+                    restored.skipped > 0 -> String.format(skippedText, result.added.size, restored.skipped)
+                    result.duplicates > 0 -> String.format(already, result.added.size, result.duplicates)
+                    else -> String.format(added, result.added.size)
+                }
                 Widgets.updateAll(context)
             }.onFailure(::report)
         }
@@ -157,8 +172,8 @@ fun BackupSection() {
                 message = noCode
             } else {
                 runCatching { DesignSharing.decodeQR(text) }.onSuccess { (design, image) ->
-                    store.add(design, image)
-                    message = String.format(added, 1)
+                    val result = store.restoreShared(listOf(design to image))
+                    message = if (result.duplicates > 0) String.format(already, 0, 1) else String.format(added, 1)
                     Widgets.updateAll(context)
                 }.onFailure(::report)
             }

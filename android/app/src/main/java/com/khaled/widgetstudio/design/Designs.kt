@@ -214,6 +214,20 @@ class DesignStore private constructor(private val root: File) {
         }
     }
 
+    data class Restored(val added: List<SavedDesign>, val duplicates: Int)
+
+    /** Designs from a shared file, a backup or a QR code: one that is already here, unchanged, is skipped (ADR-047). */
+    fun restoreShared(items: List<Pair<SavedDesign, ByteArray?>>): Restored {
+        val seen = designs.value.map { DesignSharing.identity(it, imageBytes(it)) }.toMutableSet()
+        val added = mutableListOf<SavedDesign>()
+        var duplicates = 0
+        for ((design, image) in items) {
+            val photo = image.takeIf { design.imageLayer != null }
+            if (seen.add(DesignSharing.identity(design, photo))) added += add(design, photo) else duplicates++
+        }
+        return Restored(added, duplicates)
+    }
+
     /** An imported design (ADR-036) with its already processed photo. */
     fun add(design: SavedDesign, image: ByteArray?): SavedDesign {
         var stored = design

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// ADR-036: designs leave and enter the app as one portable JSON format, the same on iOS and
@@ -41,6 +42,28 @@ public enum DesignSharing {
 
     public enum ImportError: Error, Equatable {
         case notWidgetStudio, newerVersion, invalid(String), tooBigForQR
+    }
+
+    // MARK: Received files
+
+    /// What `BackupView` and `ShareDesignView` write; declared in `project.yml`, so tapping one opens the app.
+    public static let designExtension = "widgetstudio"
+    public static let backupExtension = "wsbackup"
+    /// A backup carries photos, so it may be bigger than an AI import.
+    public static let maxFileBytes = 200_000_000
+
+    /// Whether these bytes are a design file or a backup, whatever a chat app renamed them to.
+    public static func recognizes(_ data: Data) -> Bool {
+        struct Header: Decodable { let format: String }
+        guard let header = try? JSONDecoder().decode(Header.self, from: data) else { return false }
+        return [designFormat, backupFormat].contains(header.format)
+    }
+
+    /// The same for two copies of one design: everything but the id and the dates (ADR-047), so
+    /// restoring a backup twice adds nothing the second time.
+    public static func identity(_ design: SavedDesign, image: Data?) -> String {
+        let hash = SHA256.hash(data: image ?? Data()).map { String(format: "%02x", $0) }.joined()
+        return String(decoding: encode(design, image: nil), as: UTF8.self) + hash
     }
 
     // MARK: One design

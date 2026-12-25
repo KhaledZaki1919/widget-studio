@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import java.util.Base64
 import java.util.UUID
 import java.util.zip.Deflater
@@ -35,6 +36,15 @@ object DesignSharing {
     enum class Reason { NOT_WIDGET_STUDIO, NEWER_VERSION, INVALID, TOO_BIG_FOR_QR }
 
     private val json = Json { ignoreUnknownKeys = true }
+
+    /** Whether these bytes are a design file or a backup, whatever a chat app renamed them to (ADR-047). */
+    fun recognizes(bytes: ByteArray): Boolean = runCatching {
+        json.parseToJsonElement(bytes.decodeToString()).jsonObject["format"]?.jsonPrimitive?.contentOrNull
+    }.getOrNull() in listOf(DESIGN_FORMAT, BACKUP_FORMAT)
+
+    /** The same for two copies of one design: everything but the id and the dates, so restoring twice adds nothing. */
+    fun identity(design: SavedDesign, image: ByteArray?): String =
+        packageJson(design, null).toString() + MessageDigest.getInstance("SHA-256").digest(image ?: ByteArray(0)).joinToString("") { "%02x".format(it) }
 
     fun packageJson(design: SavedDesign, image: ByteArray?): JsonObject = buildJsonObject {
         put("format", DESIGN_FORMAT)

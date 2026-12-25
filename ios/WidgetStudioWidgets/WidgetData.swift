@@ -58,7 +58,7 @@ enum WidgetData {
         if groups.contains(.device) {
             let detail = inputs.battery.map { "\(Int(($0 * 100).rounded()))%" } ?? "unknown"
             status[.battery] = .init(ok: inputs.battery != nil, detail: device.batteryCached ? "cached " + detail : detail,
-                                     updated: device.battery?.measured, checked: .now)
+                                     updated: device.battery?.levelMeasured, checked: .now)
         }
         if groups.contains(.app) {
             inputs.counter = CounterState.load(cache)

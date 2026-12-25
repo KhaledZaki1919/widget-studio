@@ -79,6 +79,15 @@ struct ExternalAITests {
         #expect(!multi.contains("inside \"widgets\""))
         #expect(!text.contains("0×0"))
         #expect(ExternalAI.instructions(options: GenerationOptions(size: .medium)).contains("\"family\" must be \"medium\""))
+        // ADR-047: the scope says one thing, and nothing contradicts it.
+        #expect(multi.contains("Recreate every widget in the image") && multi.contains("the widgets they want") && !multi.contains("Recreate one widget only"))
+        #expect(text.contains("Recreate one widget only") && !text.contains("Recreate every widget in the image"))
+        for assembled in [text, multi] {
+            #expect(!assembled.contains("36 × 36") && !assembled.contains("listed before the smaller buttons"))
+            #expect(!assembled.contains("biggest or most central one, unless"))
+            #expect(assembled.contains("Widget-Studio-Collection.zip") && assembled.contains("001-digital-clock.json"))
+        }
+        #expect(!WidgetPrompt.system.contains(".zip"))
         // Photo mode can't travel to a web chat: the task is always to recreate.
         #expect(!ExternalAI.instructions(options: GenerationOptions(mode: .photo)).contains("user_image\" for the photo"))
     }
@@ -121,13 +130,43 @@ struct ExternalAITests {
         }
     }
 
+    /// ADR-047: another size than the one asked for sends the retry; the last round keeps the reply's size.
+    @Test func aReplyInAnotherSizeIsNeverRelabeled() throws {
+        let options = GenerationOptions(size: .medium)
+        do {
+            _ = try AIWidgetParser.parseWidget(ExternalAI.example, options: options, id: "x", enforceLayout: true)
+            Issue.record("a small layout passed as medium")
+        } catch let error as AIValidationError {
+            #expect(error.description.contains("family: must be \"medium\""))
+        }
+        #expect(try AIWidgetParser.parseWidget(ExternalAI.example, options: options, id: "x", enforceLayout: false).spec.family == .small)
+        // Without a family the requested one is used; an unknown one is reported.
+        let unnamed = ExternalAI.example.replacingOccurrences(of: "\"family\":\"small\",", with: "")
+        #expect(try ExternalAI.importWidget(unnamed, size: .medium).spec.family == .medium)
+        let unknown = ExternalAI.example.replacingOccurrences(of: "\"family\":\"small\"", with: "\"family\":\"giant\"")
+        #expect(throws: ExternalAI.ImportError.self) { try ExternalAI.importWidget(unknown, size: .medium) }
+    }
+
+    /// The Lock Screen layouts survive saving, switching, sharing and importing again.
+    @Test func parkedLayoutsSurviveARoundTrip() throws {
+        let design = try ExternalAI.importWidget(Self.allSizes).design(language: "en")
+        let saved = try JSONDecoder().decode(SavedDesign.self, from: JSONEncoder().encode(design))
+        let shared = try DesignSharing.decode(DesignSharing.encode(saved, image: nil)).0
+        #expect(shared.parked == design.parked && shared.spec == design.spec)
+        let lock = shared.moved(to: .rectangular)
+        #expect(lock.spec.layers == design.parked?["rectangular"]?.layers)
+        let back = try DesignSharing.decode(DesignSharing.encode(lock, image: nil)).0.moved(to: nil)
+        #expect(back.spec.layoutFamilies == design.spec.layoutFamilies)
+    }
+
     @Test func importsAReplyWithFencesAndProse() throws {
         let reply = "Sure! Here is your widget:\n\n```json\n\(ExternalAI.example)\n```\nEnjoy."
         let widget = try ExternalAI.importWidget(reply)
         #expect(widget.spec.id.hasPrefix("ai."))
         #expect(widget.spec.family == .small)
         #expect(widget.model == "external")
-        #expect(try ExternalAI.importWidget(ExternalAI.example, size: .medium).spec.family == .medium)
+        // The frames were made for a small canvas: picking medium never renames them (ADR-047).
+        #expect(try ExternalAI.importWidget(ExternalAI.example, size: .medium).spec.family == .small)
     }
 
     @Test func clearErrors() throws {

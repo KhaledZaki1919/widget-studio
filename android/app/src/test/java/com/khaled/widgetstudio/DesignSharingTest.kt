@@ -82,4 +82,16 @@ class DesignSharingTest {
         assertEquals(DesignStore.STASH_LIMIT, names.size)
         assertArrayEquals(byteArrayOf((DesignStore.STASH_LIMIT + 2).toByte()), store.stashedPhoto(names[0]))
     }
+
+    /** ADR-047: a file is recognized by its content, and a design keeps its identity through it. */
+    @Test
+    fun sharedFilesAreRecognizedOnce() {
+        val file = java.io.File("../../ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/Sharing/design.json").readBytes()
+        assertTrue(DesignSharing.recognizes(file) && !DesignSharing.recognizes("{\"layers\":[]}".toByteArray()) && !DesignSharing.recognizes("nope".toByteArray()))
+        val first = DesignSharing.decode(file).first
+        val second = DesignSharing.decode(DesignSharing.encode(first, null)).first
+        assertTrue(first.id != second.id)
+        assertEquals(DesignSharing.identity(first, null), DesignSharing.identity(second, null))
+        assertTrue(DesignSharing.identity(first, null) != DesignSharing.identity(first, byteArrayOf(1)))
+    }
 }

@@ -223,8 +223,9 @@ object AIWidgetParser {
                 layout["background"]?.takeIf { it !is JsonNull }?.let { obj["background"] = it }
             }
             obj["family"] = JsonPrimitive(family.raw)
-            // A size the reply doesn't have is still forced on the main layout.
-            val size = if (family == main && asked != null && asked !in layouts) options.size else family.raw
+            // A requested size the reply doesn't have stays missing: the main layout keeps its own size, and only a
+            // strict round asks for it again (ADR-047).
+            val size = if (enforceLayout && family == main && asked != null && asked !in layouts) options.size else family.raw
             val own = options.copy(size = size, detectedCard = options.detectedCard.takeIf { family == written })
             return parseLayout(JsonObject(obj), own, id, enforceLayout, shared)
         }
@@ -278,13 +279,16 @@ object AIWidgetParser {
         if ((obj["background"] == null || obj["background"] is JsonNull) && obj["palette"]["bg"].str() != null) {
             obj["background"] = JsonObject(mapOf("type" to JsonPrimitive("solid"), "color" to JsonPrimitive("@bg")))
         }
+        // The frames belong to the size the reply names: a different requested size never renames it (ADR-047).
+        if (obj["family"].str() == null) obj["family"] = JsonPrimitive(options.family ?: "small")
+        else if (Family.ofOrNull(obj["family"].str() ?: "") == null) problems += "family: unknown size; use ${Family.entries.joinToString(", ") { it.raw }}"
         // ADR-029: a v2 reply describes its card and places layers in the card's canvas; older replies keep v1.
         val version = version(obj)
         val rawShape = obj["card"]["shape"].str()
         val card = CardShape.of(rawShape) ?: options.detectedCard
         var cardSpec: JsonElement? = null
         if (options.mode == GenerationMode.RECREATE) {
-            val family = com.khaled.widgetstudio.spec.Family.of(options.family ?: obj["family"].str() ?: "small")
+            val family = com.khaled.widgetstudio.spec.Family.of(obj["family"].str() ?: "small")
             val made = if (version >= 2) cardSpec(obj["card"], family, options.wallpaperColor, colors) else null
             if (made != null) cardSpec = made else if (rawShape != "scallop") applyCard(card, obj, colors, options.wallpaperColor)
         }
@@ -298,7 +302,6 @@ object AIWidgetParser {
         obj["schemaVersion"] = JsonPrimitive(if (version >= 2) WidgetSpec.CURRENT_VERSION else 1)
         if (cardSpec != null) obj["card"] = cardSpec
         obj["id"] = JsonPrimitive(id)
-        options.family?.let { obj["family"] = JsonPrimitive(it) }
         val cleaned = tokenize(removingNulls(JsonObject(obj)), colors) as JsonObject
         val spec = try {
             SpecParser.spec(cleaned)
@@ -313,6 +316,10 @@ object AIWidgetParser {
         }
         problems += modeProblems(spec, options.mode)
         if (enforceLayout) problems += overlappingTexts(spec)
+        val asked = options.family?.let(Family::ofOrNull)
+        if (enforceLayout && asked != null && asked != spec.family) {
+            problems += "family: must be \"${asked.raw}\"; compose the layout again for its ${asked.width.toInt()} x ${asked.height.toInt()} canvas"
+        }
         if (problems.isNotEmpty()) throw AIValidationError(problems.joinToString("; "))
         val validator = SpecValidator(ai = true)
         var result = spec.copy(layers = spec.layers.map { it.copy(frame = validator.clamped(it.frame, spec.family)) })
@@ -718,10 +725,13 @@ object ExternalAI {
             "Reply with exactly one JSON object" !in it && "then see \"Several widgets\"" !in it &&
                 !it.startsWith("# Several widgets") && !it.startsWith("When the task asks for every widget")
         }.joinToString("\n")
+        val scope = if (recreate.allWidgets) "Recreate every widget in the image, each in its own file (see Which widgets to make)."
+        else "Recreate one widget only: the one in the image, or the biggest one when there are several."
+        val wanted = if (recreate.allWidgets) "the widgets they want" else "the widget they want"
         return listOf(
-            "You are designing a home-screen widget for the app Widget Studio (iPhone and Android). The user attached an image of the widget they want. Follow every rule below and answer with files that the app imports.",
+            "You are designing a widget for the app Widget Studio (iPhone and Android). The user attached an image of $wanted. Follow every rule below and answer with files that the app imports.",
             rules,
-            "# Task\n\n$task",
+            "# Task\n\n$task\n$scope",
             prompt.externalRules,
             prompt.schemaReference,
             "# Example of the shape (not of the design)\n\n" + prompt.example +

@@ -112,7 +112,7 @@ public struct GeneratedWidget: Sendable, Equatable {
 /// text with mode, size and the user's instructions, the image, and the AI schema. Also the one
 /// self-review request (`Prompts/review_v1.md`).
 public enum WidgetPrompt {
-    public static let version = "generate_v10"
+    public static let version = "generate_v11"
     public static let reviewVersion = "review_v2"
     /// Room for 30 layers with their nulls; thinking providers get extra on top.
     public static let maxOutputTokens = 16000
@@ -382,6 +382,9 @@ public enum AIWidgetParser {
             problems += modeProblems(spec, mode: options.mode)
             spec = withWholeTap(spec)
             problems += accessoryProblems(spec)
+            if enforceLayout, let asked = options.size.family, asked != spec.family {
+                problems.append("family: must be \"\(asked.rawValue)\"; compose the layout again for its \(Int(asked.canvas.width)) x \(Int(asked.canvas.height)) canvas")
+            }
             if enforceLayout { problems += overlappingTexts(spec) }
             guard problems.isEmpty else { throw AIValidationError(problems.joined(separator: "; ")) }
             var layout = LayoutRepair.clean
@@ -434,10 +437,11 @@ public enum AIWidgetParser {
             object["layers"] = try AIFrameRepair.normalize(layers)
         }
         AIFrameRepair.background(&object)
-        if let raw = object["family"]?.stringValue, let family = AIFrameRepair.family(raw) {
-            object["family"] = .string(family.rawValue)
-        }
-        let destination = options.size.family ?? Self.family(of: object)
+        // The frames belong to the size the reply names: a different requested size never renames it (ADR-047).
+        // An unknown name stays as it is, so the checks report it.
+        let named = object["family"]?.stringValue
+        let destination = named.flatMap(AIFrameRepair.family) ?? options.size.family ?? .small
+        if named == nil || AIFrameRepair.family(named ?? "") != nil { object["family"] = .string(destination.rawValue) }
         let rawShape = object["card"]?["shape"]?.stringValue
         let card = rawShape.flatMap(WidgetCardShape.init(rawValue:)) ?? options.detectedCard
         var cardSpec: JSONValue?
@@ -462,7 +466,6 @@ public enum AIWidgetParser {
         object["schemaVersion"] = .int(version >= 2 ? WidgetSpec.currentVersion : 1)
         object["card"] = cardSpec
         object["id"] = .string(id)
-        if let family = options.size.family { object["family"] = .string(family.rawValue) }
         // Palette hex values become tokens, so the editor's color pickers reach them (M6.1).
         return AIColorTokens.tokenize(JSONValue.object(object).removingNulls(), colors: &colors)
     }
@@ -507,10 +510,6 @@ public enum AIWidgetParser {
             }
         }
         return 1
-    }
-
-    static func family(of object: [String: JSONValue]) -> SpecFamily {
-        object["family"]?.stringValue.flatMap(SpecFamily.init(rawValue:)) ?? .small
     }
 
     /// A v2 reply's `card` as a spec card, or nil when the card is the family's own rounded rectangle

@@ -202,6 +202,9 @@ object AutoWire {
         return found
     }
 
+    /** The smallest tap area on each side (ADR-047). */
+    const val MINIMUM_TAP = 44.0
+
     fun inside(inner: Frame, outer: Frame): Boolean {
         val x = inner.x + inner.w / 2
         val y = inner.y + inner.h / 2
@@ -865,12 +868,40 @@ object AutoWire {
                 seen += frame
                 planned += Planned(frame, action, item.mirror, symbol ?: "glyph")
             }
-            add(planned)
+            add(separated(planned))
+        }
+
+        /** Tap areas that grew over a neighbor meet halfway, so one tap never has two actions (ADR-047). */
+        fun separated(planned: List<Planned>): List<Planned> {
+            val result = planned.toMutableList()
+            for (first in result.indices) for (second in first + 1 until result.size) {
+                val a = result[first].frame
+                val b = result[second].frame
+                if (listOf(a.w, a.h, b.w, b.h).any { it > MINIMUM_TAP }) continue
+                if (a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h) continue
+                val dx = (b.x + b.w / 2) - (a.x + a.w / 2)
+                val dy = (b.y + b.h / 2) - (a.y + a.h / 2)
+                if (dx == 0.0 && dy == 0.0) continue
+                val sideways = abs(dx) >= abs(dy)
+                val (low, high) = if ((if (sideways) dx else dy) > 0) first to second else second to first
+                val l = result[low].frame
+                val h = result[high].frame
+                if (sideways) {
+                    val edge = (l.x + l.w + h.x) / 2
+                    result[low] = result[low].copy(frame = Frame(l.x, l.y, edge - l.x, l.h))
+                    result[high] = result[high].copy(frame = Frame(edge, h.y, h.x + h.w - edge, h.h))
+                } else {
+                    val edge = (l.y + l.h + h.y) / 2
+                    result[low] = result[low].copy(frame = Frame(l.x, l.y, l.w, edge - l.y))
+                    result[high] = result[high].copy(frame = Frame(h.x, edge, h.w, h.y + h.h - edge))
+                }
+            }
+            return result
         }
 
         fun padded(frame: Frame): Frame {
-            val w = max(frame.w, 36.0)
-            val h = max(frame.h, 36.0)
+            val w = max(frame.w, MINIMUM_TAP)
+            val h = max(frame.h, MINIMUM_TAP)
             return Frame(frame.x + frame.w / 2 - w / 2, frame.y + frame.h / 2 - h / 2, w, h)
         }
 
@@ -1003,9 +1034,9 @@ object Wiring {
         val button = LayerContent.Button(capability.id, value)
         if (existing != null) return spec.copy(fields = fields, layers = spec.layers.mapIndexed { index, layer -> if (index == existing.first) layer.copy(content = button) else layer })
         val frame = frame(path, spec) ?: return spec
-        val w = max(frame.w, 36.0)
-        val h = max(frame.h, 36.0)
-        val padded = Frame(frame.x + frame.w / 2 - w / 2, frame.y + frame.h / 2 - h / 2, w, h)
+        val w = min(max(frame.w, AutoWire.MINIMUM_TAP), spec.canvasWidth)
+        val h = min(max(frame.h, AutoWire.MINIMUM_TAP), spec.canvasHeight)
+        val padded = Frame((frame.x + frame.w / 2 - w / 2).coerceIn(0.0, spec.canvasWidth - w), (frame.y + frame.h / 2 - h / 2).coerceIn(0.0, spec.canvasHeight - h), w, h)
         return spec.copy(fields = fields, layers = spec.layers + Layer(padded, null, null, null, null, button))
     }
 }
