@@ -250,7 +250,7 @@ struct ShortcutGuideView: View {
             Section("guide.steps") {
                 ForEach(1...5, id: \.self) { step in
                     Label {
-                        Text(LocalizedStringKey("guide.step\(step)"))
+                        Text(LocalizedStringKey(key: "guide.step\(step)"))
                     } icon: {
                         Text(verbatim: "\(step)")
                             .font(.caption.weight(.bold))

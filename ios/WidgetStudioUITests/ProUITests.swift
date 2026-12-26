@@ -161,6 +161,8 @@ final class ProUITests: XCTestCase {
             XCTAssertTrue(app.buttons["ax.share.both"].waitForExistence(timeout: 30), "no file + picture share")
             snap("share-\(language)")
             app.buttons["ax.share.both"].tap()
+            let sheet = app.descendants(matching: .any)["ActivityListView"].firstMatch
+            XCTAssertTrue(sheet.waitForExistence(timeout: 20), "the system share sheet didn't open")
             snap("share-sheet-\(language)")
             app.terminate()
         }
@@ -198,6 +200,7 @@ final class ProUITests: XCTestCase {
         app.buttons["ax.create.hub.qr"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["ax.qr.problem"].firstMatch.waitForExistence(timeout: 20), "a link was accepted")
         XCTAssertEqual(app.state, .runningForeground, "the link was opened")
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'qr.'")).count, 0, "a raw key is on screen")
         snap("qr-foreign")
         app.buttons["ax.qr.camera"].tap()
         // A Simulator has no camera; a phone shows the scanner here.

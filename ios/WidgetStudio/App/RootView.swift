@@ -284,6 +284,11 @@ enum WidgetActions {
     }
 }
 
+extension LocalizedStringKey {
+    /// A key put together in code. `LocalizedStringKey("area.\(name)")` looks up "area.%@" and shows the raw key instead.
+    init(key: String) { self.init(key) }
+}
+
 enum AppInfo {
     /// Static pages on GitHub Pages (site/, M6), in the app's language.
     static var privacyURL: URL { page("privacy") }

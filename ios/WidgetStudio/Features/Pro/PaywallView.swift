@@ -342,7 +342,7 @@ private struct PlanCard: View {
 }
 
 extension ProPlan {
-    var title: LocalizedStringKey { LocalizedStringKey("pro.plan.\(rawValue)") }
+    var title: LocalizedStringKey { LocalizedStringKey(key: "pro.plan.\(rawValue)") }
 }
 
 /// The result of a purchase, a restore or a code, in plain words.

@@ -44,7 +44,7 @@ struct ProStyleSection: View {
             LabeledContent("pro.style.depth") {
                 Menu("pro.style.choose") {
                     ForEach(ProStyle.Depth.allCases) { depth in
-                        Button(LocalizedStringKey("pro.style.depth.\(depth.rawValue)")) { model.apply(.depth) { ProStyle.apply(depth, to: $0) } }
+                        Button(LocalizedStringKey(key: "pro.style.depth.\(depth.rawValue)")) { model.apply(.depth) { ProStyle.apply(depth, to: $0) } }
                     }
                 }
                 .accessibilityIdentifier("ax.editor.pro.depth")

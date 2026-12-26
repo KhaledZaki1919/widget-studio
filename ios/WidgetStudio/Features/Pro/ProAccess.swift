@@ -25,7 +25,7 @@ struct UpgradeRequest: Identifiable {
 }
 
 extension UpgradeReason {
-    var text: LocalizedStringKey { LocalizedStringKey("pro.reason.\(rawValue)") }
+    var text: LocalizedStringKey { LocalizedStringKey(key: "pro.reason.\(rawValue)") }
 }
 
 extension View {

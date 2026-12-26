@@ -17,7 +17,7 @@ struct LibraryView: View {
     enum PlanFilter: String, CaseIterable, Identifiable {
         case all, free, pro
         var id: String { rawValue }
-        var title: LocalizedStringKey { self == .all ? "library.all" : LocalizedStringKey("library.plan.\(rawValue)") }
+        var title: LocalizedStringKey { self == .all ? "library.all" : LocalizedStringKey(key: "library.plan.\(rawValue)") }
     }
     @State private var query = ""
     private let catalog = TemplateLibrary.all() + TemplateCatalog.proTemplates

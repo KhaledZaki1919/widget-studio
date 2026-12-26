@@ -76,7 +76,7 @@ struct ShareDesignView: View {
             Section {
                 if let card = package.card {
                     Button { SystemShare.present([package.file, card]) } label: {
-                        Label("share.both", systemImage: "square.and.arrow.up").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                        Label("share.both", systemImage: "square.and.arrow.up").font(.headline).foregroundStyle(.white).labelStyle(FilledLabelStyle()).frame(maxWidth: .infinity, minHeight: 34)
                     }
                     .buttonStyle(.borderedProminent)
                     .listRowBackground(Color.clear)
@@ -161,5 +161,12 @@ struct ShareDesignView: View {
         let cleaned = name.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.controlCharacters)).joined()
             .trimmingCharacters(in: CharacterSet(charactersIn: ". ").union(.whitespacesAndNewlines))
         return cleaned.isEmpty ? "widget" : String(cleaned.prefix(40))
+    }
+}
+
+/// Inside a list a label's icon takes the tint, which disappears on a filled button of the same color.
+private struct FilledLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) { configuration.icon.foregroundStyle(.white); configuration.title }
     }
 }

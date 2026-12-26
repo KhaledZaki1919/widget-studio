@@ -31,7 +31,7 @@ struct QRImportView: View {
 
     enum Problem: String {
         case none, foreign, damaged, newer, template, tooLarge, wrongFile, unreadable
-        var text: LocalizedStringKey { LocalizedStringKey("qr.problem.\(rawValue)") }
+        var text: LocalizedStringKey { LocalizedStringKey(key: "qr.problem.\(rawValue)") }
     }
 
     var body: some View {
