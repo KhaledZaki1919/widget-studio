@@ -13,7 +13,7 @@ final class SmokeUITests: XCTestCase {
         let select = app.buttons["ax.mywidgets.select"]
         XCTAssertTrue(select.waitForExistence(timeout: 5))
         select.tap()
-        XCTAssertFalse(app.buttons["ax.mywidgets.shareMany"].exists, "Share is on with nothing selected")
+        XCTAssertFalse(app.buttons["ax.mywidgets.shareMany"].isEnabled, "Share is on with nothing selected")
         let cards = app.buttons.matching(identifier: "ax.mywidgets.design")
         cards.element(boundBy: 0).tap()
         cards.element(boundBy: 1).tap()

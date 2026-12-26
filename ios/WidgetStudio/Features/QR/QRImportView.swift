@@ -87,7 +87,7 @@ struct QRImportView: View {
         SettingsIcon(symbol: symbol, color: color) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.body.weight(.medium)).foregroundStyle(Color.primary)
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+                Text(detail).font(.caption).foregroundStyle(Color.secondary)
             }
         }
         .padding(.vertical, 4)

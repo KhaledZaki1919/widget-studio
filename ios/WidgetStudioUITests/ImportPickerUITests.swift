@@ -68,9 +68,9 @@ final class ImportPickerUITests: XCTestCase {
         add(attachment)
     }
 
-    private func launch(environment: [String: String] = [:]) -> XCUIApplication {
+    private func launch(environment: [String: String] = [:], membership: String = "free") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-uiTestingStubAI", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-uiTesting", "-uiTestingStubAI", "-uiTestingMembership", membership, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchEnvironment = environment
         app.launch()
         return app
@@ -140,6 +140,16 @@ final class ImportPickerUITests: XCTestCase {
     }
 
     private func expectImported(_ app: XCUIApplication, _ what: String) {
+        // ADR-048: a preview first; nothing is saved before this tap.
+        let confirm = app.buttons["ax.import.confirm"]
+        if !confirm.waitForExistence(timeout: 60) {
+            attach(picker(app).map(\.debugDescription).joined(separator: "\n\n"), name: "no preview: \(what)")
+            return XCTFail("\(what): no import preview appeared")
+        }
+        confirm.tap()
+        // One design opens in the editor right away.
+        let cancel = app.buttons["ax.editor.cancel"]
+        if cancel.waitForExistence(timeout: 6) { cancel.tap() }
         let added = app.staticTexts["ax.bulk.added"].firstMatch
         if !added.waitForExistence(timeout: 60) {
             attach(picker(app).map(\.debugDescription).joined(separator: "\n\n"), name: "no summary: \(what)")
@@ -171,7 +181,7 @@ final class ImportPickerUITests: XCTestCase {
         try Self.widget.write(to: json, atomically: true, encoding: .utf8)
         let zip = folder.appendingPathComponent("pack.zip")
         try Self.zip(name: "nested/two.json", content: Self.widget.replacingOccurrences(of: "{{time.hh}}", with: "{{time.mm}}")).write(to: zip)
-        let app = launch(environment: ["WS_UITEST_IMPORT": [json, zip].map(\.path).joined(separator: ",")])
+        let app = launch(environment: ["WS_UITEST_IMPORT": [json, zip].map(\.path).joined(separator: ",")], membership: "lifetime")
         openFromMyWidgets(app)
         expectImported(app, "json and zip")
         XCTAssertTrue(app.staticTexts["2 added"].waitForExistence(timeout: 5), "the summary doesn't say 2 added")

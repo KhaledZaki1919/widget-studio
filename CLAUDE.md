@@ -74,6 +74,8 @@ Docs-only commits (`**.md`, `docs/**`) skip CI. SwiftLint is a separate, non-blo
 
 **Android CI (`android.yml`, ADR-025):** every push touching `android/**` or the shared spec files runs the unit tests (parsing; all templates rendered in ar/en beside the iOS snapshots, artifact `android-renders`) and a debug build. `[apk]` in the head commit message (or a manual run) also builds the signed release APK and `.aab` (artifact `WidgetStudio-android`). The keystore exists only in repository secrets and the owner's backup (`C:\Users\khale\Documents\WidgetStudio-signing\`); never commit or print it. One APK per Android phase (A1–A5).
 
+**StoreKit tests (`storekit.yml`, ADR-048):** purchases run on GitHub's iOS 26.2 simulator, because `SKTestSession` refuses command-line runs on iOS 26.3+. `ProStoreTests`, `testPaywallInBothLanguages` and `testSixthSaveUpgradesAndResumes` therefore fail on the Mac.
+
 **Build modes (ADR-014):** one Swift condition, `WS_DEVELOPER`, set through the build setting `WS_EXTRA_CONDITIONS` (`project.yml`, empty by default).
 - **Store mode** (default, what CI ships): the 41 fixed home-screen template widgets (each in small, medium and large, ADR-037), 4 Lock Screen widgets, the Live Activity + one "My widget" per size reading `SharedStore`. Works on the owner's Fast Store install without an App Group or AppIntents.
 - **App Store build (ADR-040):** developer mode + `WS_APPSTORE` (no check widget, no push widget), made on the owner's Mac with `ios/scripts/appstore.sh TEAM_ID` (steps: `docs/app-store/upload-from-mac.md`).

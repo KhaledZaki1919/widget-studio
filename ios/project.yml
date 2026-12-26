@@ -29,6 +29,10 @@ settings:
     DEVELOPMENT_TEAM: ""
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
+  configs:
+    # The base value above replaces XcodeGen's own DEBUG, so test-only code was never compiled (ADR-048).
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG $(WS_EXTRA_CONDITIONS)"
 
 packages:
   WidgetKitCore:

@@ -1,0 +1,89 @@
+# Purchases through StoreKit's local test environment (ADR-048). No Apple account, secret or real price is involved.
+# SKTestSession refuses command-line runs on the iOS 26.3+ simulators ("is not installed for development", an Apple
+# regression), so this runs on the iOS 26.2 simulator that the GitHub image already has.
+name: StoreKit tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "ios/WidgetStudio/Features/Pro/**"
+      - "ios/WidgetKitCore/Sources/WidgetKitCore/Pro/**"
+      - "ios/WidgetStudioTests/ProStoreTests.swift"
+      - "ios/WidgetStudioTests/StoreKit/**"
+      - "ios/WidgetStudioUITests/ProUITests.swift"
+      - ".github/workflows/storekit.yml"
+
+concurrency:
+  group: storekit-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: ios
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+
+jobs:
+  purchases:
+    name: Purchases (iOS 26.2)
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          for runtime, devices in json.load(sys.stdin)['devices'].items():
+              if runtime.endswith('iOS-26-2'):
+                  print(next(d['udid'] for d in devices if d['name'] == 'iPhone 17 Pro'))")
+          [ -n "$id" ] || { echo "No iOS 26.2 simulator on this image" >&2; exit 1; }
+          echo "DEVICE=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+
+      - name: Build
+        run: |
+          mkdir -p build
+          xcodebuild build-for-testing -project WidgetStudio.xcodeproj -scheme WidgetStudio -destination "platform=iOS Simulator,id=$DEVICE" \
+            -derivedDataPath build/DerivedData > build/build.log 2>&1 || { grep -E "error:" build/build.log | sort -u; tail -20 build/build.log; exit 1; }
+          xcrun simctl bootstatus "$DEVICE"
+
+      - name: Purchases, renewals, refunds, prices
+        run: |
+          status=0
+          xcodebuild test-without-building -project WidgetStudio.xcodeproj -scheme WidgetStudio -destination "platform=iOS Simulator,id=$DEVICE" \
+            -derivedDataPath build/DerivedData -resultBundlePath build/unit.xcresult -only-testing:WidgetStudioTests/ProStoreTests > build/unit.log 2>&1 || status=$?
+          grep -E "✔|✘|Test run with|SKInternal" build/unit.log | sort -u | head -80
+          exit $status
+
+      - name: Paywall and the sixth design in the app
+        if: always()
+        run: |
+          status=0
+          xcodebuild test-without-building -project WidgetStudio.xcodeproj -scheme WidgetStudio -destination "platform=iOS Simulator,id=$DEVICE" \
+            -derivedDataPath build/DerivedData -resultBundlePath build/ui.xcresult \
+            -only-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages \
+            -only-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes > build/ui.log 2>&1 || status=$?
+          grep -E "error:|Test Case.*(passed|failed)" build/ui.log | sort -u
+          xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/screens || true
+          exit $status
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storekit-tests
+          path: |
+            ios/build/*.log
+            ios/build/screens
+          retention-days: 14
