@@ -896,4 +896,4 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **Import** is one path for camera, photo, file, JSON and ZIP (`ImportView`): preview first, one tap adds, a duplicate asks.
 
 **Limits:** Android reads `WS1:` and files; for `WS2:` and `WSF1:` it asks for the file. A backup restored on a new phone counts as recovery, which someone could use once to pass five designs; losing a real user's data would be worse. On Fast Store installs there are no purchases (the store re-signs with another bundle ID), so they stay Free.
-**Testing:** StoreKit's local test service refuses command-line runs on the iOS 26.3 simulator ("is not installed for development"), an Apple regression. See `docs/pro/test-report.md`.
+**Testing:** StoreKit's local test service refuses command-line runs on the iOS 26.3 simulator ("is not installed for development"), an Apple regression, so purchases run on GitHub's iOS 26.2 simulator (`storekit.yml`). See `docs/pro/test-report.md`.

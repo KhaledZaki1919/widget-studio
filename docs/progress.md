@@ -126,3 +126,7 @@ Handoff note for the run the owner asked for in one go: every widget live and in
 - The Mac now has the iOS 26.3 simulator, so app and UI tests run locally. Result on ADR-042: 399 package tests and 14 UI tests pass (7 opt-in UI tests skipped); every snapshot with a reference matches.
 - The test scheme sets `region: US`: weeks start on Saturday in an Egyptian region, which changed the week snapshots.
 - `StatesLayerView` is split up because the Intel compiler timed out on it.
+
+
+# Progress: Pro and sharing (2026-12-26, ADR-048)
+- On `feature/pro-sharing`, PR #3. Results and what is still open: `docs/pro/test-report.md`; the owner's steps: `docs/pro/owner-guide.md`.
