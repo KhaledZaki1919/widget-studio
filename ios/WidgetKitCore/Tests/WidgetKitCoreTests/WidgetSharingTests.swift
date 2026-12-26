@@ -40,7 +40,9 @@ struct WidgetSharingTests {
         var big = try design("mono.weather.forecast")
         // Random labels don't compress.
         for index in 0..<20 {
-            big.spec.layers.append(Layer(frame: Frame(x: 10, y: Double(index), w: 100, h: 14), content: .text(TextLayer(value: .plain((0..<6).map { _ in String(UUID().uuidString.prefix(8)) }.joined(separator: " ")), font: FontSpec(family: "system", size: 10), color: "@fg"))))
+            let words = (0..<6).map { _ in String(UUID().uuidString.prefix(8)) }.joined(separator: " ")
+            let text = TextLayer(value: .plain(words), font: FontSpec(family: "system", size: 10), color: "@fg")
+            big.spec.layers.append(Layer(frame: Frame(x: 10, y: Double(index), w: 100, h: 14), content: .text(text)))
         }
         #expect(try trip(big).0 == .file)
     }

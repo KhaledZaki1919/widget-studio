@@ -11,6 +11,15 @@ struct ProStyleSection: View {
     @State private var angle = 60.0
     private let language = RenderContext.preferredLanguage
 
+    private static func design(of face: String) -> Font.Design {
+        switch face {
+        case "editorial": .serif
+        case "soft": .rounded
+        case "matrix": .monospaced
+        default: .default
+        }
+    }
+
     var body: some View {
         Section {
             if !model.isLockScreen {
@@ -36,7 +45,7 @@ struct ProStyleSection: View {
                     chip(face.name, id: "type.\(face.id)") {
                         ZStack {
                             Color(uiColor: .tertiarySystemFill)
-                            Text(verbatim: "12").font(.system(size: 20, weight: .bold, design: face.id == "editorial" ? .serif : face.id == "soft" ? .rounded : face.id == "matrix" ? .monospaced : .default))
+                            Text(verbatim: "12").font(.system(size: 20, weight: .bold, design: Self.design(of: face.id)))
                         }
                     } action: { model.apply(.typography) { ProStyle.apply(face, to: $0) } }
                 }

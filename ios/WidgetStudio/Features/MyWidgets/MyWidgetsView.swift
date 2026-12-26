@@ -333,7 +333,11 @@ struct MyWidgetsView: View {
     private func toggleSelection(_ design: SavedDesign) {
         if selected.contains(design.id) { selected.remove(design.id) } else { selected.insert(design.id) }
     }
+}
 
+// MARK: Cards and their actions
+
+extension MyWidgetsView {
     private func card(_ design: SavedDesign) -> some View {
         Button {
             if selecting { toggleSelection(design) } else { editing = design }

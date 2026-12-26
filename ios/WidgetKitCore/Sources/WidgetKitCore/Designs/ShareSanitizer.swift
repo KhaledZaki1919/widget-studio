@@ -148,7 +148,8 @@ public enum ShareSanitizer {
         var contacts: [String] = []
         var secrets = 0
 
-        private static let secretPattern = #"\b(?:sk|pk|rk|gsk|nvapi|ghp|gho|github_pat|xox[abprs]|AKIA|AIza|Bearer)[-_ ]?[A-Za-z0-9_\-]{12,}|\b(?=[A-Za-z0-9_\-]*[A-Za-z])(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{32,}"#
+        private static let secretPattern = #"\b(?:sk|pk|rk|gsk|nvapi|ghp|gho|github_pat|xox[abprs]|AKIA|AIza|Bearer)[-_ ]?[A-Za-z0-9_\-]{12,}"#
+            + #"|\b(?=[A-Za-z0-9_\-]*[A-Za-z])(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{32,}"#
         private static let contactPatterns = [
             #"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"#,
             // Coordinates before phones: both are digits and separators.
