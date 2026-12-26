@@ -38,7 +38,7 @@ public struct ImportCandidate: Sendable, Identifiable {
     }
 
     /// A real image, no larger than the app's own photos (a widget has about 30 MB), without place, camera or time.
-    static func cleanPhoto(_ data: Data) -> Data? {
+    public static func cleanPhoto(_ data: Data) -> Data? {
         guard data.count <= 12_000_000, let source = CGImageSourceCreateWithData(data as CFData, nil),
               let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = info[kCGImagePropertyPixelWidth] as? Int, let height = info[kCGImagePropertyPixelHeight] as? Int,

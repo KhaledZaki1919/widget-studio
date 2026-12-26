@@ -13,11 +13,13 @@ struct DesignPreview: View {
     var overrides: [String: String] = [:]
     /// The widget size to show; its own layout when the design has one (ADR-037).
     var family: SpecFamily?
+    /// Example data and no network: designs that aren't the user's yet (ADR-048).
+    var sample = false
 
     private func context(at date: Date) -> RenderContext {
-        var context = design.renderContext(date: date, language: language, data: live.snapshot(now: date), image: image,
+        var context = design.renderContext(date: date, language: language, data: sample ? .sample(now: date) : live.snapshot(now: date), image: image,
                                            defaultClock: live.settings.clockFormat)
-        context.mediaArtwork = live.inputs.device.artwork
+        if !sample { context.mediaArtwork = live.inputs.device.artwork }
         context.forcedStates = forced
         context.overrides = overrides
         return context
@@ -37,7 +39,7 @@ struct DesignPreview: View {
         .aspectRatio(canvas.width / canvas.height, contentMode: .fit)
         // ADR-034: prices and custom data the design reads.
         .task(id: FeedData.urls(in: design.spec, fieldValues: design.fieldValues) + MarketData.tickers(in: design.spec, fieldValues: design.fieldValues)) {
-            await live.loadExtras(for: design.spec, fieldValues: design.fieldValues)
+            if !sample { await live.loadExtras(for: design.spec, fieldValues: design.fieldValues) }
         }
         .clipShape(RoundedRectangle(cornerRadius: drawn.family == .circular ? 1000 : drawn.family == .inline ? 0 : 22, style: .continuous))
         .shadow(color: .black.opacity(0.12), radius: 6, y: 2)

@@ -143,6 +143,42 @@ public enum ProStyle {
         used.filter { trace($0, original) != trace($0, current) }
     }
 
+    /// Takes the effects of `tools` off again and keeps every other edit. Layers added or removed since can't be matched, so
+    /// their size keeps its styles (Undo still works).
+    public static func removing(_ tools: Set<ProTool>, from current: SavedDesign, original: SavedDesign) -> SavedDesign {
+        var result = mapLayouts(current) { layout in
+            guard original.spec.hasLayout(for: layout.family) || original.spec.family == layout.family else { return }
+            let before = original.spec.layout(for: layout.family)
+            if tools.contains(.gradient) { layout.background = before.background }
+            guard before.layers.count == layout.layers.count, before.family == layout.family else { return }
+            for index in layout.layers.indices where before.layers[index].content.typeName == layout.layers[index].content.typeName {
+                if tools.contains(.depth) { layout.layers[index].shadow = before.layers[index].shadow }
+                if tools.contains(.layout) { layout.layers[index].frame = before.layers[index].frame }
+            }
+            if tools.contains(.typography) || tools.contains(.layout) {
+                var fonts: [(FontSpec, Double?)] = []
+                var old = before.layers
+                mapTexts(&old) { fonts.append(($0.font, $0.tracking)) }
+                var index = 0
+                var count = 0
+                mapTexts(&layout.layers) { _ in count += 1 }
+                guard count == fonts.count else { return }
+                mapTexts(&layout.layers) { text in
+                    let size = tools.contains(.layout) ? fonts[index].0.size : text.font.size
+                    if tools.contains(.typography) {
+                        text.font = FontSpec(family: fonts[index].0.family, size: size, weight: fonts[index].0.weight)
+                        text.tracking = fonts[index].1
+                    } else {
+                        text.font.size = size
+                    }
+                    index += 1
+                }
+            }
+        }
+        if tools.contains(.gradient) { (result.theme, result.colors) = (original.theme, original.colors) }
+        return result
+    }
+
     private static func trace(_ tool: ProTool, _ design: SavedDesign) -> [String] {
         design.spec.allLayouts.sorted { $0.family.rank < $1.family.rank }.flatMap { layout -> [String] in
             switch tool {

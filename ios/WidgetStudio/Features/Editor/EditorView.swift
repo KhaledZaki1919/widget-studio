@@ -17,6 +17,19 @@ struct EditorView: View {
     @State private var confirmingDelete = false
     @State private var model: EditorModel
     @State private var saveError: String?
+    @Environment(ProStore.self) private var pro
+    @State private var upgrade: UpgradeRequest?
+    @State private var sharing: ShareDraft?
+    @State private var isSaving = false
+    /// Just imported: the fields the user still has to fill (ADR-048); nil otherwise.
+    private let imported: [FieldSpec]?
+
+    /// The design as it is now, edits included, with its photo.
+    private struct ShareDraft: Identifiable {
+        let id = UUID()
+        let design: SavedDesign
+        let photo: Data?
+    }
 
     /// Shown for AI results (M5): a new design from the same image and options.
     private let onRegenerate: (() -> Void)?
@@ -24,9 +37,10 @@ struct EditorView: View {
     private let layout: LayoutRepair
 
     init(design: SavedDesign, isNew: Bool, photo: CGImage? = nil, layout: LayoutRepair = .clean,
-         onRegenerate: (() -> Void)? = nil) {
+         imported: [FieldSpec]? = nil, onRegenerate: (() -> Void)? = nil) {
         _model = State(initialValue: EditorModel(design: design, isNew: isNew, photo: photo))
         self.layout = layout
+        self.imported = imported
         self.onRegenerate = onRegenerate
     }
 
@@ -68,6 +82,7 @@ struct EditorView: View {
                         } else {
                             appearanceSection
                         }
+                        ProStyleSection(model: model)
                     case .layers: layersSection
                     case .more: morePane
                     }
@@ -96,10 +111,16 @@ struct EditorView: View {
                             .accessibilityIdentifier("ax.editor.redo")
                     }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: share) { Image(systemName: "square.and.arrow.up") }
+                        .disabled(!model.canSave)
+                        .accessibilityLabel(Text("share.widget"))
+                        .accessibilityIdentifier("ax.editor.share")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("common.save", action: save)
                         .fontWeight(.semibold)
-                        .disabled(!model.canSave)
+                        .disabled(!model.canSave || isSaving)
                         .accessibilityIdentifier("ax.editor.save")
                 }
             }
@@ -109,6 +130,8 @@ struct EditorView: View {
                     dismiss()
                 }
             }
+            .paywall($upgrade)
+            .sheet(item: $sharing) { ShareDesignView(design: $0.design, photo: $0.photo, language: RenderContext.preferredLanguage) }
             .sheet(isPresented: $showsWallpaper) { WallpaperBackgroundView(model: model) }
             .onChange(of: model.photoItem) { _, item in
                 if let item { Task { await model.loadPhoto(item) } }
@@ -126,6 +149,21 @@ struct EditorView: View {
     /// Name, the template's fields and the photo.
     @ViewBuilder private var contentPane: some View {
         @Bindable var model = model
+        if let imported {
+            Section {
+                Label("import.done", systemImage: "checkmark.circle.fill").font(.subheadline.weight(.semibold)).accessibilityIdentifier("ax.editor.imported")
+                if !imported.isEmpty {
+                    Label { Text("import.setup \(imported.map { $0.label.resolved(language: RenderContext.preferredLanguage) }.joined(separator: "، "))") } icon: {
+                        Image(systemName: "slider.horizontal.3")
+                    }
+                    .font(.subheadline)
+                }
+                if model.hasPhoto, model.newPhoto == nil, model.design.imageFile == nil {
+                    Label("import.missingPhoto", systemImage: "photo.badge.exclamationmark").font(.subheadline).foregroundStyle(.orange)
+                }
+            }
+            PlacementGuide(families: [model.design.spec.family])
+        }
         if let onRegenerate {
             Section {
                 Button(action: onRegenerate) {
@@ -419,10 +457,29 @@ extension EditorView {
 
     // MARK: Save
 
+    private func share() {
+        let photo = model.newPhoto.flatMap { image -> Data? in
+            let isDotted = (model.design.imageLayer?.layer.filter ?? .none) != .none
+            return isDotted ? UIImage(cgImage: image).pngData() : UIImage(cgImage: image).jpegData(compressionQuality: 0.85)
+        }
+        sharing = ShareDraft(design: model.designForSaving, photo: photo ?? designs.imageData(for: model.design))
+    }
+
     private func save() {
+        guard !isSaving else { return }
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            await pro.ready()
+            saveNow()
+        }
+    }
+
+    /// Refused by Free: the paywall opens over the editor, the work stays, and after an upgrade the save goes on once.
+    private func saveNow() {
         do {
             let saved = model.designForSaving
-            try designs.save(saved, newPhoto: model.newPhoto)
+            try designs.save(saved, newPhoto: model.newPhoto, proTools: model.pendingTools)
             let spec = saved.spec
             let live = live
             dismiss()
@@ -430,7 +487,11 @@ extension EditorView {
             // What this design needs, asked for right after saving (ADR-027).
             Task { await WidgetPermissions.request(for: [spec], live: live) }
         } catch {
-            saveError = error.localizedDescription
+            if let request = UpgradeRequest(error, resume: save) {
+                upgrade = request
+                return
+            }
+            saveError = error is AccessDenied ? String(localized: "pro.notice.offline") : error.localizedDescription
         }
     }
 }

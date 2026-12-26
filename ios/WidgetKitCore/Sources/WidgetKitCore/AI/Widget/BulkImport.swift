@@ -436,7 +436,7 @@ public enum BulkImport {
         return summary
     }
 
-    static func uniqueName(_ name: String, taken: Set<String>) -> String {
+    public static func uniqueName(_ name: String, taken: Set<String>) -> String {
         guard taken.contains(name) else { return name }
         var number = 2
         while taken.contains("\(name) (\(number))") { number += 1 }

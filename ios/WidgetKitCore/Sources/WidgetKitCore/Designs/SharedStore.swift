@@ -246,7 +246,7 @@ public struct SharedStore: Sendable {
         var adopted: [String] = []
     }
 
-    private var libraryURL: URL { folder.appendingPathComponent("library.json") }
+    private var libraryURL: URL { folder.appendingPathComponent("library-id.json") }
 
     private func library() -> Library {
         if let data = try? Data(contentsOf: libraryURL), let library = try? JSONDecoder().decode(Library.self, from: data) { return library }

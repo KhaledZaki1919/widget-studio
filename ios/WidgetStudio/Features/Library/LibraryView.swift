@@ -8,13 +8,26 @@ struct LibraryView: View {
     /// Long-pressing the version opens Diagnostics (brief §7.7).
     var onLongPressVersion: () -> Void = {}
     @Environment(AppState.self) private var appState
+    /// "See all" of a category row, or a subject chip.
     @State private var category: SpecCategory?
-    @State private var query = ""
-    private let catalog = TemplateLibrary.all()
-    private var templates: [WidgetSpec] {
-        guard let family = appState.creationFamily else { return catalog }
-        return catalog.filter { $0.fits(in: family) }
+    @State private var topic: GalleryTopic?
+    @State private var plan: PlanFilter = .all
+    @State private var upgrade: UpgradeRequest?
+    @Environment(ProStore.self) private var pro
+    enum PlanFilter: String, CaseIterable, Identifiable {
+        case all, free, pro
+        var id: String { rawValue }
+        var title: LocalizedStringKey { self == .all ? "library.all" : LocalizedStringKey("library.plan.\(rawValue)") }
     }
+    @State private var query = ""
+    private let catalog = TemplateLibrary.all() + TemplateCatalog.proTemplates
+    private var templates: [WidgetSpec] {
+        catalog.filter { spec in
+            if let family = appState.creationFamily, !spec.fits(in: family) { return false }
+            return plan == .all || (TemplateCatalog.current.access(spec.id) == .pro) == (plan == .pro)
+        }
+    }
+    private func isPro(_ spec: WidgetSpec) -> Bool { TemplateCatalog.current.access(spec.id) == .pro }
     private let language = RenderContext.preferredLanguage
 
     var body: some View {
@@ -23,19 +36,27 @@ struct LibraryView: View {
                 if query.isEmpty { createCard }
                 DestinationPicker(family: Binding(get: { appState.creationFamily }, set: { appState.creationFamily = $0 }))
                     .padding(.horizontal, 16)
-                    .onChange(of: appState.creationFamily) { _, _ in category = nil }
+                    .onChange(of: appState.creationFamily) { _, _ in (category, topic) = (nil, nil) }
+                Picker("library.plan", selection: $plan) {
+                    ForEach(PlanFilter.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .accessibilityIdentifier("ax.library.plan")
                 chips
                 if !query.isEmpty {
                     grid(searchResults)
                     if searchResults.isEmpty {
                         ContentUnavailableView.search(text: query)
                     }
-                } else if let category {
-                    grid(templates.filter { $0.category == category })
+                } else if category != nil || topic != nil {
+                    grid(filtered)
+                    if filtered.isEmpty { ContentUnavailableView("library.none", systemImage: "square.grid.2x2") }
                 } else {
-                    ForEach(visibleCategories, id: \.self) { category in
-                        row(category)
-                    }
+                    let rows = visibleCategories
+                    if let first = rows.first { row(first) }
+                    if plan != .free { proSection }
+                    ForEach(rows.dropFirst(), id: \.self) { row($0) }
                 }
                 Text(verbatim: "Widget Studio \(AppInfo.versionText)")
                     .font(.footnote)
@@ -51,6 +72,46 @@ struct LibraryView: View {
         .background(Color(uiColor: .systemGroupedBackground))
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text("library.search"))
         .accessibilityIdentifier("ax.library.list")
+        .paywall($upgrade)
+    }
+
+    private var filtered: [WidgetSpec] {
+        templates.filter { spec in
+            if let topic { return TemplateCatalog.current.topics(spec.id).contains(topic) }
+            return spec.category == category
+        }
+    }
+
+    // MARK: Pro collections (ADR-048)
+
+    private var proSection: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 8) {
+                Text("library.pro.title").font(.title3.weight(.bold))
+                ProBadge()
+                Spacer()
+                if pro.membership.isKnown, !pro.membership.isPro {
+                    Button("pro.upgrade") { upgrade = UpgradeRequest(.general) }
+                        .font(.subheadline.weight(.medium))
+                        .accessibilityIdentifier("ax.library.upgrade")
+                }
+            }
+            .padding(.horizontal, 16)
+            ForEach(TemplateCatalog.current.collections) { collection in
+                let items = templates.filter { collection.templates.contains($0.id) }
+                if !items.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: collection.name.resolved(language: language)).font(.headline)
+                            Text(verbatim: collection.tagline.resolved(language: language)).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 16)
+                        cards(items)
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("ax.library.pro")
     }
 
     private var searchResults: [WidgetSpec] {
@@ -100,16 +161,21 @@ struct LibraryView: View {
     // MARK: Categories
 
     private var visibleCategories: [SpecCategory] {
-        SpecCategory.allCases.filter { item in templates.contains { $0.category == item } }
+        SpecCategory.allCases.filter { item in templates.contains { $0.category == item && !isPro($0) } }
+    }
+
+    private var visibleTopics: [GalleryTopic] {
+        let used = Set(templates.flatMap { TemplateCatalog.current.topics($0.id) })
+        return GalleryTopic.allCases.filter { used.contains($0) || topic == $0 }
     }
 
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip(title: Text("library.all"), symbol: "square.grid.2x2", selected: category == nil, id: "all") { category = nil }
-                ForEach(visibleCategories, id: \.self) { item in
+                chip(title: Text("library.all"), symbol: "square.grid.2x2", selected: category == nil && topic == nil, id: "all") { (category, topic) = (nil, nil) }
+                ForEach(visibleTopics) { item in
                     chip(title: Text(verbatim: item.title.resolved(language: language)), symbol: Self.symbol(item),
-                         selected: category == item, id: item.rawValue) { category = item }
+                         selected: topic == item, id: item.rawValue) { (category, topic) = (nil, item) }
                 }
             }
             .padding(.horizontal, 16)
@@ -135,7 +201,7 @@ struct LibraryView: View {
 
     /// A category as a titled row of cards that scrolls sideways, with "See all".
     private func row(_ category: SpecCategory) -> some View {
-        let items = templates.filter { $0.category == category }
+        let items = templates.filter { $0.category == category && !isPro($0) }
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Label {
@@ -150,13 +216,17 @@ struct LibraryView: View {
                     .accessibilityIdentifier("ax.library.seeAll.\(category.rawValue)")
             }
             .padding(.horizontal, 16)
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 14) {
-                    ForEach(items, id: \.id) { card($0, width: $0.family == .small || $0.family.isLockScreen ? 150 : 300) }
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 6)
+            cards(items)
+        }
+    }
+
+    private func cards(_ items: [WidgetSpec]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: 14) {
+                ForEach(items, id: \.id) { card($0, width: $0.family == .small || $0.family.isLockScreen ? 150 : 300) }
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 6)
         }
     }
 
@@ -185,6 +255,7 @@ struct LibraryView: View {
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                     Spacer(minLength: 4)
+                    if isPro(spec) { ProBadge() }
                     SizeBadges(families: spec.family.isLockScreen ? [spec.family] : spec.layoutFamilies)
                 }
             }
@@ -196,10 +267,26 @@ struct LibraryView: View {
         // One VoiceOver element per template: its name once, its sizes, and what a tap does.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spec.name.resolved(language: language)))
-        .accessibilityValue(Text(TemplateDetailView.sizeName(spec.family)))
+        .accessibilityValue(isPro(spec) ? Text(TemplateDetailView.sizeName(spec.family)) + Text(verbatim: ", PRO") : Text(TemplateDetailView.sizeName(spec.family)))
         .accessibilityHint(Text("library.template.hint"))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("ax.library.template.\(spec.id)")
+    }
+
+    static func symbol(_ topic: GalleryTopic) -> String {
+        switch topic {
+        case .clock: "clock"
+        case .calendar: "calendar"
+        case .weather: "cloud.sun"
+        case .battery: "battery.75percent"
+        case .music: "music.note"
+        case .health: "heart"
+        case .productivity: "checklist"
+        case .photos: "photo"
+        case .interactive: "hand.tap"
+        case .prayer: "moon.stars"
+        case .more: "ellipsis"
+        }
     }
 
     static func symbol(_ category: SpecCategory) -> String {

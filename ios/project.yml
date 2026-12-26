@@ -113,8 +113,8 @@ targets:
         NSCalendarsFullAccessUsageDescription: "يعرض الويدجت أحداث تقويمك القادمة."
         NSRemindersFullAccessUsageDescription: "تُحفظ مهامك في قائمة «Widget Studio» في التذكيرات، ليعرضها الويدجت وينجزها."
         # ADR-044: the in-app camera, used only when a camera tap can't open the Camera app.
-        NSCameraUsageDescription: "يفتح الكاميرا عند الضغط على ويدجت الكاميرا. تُحفظ الصور في مكتبتك فقط."
-        NSPhotoLibraryAddUsageDescription: "يحفظ في مكتبتك الصورة التي تلتقطها بويدجت الكاميرا."
+        NSCameraUsageDescription: "يمسح كود QR لاستيراد تصميم، ويلتقط صورة عند الضغط على ويدجت الكاميرا. المسح لا يحفظ صورًا."
+        NSPhotoLibraryAddUsageDescription: "يحفظ في مكتبتك الصورة التي تلتقطها بويدجت الكاميرا، وصورة QR التي تختار حفظها."
         UIRequiredDeviceCapabilities: [arm64]
         # Live Activities (ADR-031): timer, countdown, stopwatch, next prayer.
         NSSupportsLiveActivities: true
@@ -177,6 +177,7 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources:
+      # Includes the local StoreKit configuration: test prices never reach the app target (ADR-048).
       - path: WidgetStudioTests
     dependencies:
       - target: WidgetStudio
@@ -192,6 +193,8 @@ targets:
     platform: iOS
     sources:
       - path: WidgetStudioUITests
+      - path: WidgetStudioTests/StoreKit/WidgetStudioPro.storekit
+        buildPhase: resources
     dependencies:
       - target: WidgetStudio
     settings:

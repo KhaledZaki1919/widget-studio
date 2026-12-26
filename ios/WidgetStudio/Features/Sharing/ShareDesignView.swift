@@ -1,119 +1,165 @@
-import CoreImage
-import CoreImage.CIFilterBuiltins
+import Photos
 import SwiftUI
 import WidgetKitCore
 
-/// ADR-036: share one design as a file (with its photo), a picture of the widget, or a QR code
-/// another phone scans from a photo or screenshot (Settings → Backup and sharing).
+/// Share Widget (ADR-036, ADR-048): one tap sends the design file and one picture with its preview and a working QR
+/// code. Both come from the same cleaned copy, which the sender can review here first. Works on unsaved edits too:
+/// nothing is saved and no place is used.
 struct ShareDesignView: View {
-    @Environment(DesignsModel.self) private var designs
-    @Environment(LiveDataModel.self) private var live
     @Environment(\.dismiss) private var dismiss
     let design: SavedDesign
+    /// The photo as stored, or the one just picked in the editor.
+    let photo: Data?
     let language: String
 
-    @State private var file: URL?
-    @State private var picture: URL?
-    @State private var qr: UIImage?
-    @State private var qrTooBig = false
+    @State private var package: SharePackage?
+    @State private var options = ShareSanitizer.Options()
+    @State private var failed = false
+    @State private var saved: Bool?
 
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    DesignPreview(design: design, image: designs.image(for: design), language: language)
-                        .frame(maxHeight: 180)
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                }
-                Section {
-                    if let file {
-                        ShareLink(item: file) { Label("share.file", systemImage: "doc") }
-                            .accessibilityIdentifier("ax.share.file")
-                    }
-                    if let picture {
-                        ShareLink(item: picture) { Label("share.picture", systemImage: "photo") }
-                            .accessibilityIdentifier("ax.share.picture")
-                    }
-                } footer: {
-                    Text("share.file.footer")
-                }
-                Section {
-                    if let qr {
-                        Image(uiImage: qr)
-                            .interpolation(.none)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(maxWidth: 240)
-                            .frame(maxWidth: .infinity)
-                            .accessibilityLabel(Text("share.qr"))
-                        ShareLink(item: Image(uiImage: qr), preview: SharePreview(Text(verbatim: design.name), image: Image(uiImage: qr))) {
-                            Label("share.qr.send", systemImage: "qrcode")
-                        }
-                    } else if qrTooBig {
-                        Text("share.qr.tooBig").foregroundStyle(.secondary)
-                    } else {
-                        ProgressView()
-                    }
-                } header: {
-                    Text("share.qr")
-                } footer: {
-                    Text("share.qr.footer")
-                }
+                Section { preview.listRowBackground(Color.clear).listRowInsets(EdgeInsets()) }
+                actions
+                review
             }
-            .navigationTitle(Text(verbatim: design.name))
+            .navigationTitle("share.widget")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("common.done") { dismiss() }
+                    Button("common.done") { dismiss() }.accessibilityIdentifier("ax.share.done")
                 }
             }
-            .task { prepare() }
+            .task(id: "\(options)") { await prepare() }
+            .onDisappear { package?.remove() }
         }
     }
 
-    private func prepare() {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("share", isDirectory: true)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let base = Self.fileName(design.name)
-        file = try? designs.shareFile([design], name: base)
-        if let png = renderPicture() {
-            let pictureURL = folder.appendingPathComponent(base + ".png")
-            if (try? png.write(to: pictureURL)) != nil { picture = pictureURL }
+    private func prepare() async {
+        package?.remove()
+        package = nil
+        failed = false
+        saved = nil
+        do {
+            let made = try await SharePackage.make(design, photo: photo, options: options, language: language)
+            if Task.isCancelled { made.remove() } else { package = made }
+        } catch {
+            failed = true
         }
-        if let text = try? DesignSharing.qrText(design) {
-            qr = Self.qrImage(text)
+    }
+
+    @ViewBuilder private var preview: some View {
+        if let package {
+            if let card = package.card.flatMap({ UIImage(contentsOfFile: $0.path) }) {
+                Image(uiImage: card)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .frame(maxHeight: 420)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel(Text("share.card.label \(package.design.name)"))
+                    .accessibilityIdentifier("ax.share.card")
+            } else if let picture = package.picture.flatMap({ UIImage(contentsOfFile: $0.path) }) {
+                Image(uiImage: picture).resizable().scaledToFit().frame(maxHeight: 200).frame(maxWidth: .infinity)
+            }
+        } else if failed {
+            ContentUnavailableView("share.failed", systemImage: "exclamationmark.triangle")
         } else {
-            qrTooBig = true
+            ProgressView("share.preparing").frame(maxWidth: .infinity, minHeight: 240)
         }
     }
 
-    /// The widget at 3× its point size, like a home screen screenshot.
-    @MainActor
-    private func renderPicture() -> Data? {
-        let canvas = design.spec.family.canvas
-        let context = design.renderContext(date: .now, language: language, data: live.snapshot(now: .now),
-                                           image: designs.image(for: design), defaultClock: live.settings.clockFormat)
-        let view = SpecView(spec: design.spec, context: context)
-            .frame(width: canvas.width, height: canvas.height)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        let renderer = ImageRenderer(content: view)
-        renderer.scale = 3
-        return renderer.uiImage?.pngData()
+    @ViewBuilder private var actions: some View {
+        if let package {
+            Section {
+                if let card = package.card {
+                    Button { SystemShare.present([package.file, card]) } label: {
+                        Label("share.both", systemImage: "square.and.arrow.up").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                    .accessibilityIdentifier("ax.share.both")
+                } else {
+                    Label("share.qr.unavailable", systemImage: "info.circle").font(.footnote)
+                }
+            } footer: {
+                Text("share.both.footer")
+            }
+            Section {
+                row("share.fileOnly", "doc", "file") { SystemShare.present([package.file]) }
+                if let card = package.card {
+                    row("share.qrOnly", "qrcode", "qr") { SystemShare.present([card]) }
+                    row(saved == true ? "share.saveQR.done" : "share.saveQR", saved == true ? "checkmark.circle.fill" : "photo.badge.arrow.down", "saveQR") { save(card) }
+                }
+                if let picture = package.picture { row("share.picture", "photo", "picture") { SystemShare.present([picture]) } }
+                row("share.toFiles", "folder", "toFiles") { SystemShare.saveToFiles([package.file] + [package.card].compactMap { $0 }) }
+                if saved == false { Text("share.saveQR.failed").font(.footnote).foregroundStyle(.orange) }
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    switch package.mode {
+                    case .design: Text("share.mode.design")
+                    case .template: Text("share.mode.template")
+                    case .file: Text("share.mode.file")
+                    case nil: EmptyView()
+                    }
+                    if package.missesPhoto { Text("share.missingPhoto") } else if package.review.hasPhoto, package.mode != .file { Text("share.photoInFileOnly") }
+                }
+            }
+        }
     }
 
-    static func qrImage(_ text: String) -> UIImage? {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(text.utf8)
-        filter.correctionLevel = "M"
-        guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)),
-              let image = CIContext().createCGImage(output, from: output.extent) else { return nil }
-        return UIImage(cgImage: image)
+    private func row(_ title: LocalizedStringKey, _ symbol: String, _ id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Label(title, systemImage: symbol) }.accessibilityIdentifier("ax.share.\(id)")
+    }
+
+    /// What the recipient gets and what stays here.
+    @ViewBuilder private var review: some View {
+        if let review = package?.review {
+            Section {
+                if review.hasPictures {
+                    Toggle("share.include.photo", isOn: $options.includePhotos).accessibilityIdentifier("ax.share.includePhoto")
+                }
+                if !review.contacts.isEmpty {
+                    Toggle("share.include.contacts", isOn: $options.keepContacts)
+                    Text(verbatim: review.contacts.joined(separator: "\n")).font(.footnote).foregroundStyle(.secondary)
+                }
+                if !review.cleared.isEmpty {
+                    note("share.review.cleared", review.cleared.map { $0.resolved(language: language) }.joined(separator: "، "))
+                }
+                if review.removedSecrets > 0 { Text("share.review.secrets \(review.removedSecrets)").font(.subheadline) }
+                if !review.texts.isEmpty { note("share.review.texts", review.texts.joined(separator: "\n")) }
+                Label("share.review.sample", systemImage: "eye.slash").font(.footnote).foregroundStyle(.secondary)
+            } header: {
+                Text("share.review")
+            }
+        }
+    }
+
+    private func note(_ title: LocalizedStringKey, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.subheadline)
+            Text(verbatim: text).font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private func save(_ card: URL) {
+        Task {
+            let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+            guard status == .authorized || status == .limited else {
+                saved = false
+                return
+            }
+            saved = (try? await PHPhotoLibrary.shared().performChanges { PHAssetCreationRequest.creationRequestForAssetFromImage(atFileURL: card) }) != nil
+        }
     }
 
     /// A file name without characters Files or chat apps reject.
     static func fileName(_ name: String) -> String {
-        let cleaned = name.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>")).joined().trimmingCharacters(in: .whitespaces)
+        let cleaned = name.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.controlCharacters)).joined()
+            .trimmingCharacters(in: CharacterSet(charactersIn: ". ").union(.whitespacesAndNewlines))
         return cleaned.isEmpty ? "widget" : String(cleaned.prefix(40))
     }
 }

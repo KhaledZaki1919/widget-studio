@@ -10,11 +10,13 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LANGS = ("ar", "en")
-KEY_PREFIXES = "common|home|diag|widget|specs|library|detail|editor|mywidgets|tab|settings|guide|compass|tasbeeh|tiles|ai|create|onboarding|keyguide|notice|permissions|crop|action|interactive|bulk|tasks|live|canvas|wallpaper|sources|share|bin|stash|icons"
+KEY_PREFIXES = "common|home|diag|widget|specs|library|detail|editor|mywidgets|tab|settings|guide|compass|tasbeeh|tiles|ai|create|onboarding|keyguide|notice|permissions|crop|action|interactive|bulk|tasks|live|canvas|wallpaper|sources|share|bin|stash|icons|pro|qr|import|place"
 # SF Symbol names (systemImage:/systemName:) look like keys but are icons, not text.
 # Capability ids (compass.open…) look like keys but come from capabilities.json (ADR-027).
 CATALOG = json.loads((pathlib.Path(__file__).parent.parent / "WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/capabilities.json").read_text(encoding="utf-8"))
 CATALOG_IDS = {item["id"] for item in CATALOG["bindings"] + CATALOG["actions"]}
+# Template ids of the Pro collections (pro.signal.clock…) are files, not text (ADR-048).
+CATALOG_IDS |= {path.stem for path in ROOT.glob("WidgetKitCore/Sources/WidgetKitCore/Resources/Collections/Templates/*.json")}
 KEY_RE = re.compile(r'(?<!systemImage: )(?<!systemName: )"((?:' + KEY_PREFIXES + r')\.[A-Za-z0-9_.]+)"')
 SKIP_DIRS = {"build", ".build", "DerivedData", "WidgetStudio.xcodeproj"}
 

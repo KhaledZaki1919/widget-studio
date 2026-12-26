@@ -119,7 +119,7 @@ struct ExternalAIView: View {
         }
         .navigationTitle("create.external.title")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $bulk) { BulkImportView(request: $0) }
+        .navigationDestination(item: $bulk) { ImportView(request: $0) }
         .onChange(of: photoItem) { _, item in
             if let item { Task { await load(item) } }
         }
