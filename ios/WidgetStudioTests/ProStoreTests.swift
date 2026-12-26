@@ -145,8 +145,12 @@ final class ProStoreTests {
         await store.restore(sync: { throw StoreKitError.unknown })
         #expect(store.notice == .restoreFailed)
         _ = try await session.buyProduct(identifier: ProPlan.lifetime.productID)
-        await store.restore(sync: {})
-        #expect(store.notice == .restored(.lifetime) && store.activity == nil)
+        // `AppStore.sync` returns after the purchases are listed; this stand-in for it must wait for the same.
+        await store.restore(sync: {
+            try await self.until("the purchase") { await StoreKit.Transaction.currentEntitlement(for: ProPlan.lifetime.productID) != nil }
+        })
+        #expect(store.notice == .restored(.lifetime))
+        #expect(store.activity == nil)
     }
 
     @Test func aCanceledRenewalKeepsAccessUntilItExpires() async throws {
