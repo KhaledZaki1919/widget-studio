@@ -62,10 +62,14 @@ jobs:
 
       - name: Purchases, renewals, refunds, prices
         run: |
+          # Three times: StoreKit answers at its own pace, and a timing problem may show only once.
           status=0
-          xcodebuild test-without-building -project WidgetStudio.xcodeproj -scheme WidgetStudio -destination "platform=iOS Simulator,id=$DEVICE" \
-            -derivedDataPath build/DerivedData -resultBundlePath build/unit.xcresult -only-testing:WidgetStudioTests/ProStoreTests > build/unit.log 2>&1 || status=$?
-          grep -E "✔|✘|Test run with|SKInternal" build/unit.log | sort -u | head -80
+          for run in 1 2 3; do
+            xcodebuild test-without-building -project WidgetStudio.xcodeproj -scheme WidgetStudio -destination "platform=iOS Simulator,id=$DEVICE" \
+              -derivedDataPath build/DerivedData -resultBundlePath "build/unit-$run.xcresult" -only-testing:WidgetStudioTests/ProStoreTests > "build/unit-$run.log" 2>&1 || status=$?
+            echo "Run $run"
+            grep -E "✔|✘|Test run with|SKInternal" "build/unit-$run.log" | sort -u | head -80
+          done
           exit $status
 
       - name: Paywall and the sixth design in the app

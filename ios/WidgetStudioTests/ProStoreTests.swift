@@ -189,9 +189,12 @@ final class ProStoreTests {
         #expect(await buy(.monthly, store) == .unlocked)
         // Equal levels with different periods change at the next renewal: Apple's rule.
         #expect(await buy(.yearly, store) == .unlocked)
-        await store.reconcile()
-        let right = try #require(store.membership.subscription)
-        #expect(right.plan == .yearly || right.renewsTo == .yearly)
+        // The renewal information can arrive after the purchase returns.
+        try await until("the new plan") {
+            await store.reconcile()
+            let right = store.membership.subscription
+            return right?.plan == .yearly || right?.renewsTo == .yearly
+        }
     }
 
     @Test func refundsAreIndependentAndKeepNothingStale() async throws {

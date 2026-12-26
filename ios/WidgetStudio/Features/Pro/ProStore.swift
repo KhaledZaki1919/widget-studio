@@ -95,6 +95,10 @@ final class ProStore {
             for await result in StoreKit.Transaction.updates { await self?.handle(result, isUpdate: true) }
         })
         listeners.append(Task { [weak self] in
+            // Canceling, or choosing another plan for the next renewal, makes no transaction: only the status changes.
+            for await _ in Product.SubscriptionInfo.Status.updates { await self?.reconcile() }
+        })
+        listeners.append(Task { [weak self] in
             for await _ in Storefront.updates { await self?.storefrontChanged() }
         })
         listeners.append(Task { [weak self] in
