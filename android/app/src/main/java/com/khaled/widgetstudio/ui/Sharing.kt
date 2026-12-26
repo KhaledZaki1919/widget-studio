@@ -145,6 +145,7 @@ fun BackupSection() {
     val failed = tr("This file isn't a Widget Studio backup or design.", "هذا الملف ليس نسخة احتياطية أو تصميمًا من Widget Studio.")
     val newer = tr("This file comes from a newer version of the app. Update the app and try again.", "هذا الملف من إصدار أحدث من التطبيق. حدّث التطبيق ثم أعد المحاولة.")
     val noCode = tr("No design QR code found in this photo.", "لم يُعثر على رمز QR لتصميم في هذه الصورة.")
+    val needsFile = tr("This code goes with a design file. Ask the sender for the .widgetstudio file and import that.", "هذا الرمز مرتبط بملف تصميم. اطلب من المرسل ملف ‎.widgetstudio واستورده.")
     val already = tr("Added %1\$d; %2\$d were already in My widgets.", "أُضيف: %1\$d، و%2\$d موجود بالفعل في ودجاتي.")
     fun report(error: Throwable) {
         message = if ((error as? DesignSharing.ImportException)?.reason == DesignSharing.Reason.NEWER_VERSION) newer else failed
@@ -168,7 +169,9 @@ fun BackupSection() {
             val text = withContext(Dispatchers.Default) {
                 context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }?.let(QrCodes::decode)
             }
-            if (text == null || !text.startsWith(DesignSharing.QR_PREFIX)) {
+            if (text != null && DesignSharing.needsFile(text)) {
+                message = needsFile
+            } else if (text == null || !text.startsWith(DesignSharing.QR_PREFIX)) {
                 message = noCode
             } else {
                 runCatching { DesignSharing.decodeQR(text) }.onSuccess { (design, image) ->

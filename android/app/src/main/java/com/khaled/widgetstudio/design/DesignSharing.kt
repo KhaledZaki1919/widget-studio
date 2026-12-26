@@ -31,6 +31,8 @@ object DesignSharing {
     const val BACKUP_FORMAT = "widgetstudio.backup"
     const val QR_PREFIX = "WS1:"
     const val QR_LIMIT = 2_200
+    /** iOS codes this app can't rebuild a design from (ADR-048): a template reference and a file reference. */
+    private val FILE_QR_PREFIXES = listOf("WS2:", "WSF1:")
 
     class ImportException(val reason: Reason, detail: String = reason.name) : Exception(detail)
     enum class Reason { NOT_WIDGET_STUDIO, NEWER_VERSION, INVALID, TOO_BIG_FOR_QR }
@@ -109,6 +111,9 @@ object DesignSharing {
         if (text.length > QR_LIMIT) throw ImportException(Reason.TOO_BIG_FOR_QR)
         return text
     }
+
+    /** An iPhone code whose design comes only with the file sent beside it. */
+    fun needsFile(text: String): Boolean = FILE_QR_PREFIXES.any { text.trim().startsWith(it) }
 
     fun decodeQR(text: String, now: Long = System.currentTimeMillis()): Pair<SavedDesign, ByteArray?> {
         val trimmed = text.trim()
