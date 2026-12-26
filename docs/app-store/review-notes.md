@@ -6,6 +6,10 @@ Paste into App Store Connect → App Review Information → Notes.
 
 Thank you for reviewing Widget Studio.
 
+**In-app purchases.** Settings → Membership → Upgrade to Pro shows the monthly, yearly and lifetime plans. Restore Purchases, Redeem a Gift Code (Apple's sheet) and Manage Subscription are on the same screens. "Continue with Free" is always visible. Free keeps five saved designs; the sixth save shows the same screen. Nothing is deleted when a subscription ends.
+
+**Sharing and QR.** My widgets → a design → Share Widget makes a design file and a picture with a QR code. Create → Import Widget via QR reads it with the camera, from Photos or from the file. A code holds a design only: never code to run, a link to open or a purchase.
+
 **No login.** The app has no account and no server. Everything works offline except the weather and the optional "Create from image" feature.
 
 **How to see the app's main function**
@@ -15,7 +19,7 @@ Thank you for reviewing Widget Studio.
 
 **Create from image (optional, bring your own key).** The app has no built-in AI account. The user pastes their own API key in Settings → AI (Google Gemini, NVIDIA, Groq, OpenRouter, Anthropic, OpenAI or a compatible server). A free Google Gemini key works: https://aistudio.google.com/apikey. Before the first upload to a provider, the app shows a consent sheet naming the provider; consent can be withdrawn in Settings → AI. The image (downscaled, metadata removed) goes directly from the device to that provider; the AI returns a JSON description of a widget that the app validates and draws with its own native renderer. **No code is downloaded or executed.** All other features work without a key. If you'd like to try it, any free Gemini key will do; we can't include one because keys are personal.
 
-**Lock Screen widgets and On tap.** In the editor, set a design to Lock Screen, then Content → On tap chooses what a tap opens: an app, a link or an action. The app opens first and passes the tap on. A camera tap opens the Camera app; if iOS refuses, the app shows the system camera (this is the only use of the camera permission) and saves the photo to the user's library. The torch option turns the torch on while the app is open.
+**Lock Screen widgets and On tap.** In the editor, set a design to Lock Screen, then Content → On tap chooses what a tap opens: an app, a link or an action. The app opens first and passes the tap on. A camera tap opens the Camera app; if iOS refuses, the app shows the system camera (the camera permission is also used to scan a design's QR code) and saves the photo to the user's library. The torch option turns the torch on while the app is open.
 
 **Tasks.** The Tasks tab keeps its tasks in a "Widget Studio" list in Reminders, after asking for access.
 

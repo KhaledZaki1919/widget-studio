@@ -15,7 +15,8 @@ Apple defines "collect" as sending data off the device so that the developer *or
 
 ## Data not collected
 
-- **Camera** (only when a camera tap can't open the Camera app): the photo is saved to the user's library, never transmitted.
+- **Camera**: scans a design's QR code (nothing is kept), or takes a photo when a camera tap can't open the Camera app (saved to the user's library). Never transmitted.
+- **Purchases**: handled by Apple. The app checks StoreKit's transactions on the device and sends them nowhere (ADR-048).
 - **Health & Fitness** (steps, sleep, heart rate, activity): read on the device through HealthKit, shown in widgets, never transmitted.
 - **Precise Location**: never sent (only the rounded value above). Prayer times and the Qibla are calculated on the device.
 - **Contact info, identifiers, usage data, diagnostics, purchases, browsing history, search history, financial info, sensitive info, contacts, messages, audio**: none. There is no account, no analytics SDK, no crash reporter, no ads.
