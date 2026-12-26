@@ -63,7 +63,10 @@ enum ProRights {
 
     static func isOffline(_ error: Error) -> Bool {
         if case StoreKitError.networkError = error { return true }
-        return (error as? URLError) != nil
+        // StoreKit often wraps the connection error in its own.
+        if case StoreKitError.systemError(let inner) = error { return isOffline(inner) }
+        if error is URLError || (error as NSError).domain == NSURLErrorDomain { return true }
+        return ((error as NSError).userInfo[NSUnderlyingErrorKey] as? Error).map(isOffline) ?? false
     }
 
     static func isNotAllowed(_ error: Error) -> Bool {

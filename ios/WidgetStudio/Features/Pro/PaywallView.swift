@@ -316,6 +316,8 @@ private struct PlanCard: View {
 
     private func badge(_ text: Text, filled: Bool) -> some View {
         text.font(.caption2.weight(.bold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .foregroundStyle(.white)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)

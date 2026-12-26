@@ -128,6 +128,9 @@ final class ProUITests: XCTestCase {
         for _ in 0..<5 {
             saveTemplate(app)
             XCTAssertTrue(app.buttons["ax.editor.save"].waitForNonExistence(timeout: 10), "a free save was refused")
+            // Saving switches to My widgets.
+            tab(app, 0)
+            if !app.buttons["ax.detail.customize"].waitForExistence(timeout: 4) { first.tap() }
         }
         saveTemplate(app)
         XCTAssertTrue(app.descendants(matching: .any)["ax.pro.reason"].firstMatch.waitForExistence(timeout: 10), "the sixth save didn't ask")

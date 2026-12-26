@@ -111,8 +111,9 @@ final class ProStore {
         delivered[transaction.id] = right
         await reconcile()
         await transaction.finish()
-        let isNew = right.covers(.now) && !before.covers(right.plan)
-        if isNew, !isPurchase {
+        // An approval may already be in the membership (a refresh read it first); "waiting" must still end.
+        let isNew = right.covers(.now) && (!before.covers(right.plan) || notice == .pending)
+        if isNew, !isPurchase, activity != .restoring, notice != .restored(right.plan) {
             let isGift = right.isOffer || isRedeeming
             notice = isGift ? .gift(right.plan) : .unlocked(right.plan)
             redeemingSince = nil
@@ -180,14 +181,14 @@ final class ProStore {
         await reconcile()
     }
 
-    func loadProducts() async {
+    func loadProducts(using fetch: ([String]) async throws -> [Product] = { try await Product.products(for: $0) }) async {
         loadGeneration += 1
         let generation = loadGeneration
         if products.isEmpty { catalog = .loading }
         let country = await Storefront.current?.id
         let found: [Product]
         do {
-            found = try await Product.products(for: ProPlan.allCases.map(\.productID))
+            found = try await fetch(ProPlan.allCases.map(\.productID))
         } catch {
             guard generation == loadGeneration else { return }
             products = [:]
@@ -197,7 +198,7 @@ final class ProStore {
         // A slower answer for a country the user has left is dropped.
         let now = await Storefront.current?.id
         guard generation == loadGeneration else { return }
-        guard now == country else { return await loadProducts() }
+        guard now == country else { return await loadProducts(using: fetch) }
         var list: [ProPlan: Product] = [:]
         for product in found {
             if let plan = ProPlan(productID: product.id), ProRights.matches(product, plan) { list[plan] = product }

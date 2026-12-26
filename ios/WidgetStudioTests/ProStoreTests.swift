@@ -96,11 +96,10 @@ final class ProStoreTests {
         let store = try await store()
         #expect(await store.purchase(.yearly) { _ in .userCancelled } == .cancelled)
         #expect(store.notice == nil && store.activity == nil)
-        try await session.setSimulatedError(.generic(.unknown), forAPI: .purchase)
-        #expect(await buy(.yearly, store) == .failed)
+        // Thrown here: `setSimulatedError(nil)` doesn't always end the simulated failure on the iOS 26.2 simulator.
+        #expect(await store.purchase(.yearly) { _ in throw StoreKitError.unknown } == .failed)
         #expect(store.notice == .purchaseFailed)
         #expect(store.membership == .free && MembershipSnapshot.read(location)?.allowsPro() != true)
-        try await session.setSimulatedError(nil, forAPI: .purchase)
         #expect(await buy(.yearly, store) == .unlocked)
     }
 
@@ -121,8 +120,7 @@ final class ProStoreTests {
         #expect(await buy(.yearly, store) == .pending)
         #expect(store.notice == .pending && !store.membership.isPro)
         try session.approveAskToBuyTransaction(identifier: transaction(.yearly).identifier)
-        try await until("approval") { store.membership.plan == .yearly }
-        #expect(store.notice == .unlocked(.yearly))
+        try await until("approval") { store.membership.plan == .yearly && store.notice == .unlocked(.yearly) }
     }
 
     /// Paid while the app wasn't there to deliver it: the next launch does.
@@ -234,12 +232,15 @@ final class ProStoreTests {
     @Test func offlineKeepsTheMembershipAndSaysSo() async throws {
         let store = try await store()
         #expect(await buy(.lifetime, store) == .unlocked)
-        try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .loadProducts)
-        await store.loadProducts()
+        // Thrown here: StoreKit answers from its cache whatever `setSimulatedError` says.
+        await store.loadProducts { _ in throw StoreKitError.unknown }
+        #expect(store.catalog == .unavailable && store.products.isEmpty)
+        await store.loadProducts { _ in throw StoreKitError.systemError(URLError(.timedOut)) }
+        #expect(store.catalog == .offline)
+        await store.loadProducts { _ in throw StoreKitError.networkError(URLError(.notConnectedToInternet)) }
         #expect(store.catalog == .offline && store.products.isEmpty)
         #expect(store.membership.lifetime != nil)
         #expect(await buy(.monthly, store) == .failed)
-        try await session.setSimulatedError(nil, forAPI: .loadProducts)
         await store.refresh()
         #expect(store.catalog == .ready)
     }
