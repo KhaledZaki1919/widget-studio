@@ -14,6 +14,7 @@ Prices in the pictures are fixtures from `WidgetStudioPro.storekit`. Nothing her
 | Compile, developer mode, Xcode 27 | GitHub (`ios.yml`) | passed ([run](https://github.com/KhaledZaki1919/widget-studio/actions/runs/51946819518)) |
 | SwiftLint (doesn't block) | GitHub | fails on two errors in `BulkImport.swift` that `main` has too |
 | Texts, secrets | Mac | passed (1036 keys in Arabic and English) |
+| App Store archive, build 1.0.0 (202612261456) from `1a25ef1` | Mac | signed, uploaded; both bundle IDs and the App Group in place, no debug entitlement, no test switches, StoreKit fixture or key files inside |
 | Android | nowhere | not compiled, not run (the owner stopped Android builds) |
 
 StoreKit's test service refuses command-line runs on iOS 26.3 ("is not installed for development"), so purchases run on 26.2.
@@ -29,7 +30,7 @@ StoreKit's test service refuses command-line runs on iOS 26.3 ("is not installed
 | Sharing | file and picture from one copy, both in one share sheet, final PNG decodes to the same design, rotated and recompressed picture, several codes, photo only when chosen, QR of an old `WS1:` design | sending through WhatsApp or similar |
 | Import safety | damaged, foreign, newer and huge codes; wrong file; false Pro claims; links and actions removed; duplicate asks; no camera | camera scan between two phones, refused camera permission |
 | Widgets | every template and size renders | installed widgets before and after Pro ends, refresh, resizing |
-| Security | cleaned copies, secret scan | contents of the signed App Store archive |
+| Security | cleaned copies, secret scan, contents of the signed archive | |
 
 ## Found and fixed
 - Texts whose key is put together in code (plan names, QR errors, some older guide and canvas texts) showed the key. Fixed everywhere; `check-strings.py` refuses it now.
