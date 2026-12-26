@@ -11,7 +11,8 @@ Primary language: **Arabic**; second localization: **English (U.S.)**. Character
 
 - **Category:** Utilities (primary), Lifestyle (secondary).
 - **Age rating:** 4+ (no objectionable content; the optional AI feature sends images to a provider the user configures; no user-generated content is shared with other users).
-- **Price:** Free, no in-app purchases.
+- **Price:** Free, with in-app purchases: Monthly Pro, Yearly Pro, Lifetime Pro (ADR-048, `docs/pro/owner-guide.md`).
+- **Terms of Use:** Apple's standard EULA; https://khaledzaki1919.github.io/widget-studio/terms.html explains PRO. Keep both links in the description, as Apple asks for subscriptions.
 - **Support URL:** https://khaledzaki1919.github.io/widget-studio/support.html
 - **Privacy policy URL:** https://khaledzaki1919.github.io/widget-studio/privacy.html
 - **Marketing URL:** https://khaledzaki1919.github.io/widget-studio/
@@ -38,6 +39,9 @@ Pick a screenshot of a widget you like — or one of your photos — and AI turn
 **Built for Arabic and English**
 Full right-to-left layout, Arabic fonts, Egyptian prayer-time method by default, and every screen in both languages.
 
+**Widget Studio PRO (optional)**
+Free keeps up to five designs, in every size. PRO adds unlimited designs, exclusive collections, advanced styles, and importing or sharing several designs at once. Monthly and yearly subscriptions renew automatically unless canceled at least 24 hours before the period ends; manage them in your Apple Account settings. Lifetime is a one-time payment. Terms: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ · Privacy: https://khaledzaki1919.github.io/widget-studio/privacy.html
+
 **Private by design**
 No account, no ads, no tracking, no analytics, no servers. Your designs, photos and Health data stay on your iPhone. Prayer times are calculated on the device.
 
@@ -59,6 +63,9 @@ No account, no ads, no tracking, no analytics, no servers. Your designs, photos 
 
 **عربي وإنجليزي بالكامل**
 اتجاه من اليمين لليسار، وخطوط عربية، وطريقة الهيئة المصرية العامة للمساحة افتراضيًا لمواقيت الصلاة، وكل الشاشات باللغتين.
+
+**Widget Studio PRO (اختياري)**
+المجاني يحفظ حتى خمسة تصاميم بكل المقاسات. ويضيف PRO تصاميم بلا حد، ومجموعات حصرية، وتنسيقات متقدمة، واستيراد ومشاركة عدة تصاميم معًا. يتجدد الاشتراك الشهري والسنوي تلقائيًا ما لم تلغِه قبل نهاية المدة بـ٢٤ ساعة على الأقل، وتديره من إعدادات حسابك لدى Apple. و«مدى الحياة» دفعة واحدة. الشروط: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ · الخصوصية: https://khaledzaki1919.github.io/widget-studio/privacy.html
 
 **الخصوصية أولًا**
 بدون حساب، بدون إعلانات، بدون تتبع، بدون إحصاءات، وبدون خوادم. تصاميمك وصورك وبيانات «صحتي» تبقى على جهازك، ومواقيت الصلاة تُحسب على الجهاز.

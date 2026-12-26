@@ -106,6 +106,7 @@ struct RootView: View {
                     }
             }
         }
+        .sheet(isPresented: $appState.isImportingQR) { QRImportView() }
         .fullScreenCover(isPresented: $showCamera) { CameraView().ignoresSafeArea() }
         .sheet(isPresented: $showTorch) { TorchView().presentationDetents([.medium]) }
         .sheet(item: $tiles.request) { request in
@@ -128,6 +129,7 @@ struct RootView: View {
             // A .json or .zip opened or shared to the app starts bulk import (ADR-027).
             if url.isFileURL {
                 appState.isCreatingFromImage = false
+                appState.isImportingQR = false
                 appState.tab = .myWidgets
                 appState.pendingBulk = BulkRequest(urls: [url])
                 return
@@ -282,9 +284,15 @@ enum WidgetActions {
     }
 }
 
+extension LocalizedStringKey {
+    /// A key put together in code. `LocalizedStringKey("area.\(name)")` looks up "area.%@" and shows the raw key instead.
+    init(key: String) { self.init(key) }
+}
+
 enum AppInfo {
     /// Static pages on GitHub Pages (site/, M6), in the app's language.
     static var privacyURL: URL { page("privacy") }
+    static var termsURL: URL { page("terms") }
     static var supportURL: URL { page("support") }
 
     private static func page(_ name: String) -> URL {

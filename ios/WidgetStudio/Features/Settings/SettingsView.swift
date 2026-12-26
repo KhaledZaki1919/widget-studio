@@ -10,6 +10,8 @@ struct SettingsView: View {
     @Environment(DesignsModel.self) private var designs
     @Environment(AppState.self) private var appState
     @Environment(\.openURL) private var openURL
+    @Environment(ProStore.self) private var pro
+    @State private var upgrade: UpgradeRequest?
     @State private var showDiagnostics = false
     private let language = RenderContext.preferredLanguage
 
@@ -21,6 +23,22 @@ struct SettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("ax.settings.storeMode")
+                }
+            }
+            Section {
+                NavigationLink { MembershipView() } label: {
+                    SettingsIcon(symbol: "crown.fill", color: ProTheme.red) {
+                        LabeledContent("pro.member.title") {
+                            if let plan = pro.membership.plan { Text(plan.title) } else if pro.membership.isKnown { Text("pro.member.free") }
+                        }
+                    }
+                }
+                .accessibilityIdentifier("ax.settings.membership")
+                if pro.membership.isKnown, !pro.membership.isPro {
+                    Button { upgrade = UpgradeRequest(.general) } label: {
+                        HStack { Text("pro.upgrade"); Spacer(); ProBadge() }
+                    }
+                    .accessibilityIdentifier("ax.settings.upgrade")
                 }
             }
             Section {
@@ -120,6 +138,10 @@ struct SettingsView: View {
                     SettingsIcon(symbol: "hand.raised.fill", color: .blue) { Text("settings.privacy").foregroundStyle(.primary) }
                 }
                 .accessibilityIdentifier("ax.settings.privacy")
+                Link(destination: AppInfo.termsURL) {
+                    SettingsIcon(symbol: "doc.text.fill", color: .gray) { Text("pro.terms").foregroundStyle(.primary) }
+                }
+                .accessibilityIdentifier("ax.settings.terms")
                 Link(destination: AppInfo.supportURL) {
                     SettingsIcon(symbol: "questionmark.circle.fill", color: .gray) { Text("settings.support").foregroundStyle(.primary) }
                 }
@@ -136,6 +158,7 @@ struct SettingsView: View {
                     .accessibilityIdentifier("ax.settings.version")
             }
         }
+        .paywall($upgrade)
         .navigationTitle("settings.title")
         .navigationDestination(isPresented: $showDiagnostics) { DiagnosticsView() }
         .task { await live.refresh() }
@@ -227,7 +250,7 @@ struct ShortcutGuideView: View {
             Section("guide.steps") {
                 ForEach(1...5, id: \.self) { step in
                     Label {
-                        Text(LocalizedStringKey("guide.step\(step)"))
+                        Text(LocalizedStringKey(key: "guide.step\(step)"))
                     } icon: {
                         Text(verbatim: "\(step)")
                             .font(.caption.weight(.bold))

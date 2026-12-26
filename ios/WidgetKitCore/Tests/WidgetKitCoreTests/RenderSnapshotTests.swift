@@ -74,10 +74,24 @@ struct RenderSnapshotTests {
         Self.registerFonts()
     }
 
+    /// The Pro collections (ADR-048) in every size, both languages, to look at.
+    @Test @MainActor func proCollections() throws {
+        let date = try #require(ISO8601DateFormatter().date(from: "2026-11-05T10:24:00Z"))
+        for template in TemplateCatalog.proTemplates {
+            var images: [CGImage] = []
+            for family in template.layoutFamilies {
+                for language in ["en", "ar"] {
+                    images.append(try #require(SpecSnapshot.render(template.layout(for: family), language: language, date: date, scale: 2)))
+                }
+            }
+            if let sheet = Self.sideBySide(images) { try Self.write(sheet, "pro/\(template.id).png") }
+        }
+    }
+
     @Test func everyTemplateHasNoSolidBlocksInAccentedMode() throws {
         let date = try #require(ISO8601DateFormatter().date(from: "2026-11-02T09:41:00Z"))
         var report = ["| Template | Solid before | Solid after |", "|---|---|---|"]
-        for spec in TemplateLibrary.all() {
+        for spec in TemplateLibrary.all() + TemplateCatalog.proTemplates {
             let before = try #require(SpecSnapshot.render(spec, date: date, accented: false, background: false))
             let after = try #require(SpecSnapshot.render(spec, date: date, accented: true))
             let solidBefore = Self.solidShare(before)

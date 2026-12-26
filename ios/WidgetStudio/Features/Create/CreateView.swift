@@ -41,6 +41,27 @@ struct CreateView: View {
                 Text("create.hub.ai.footer")
             }
 
+            Section {
+                Button { appState.isImportingQR = true } label: {
+                    HStack(spacing: 16) {
+                        Image(systemName: "qrcode.viewfinder")
+                            .font(.title.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 64, height: 64)
+                            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(ProTheme.black))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("qr.import").font(.headline)
+                            Text("qr.import.subtitle").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 6)
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("ax.create.hub.qr")
+            }
+
             Section("create.hub.start") {
                 row("create.hub.template", subtitle: "create.hub.template.subtitle", symbol: "square.grid.2x2", color: .blue, id: "template") {
                     appState.tab = .library
@@ -60,7 +81,7 @@ struct CreateView: View {
                 NavigationLink {
                     BackupView()
                 } label: {
-                    SettingsIcon(symbol: "qrcode.viewfinder", color: .green) {
+                    SettingsIcon(symbol: "externaldrive.fill", color: .green) {
                         Text("create.hub.backup")
                     }
                 }

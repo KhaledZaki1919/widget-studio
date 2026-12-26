@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "collections": [
+    {
+      "id": "signal",
+      "name": {
+        "en": "Signal",
+        "ar": "سيجنال"
+      },
+      "tagline": {
+        "en": "Deep black, one red, every pixel on purpose.",
+        "ar": "أسود عميق وأحمر واحد، وكل بيكسل في مكانه."
+      },
+      "access": "pro",
+      "templates": [
+        "pro.signal.clock",
+        "pro.signal.battery",
+        "pro.signal.music"
+      ]
+    },
+    {
+      "id": "atmosphere",
+      "name": {
+        "en": "Atmosphere",
+        "ar": "أتموسفير"
+      },
+      "tagline": {
+        "en": "Gradients that carry your day.",
+        "ar": "تدرجات لونية بتلف يومك."
+      },
+      "access": "pro",
+      "templates": [
+        "pro.atmosphere.weather",
+        "pro.atmosphere.agenda",
+        "pro.atmosphere.move",
+        "pro.atmosphere.memory"
+      ]
+    },
+    {
+      "id": "lockline",
+      "name": {
+        "en": "Lock Line",
+        "ar": "لوك لاين"
+      },
+      "tagline": {
+        "en": "Three quiet designs for the Lock Screen.",
+        "ar": "تلات تصاميم هادية لشاشة القفل."
+      },
+      "access": "pro",
+      "templates": [
+        "pro.lock.day",
+        "pro.lock.power",
+        "pro.lock.brief"
+      ]
+    }
+  ],
+  "topics": {
+    "mono.battery.gauge": [
+      "battery"
+    ],
+    "mono.battery.mood": [
+      "battery"
+    ],
+    "mono.clock.analog": [
+      "clock"
+    ],
+    "mono.clock.digital": [
+      "clock"
+    ],
+    "mono.clock.dotAnalog": [
+      "clock"
+    ],
+    "mono.control.center": [
+      "interactive",
+      "music"
+    ],
+    "mono.countdown.red": [
+      "calendar"
+    ],
+    "mono.countdown.trip": [
+      "calendar"
+    ],
+    "mono.counter.tasbeeh": [
+      "interactive",
+      "prayer"
+    ],
+    "mono.data.fx": [
+      "more"
+    ],
+    "mono.date.big": [
+      "calendar"
+    ],
+    "mono.date.dayZone": [
+      "calendar",
+      "clock"
+    ],
+    "mono.day.timeline": [
+      "calendar",
+      "productivity"
+    ],
+    "mono.focus.today": [
+      "productivity"
+    ],
+    "mono.location.coords": [
+      "weather"
+    ],
+    "mono.lock.clock": [
+      "clock"
+    ],
+    "mono.lock.countdown": [
+      "calendar"
+    ],
+    "mono.lock.date": [
+      "calendar"
+    ],
+    "mono.lock.music": [
+      "music",
+      "interactive"
+    ],
+    "mono.lock.prayer": [
+      "prayer"
+    ],
+    "mono.lock.reminder": [
+      "productivity"
+    ],
+    "mono.lock.ring": [
+      "battery"
+    ],
+    "mono.lock.steps": [
+      "health"
+    ],
+    "mono.lock.text": [
+      "more"
+    ],
+    "mono.lock.weather": [
+      "weather"
+    ],
+    "mono.media.player": [
+      "music",
+      "interactive"
+    ],
+    "mono.moon.phase": [
+      "weather",
+      "calendar"
+    ],
+    "mono.music.card": [
+      "music",
+      "photos",
+      "interactive"
+    ],
+    "mono.photo.circle": [
+      "photos"
+    ],
+    "mono.photo.halftone": [
+      "photos"
+    ],
+    "mono.photo.square": [
+      "photos"
+    ],
+    "mono.prayer.day": [
+      "prayer"
+    ],
+    "mono.prayer.next": [
+      "prayer"
+    ],
+    "mono.qibla": [
+      "prayer"
+    ],
+    "mono.sleep.week": [
+      "health"
+    ],
+    "mono.steps.month": [
+      "health"
+    ],
+    "mono.steps.streak": [
+      "health"
+    ],
+    "mono.stopwatch": [
+      "clock",
+      "interactive"
+    ],
+    "mono.tasks.small": [
+      "productivity",
+      "interactive"
+    ],
+    "mono.tiles.hero": [
+      "interactive"
+    ],
+    "mono.tiles.pills2": [
+      "interactive"
+    ],
+    "mono.tiles.pills4": [
+      "interactive"
+    ],
+    "mono.tiles.round": [
+      "interactive"
+    ],
+    "mono.timer.focus": [
+      "productivity",
+      "interactive"
+    ],
+    "mono.weather.art": [
+      "weather"
+    ],
+    "mono.weather.forecast": [
+      "weather"
+    ],
+    "mono.weather.hiLo": [
+      "weather"
+    ],
+    "mono.weather.temp": [
+      "weather"
+    ],
+    "mono.year.dots": [
+      "calendar"
+    ],
+    "pro.signal.clock": [
+      "clock"
+    ],
+    "pro.signal.battery": [
+      "battery"
+    ],
+    "pro.signal.music": [
+      "music",
+      "interactive"
+    ],
+    "pro.atmosphere.weather": [
+      "weather"
+    ],
+    "pro.atmosphere.agenda": [
+      "calendar",
+      "productivity",
+      "interactive"
+    ],
+    "pro.atmosphere.move": [
+      "health"
+    ],
+    "pro.atmosphere.memory": [
+      "photos",
+      "clock"
+    ],
+    "pro.lock.day": [
+      "calendar"
+    ],
+    "pro.lock.power": [
+      "battery"
+    ],
+    "pro.lock.brief": [
+      "weather",
+      "productivity"
+    ]
+  }
+}

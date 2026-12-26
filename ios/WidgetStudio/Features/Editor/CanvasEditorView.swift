@@ -278,7 +278,7 @@ struct CanvasEditorView: View {
         } label: {
             Image(systemName: symbol).frame(maxWidth: .infinity, minHeight: 36)
         }
-        .accessibilityLabel(Text(LocalizedStringKey("canvas.align.\(edge.rawValue)")))
+        .accessibilityLabel(Text(LocalizedStringKey(key: "canvas.align.\(edge.rawValue)")))
         .accessibilityIdentifier("ax.canvas.align.\(edge.rawValue)")
     }
 
@@ -293,7 +293,7 @@ struct CanvasEditorView: View {
         } label: {
             Image(systemName: symbol).frame(maxWidth: .infinity, minHeight: 36)
         }
-        .accessibilityLabel(Text(LocalizedStringKey("canvas.nudge.\(symbol)")))
+        .accessibilityLabel(Text(LocalizedStringKey(key: "canvas.nudge.\(symbol)")))
     }
 
     /// One undo step per button.
@@ -338,7 +338,7 @@ struct EffectsSection: View {
                 set: { value in edit { $0.blend = value == .normal ? nil : value } }
             )) {
                 ForEach(BlendName.allCases, id: \.self) { name in
-                    Text(LocalizedStringKey("canvas.blend.\(name.rawValue)")).tag(name)
+                    Text(LocalizedStringKey(key: "canvas.blend.\(name.rawValue)")).tag(name)
                 }
             }
             .accessibilityIdentifier("ax.canvas.blend")

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "pro.lock.day",
+  "category": "lock",
+  "name": {
+    "en": "Day Orbit",
+    "ar": "مدار اليوم"
+  },
+  "family": "circular",
+  "theme": "dark",
+  "refresh": "hourly",
+  "background": {
+    "type": "solid",
+    "color": "@bg"
+  },
+  "fields": [],
+  "layers": [
+    {
+      "type": "ring",
+      "progress": "{{day.progress}}",
+      "color": "@fg",
+      "trackColor": "@dim",
+      "lineWidth": 5,
+      "segments": 12,
+      "frame": {
+        "x": 4,
+        "y": 4,
+        "w": 68,
+        "h": 68
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{date.EEE}}",
+      "font": {
+        "family": "system",
+        "size": 10,
+        "weight": "semibold"
+      },
+      "color": "@fg",
+      "align": "center",
+      "maxLines": 1,
+      "frame": {
+        "x": 12,
+        "y": 17,
+        "w": 52,
+        "h": 14
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{date.d}}",
+      "font": {
+        "family": "system-rounded",
+        "size": 24,
+        "weight": "bold"
+      },
+      "color": "@fg",
+      "align": "center",
+      "maxLines": 1,
+      "frame": {
+        "x": 12,
+        "y": 30,
+        "w": 52,
+        "h": 30
+      },
+      "mirror": true
+    }
+  ]
+}

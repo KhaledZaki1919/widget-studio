@@ -126,13 +126,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يفتح الكاميرا عند الضغط على ويدجت الكاميرا. تُحفظ الصور في مكتبتك فقط."
+            "value": "يمسح كود QR لاستيراد تصميم، ويلتقط صورة عند الضغط على ويدجت الكاميرا. المسح لا يحفظ صورًا."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens the camera when you tap a camera widget. Photos are saved to your library only."
+            "value": "Scans a QR code to import a design, and takes a photo when you tap a camera widget. Scanning saves no pictures."
           }
         }
       }
@@ -143,13 +143,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يحفظ في مكتبتك الصورة التي تلتقطها بويدجت الكاميرا."
+            "value": "يحفظ في مكتبتك الصورة التي تلتقطها بويدجت الكاميرا، وصورة QR التي تختار حفظها."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saves a photo you take with the camera widget to your library."
+            "value": "Saves the photo you take with a camera widget, and the QR picture you choose to save, to your library."
           }
         }
       }

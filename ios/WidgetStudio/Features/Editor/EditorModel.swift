@@ -14,6 +14,14 @@ final class EditorModel {
         didSet { recordChange(from: oldValue) }
     }
     let isNew: Bool
+    /// As it was opened: what Pro styles are compared with (ADR-048).
+    @ObservationIgnored private let original: SavedDesign
+    /// Pro tools used in this session, undone and redone with the design.
+    private(set) var proTools: Set<ProTool> = []
+    struct Step: Equatable {
+        var design: SavedDesign
+        var tools: Set<ProTool>
+    }
     /// The processed photo picked in this session (stored on save).
     private(set) var newPhoto: CGImage?
     private(set) var isProcessingPhoto = false
@@ -35,6 +43,7 @@ final class EditorModel {
     init(design: SavedDesign, isNew: Bool, photo: CGImage? = nil) {
         self.design = design
         self.isNew = isNew
+        original = design
         newPhoto = photo
         homePrimary = design.homeFamily
     }
@@ -112,7 +121,7 @@ final class EditorModel {
 
     // MARK: Undo (ADR-032)
 
-    private(set) var history = EditHistory<SavedDesign>()
+    private(set) var history = EditHistory<Step>()
     @ObservationIgnored private var lastChange = Date.distantPast
     @ObservationIgnored private var isRestoring = false
     /// A frame copied on the canvas, pasted on another layer.
@@ -121,23 +130,24 @@ final class EditorModel {
     /// Changes less than a second apart (a slider, a drag) are one step.
     private func recordChange(from old: SavedDesign) {
         guard !isRestoring, old != design else { return }
-        if Date.now.timeIntervalSince(lastChange) > 0.8 { history.record(old) }
+        if Date.now.timeIntervalSince(lastChange) > 0.8 { history.record(Step(design: old, tools: proTools)) }
         lastChange = .now
     }
 
     func undo() {
-        guard let previous = history.undo(from: design) else { return }
+        guard let previous = history.undo(from: Step(design: design, tools: proTools)) else { return }
         restore(previous)
     }
 
     func redo() {
-        guard let next = history.redo(from: design) else { return }
+        guard let next = history.redo(from: Step(design: design, tools: proTools)) else { return }
         restore(next)
     }
 
-    private func restore(_ value: SavedDesign) {
+    private func restore(_ value: Step) {
         isRestoring = true
-        design = value
+        design = value.design
+        proTools = value.tools
         isRestoring = false
         lastChange = .distantPast
     }
@@ -145,6 +155,24 @@ final class EditorModel {
     /// Ends the current step, so the next change can be undone on its own.
     func commitStep() {
         lastChange = .distantPast
+    }
+
+    // MARK: Pro styles (ADR-048)
+
+    /// Pro styles that saving would keep; empty once they are undone or replaced.
+    var pendingTools: Set<ProTool> { ProStyle.pending(proTools, from: original, to: designForSaving) }
+
+    func apply(_ tool: ProTool, _ change: (SavedDesign) -> SavedDesign) {
+        commitStep()
+        design = change(design)
+        proTools.insert(tool)
+        commitStep()
+    }
+
+    func removeProStyles() {
+        commitStep()
+        design = ProStyle.removing(pendingTools, from: design, original: original)
+        commitStep()
     }
 
     var issues: [SpecIssue] { DesignEditing.validate(design) }

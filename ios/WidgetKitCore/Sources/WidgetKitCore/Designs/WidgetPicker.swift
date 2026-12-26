@@ -30,7 +30,9 @@ public enum WidgetPicker {
         let designs = store.designs(fitting: size).map {
             Item(id: "design:\($0.id)", name: .plain($0.name), category: $0.spec.category, family: $0.spec.layout(for: size).family, isDesign: true)
         }
-        let specs = templates ?? TemplateLibrary.fitting(size)
+        // Pro collections are listed only for members; a widget that already shows one keeps drawing it (`resolve`).
+        let pro = MembershipSnapshot.read(store.location)?.allowsPro() == true ? TemplateCatalog.proTemplates.filter { $0.fits(in: size) } : []
+        let specs = templates ?? TemplateLibrary.fitting(size) + pro
         let library = specs.map {
             Item(id: "template:\($0.id)", name: $0.name, category: $0.category, family: $0.layout(for: size).family, isDesign: false)
         }

@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 1,
+  "id": "pro.signal.clock",
+  "category": "time",
+  "name": {
+    "en": "Signal Clock",
+    "ar": "ساعة سيجنال"
+  },
+  "family": "small",
+  "theme": "dark",
+  "refresh": "minute",
+  "background": {
+    "type": "solid",
+    "color": "@bg"
+  },
+  "fields": [],
+  "layers": [
+    {
+      "type": "text",
+      "value": "{{time.hh}}",
+      "font": {
+        "family": "condensed",
+        "size": 76,
+        "weight": "bold"
+      },
+      "color": "@fg",
+      "align": "center",
+      "frame": {
+        "x": 12,
+        "y": 14,
+        "w": 73,
+        "h": 80
+      },
+      "mirror": false
+    },
+    {
+      "type": "text",
+      "value": "{{time.mm}}",
+      "font": {
+        "family": "condensed",
+        "size": 76,
+        "weight": "bold"
+      },
+      "color": "@accent",
+      "align": "center",
+      "frame": {
+        "x": 85,
+        "y": 14,
+        "w": 73,
+        "h": 80
+      },
+      "mirror": false
+    },
+    {
+      "type": "dotGrid",
+      "rows": 2,
+      "cols": 14,
+      "dotSize": 7,
+      "gap": 3,
+      "onColor": "@fg",
+      "offColor": "@dim",
+      "values": "{{day.progress}}",
+      "frame": {
+        "x": 17,
+        "y": 104,
+        "w": 137,
+        "h": 20
+      },
+      "mirror": true
+    },
+    {
+      "type": "text",
+      "value": "{{date.EEE}} {{date.d}} {{date.MMM}}",
+      "font": {
+        "family": "system",
+        "size": 12,
+        "weight": "semibold"
+      },
+      "color": "@muted",
+      "frame": {
+        "x": 16,
+        "y": 136,
+        "w": 138,
+        "h": 18
+      },
+      "mirror": true
+    }
+  ],
+  "sizes": {
+    "medium": {
+      "layers": [
+        {
+          "type": "text",
+          "value": "{{time.hh}}",
+          "font": {
+            "family": "condensed",
+            "size": 112,
+            "weight": "bold"
+          },
+          "color": "@fg",
+          "align": "center",
+          "frame": {
+            "x": 14,
+            "y": 18,
+            "w": 94,
+            "h": 120
+          },
+          "mirror": false
+        },
+        {
+          "type": "text",
+          "value": "{{time.mm}}",
+          "font": {
+            "family": "condensed",
+            "size": 112,
+            "weight": "bold"
+          },
+          "color": "@accent",
+          "align": "center",
+          "frame": {
+            "x": 108,
+            "y": 18,
+            "w": 94,
+            "h": 120
+          },
+          "mirror": false
+        },
+        {
+          "type": "text",
+          "value": "{{date.EEEE}}",
+          "font": {
+            "family": "system",
+            "size": 15,
+            "weight": "semibold"
+          },
+          "color": "@fg",
+          "maxLines": 1,
+          "frame": {
+            "x": 222,
+            "y": 24,
+            "w": 126,
+            "h": 20
+          },
+          "mirror": false
+        },
+        {
+          "type": "text",
+          "value": "{{date.d}} {{date.MMMM}}",
+          "font": {
+            "family": "system",
+            "size": 12,
+            "weight": "medium"
+          },
+          "color": "@muted",
+          "maxLines": 1,
+          "frame": {
+            "x": 222,
+            "y": 46,
+            "w": 126,
+            "h": 16
+          },
+          "mirror": false
+        },
+        {
+          "type": "dotGrid",
+          "rows": 5,
+          "cols": 10,
+          "dotSize": 9,
+          "gap": 3,
+          "onColor": "@fg",
+          "offColor": "@dim",
+          "highlightColor": "@accent",
+          "values": "{{day.progress}}",
+          "frame": {
+            "x": 222,
+            "y": 78,
+            "w": 117,
+            "h": 57
+          },
+          "mirror": false
+        },
+        {
+          "type": "text",
+          "value": {
+            "en": "Day {{day.progress}}%",
+            "ar": "اليوم {{day.progress}}%"
+          },
+          "font": {
+            "family": "system",
+            "size": 11,
+            "weight": "medium"
+          },
+          "color": "@muted",
+          "frame": {
+            "x": 222,
+            "y": 140,
+            "w": 126,
+            "h": 16
+          },
+          "mirror": false
+        }
+      ]
+    },
+    "large": {
+      "layers": [
+        {
+          "type": "text",
+          "value": "{{time.hh}}",
+          "font": {
+            "family": "condensed",
+            "size": 188,
+            "weight": "bold"
+          },
+          "color": "@fg",
+          "align": "center",
+          "frame": {
+            "x": 14,
+            "y": 18,
+            "w": 168,
+            "h": 196
+          },
+          "mirror": false
+        },
+        {
+          "type": "text",
+          "value": "{{time.mm}}",
+          "font": {
+            "family": "condensed",
+            "size": 188,
+            "weight": "bold"
+          },
+          "color": "@accent",
+          "align": "center",
+          "frame": {
+            "x": 182,
+            "y": 18,
+            "w": 168,
+            "h": 196
+          },
+          "mirror": false
+        },
+        {
+          "type": "text",
+          "value": "{{date.EEEE}}",
+          "font": {
+            "family": "system",
+            "size": 18,
+            "weight": "semibold"
+          },
+          "color": "@fg",
+          "frame": {
+            "x": 24,
+            "y": 222,
+            "w": 200,
+            "h": 24
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{date.d}} {{date.MMMM}}",
+          "font": {
+            "family": "system",
+            "size": 14,
+            "weight": "medium"
+          },
+          "color": "@muted",
+          "frame": {
+            "x": 24,
+            "y": 248,
+            "w": 200,
+            "h": 20
+          },
+          "mirror": true
+        },
+        {
+          "type": "text",
+          "value": "{{day.progress}}%",
+          "font": {
+            "family": "dot",
+            "size": 24,
+            "weight": "bold"
+          },
+          "color": "@accent",
+          "align": "trailing",
+          "frame": {
+            "x": 230,
+            "y": 228,
+            "w": 110,
+            "h": 32
+          },
+          "mirror": true
+        },
+        {
+          "type": "dotGrid",
+          "rows": 5,
+          "cols": 20,
+          "dotSize": 11,
+          "gap": 5,
+          "onColor": "@fg",
+          "offColor": "@dim",
+          "values": "{{day.progress}}",
+          "frame": {
+            "x": 24,
+            "y": 284,
+            "w": 316,
+            "h": 76
+          },
+          "mirror": true
+        }
+      ]
+    }
+  }
+}

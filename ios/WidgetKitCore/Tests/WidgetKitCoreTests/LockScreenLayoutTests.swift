@@ -72,7 +72,7 @@ struct LockScreenLayoutTests {
         #expect(Set(player) == ["media.previous", "media.playPause", "media.next"])
     }
 
-    @Test func parkedLayoutsAndLogosTravelInAFileButNotInAQR() throws {
+    @Test func parkedLayoutsTravelInAFileAndAQRButLogosOnlyInAFile() throws {
         let template = try #require(TemplateLibrary.template(id: "mono.clock.digital"))
         var design = SavedDesign.new(from: template, language: "en").moved(to: .rectangular)
         let png = try #require(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="))
@@ -82,7 +82,7 @@ struct LockScreenLayoutTests {
         #expect(copy.logos?.keys.sorted() == ["app"])
         #expect(copy.renderContext(language: "en", data: DataSnapshot()).images["app.app.icon"] != nil)
         let (scanned, _) = try DesignSharing.decodeQR(DesignSharing.qrText(design))
-        #expect(scanned.parked == nil && scanned.logos == nil && scanned.spec == design.spec)
+        #expect(scanned.parked == design.parked && scanned.logos == nil && scanned.spec == design.spec)
     }
 
     @Test func logoLetters() {

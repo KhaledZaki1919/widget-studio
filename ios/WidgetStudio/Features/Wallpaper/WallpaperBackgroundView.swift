@@ -34,7 +34,7 @@ struct WallpaperBackgroundView: View {
                     Section("wallpaper.position") {
                         Picker("wallpaper.row", selection: $row) {
                             ForEach(WallpaperCrop.rows(for: family), id: \.self) { row in
-                                Text(LocalizedStringKey("wallpaper.row.\(row.rawValue)")).tag(row)
+                                Text(LocalizedStringKey(key: "wallpaper.row.\(row.rawValue)")).tag(row)
                             }
                         }
                         .pickerStyle(.segmented)

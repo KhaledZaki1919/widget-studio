@@ -39,7 +39,7 @@ struct BatteryAccuracyView: View {
             Section("settings.battery.steps") {
                 ForEach(1...5, id: \.self) { step in
                     Label {
-                        Text(LocalizedStringKey("settings.battery.step\(step)"))
+                        Text(LocalizedStringKey(key: "settings.battery.step\(step)"))
                     } icon: {
                         Text(verbatim: "\(step)")
                             .font(.caption.weight(.bold))

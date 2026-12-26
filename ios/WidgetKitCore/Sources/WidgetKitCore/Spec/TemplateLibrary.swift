@@ -47,13 +47,20 @@ public enum TemplateLibrary {
     /// decoding the other 27 templates (ADR-012).
     public static func load(id: String) -> Result<WidgetSpec, SpecIssues> {
         guard SpecValidatorID.isValid(id),
-              let url = Bundle.module.url(forResource: id, withExtension: "json", subdirectory: "Templates") else {
+              let url = url(id: id) else {
             return .failure(SpecIssues([SpecIssue("", "template \(id) is not in the library")]))
         }
         guard let data = try? Data(contentsOf: url) else {
             return .failure(SpecIssues([SpecIssue("", "template \(id) can't be read")]))
         }
         return SpecValidator().validate(data: data)
+    }
+
+    /// A bundled template's file: the free library, then the Pro collections (ADR-048).
+    static func url(id: String) -> URL? {
+        guard SpecValidatorID.isValid(id) else { return nil }
+        return Bundle.module.url(forResource: id, withExtension: "json", subdirectory: "Templates")
+            ?? Bundle.module.url(forResource: id, withExtension: "json", subdirectory: "Collections/Templates")
     }
 
     /// Templates that fit a widget of `size` (own size or smaller, never shrunk), in library order.

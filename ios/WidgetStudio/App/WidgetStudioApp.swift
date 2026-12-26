@@ -7,6 +7,16 @@ import WidgetKitCore
 struct WidgetStudioApp: App {
     @State private var designs = DesignsModel()
     @State private var appState = AppState()
+    /// Purchases and membership; its transaction listener starts with the app (ADR-048).
+    @State private var pro = ProStore(isLive: !Self.isUnitTestHost)
+    /// Unit tests make their own store; the host app must not answer their transactions first.
+    private static var isUnitTestHost: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        #else
+        false
+        #endif
+    }
     /// Real data for previews and Settings (M4, ADR-016).
     @State private var live = LiveDataModel()
     /// Shortcut tiles' setup and runs (ADR-017).
@@ -18,10 +28,14 @@ struct WidgetStudioApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        SharePackage.removeLeftovers()
         // UI tests launch with -uiTesting and start without saved designs.
         if ProcessInfo.processInfo.arguments.contains("-uiTesting") {
             let model = DesignsModel()
             model.deleteAll()
+            #if DEBUG
+            model.membership = { ProStore.testMembership ?? .free }
+            #endif
             // AI starts from defaults, so the consent sheet shows every run.
             AISettings().save()
             // The introduction only when a test asks for it.
@@ -59,7 +73,9 @@ struct WidgetStudioApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .environment(pro)
                 .environment(designs)
+                .onAppear { designs.membership = { pro.membership } }
                 .environment(appState)
                 .environment(live)
                 .environment(tasks)
@@ -75,7 +91,10 @@ struct WidgetStudioApp: App {
                 }
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     live.observeMusic(phase == .active)
-                    if phase == .active { Task { await live.refresh() } }
+                    if phase == .active {
+                        Task { await live.refresh() }
+                        Task { await pro.refresh() }
+                    }
                     // ADR-030: whatever changed in the app shows on the home screen the user returns to.
                     if phase == .background { AppReloads.all("app went to the background") }
                 }

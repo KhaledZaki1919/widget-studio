@@ -12,8 +12,10 @@ struct MyWidgetsView: View {
     @State private var newName = ""
     @State private var deleting: SavedDesign?
     @State private var sharing: SavedDesign?
-    /// The selected designs as one file, ready for the share sheet (ADR-047).
-    @State private var selectionFile: URL?
+    @Environment(ProStore.self) private var pro
+    @State private var upgrade: UpgradeRequest?
+    /// Several designs in one file (Pro): with or without their photos.
+    @State private var askingPhotos = false
     @State private var showBackup = false
     /// Select mode: delete many at once (ADR-028).
     private var destination: Int { appState.myWidgetsPlace }
@@ -42,15 +44,38 @@ struct MyWidgetsView: View {
         bulk = BulkRequest(text: UIPasteboard.general.string ?? "")
     }
 
-    /// Writes the selected designs to one file, ready for the share sheet.
-    private func prepareSelectionFile(_ ids: Set<String>) {
-        let picked = designs.designs.filter { ids.contains($0.id) }
-        guard let first = picked.first else {
-            selectionFile = nil
+    private var picked: [SavedDesign] { designs.designs.filter { selected.contains($0.id) } }
+
+    /// One design is an ordinary share; several go in one file with Pro.
+    private func shareSelection() {
+        if picked.count == 1 {
+            sharing = picked.first
             return
         }
-        let name = picked.count == 1 ? ShareDesignView.fileName(first.name) : "WidgetStudio-\(picked.count)"
-        selectionFile = try? designs.shareFile(picked, name: name)
+        Task {
+            await pro.ready()
+            switch designs.access.sharing(count: picked.count) {
+            case .allow: if picked.contains(where: { $0.imageFile != nil || $0.logos != nil }) { askingPhotos = true } else { sendSelection(photos: false) }
+            case .upgrade(let reason): upgrade = UpgradeRequest(reason, resume: shareSelection)
+            default: break
+            }
+        }
+    }
+
+    private func sendSelection(photos: Bool) {
+        do {
+            let file = try designs.bundleFile(picked, includePhotos: photos)
+            SystemShare.present([file]) { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        } catch { designs.deletionFailed = true }
+    }
+
+    private func duplicate(_ design: SavedDesign) {
+        Task {
+            await pro.ready()
+            do { try designs.duplicate(design, name: copyName(design)) } catch {
+                if let request = UpgradeRequest(error, resume: { duplicate(design) }) { upgrade = request } else { designs.deletionFailed = true }
+            }
+        }
     }
 
     private var list: some View {
@@ -64,6 +89,21 @@ struct MyWidgetsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(uiColor: .secondarySystemGroupedBackground)))
                         .accessibilityIdentifier("ax.mywidgets.storeMode")
+                }
+                if let waiting = appState.waitingImport {
+                    HStack {
+                        Text("import.waiting").font(.footnote)
+                        Spacer()
+                        Button("import.waiting.continue") {
+                            appState.waitingImport = nil
+                            selecting = false
+                            bulk = waiting
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("ax.mywidgets.continueImport")
+                    }
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(uiColor: .secondarySystemGroupedBackground)))
                 }
                 if !designs.designs.isEmpty {
                     Picker("create.size", selection: Binding(get: { appState.myWidgetsPlace }, set: { appState.myWidgetsPlace = $0 })) {
@@ -97,6 +137,11 @@ struct MyWidgetsView: View {
         .navigationTitle("mywidgets.title")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                Button { appState.isImportingQR = true } label: { Image(systemName: "qrcode.viewfinder") }
+                    .accessibilityLabel(Text("qr.import"))
+                    .accessibilityIdentifier("ax.mywidgets.qr")
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button {
                         appState.isCreatingFromImage = true
@@ -104,6 +149,8 @@ struct MyWidgetsView: View {
                         Label("create.button", systemImage: "wand.and.stars")
                     }
                     .accessibilityIdentifier("ax.mywidgets.create")
+                    Button { appState.isImportingQR = true } label: { Label("qr.import", systemImage: "qrcode.viewfinder") }
+                        .accessibilityIdentifier("ax.mywidgets.importQR")
                     Button {
                         DocumentPicker.present { bulk = BulkRequest(urls: $0) }
                     } label: {
@@ -171,14 +218,25 @@ struct MyWidgetsView: View {
             takePendingBulk()
         }
         .onChange(of: appState.pendingBulk) { _, _ in takePendingBulk() }
-        .navigationDestination(item: $bulk) { BulkImportView(request: $0) }
+        .navigationDestination(item: $bulk) { ImportView(request: $0) }
+        .paywall($upgrade)
+        .onChange(of: appState.waitingImport) { _, waiting in
+            // Making room for an import: the list, ready to select.
+            guard waiting != nil else { return }
+            bulk = nil
+            selecting = true
+        }
+        .confirmationDialog("share.many.photos", isPresented: $askingPhotos, titleVisibility: .visible) {
+            Button("share.many.withPhotos") { sendSelection(photos: true) }
+            Button("share.many.withoutPhotos") { sendSelection(photos: false) }
+            Button("common.cancel", role: .cancel) {}
+        }
         .navigationDestination(isPresented: $showBackup) { BackupView() }
-        .onChange(of: selected) { _, ids in prepareSelectionFile(ids) }
         .sheet(item: $editing) { design in
             EditorView(design: design, isNew: false)
         }
         .sheet(item: $sharing) { design in
-            ShareDesignView(design: design, language: language)
+            ShareDesignView(design: design, photo: designs.imageData(for: design), language: language)
         }
         .alert("mywidgets.rename.title", isPresented: renameBinding) {
             TextField("mywidgets.rename.placeholder", text: $newName)
@@ -223,6 +281,10 @@ struct MyWidgetsView: View {
                 .accessibilityIdentifier("ax.mywidgets.empty.create")
             }
             .controlSize(.large)
+            Button { appState.isImportingQR = true } label: { Label("qr.import", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity) }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .accessibilityIdentifier("ax.mywidgets.empty.qr")
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 48)
@@ -235,13 +297,15 @@ struct MyWidgetsView: View {
     @ViewBuilder private var bottomBar: some View {
         if selecting {
             HStack(spacing: 10) {
-                if let selectionFile {
-                    ShareLink(item: selectionFile) { Label("share.action", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity) }
-                        .accessibilityIdentifier("ax.mywidgets.shareMany")
-                } else {
-                    Button {} label: { Label("share.action", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity) }
-                        .disabled(true)
+                Button(action: shareSelection) {
+                    HStack(spacing: 6) {
+                        Label("share.action", systemImage: "square.and.arrow.up")
+                        if selected.count > 1, !pro.membership.isPro { ProBadge() }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
+                .disabled(selected.isEmpty)
+                .accessibilityIdentifier("ax.mywidgets.shareMany")
                 Button(role: .destructive) {
                     confirmingMany = true
                 } label: {
@@ -269,7 +333,11 @@ struct MyWidgetsView: View {
     private func toggleSelection(_ design: SavedDesign) {
         if selected.contains(design.id) { selected.remove(design.id) } else { selected.insert(design.id) }
     }
+}
 
+// MARK: Cards and their actions
+
+extension MyWidgetsView {
     private func card(_ design: SavedDesign) -> some View {
         Button {
             if selecting { toggleSelection(design) } else { editing = design }
@@ -310,7 +378,7 @@ struct MyWidgetsView: View {
         .contextMenu {
             Button { editing = design } label: { Label("mywidgets.edit", systemImage: "slider.horizontal.3") }
             Button { startRename(design) } label: { Label("mywidgets.rename", systemImage: "pencil") }
-            Button { designs.duplicate(design, name: copyName(design)) } label: {
+            Button { duplicate(design) } label: {
                 Label("mywidgets.duplicate", systemImage: "plus.square.on.square")
             }
             if design.spec.family.isLockScreen {
@@ -324,7 +392,8 @@ struct MyWidgetsView: View {
                     Label("mywidgets.toLock", systemImage: "lock.iphone")
                 }
             }
-            Button { sharing = design } label: { Label("share.action", systemImage: "square.and.arrow.up") }
+            Button { sharing = design } label: { Label("share.widget", systemImage: "square.and.arrow.up") }
+                .accessibilityIdentifier("ax.mywidgets.share")
             Button(role: .destructive) { deleting = design } label: { Label("mywidgets.delete", systemImage: "trash") }
         }
     }

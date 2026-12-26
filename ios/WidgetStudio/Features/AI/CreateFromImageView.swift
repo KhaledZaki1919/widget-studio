@@ -12,6 +12,8 @@ struct CreateFromImageView: View {
     @Environment(NetworkStatus.self) private var network
     @Environment(AppState.self) private var appState
     @Environment(DesignsModel.self) private var designs
+    @Environment(ProStore.self) private var pro
+    @State private var upgrade: UpgradeRequest?
     @State private var showExternal = false
     /// Crop step (ADR-024): the widgets found in `picked`, the chosen crop and its card shape.
     @State private var detected: [DetectedWidget] = []
@@ -72,6 +74,7 @@ struct CreateFromImageView: View {
                             .accessibilityIdentifier("ax.create.close")
                         }
                     }
+                    .paywall($upgrade)
                     .navigationDestination(isPresented: $showExternal) {
                         ExternalAIView(size: options.size) { design, layout in
                             showExternal = false
@@ -376,6 +379,8 @@ extension CreateFromImageView {
         var failed: [DetectedWidget] = []
         var finished = false
         var lastError: AIError?
+        /// Not started: Free has no place left (ADR-048).
+        var waiting: [DetectedWidget] = []
     }
 
     private func startBatch(_ widgets: [DetectedWidget]) {
@@ -404,6 +409,12 @@ extension CreateFromImageView {
         task = Task {
             for (index, widget) in widgets.enumerated() {
                 if Task.isCancelled { break }
+                await pro.ready()
+                // Before the request, so the user's key isn't spent on a widget that can't be kept.
+                guard designs.access.newDesigns() == .allow else {
+                    batch.waiting = Array(widgets[index...])
+                    break
+                }
                 batch.current = index
                 guard let image = WidgetDetector.crop(picked, to: widget.rect), let prepared = AIImage.prepare(image: image) else {
                     batch.failed.append(widget)
@@ -419,6 +430,9 @@ extension CreateFromImageView {
                     let generated = try await WidgetGenerator(service: service).generate(image: prepared, options: options)
                     try designs.save(generated.design(language: language), newPhoto: nil)
                     batch.created += 1
+                } catch is AccessDenied {
+                    batch.waiting = Array(widgets[index...])
+                    break
                 } catch AIError.cancelled {
                     break
                 } catch {
@@ -439,6 +453,15 @@ extension CreateFromImageView {
                 Text("create.batch.done \(batch.created) \(batch.total)")
                     .font(.headline)
                     .multilineTextAlignment(.center)
+                if !batch.waiting.isEmpty {
+                    Text("create.batch.full \(batch.waiting.count)").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Button("pro.upgrade") {
+                        let waiting = batch.waiting
+                        upgrade = UpgradeRequest(.designLimit) { createAll(waiting) }
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("ax.create.batch.upgrade")
+                }
                 if !batch.failed.isEmpty {
                     Text("create.batch.failed \(batch.failed.count)")
                         .font(.footnote)

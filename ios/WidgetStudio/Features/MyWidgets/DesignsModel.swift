@@ -40,52 +40,84 @@ final class DesignsModel {
         return image
     }
 
-    /// Saves (insert or update) a design, with a newly processed photo if there is one.
-    func save(_ design: SavedDesign, newPhoto: CGImage?) throws {
+    /// The verified membership, asked again at every write (ADR-048).
+    @ObservationIgnored var membership: @MainActor () -> Membership = { .unknown }
+
+    /// What Free and Pro allow now, with the designs on disk rather than the ones on screen.
+    var access: FeatureAccess { FeatureAccess(membership: membership(), activeDesigns: store.designs().count) }
+
+    private func require(_ decision: AccessDecision) throws {
+        guard decision == .allow else { throw AccessDenied(decision) }
+    }
+
+    /// Runs a store change; a full list becomes an upgrade request.
+    private func writing<Value>(_ change: () throws -> Value) throws -> Value {
+        do { return try change() } catch SharedStore.LimitError.designLimit {
+            throw AccessDenied(access.membership.isKnown ? .upgrade(.designLimit) : .loading)
+        }
+    }
+
+    /// Whether `design` may be saved. Editing a saved design is always allowed, apart from new Pro styling.
+    func saveDecision(_ design: SavedDesign, proTools: Set<ProTool> = []) -> AccessDecision {
+        let access = access
+        if store.design(id: design.id) == nil {
+            // The template it was opened from in this app, or an unchanged Pro drawing.
+            let isPremium = TemplateCatalog.current.access(design.templateID) == .pro || TemplateCatalog.isProtected(design)
+            let decision = access.newDesigns(premium: isPremium)
+            if decision != .allow { return decision }
+        }
+        return access.style(proTools)
+    }
+
+    /// Saves (insert or update) a design, with a newly processed photo if there is one. Throws `AccessDenied` and changes
+    /// nothing when Free doesn't allow it.
+    func save(_ design: SavedDesign, newPhoto: CGImage?, proTools: Set<ProTool> = []) throws {
+        try require(saveDecision(design, proTools: proTools))
         var design = design
         if let newPhoto {
             let lossless = (design.imageLayer?.layer.filter ?? .none) != .none
             design.imageFile = try store.storeImage(newPhoto, designID: design.id, lossless: lossless)
             if let file = design.imageFile { images[file] = newPhoto }
         }
-        try store.save(design)
-        store.removeUnusedImages()
+        defer { store.removeUnusedImages() }
+        try writing { try store.save(design, limit: access.designLimit) }
         changed()
     }
 
-    /// An imported design (ADR-036) with its already processed photo.
+    /// Imported designs, all or none, after the user confirmed them. `isRecovery`: the user's own backup, never limited.
     @discardableResult
-    func add(_ design: SavedDesign, imageData: Data?) throws -> SavedDesign {
-        var design = design
-        if let imageData, design.imageLayer != nil {
-            let isPNG = imageData.starts(with: [0x89, 0x50, 0x4E, 0x47])
-            design.imageFile = try store.storeImageData(imageData, designID: design.id, fileExtension: isPNG ? "png" : "jpg")
-        }
-        try store.save(design)
-        changed()
-        return design
-    }
-
-    struct Restored {
-        var added: [SavedDesign] = []
-        var duplicates = 0
-        var failed: [String] = []
-    }
-
-    /// Designs from a shared file, a backup or a QR code: each is added with a new id, and one that is
-    /// already here, unchanged, is skipped (ADR-047). Nothing is ever replaced.
-    func restore(_ items: [(design: SavedDesign, image: Data?)]) -> Restored {
-        var result = Restored()
-        var seen = Set(store.designs().map { DesignSharing.identity($0, image: imageData(for: $0)) })
-        for item in items {
-            let image = item.design.imageLayer == nil ? nil : item.image
-            guard seen.insert(DesignSharing.identity(item.design, image: image)).inserted else {
-                result.duplicates += 1
-                continue
+    func add(_ candidates: [ImportCandidate], isArchive: Bool = false, isRecovery: Bool = false) throws -> [SavedDesign] {
+        guard !candidates.isEmpty else { return [] }
+        let access = access
+        try require(importDecision(candidates, isArchive: isArchive, isRecovery: isRecovery))
+        var names = Set(designs.map(\.name))
+        let items = candidates.map { candidate -> (design: SavedDesign, image: Data?) in
+            var design = candidate.design
+            if !isRecovery {
+                design.name = BulkImport.uniqueName(design.name, taken: names)
+                names.insert(design.name)
             }
-            do { result.added.append(try add(item.design, imageData: image)) } catch { result.failed.append(item.design.name) }
+            return (design, candidate.image)
         }
-        return result
+        let added = try writing { try store.add(items, limit: isRecovery ? nil : access.designLimit) }
+        changed()
+        return added
+    }
+
+    func importDecision(_ candidates: [ImportCandidate], isArchive: Bool = false, isRecovery: Bool = false) -> AccessDecision {
+        guard !isRecovery else { return .allow }
+        let access = access
+        let bulk = access.importing(count: candidates.count, isArchive: isArchive)
+        if bulk != .allow { return bulk }
+        return access.newDesigns(candidates.count, premium: candidates.contains(where: \.isProtected))
+    }
+
+    /// Puts the photo a file brought into a saved design that is missing it; the design's own edits stay.
+    func completePhoto(of design: SavedDesign, with data: Data) throws {
+        guard var current = store.design(id: design.id), current.imageLayer != nil, current.imageFile == nil else { return }
+        current.imageFile = try store.storeImageData(data, designID: current.id, fileExtension: data.starts(with: [0x89, 0x50]) ? "png" : "jpg")
+        try store.save(current)
+        changed()
     }
 
     /// The saved photo's bytes.
@@ -93,21 +125,29 @@ final class DesignsModel {
         design.imageFile.flatMap { store.imageData(named: $0) }
     }
 
-    /// One file to send: a design file for one design, a backup file for several (ADR-036).
-    func shareFile(_ list: [SavedDesign], name: String) throws -> URL {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("share", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let isOne = list.count == 1
-        let url = folder.appendingPathComponent(name + "." + (isOne ? DesignSharing.designExtension : DesignSharing.backupExtension))
-        let data = if isOne, let design = list.first { DesignSharing.encode(design, image: imageData(for: design)) } else {
-            DesignSharing.backup(list) { self.imageData(for: $0) }
-        }
-        try data.write(to: url, options: .atomic)
+    /// Every design as they are, for the user's own keeping. Free for everyone.
+    func backupFile(name: String) throws -> URL {
+        let url = try SharePackage.newFolder().appendingPathComponent(name + "." + DesignSharing.backupExtension)
+        try DesignSharing.backup(store.designs(), library: store.libraryID) { self.imageData(for: $0) }.write(to: url, options: .atomic)
         return url
     }
 
-    /// After the bin gives a design back.
-    func reloadAndNotify() {
+    /// Several designs in one file for someone else (Pro), each cleaned like a single share.
+    func bundleFile(_ list: [SavedDesign], includePhotos: Bool) throws -> URL {
+        try require(access.sharing(count: list.count))
+        let options = ShareSanitizer.Options(includePhotos: includePhotos)
+        var photos: [String: Data] = [:]
+        let clean = list.map { design -> SavedDesign in
+            if includePhotos, let data = imageData(for: design) { photos[design.id] = ImportCandidate.cleanPhoto(data) }
+            return ShareSanitizer.sanitize(design, hasPhoto: design.imageFile != nil, options: options).design
+        }
+        let url = try SharePackage.newFolder().appendingPathComponent("WidgetStudio-\(list.count)." + DesignSharing.backupExtension)
+        try DesignSharing.backup(clean) { photos[$0.id] }.write(to: url, options: .atomic)
+        return url
+    }
+
+    func restoreFromBin(_ id: String) throws {
+        try writing { try store.restoreFromBin(id: id, limit: access.designLimit) }
         changed()
     }
 
@@ -118,8 +158,10 @@ final class DesignsModel {
         changed()
     }
 
-    func duplicate(_ design: SavedDesign, name: String) {
-        _ = try? store.duplicate(id: design.id, name: String(name.prefix(SavedDesign.maxNameLength)))
+    func duplicate(_ design: SavedDesign, name: String) throws {
+        let access = access
+        try require(access.newDesigns(premium: TemplateCatalog.isProtected(design)))
+        _ = try writing { try store.duplicate(id: design.id, name: String(name.prefix(SavedDesign.maxNameLength)), limit: access.designLimit) }
         changed()
     }
 
@@ -149,7 +191,7 @@ final class DesignsModel {
     func undoDelete() {
         guard let undoable else { return }
         for design in undoable.designs {
-            do { try store.restore(design, image: nil) } catch { deletionFailed = true }
+            do { try store.restoreFromBin(id: design.id, limit: access.designLimit) } catch { deletionFailed = true }
         }
         self.undoable = nil
         changed()
@@ -183,10 +225,14 @@ final class AppState {
         tab = .myWidgets
     }
     var creationFamily: SpecFamily?
+    /// "Import Widget via QR", opened from Create and My widgets (ADR-048).
+    var isImportingQR = false
     /// Create from image (M5), opened from the Library and My widgets.
     var isCreatingFromImage = false
     /// Files opened or shared to the app (Files, WhatsApp, Telegram…): bulk import in My widgets (ADR-027).
     var pendingBulk: BulkRequest?
+    /// An import that waits while the user makes room in My widgets (ADR-048).
+    var waitingImport: BulkRequest?
     /// A widget's add button: the Tasks tab opens its editor.
     var isAddingTask = false
     /// The introduction (M6): shown on first launch, reopenable from Settings.

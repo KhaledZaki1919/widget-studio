@@ -50,6 +50,11 @@ class DesignSharingTest {
         assertNull(image)
     }
 
+    @Test fun iPhoneCodesThatNeedTheirFileAreRecognized() {
+        assertTrue(DesignSharing.needsFile("WS2:abc") && DesignSharing.needsFile(" WSF1:abc"))
+        assertTrue(!DesignSharing.needsFile("WS1:abc") && !DesignSharing.needsFile("https://example.com"))
+    }
+
     @Test fun backupRoundTrip() {
         val one = design()
         val two = design().copy(name = "Two")

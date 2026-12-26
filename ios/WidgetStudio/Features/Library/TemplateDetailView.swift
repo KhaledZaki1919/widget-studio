@@ -9,6 +9,9 @@ struct TemplateDetailView: View {
     /// A new design opened in the editor ("Customize", M3).
     @Environment(AppState.self) private var appState
     @State private var customizing: SavedDesign?
+    @Environment(ProStore.self) private var pro
+    @State private var upgrade: UpgradeRequest?
+    private var isLocked: Bool { TemplateCatalog.current.access(spec.id) == .pro && !pro.membership.isPro }
     private let language = RenderContext.preferredLanguage
 
     init(spec: WidgetSpec) {
@@ -73,10 +76,12 @@ struct TemplateDetailView: View {
         .background(Color(uiColor: .systemGroupedBackground))
         .safeAreaInset(edge: .bottom) {
             Button {
-                let selected = appState.creationFamily ?? spec.family
-                customizing = SavedDesign.new(from: spec.promoting(selected), language: language)
+                Task {
+                    await pro.ready()
+                    if isLocked { upgrade = UpgradeRequest(.premiumDesign, resume: customize) } else { customize() }
+                }
             } label: {
-                Label("detail.customize", systemImage: "slider.horizontal.3")
+                Label(isLocked ? "pro.unlock" : "detail.customize", systemImage: isLocked ? "lock.open" : "slider.horizontal.3")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
             }
@@ -89,9 +94,15 @@ struct TemplateDetailView: View {
         }
         .navigationTitle(Text(verbatim: spec.name.resolved(language: language)))
         .navigationBarTitleDisplayMode(.inline)
+        .paywall($upgrade)
         .sheet(item: $customizing) { design in
             EditorView(design: design, isNew: true)
         }
+    }
+
+    private func customize() {
+        let selected = appState.creationFamily ?? spec.family
+        customizing = SavedDesign.new(from: spec.promoting(selected), language: language)
     }
 
     /// Lock Screen templates have one size; home templates every size they fill.
@@ -117,6 +128,7 @@ struct TemplateDetailView: View {
                 }
             }
             Spacer()
+            if TemplateCatalog.current.access(spec.id) == .pro { ProBadge() }
             SizeBadges(families: sizes)
         }
     }

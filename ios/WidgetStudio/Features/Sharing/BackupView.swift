@@ -1,7 +1,4 @@
-import PhotosUI
 import SwiftUI
-import UniformTypeIdentifiers
-import Vision
 import WidgetKitCore
 
 /// ADR-036 (Settings → Backup and sharing): back up every design to one file, bring designs in
@@ -9,8 +6,10 @@ import WidgetKitCore
 struct BackupView: View {
     @Environment(DesignsModel.self) private var designs
     @State private var backupURL: URL?
-    @State private var importing = false
-    @State private var photoItem: PhotosPickerItem?
+    @Environment(AppState.self) private var appState
+    @Environment(ProStore.self) private var pro
+    @State private var request: BulkRequest?
+    @State private var upgrade: UpgradeRequest?
     @State private var message: LocalizedStringKey?
     @State private var bin: [SharedStore.BinEntry] = []
     @State private var confirmingEmpty = false
@@ -24,11 +23,9 @@ struct BackupView: View {
                 } else {
                     Text("share.backup.empty").foregroundStyle(.secondary)
                 }
-                Button { importing = true } label: { Label("share.backup.import", systemImage: "square.and.arrow.down") }
+                Button { DocumentPicker.present { request = BulkRequest(urls: $0) } } label: { Label("share.backup.import", systemImage: "square.and.arrow.down") }
                     .accessibilityIdentifier("ax.share.backup.import")
-                PhotosPicker(selection: $photoItem, matching: .images) {
-                    Label("share.qr.scan", systemImage: "qrcode.viewfinder")
-                }
+                Button { appState.isImportingQR = true } label: { Label("qr.import", systemImage: "qrcode.viewfinder") }
                 .accessibilityIdentifier("ax.share.qr.scan")
                 if let message {
                     Text(message).font(.footnote).foregroundStyle(.secondary)
@@ -69,17 +66,9 @@ struct BackupView: View {
         }
         .navigationTitle("share.backup.title")
         .onAppear(perform: refresh)
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .json], allowsMultipleSelection: false) { result in
-            guard case .success(let urls) = result, let url = urls.first else { return }
-            let access = url.startAccessingSecurityScopedResource()
-            defer { if access { url.stopAccessingSecurityScopedResource() } }
-            if let data = try? Data(contentsOf: url) { importData(data) } else { message = "share.import.failed" }
-        }
-        .onChange(of: photoItem) { _, item in
-            guard let item else { return }
-            photoItem = nil
-            Task { await scan(item) }
-        }
+        .navigationDestination(item: $request) { ImportView(request: $0) }
+        .paywall($upgrade)
+        .onChange(of: designs.designs.map(\.id)) { _, _ in refresh() }
         .confirmationDialog("bin.emptyAll.title", isPresented: $confirmingEmpty, titleVisibility: .visible) {
             Button("bin.emptyAll", role: .destructive) { remove(nil) }
         }
@@ -95,58 +84,17 @@ struct BackupView: View {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        backupURL = try? designs.shareFile(all, name: "WidgetStudio-\(formatter.string(from: .now))")
-    }
-
-    private func importData(_ data: Data) {
-        do {
-            let restored = try DesignSharing.restore(data)
-            show(designs.restore(restored.designs.map { (design: $0.0, image: $0.1) }), skipped: restored.skipped)
-        } catch DesignSharing.ImportError.newerVersion {
-            message = "share.import.newer"
-        } catch {
-            message = "share.import.failed"
-        }
-        refresh()
-    }
-
-    private func show(_ result: DesignsModel.Restored, skipped: Int) {
-        let left = skipped + result.failed.count
-        message = if left > 0 {
-            "share.import.partial \(result.added.count) \(left)"
-        } else if result.duplicates > 0 {
-            "share.import.duplicates \(result.added.count) \(result.duplicates)"
-        } else {
-            "share.import.done \(result.added.count)"
-        }
-    }
-
-    private func scan(_ item: PhotosPickerItem) async {
-        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data)?.cgImage else {
-            message = "share.qr.none"
-            return
-        }
-        let request = VNDetectBarcodesRequest()
-        request.symbologies = [.qr]
-        try? VNImageRequestHandler(cgImage: image).perform([request])
-        let texts = (request.results ?? []).compactMap(\.payloadStringValue)
-        guard let text = texts.first(where: { $0.hasPrefix(DesignSharing.qrPrefix) }) else {
-            message = "share.qr.none"
-            return
-        }
-        do {
-            let (design, image) = try DesignSharing.decodeQR(text)
-            show(designs.restore([(design: design, image: image)]), skipped: 0)
-        } catch {
-            message = "share.import.failed"
-        }
-        refresh()
+        backupURL = try? designs.backupFile(name: "WidgetStudio-\(formatter.string(from: .now))")
     }
 
     private func restore(_ entry: SharedStore.BinEntry) {
-        try? designs.store.restoreFromBin(id: entry.id)
-        designs.reloadAndNotify()
-        refresh()
+        Task {
+            await pro.ready()
+            do { try designs.restoreFromBin(entry.id) } catch {
+                if let denied = UpgradeRequest(error, resume: { restore(entry) }) { upgrade = denied } else { message = "share.import.failed" }
+            }
+            refresh()
+        }
     }
 
     private func remove(_ id: String?) {
