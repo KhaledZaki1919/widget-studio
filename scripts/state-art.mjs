@@ -21,11 +21,13 @@ const line = (x0, y0, x1, y1, w = 1.1) => (x, y) => {
 /** Part of a circle's edge, between two angles in degrees (0 = right, 90 = down). */
 const arc = (cx, cy, r, from, to, w = 1.3) => (x, y) => {
   const angle = (Math.atan2(y - cy, x - cx) * 180 / Math.PI + 360) % 360;
-  return Math.abs(Math.hypot(x - cx, y - cy) - r) <= w / 2 && angle >= from && angle <= to;
+  return Math.abs(Math.hypot(x - cx, y - cy) - r) <= w / 2 && ((angle >= from && angle <= to) || angle + 360 <= to);
 };
 const any = (...shapes) => (x, y) => shapes.some((shape) => shape(x, y));
 const minus = (shape, ...holes) => (x, y) => shape(x, y) && !holes.some((hole) => hole(x, y));
 const move = (shape, dx, dy) => (x, y) => shape(x - dx, y - dy);
+/** Smaller around a corner that stays put. */
+const shrink = (shape, by, cx, cy) => (x, y) => shape(cx + (x - cx) / by, cy + (y - cy) / by);
 
 /** A main and an accent shape as dotGrid layers in a 100 × 100 box; the accent wins where they meet. */
 function art(main, accent = () => false) {
@@ -39,7 +41,7 @@ function art(main, accent = () => false) {
 }
 
 const none = () => false;
-const outline = arc(12, 12, 10.6, 0, 360, 1.7);
+const outline = arc(12, 12, 10.5, 0, 360, 1.05);
 const eyes = any(disc(8, 9.5, 1.5), disc(16, 9.5, 1.5));
 const face = {
   laughing: art(any(outline, arc(8, 10.5, 2, 180, 360), arc(16, 10.5, 2, 180, 360), minus((x, y) => disc(12, 13, 6)(x, y) && y >= 13, none)), (x, y) => disc(12, 19, 2.9)(x, y) && disc(12, 13, 5)(x, y)),
@@ -49,7 +51,7 @@ const face = {
   sad: art(any(outline, eyes, arc(12, 21, 5.5, 210, 330, 1.5)), any(disc(16.5, 14.6, 1.4), line(16.5, 12, 16.5, 14.5, 1))),
 };
 
-const cloud = any(disc(7.5, 13.5, 4.5), disc(13, 10.5, 5.5), disc(18.5, 14, 4), box(7.5, 12, 18.5, 18));
+const cloud = any(disc(7.5, 13.5, 4.5), disc(13, 10.5, 5.5), disc(18.5, 14, 3.9), box(7.5, 12, 18.5, 18));
 /** The same cloud a dot bigger: what it hides of the sun or moon behind it. */
 const around = any(disc(7.5, 13.5, 5.7), disc(13, 10.5, 6.7), disc(18.5, 14, 5.2), box(6, 12, 20, 19));
 const rays = (cx, cy, from, to) => any(...[...Array(8).keys()].map((n) => {
@@ -58,12 +60,14 @@ const rays = (cx, cy, from, to) => any(...[...Array(8).keys()].map((n) => {
 }));
 const star = (x, y) => any(line(x - 1, y, x + 1, y, 1), line(x, y - 1, x, y + 1, 1));
 const high = move(cloud, 0, -4);
+const front = shrink(move(cloud, 0, 4), 0.8, 23, 22);
+const inFront = shrink(move(around, 0, 4), 0.8, 23, 22);
 const bolt = any(line(13.5, 14.5, 10.5, 18.5, 1.9), line(10.5, 18.5, 14, 18.5, 1.6), line(14, 18.5, 11, 23, 1.9));
 const sky = {
   sun: art(none, any(disc(12, 12, 5.5), rays(12, 12, 8, 10.8))),
   moon: art(minus(disc(11.5, 12.5, 9.2), disc(15.5, 9, 7.8)), any(star(18.5, 6.5), star(21.5, 12.5))),
-  partlyDay: art(move(cloud, 0, 3.5), minus(any(disc(8, 8, 4.3), rays(8, 8, 6, 8)), move(around, 0, 3.5))),
-  partlyNight: art(move(cloud, 0, 3.5), minus(disc(8.5, 7.5, 6), disc(11.5, 5, 5), move(around, 0, 3.5))),
+  partlyDay: art(front, minus(any(disc(9, 9, 4.6), rays(9, 9, 6.6, 8.6)), inFront)),
+  partlyNight: art(front, minus(disc(8.5, 9, 7), disc(12, 6, 5.8), inFront)),
   cloud: art(cloud),
   rain: art(high, any(line(8, 16.5, 6.5, 19.5), line(13, 16.5, 11.5, 19.5), line(18, 16.5, 16.5, 19.5), line(10, 20.5, 9, 22.8), line(15, 20.5, 14, 22.8))),
   storm: art(minus(high, move(bolt, 0, 0)), bolt),

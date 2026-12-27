@@ -18,8 +18,7 @@
         { "type": "ring", "progress": "{{battery.level}}", "color": "@accent", "trackColor": "@dim", "lineWidth": 10, "sweep": 240, "ticks": 9, "needle": "@fg", "frame": { "x": 16, "y": 15, "w": 140, "h": 140 }, "mirror": true },
         { "type": "text", "value": { "en": "BATTERY", "ar": "البطارية" }, "font": { "family": "system", "size": 10, "weight": "semibold" }, "color": "@muted", "tracking": 1, "frame": { "x": 176, "y": 34, "w": 170, "h": 14 }, "mirror": true },
         { "type": "text", "value": "{{battery.level}}%", "font": { "family": "dot", "size": 44, "weight": "bold" }, "color": "@fg", "frame": { "x": 174, "y": 52, "w": 172, "h": 54 }, "mirror": true },
-        { "type": "icon", "symbol": "{{battery.symbol}}", "style": "color", "size": 22, "color": "@fg", "frame": { "x": 176, "y": 114, "w": 30, "h": 24 }, "mirror": true },
-        { "type": "icon", "symbol": "bolt.fill", "size": 16, "color": "@accent", "when": "{{battery.charging}}", "frame": { "x": 212, "y": 116, "w": 20, "h": 20 }, "mirror": true }
+        { "type": "icon", "symbol": "{{battery.symbol}}", "style": "color", "size": 22, "color": "@fg", "frame": { "x": 176, "y": 114, "w": 30, "h": 24 }, "mirror": true }
       ]
     },
     "large": {

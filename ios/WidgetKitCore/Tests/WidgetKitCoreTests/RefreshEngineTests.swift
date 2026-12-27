@@ -152,7 +152,9 @@ struct RefreshEngineTests {
         // A photo design keeps fewer entries and asks earlier.
         let player = try plan("mono.media.player")
         #expect(player.dates.count == 60)
-        #expect(try #require(player.reloadAfter) < try #require(player.dates.last))
+        let reload = try #require(player.reloadAfter)
+        let last = try #require(player.dates.last)
+        #expect(reload < last)
         // A clock keeps time even when the design's own refresh says otherwise.
         var slow = try TemplateLibrary.load(id: "mono.clock.digital").get()
         slow.refresh = .hourly
