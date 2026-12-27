@@ -49,7 +49,7 @@ Enforced as a system, never by special cases:
 
 ## Environment
 - **Mac (ADR-046, preferred by the owner since 2026-12-22):** tests run on the local simulator and uploads go through `ios/scripts/upload-from-mac.sh` (no questions asked; then `ios/scripts/testflight-status.sh`; steps in `docs/app-store/upload-from-mac.md`). Never print, commit or store passwords or signing files. Don't use GitHub Actions for iOS unless asked.
-- The older machine is **Windows**. From there, iOS builds and tests run only in GitHub Actions (`.github/workflows/ios.yml`; compile, unit, app and UI tests run on `macos-26-intel`, which starts in seconds; the Xcode 27 compile, the IPA and TestFlight on `xcode-27`; SwiftLint on Linux; ADR-045).
+- The older machine is **Windows**. From there, iOS builds and tests run only in GitHub Actions (`.github/workflows/ios.yml`; compile, unit, app and UI tests run on `macos-26-intel`, which starts in seconds; the app and UI tests run there as three parallel jobs, without the purchase tests (`storekit.yml`, run it by hand on the same commit); the Xcode 27 compile, the IPA and TestFlight on `xcode-27`; SwiftLint on Linux; ADR-045).
 - Node.js is at `C:\Program Files\nodejs` (no Python locally; CI has `python3`).
 - GitHub CLI is at `C:\Program Files\GitHub CLI\gh.exe`.
 - Android CI: `.github/workflows/android.yml` (Ubuntu, Gradle 8.14 via setup-gradle, no wrapper JAR). Since ADR-029 a local toolchain exists (JDK 17, Gradle 8.14.3, SDK 36 in `C:/Users/khale/widget-tools`): `bash scripts/android-local.sh :app:testDebugUnitTest` compiles and runs the unit tests in about 2 minutes. With `PRIVATE_EVAL=<dir>` it also runs `PrivateEvalTest` on the owner's private images.
