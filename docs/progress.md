@@ -130,3 +130,9 @@ Handoff note for the run the owner asked for in one go: every widget live and in
 
 # Progress: Pro and sharing (2026-12-26, ADR-048)
 - On `feature/pro-sharing`, PR #3. Results and what is still open: `docs/pro/test-report.md`; the owner's steps: `docs/pro/owner-guide.md`.
+
+
+# Progress: songs, late numbers, live icons (2026-12-27, ADR-049)
+- Song wiring needs real evidence of music; clocks have four hours of entries; weather is fetched twice an hour and follows the hourly forecast; weather and battery icons in color; a picture from Photos can replace a fixed icon.
+- Not checked on a phone yet: how late iOS reloads now, and the memory of 240 entries in a photo-free design.
+- Open for the owner: WeatherKit (same numbers as Apple's app) and the Shortcuts automation for the exact battery level.
