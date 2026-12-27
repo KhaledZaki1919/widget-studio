@@ -176,8 +176,8 @@ struct ShareAndRestoreTests {
         }
     }
 
-    /// Too large for a code: the picture names its file, and only that file is accepted.
-    @Test func aLargeDesignIsTiedToItsFile() async throws {
+    /// ADR-050: too large for one code, and the picture alone is still enough, as sent and after a chat compressed it.
+    @Test func aLargeDesignTravelsInThePictureAlone() async throws {
         var large = try design("Large", template: "mono.weather.forecast")
         for index in 0..<20 {
             let label = (0..<6).map { _ in String(UUID().uuidString.prefix(8)) }.joined(separator: " ")
@@ -185,13 +185,26 @@ struct ShareAndRestoreTests {
                                            content: .text(TextLayer(value: .plain(label), font: FontSpec(family: "system", size: 10), color: "@fg"))))
         }
         let package = try await SharePackage.make(large, photo: nil, options: .init(), language: "en")
-        #expect(package.mode == .file)
+        #expect(package.mode == .parts)
         let card = try #require(package.card)
-        let text = try #require(QRCodeImage.upright(try Data(contentsOf: card)).map(QRCodeImage.read)?.first)
-        guard case .file(let reference) = try WidgetQR.read(text) else { return #expect(Bool(false)) }
-        let data = try Data(contentsOf: package.file)
-        #expect(reference.matches(data))
-        #expect(!reference.matches(data + Data([0])))
+        let png = try Data(contentsOf: card)
+        let file = try Data(contentsOf: package.file)
+        #expect(DesignPicture.file(in: png) == file)
+        let small = try #require(QRCodeImage.upright(png, maxSide: 1_600))
+        let chat = try #require(UIImage(cgImage: small).jpegData(compressionQuality: 0.7))
+        #expect(DesignPicture.file(in: chat) == nil)
+        for picture in [png, chat] {
+            let back = try #require(WidgetQR.read(picture: picture)?.items.first?.design)
+            #expect(DesignSharing.fingerprint(back) == DesignSharing.fingerprint(package.design))
+        }
+        // The picture through Files, and the picture of the widget alone.
+        for url in [card, try #require(package.picture)] {
+            let found = try #require(BulkImport.load(urls: [url]).shared.first?.design)
+            #expect(DesignSharing.fingerprint(found) == DesignSharing.fingerprint(package.design))
+        }
+        if let export = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
+            try? png.write(to: URL(fileURLWithPath: export).appendingPathComponent("share-card-parts.png"))
+        }
         package.remove()
     }
 

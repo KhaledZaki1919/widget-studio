@@ -215,7 +215,7 @@ jobs:
       contains(github.event.head_commit.message, '[ipa]')
     runs-on: macos-26-intel
     timeout-minutes: 120
-    # Every test runs, in three independent parts at the same time; a failure in one doesn't stop the others.
+    # Every test runs, in four independent parts at the same time; a failure in one doesn't stop the others.
     # Purchase tests need an iOS 26.2 simulator and run in storekit.yml (ADR-048).
     strategy:
       fail-fast: false
@@ -226,7 +226,9 @@ jobs:
           - part: ui-smoke
             select: "-only-testing:WidgetStudioUITests/SmokeUITests"
           - part: ui-rest
-            select: "-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes"
+            select: "-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests"
+          - part: ui-pro
+            select: "-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes"
     steps:
       - uses: actions/checkout@v4
 
@@ -265,7 +267,7 @@ jobs:
           print(f"App and UI tests: {s['passedTests']} passed, {s['failedTests']} failed, {s['skippedTests']} skipped of {s['totalTestCount']}")
           for f in s.get("testFailures", []):
               print(f"FAILED {f.get('testIdentifierString', f.get('testName'))}: {f.get('failureText')}")
-          assert s["totalTestCount"] >= 7 and s["failedTests"] == 0, "expected at least 7 tests in each part, none failing"
+          assert s["totalTestCount"] >= 4 and s["failedTests"] == 0, "expected at least 4 tests in each part, none failing"
           PY
 
       - name: Upload snapshots

@@ -7,6 +7,8 @@ struct BulkRequest: Identifiable, Hashable {
     var urls: [URL] = []
     var text: String?
     var scanned: SavedDesign?
+    /// The photo that came inside the scanned picture.
+    var scannedImage: Data?
 
     static func == (left: BulkRequest, right: BulkRequest) -> Bool { left.id == right.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
@@ -35,7 +37,7 @@ struct ImportReview: Sendable {
             store.isRecovery(library: library, designs: loaded.shared.filter { $0.origin == .backup(library: library) }.map(\.design))
         }
         var found = loaded.shared.map { ImportCandidate(design: $0.design, image: $0.image, keepsTargets: review.isRecovery) }
-        if let scanned = request.scanned { found.append(ImportCandidate(design: scanned, image: nil)) }
+        if let scanned = request.scanned { found.append(ImportCandidate(design: scanned, image: request.scannedImage)) }
         let total = loaded.sources.count
         progress(0, total)
         let summary = BulkImport.run(loaded.sources, existing: [], language: language) { progress($0, total) }

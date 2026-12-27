@@ -8,6 +8,7 @@ public enum BulkImport {
     public static let maxFiles = 200
     /// Uncompressed, over everything in one import.
     public static let maxTotalBytes = 20_000_000
+    static let pictureExtensions: Set<String> = ["png", "jpg", "jpeg", "heic", "heif", "webp"]
 
     /// One candidate design: where it came from, and its text.
     public struct Source: Sendable, Equatable {
@@ -230,6 +231,13 @@ public enum BulkImport {
                 } catch {
                     failed.append(Failure(name: name, error: .invalid("this file isn't a Widget Studio design or backup")))
                 }
+                return
+            }
+            // A shared picture brings its design along (ADR-050).
+            if pictureExtensions.contains(url.pathExtension.lowercased()) {
+                let items = WidgetQR.read(picture: data)?.items ?? []
+                shared += items.map { Shared(design: $0.design, image: $0.image) }
+                if items.isEmpty { failed.append(Failure(name: name, error: .invalid("this picture holds no Widget Studio design"))) }
                 return
             }
             total += data.count

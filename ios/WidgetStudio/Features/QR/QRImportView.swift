@@ -30,7 +30,7 @@ struct QRImportView: View {
     }
 
     enum Problem: String {
-        case none, foreign, damaged, newer, template, tooLarge, wrongFile, unreadable
+        case none, foreign, damaged, newer, template, tooLarge, wrongFile, unreadable, parts
         var text: LocalizedStringKey { LocalizedStringKey(key: "qr.problem.\(rawValue)") }
     }
 
@@ -49,7 +49,7 @@ struct QRImportView: View {
                 Section {
                     Button { start { path = [.camera] } } label: { option("qr.camera", "qr.camera.detail", "camera.viewfinder", .red) }
                         .accessibilityIdentifier("ax.qr.camera")
-                    PhotosPicker(selection: $photo, matching: .images) { option("qr.photos", "qr.photos.detail", "photo.on.rectangle", .blue) }
+                    PhotosPicker(selection: $photo, matching: .images, preferredItemEncoding: .current) { option("qr.photos", "qr.photos.detail", "photo.on.rectangle", .blue) }
                         .accessibilityIdentifier("ax.qr.photos")
                     Button { start(pickFile) } label: { option("qr.file", "qr.file.detail", "doc", .orange) }
                         .accessibilityIdentifier("ax.qr.file")
@@ -63,7 +63,7 @@ struct QRImportView: View {
             }
             .navigationDestination(for: Step.self) { step in
                 switch step {
-                case .camera: QRScannerScreen { texts in receive(texts) }
+                case .camera: QRScannerScreen { texts in receive(WidgetQR.read(codes: texts)) }
                 case .choose(let list): choice(list)
                 case .review(let request): ImportView(request: request, close: { dismiss() })
                 }
@@ -124,40 +124,31 @@ struct QRImportView: View {
     private func read(_ data: Data) async {
         problem = nil
         isReading = true
-        let texts = await Task.detached(priority: .userInitiated) { QRCodeImage.upright(data).map(QRCodeImage.read) }.value
+        let found = await Task.detached(priority: .userInitiated) { WidgetQR.read(picture: data) }.value
         isReading = false
-        guard let texts else {
+        guard let found else {
             problem = .unreadable
             return
         }
-        receive(texts)
+        receive(found)
     }
 
-    private func receive(_ texts: [String]) {
+    private func receive(_ found: WidgetQR.Found) {
         path = []
         problem = nil
-        var found: [SavedDesign] = []
-        var file: WidgetQR.FileReference?
-        var failure: Problem = texts.isEmpty ? .none : .foreign
-        for text in texts.prefix(8) where WidgetQR.isWidgetStudio(text) {
-            do {
-                switch try WidgetQR.read(text) {
-                case .design(let design): found.append(design)
-                case .file(let reference): file = reference
-                }
-            } catch DesignSharing.ImportError.newerVersion {
-                failure = .newer
-            } catch DesignSharing.ImportError.otherTemplate {
-                failure = .template
-            } catch DesignSharing.ImportError.tooLarge {
-                failure = .tooLarge
-            } catch {
-                failure = .damaged
+        awaited = nil
+        if found.items.count > 1 { path = [.choose(found.items.map(\.design))] } else if let item = found.items.first {
+            path = [.review(BulkRequest(scanned: item.design, scannedImage: item.image))]
+        } else if let file = found.file { awaited = file } else {
+            problem = switch found.error {
+            case .newerVersion: .newer
+            case .otherTemplate: .template
+            case .tooLarge: .tooLarge
+            case .incomplete: .parts
+            case nil: found.hasCodes ? .foreign : Problem.none
+            default: .damaged
             }
         }
-        if found.count > 1 { path = [.choose(found)] } else if let design = found.first {
-            path = [.review(BulkRequest(scanned: design))]
-        } else if let file { awaited = file } else { problem = failure }
     }
 
     private func pickFile() {

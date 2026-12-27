@@ -31,8 +31,8 @@ object DesignSharing {
     const val BACKUP_FORMAT = "widgetstudio.backup"
     const val QR_PREFIX = "WS1:"
     const val QR_LIMIT = 2_200
-    /** iOS codes this app can't rebuild a design from (ADR-048): a template reference and a file reference. */
-    private val FILE_QR_PREFIXES = listOf("WS2:", "WSF1:")
+    /** iOS codes this app can't rebuild a design from (ADR-048, ADR-050): a template or file reference, and one part of several. */
+    private val FILE_QR_PREFIXES = listOf("WS2:", "WSF1:", "WSP1:")
 
     class ImportException(val reason: Reason, detail: String = reason.name) : Exception(detail)
     enum class Reason { NOT_WIDGET_STUDIO, NEWER_VERSION, INVALID, TOO_BIG_FOR_QR }

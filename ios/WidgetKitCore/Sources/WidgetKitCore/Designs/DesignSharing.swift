@@ -59,6 +59,8 @@ public enum DesignSharing {
         case tooLarge
         /// A `WS2` code made from another revision of a bundled template.
         case otherTemplate
+        /// Some codes of a design in several parts are missing (ADR-050).
+        case incomplete
     }
 
     // MARK: Received files
@@ -146,14 +148,19 @@ public enum DesignSharing {
 
     /// The QR text for a design (without its photo), or `tooBigForQR`.
     public static func qrText(_ design: SavedDesign) throws -> String {
+        let text = try designText(design)
+        guard text.utf8.count <= qrLimit else { throw ImportError.tooBigForQR }
+        return text
+    }
+
+    /// The same text whatever its length, for a design in several codes.
+    static func designText(_ design: SavedDesign) throws -> String {
         // Every layout, without pictures (ADR-048; before, the other screen's layouts were left out).
         var bare = design
         bare.logos = nil
         let json = encode(bare, image: nil)
         guard let compressed = try? (json as NSData).compressed(using: .zlib) as Data else { throw ImportError.tooBigForQR }
-        let text = qrPrefix + base64URL(compressed)
-        guard text.utf8.count <= qrLimit else { throw ImportError.tooBigForQR }
-        return text
+        return qrPrefix + base64URL(compressed)
     }
 
     public static func decodeQR(_ text: String, now: Date = .now) throws -> (SavedDesign, Data?) {
@@ -168,7 +175,7 @@ public enum DesignSharing {
 
     /// The raw-DEFLATE JSON of a code, never more than `maxQRBytes`.
     static func inflate(_ text: String) throws -> Data {
-        guard text.utf8.count <= 8_192, let compressed = fromBase64URL(text), !compressed.isEmpty else { throw ImportError.damaged }
+        guard text.utf8.count <= 16_384, let compressed = fromBase64URL(text), !compressed.isEmpty else { throw ImportError.damaged }
         var output = [UInt8](repeating: 0, count: maxQRBytes + 1)
         let count = [UInt8](compressed).withUnsafeBufferPointer { source in
             output.withUnsafeMutableBufferPointer { target -> Int in

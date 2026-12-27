@@ -100,7 +100,7 @@ struct ShareDesignView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     switch package.mode {
-                    case .design: Text("share.mode.design")
+                    case .design, .parts: Text("share.mode.design")
                     case .template: Text("share.mode.template")
                     case .file: Text("share.mode.file")
                     case nil: EmptyView()

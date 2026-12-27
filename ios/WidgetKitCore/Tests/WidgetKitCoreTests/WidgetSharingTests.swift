@@ -13,7 +13,9 @@ struct WidgetSharingTests {
         let clean = ShareSanitizer.sanitize(design, hasPhoto: false).design
         let file = DesignSharing.encode(clean, image: nil)
         let payload = try WidgetQR.payload(for: clean, file: file)
-        #expect(payload.text.utf8.count <= DesignSharing.qrLimit)
+        #expect(payload.codes.allSatisfy { $0.utf8.count <= DesignSharing.qrLimit })
+        let (texts, missing) = WidgetQR.joined(payload.codes.reversed())
+        #expect(texts == [payload.text] && missing == nil)
         switch try WidgetQR.read(payload.text) {
         case .design(let back):
             #expect(DesignSharing.fingerprint(back) == DesignSharing.fingerprint(clean) && back.id != design.id)
@@ -36,7 +38,8 @@ struct WidgetSharingTests {
         print("QR modes: \(modes)")
     }
 
-    @Test func aBigCustomDesignNeedsItsFileAndSaysSo() throws {
+    /// ADR-050: too big for one code, whole in several.
+    @Test func aBigCustomDesignTravelsInSeveralCodes() throws {
         var big = try design("mono.weather.forecast")
         // Random labels don't compress.
         for index in 0..<20 {
@@ -44,7 +47,41 @@ struct WidgetSharingTests {
             let text = TextLayer(value: .plain(words), font: FontSpec(family: "system", size: 10), color: "@fg")
             big.spec.layers.append(Layer(frame: Frame(x: 10, y: Double(index), w: 100, h: 14), content: .text(text)))
         }
-        #expect(try trip(big).0 == .file)
+        let (mode, back) = try trip(big)
+        #expect(mode == .parts && back != nil)
+        let clean = ShareSanitizer.sanitize(big, hasPhoto: false).design
+        let file = DesignSharing.encode(clean, image: nil)
+        #expect(try WidgetQR.payload(for: clean, file: file, usesParts: false).mode == .file)
+        // One code missing: nothing is imported, and the reason is said.
+        let codes = try WidgetQR.payload(for: clean, file: file).codes
+        #expect(codes.count > 1)
+        let cut = WidgetQR.read(codes: Array(codes.dropLast()))
+        #expect(cut.items.isEmpty && cut.error == .incomplete)
+        #expect(WidgetQR.read(codes: codes + ["https://example.com"]).items.count == 1)
+        #expect(WidgetQR.joined(["WSP1:0/2:a:b", "WSP1:3/2:a:b", "WSP1:1/99:a:b"]).missing == nil)
+        #expect(WidgetQR.parts(of: String(repeating: "x", count: WidgetQR.partLength * WidgetQR.maxParts + 1)) == nil)
+    }
+
+    /// ADR-050: the design file inside the picture itself.
+    @Test func aPictureCarriesItsDesignFile() throws {
+        let code = try #require(QRCodeImage.image("hello", side: 200))
+        let png = try #require(SharedStore.encode(code, lossless: true))
+        let trip = try design()
+        let file = DesignSharing.encode(ShareSanitizer.sanitize(trip, hasPhoto: false).design, image: png)
+        let picture = DesignPicture.embed(file, in: png)
+        #expect(DesignPicture.file(in: picture) == file)
+        #expect(DesignPicture.file(in: png) == nil && DesignPicture.file(in: Data("no".utf8)) == nil)
+        // Still an ordinary picture.
+        #expect(QRCodeImage.upright(picture).map(QRCodeImage.read) == ["hello"])
+        let found = try #require(WidgetQR.read(picture: picture))
+        #expect(found.items.first?.image == png)
+        #expect(found.items.first.map { DesignSharing.fingerprint($0.design) } == DesignSharing.fingerprint(trip))
+        // Changed or cut off: refused, without a crash.
+        var changed = [UInt8](picture)
+        changed[changed.count - 40] ^= 0xFF
+        #expect(DesignPicture.file(in: Data(changed)) == nil)
+        for length in stride(from: 0, to: picture.count, by: 97) { _ = DesignPicture.file(in: picture.prefix(length)) }
+        #expect(DesignPicture.file(in: picture.prefix(picture.count - 60)) == nil)
     }
 
     @Test func lockScreenLayoutsTravelInTheCode() throws {

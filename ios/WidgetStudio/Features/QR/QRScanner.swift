@@ -12,6 +12,8 @@ struct QRScannerScreen: View {
     @State private var state: Access = .checking
     @State private var isForeign = false
     @State private var isInterrupted = false
+    /// Codes read so far of a design in several codes.
+    @State private var parts: (found: Int, count: Int)?
 
     enum Access { case checking, ready, denied, restricted, missing }
 
@@ -21,13 +23,14 @@ struct QRScannerScreen: View {
             switch state {
             case .checking: ProgressView().tint(.white)
             case .ready:
-                QRCamera(isRunning: scenePhase == .active, onRead: onRead, onForeign: { isForeign = true }, onInterruption: { isInterrupted = $0 })
+                QRCamera(isRunning: scenePhase == .active, onRead: onRead, onForeign: { isForeign = true }, onParts: { parts = ($0, $1) },
+                         onInterruption: { isInterrupted = $0 })
                     .ignoresSafeArea()
                     .accessibilityLabel(Text("qr.camera.label"))
                 RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(.white.opacity(0.9), lineWidth: 3).frame(width: 270, height: 270).accessibilityHidden(true)
                 VStack {
                     Spacer()
-                    Text(isInterrupted ? "qr.camera.interrupted" : isForeign ? "qr.problem.foreign" : "qr.camera.hint")
+                    hint
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
@@ -46,6 +49,12 @@ struct QRScannerScreen: View {
         .task { await check(asking: true) }
         // Back from Settings with the camera allowed.
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await check(asking: false) } } }
+    }
+
+    private var hint: Text {
+        if isInterrupted { return Text("qr.camera.interrupted") }
+        if let parts { return Text("qr.camera.parts \(parts.found) \(parts.count)") }
+        return isForeign ? Text("qr.problem.foreign") : Text("qr.camera.hint")
     }
 
     private func check(asking: Bool) async {
@@ -80,6 +89,7 @@ private struct QRCamera: UIViewRepresentable {
     let isRunning: Bool
     let onRead: ([String]) -> Void
     let onForeign: () -> Void
+    let onParts: (Int, Int) -> Void
     let onInterruption: (Bool) -> Void
 
     func makeCoordinator() -> QRCaptureSession { QRCaptureSession() }
@@ -101,6 +111,7 @@ private struct QRCamera: UIViewRepresentable {
 
     private func update(_ session: QRCaptureSession) {
         (session.onRead, session.onForeign, session.onInterruption) = (onRead, onForeign, onInterruption)
+        session.onParts = onParts
     }
 
     static func dismantleUIView(_ view: CameraPreview, coordinator: QRCaptureSession) { coordinator.set(running: false) }
@@ -111,12 +122,15 @@ private struct QRCamera: UIViewRepresentable {
     }
 }
 
-/// Owns the capture session on its own queue; stops at the first Widget Studio code.
+/// Owns the capture session on its own queue; stops at the first whole Widget Studio design.
 final class QRCaptureSession: NSObject, AVCaptureMetadataOutputObjectsDelegate {
     let session = AVCaptureSession()
     var onRead: ([String]) -> Void = { _ in }
     var onForeign: () -> Void = {}
     var onInterruption: (Bool) -> Void = { _ in }
+    var onParts: (Int, Int) -> Void = { _, _ in }
+    /// Every code of ours seen so far: the parts of one design may need several looks.
+    private var seen: [String] = []
     private let queue = DispatchQueue(label: "com.khaled.widgetstudio.qr")
     private var isDone = false
     private var observers: [NSObjectProtocol] = []
@@ -161,11 +175,19 @@ final class QRCaptureSession: NSObject, AVCaptureMetadataOutputObjectsDelegate {
             if !texts.isEmpty { onForeign() }
             return
         }
-        // The same code arrives many times a second: only the first counts.
+        // The same code arrives many times a second: only a new one counts.
+        let new = ours.filter { !seen.contains($0) }
+        guard !new.isEmpty else { return }
+        seen += new
+        let (whole, missing) = WidgetQR.joined(seen)
+        if whole.isEmpty, let missing {
+            onParts(missing.found, missing.count)
+            return
+        }
         isDone = true
         set(running: false)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-        onRead(ours)
+        onRead(whole)
     }
 
     deinit { observers.forEach(NotificationCenter.default.removeObserver) }

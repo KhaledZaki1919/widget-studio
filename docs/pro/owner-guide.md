@@ -86,7 +86,7 @@ Never put real codes in the project, screenshots or chats with groups.
 |---|---|---|
 | Fits in a code (`WS1`) | Works offline, iPhone and Android | No |
 | Bundled template too big for a code (`WS2`) | Works offline between iPhones with the same template revision | On Android |
-| Large custom design (`WSF1`) | Not enough; the picture says so | Yes |
+| Large custom design (`WSP1`, ADR-050) | Enough: several codes, and the file inside the picture | Yes |
 | Any design with a photo | The design arrives without the photo | For the photo |
 
 Scanning every large design without its file would need hosting: someone to pay for storage, consent, deletion and abuse rules. Nothing like that was built.

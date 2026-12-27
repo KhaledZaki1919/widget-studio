@@ -41,22 +41,24 @@ struct SharePackage {
         try data.write(to: file, options: .atomic)
         let preview = ShareCard.widget(clean, photo: picture.flatMap { QRCodeImage.upright($0) }, language: language)
         var pictureURL: URL?
-        if let png = preview.flatMap({ UIImage(cgImage: $0).pngData() }) {
+        // Both pictures carry the design file itself, so either brings the design back (ADR-050).
+        if let png = preview.flatMap({ UIImage(cgImage: $0).pngData() }).map({ DesignPicture.embed(data, in: $0) }) {
             let url = folder.appendingPathComponent(base + "-preview.png")
             try png.write(to: url, options: .atomic)
             pictureURL = url
         }
         let misses = clean.imageLayer != nil && picture == nil
         var card: (URL, WidgetQR.Mode)?
-        if let payload = try? WidgetQR.payload(for: clean, file: data), let preview,
-           let png = ShareCard.compose(widget: preview, name: clean.name, payload: payload, language: language) {
+        for usesParts in [true, false] where card == nil {
+            guard let payload = try? WidgetQR.payload(for: clean, file: data, usesParts: usesParts), let preview,
+                  let drawn = ShareCard.compose(widget: preview, name: clean.name, payload: payload, language: language) else { continue }
+            let png = DesignPicture.embed(data, in: drawn)
             // Offered only when the finished picture gives back this very design.
             let isGood = await Task.detached(priority: .userInitiated) {
-                guard QRCodeImage.isReadable(payload.text, in: png), let read = try? WidgetQR.read(payload.text) else { return false }
-                switch read {
-                case .design(let back): return DesignSharing.fingerprint(back) == DesignSharing.fingerprint(clean)
-                case .file(let reference): return reference.matches(data)
-                }
+                guard QRCodeImage.isReadable(payload.codes, in: png) else { return false }
+                let read = WidgetQR.read(codes: payload.codes)
+                if let back = read.items.first?.design { return DesignSharing.fingerprint(back) == DesignSharing.fingerprint(clean) }
+                return read.file?.matches(data) == true && DesignPicture.file(in: png) == data
             }.value
             if isGood {
                 let url = folder.appendingPathComponent(base + ".png")
@@ -97,21 +99,41 @@ enum ShareCard {
         return renderer.cgImage
     }
 
+    /// The codes in rows, each in its own white area; more codes make a wider picture, so none gets smaller.
+    private static func codes(_ texts: [String]) -> CGImage? {
+        guard texts.count > 1 else { return texts.first.flatMap { QRCodeImage.image($0, side: width - 120) } }
+        let images = texts.compactMap { QRCodeImage.image($0, side: 620, maxModule: 5) }
+        guard images.count == texts.count, let cell = images.map(\.width).max() else { return nil }
+        let (columns, gap) = (texts.count <= 4 ? 2 : texts.count <= 9 ? 3 : 4, 24)
+        let rows = (texts.count + columns - 1) / columns
+        let size = CGSize(width: columns * cell + (columns - 1) * gap, height: rows * cell + (rows - 1) * gap)
+        guard let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        context.fill(CGRect(origin: .zero, size: size))
+        for (index, image) in images.enumerated() {
+            let (row, column) = (rows - 1 - index / columns, index % columns)
+            context.draw(image, in: CGRect(x: column * (cell + gap), y: row * (cell + gap), width: image.width, height: image.height))
+        }
+        return context.makeImage()
+    }
+
     @MainActor
     static func compose(widget: CGImage, name: String, payload: WidgetQR.Payload, language: String) -> Data? {
-        guard let code = QRCodeImage.image(payload.text, side: width - 120),
+        guard let code = codes(payload.codes),
               let top = render(Top(widget: widget, name: name)),
               let bottom = render(Bottom(needsFile: payload.mode == .file, language: language)) else { return nil }
         let gap = 48
+        let width = max(Self.width, code.width + 80)
         let height = top.height + code.height + gap + bottom.height
         guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                                       bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
         context.setFillColor(CGColor(red: 0.03, green: 0.03, blue: 0.035, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         // Whole-pixel positions keep every module sharp.
-        context.draw(bottom, in: CGRect(x: 0, y: 0, width: bottom.width, height: bottom.height))
+        context.draw(bottom, in: CGRect(x: (width - bottom.width) / 2, y: 0, width: bottom.width, height: bottom.height))
         context.draw(code, in: CGRect(x: (width - code.width) / 2, y: bottom.height + gap, width: code.width, height: code.height))
-        context.draw(top, in: CGRect(x: 0, y: bottom.height + gap + code.height, width: top.width, height: top.height))
+        context.draw(top, in: CGRect(x: (width - top.width) / 2, y: bottom.height + gap + code.height, width: top.width, height: top.height))
         return context.makeImage().flatMap { UIImage(cgImage: $0).pngData() }
     }
 

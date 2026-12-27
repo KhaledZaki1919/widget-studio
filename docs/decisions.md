@@ -910,3 +910,13 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **Own picture:** a fixed icon can become a picture from Photos, stored like a logo (an `app` field), so there is no new storage or format. A live icon keeps its symbol, because one picture can't follow its states.
 
 **Limits:** Open-Meteo and Apple use different forecasts, so a difference of a degree or two stays. Matching Apple's app needs WeatherKit, which the owner has to enable on the App ID, with new profiles.
+
+## ADR-050: The picture carries the whole design (2026-12-27)
+**Context:** importing a shared picture of a large design brought nothing: one QR code holds about 2,200 characters, so the picture only named a file that also had to be sent. The owner wants the picture alone to be enough, without a server.
+**Decision:**
+- **Inside the file:** both shared pictures (card and widget alone) hold the design file, photos included, in a private PNG chunk (`DesignPicture`). It survives AirDrop, Files, Photos and sending as a document.
+- **On the picture:** a design too big for one code is drawn as up to 12 codes (`WSP1:` parts of a `WS1` text), which survive a chat's photo compression. A card is offered only after every code was read back at 1,600 pixels as a JPEG; otherwise it is made with the old file reference, and the chunk still holds the design.
+- **Reading:** `WidgetQR.read(picture:)` looks inside first, then at the codes, for Photos and for every file import. The camera collects the parts over several looks. What comes in passes the same checks and preview as before.
+- **Privacy:** the chunk is the same cleaned file as before, so the photo is in it only when the sender leaves that switch on.
+
+**Limits:** a compressed or cropped picture of a design beyond 12 codes needs the file, and a compressed picture never carries the photo or logos. Android asks for the file for `WSP1:`. Pictures shared before this version don't hold large designs and have to be shared again.
