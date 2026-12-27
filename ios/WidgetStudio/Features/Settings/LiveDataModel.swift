@@ -201,6 +201,7 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
                     inputs.weather = latestReport.isFresh(now: .now, latitude: location.latitude,
                                                            longitude: location.longitude, unit: settings.temperatureUnit) ? latestReport : nil
                     updates[.weather] = .init(ok: true, detail: "fetched", updated: now, checked: now)
+                    await RefreshEngine.changed([.weather], reason: "weather fetched")
                 } catch {
                     if inputs.weather?.isFresh(now: now, latitude: location.latitude, longitude: location.longitude,
                                                unit: settings.temperatureUnit, maximumAge: 21600) != true { inputs.weather = nil }

@@ -42,8 +42,8 @@ public struct WeatherReport: Codable, Sendable, Equatable {
     }
 
     public static let cacheName = "weather"
-    /// Hourly refresh (brief §4.5); a little early so the hourly timeline reload fetches.
-    public static let maxAge: TimeInterval = 55 * 60
+    /// Refreshed about twice an hour (ADR-049); a little early so the half-hourly timeline reload fetches.
+    public static let maxAge: TimeInterval = 25 * 60
 
     /// Fresh enough for `now` at this place and unit (moved less than 5 km).
     public func isFresh(now: Date, latitude lat: Double, longitude lon: Double, unit wanted: AppSettings.TemperatureUnit, maximumAge: TimeInterval = WeatherReport.maxAge) -> Bool {
@@ -69,16 +69,40 @@ public struct WeatherReport: Codable, Sendable, Equatable {
         return live
     }
 
+    /// The weather at `now` (ADR-049). A timeline lives for hours and iOS may delay its reload, so entries after the
+    /// measurement follow the hourly forecast: the temperature moves between the points, the condition is the nearest one's.
+    func reading(at now: Date) -> (temperature: Double, code: Int, isDay: Bool) {
+        let measured = (temperature: temperature, code: code, isDay: isDay)
+        let zone = TimeZone(identifier: timeZone) ?? .current
+        let parser = FormatterCache.date("yyyy-MM-dd'T'HH:mm", locale: "en_US_POSIX", zone: zone)
+        let ahead = (hours ?? []).compactMap { hour in parser.date(from: hour.time).map { (date: $0, hour: hour) } }
+            .filter { $0.date > fetched }.sorted { $0.date < $1.date }
+        guard now > fetched, let last = ahead.last else { return measured }
+        guard let index = ahead.firstIndex(where: { $0.date > now }) else {
+            return (last.hour.temperature, last.hour.code, last.hour.isDay)
+        }
+        let next = ahead[index]
+        let from = index == 0 ? (date: fetched, temperature: temperature, code: code, isDay: isDay)
+            : (date: ahead[index - 1].date, temperature: ahead[index - 1].hour.temperature, code: ahead[index - 1].hour.code,
+               isDay: ahead[index - 1].hour.isDay)
+        let share = now.timeIntervalSince(from.date) / max(next.date.timeIntervalSince(from.date), 1)
+        let value = from.temperature + (next.hour.temperature - from.temperature) * share
+        return share < 0.5 ? (value, from.code, from.isDay) : (value, next.hour.code, next.hour.isDay)
+    }
+
     /// The renderer's weather: today's high/low and the days from today on.
     public func snapshot(now: Date, city: LocalizedText?) -> DataSnapshot.Weather {
         let zone = TimeZone(identifier: timeZone) ?? .current
         let today = FormatterCache.date("yyyy-MM-dd", locale: "en_US_POSIX", zone: zone).string(from: now)
         let upcoming = days.filter { $0.date >= today }
         let first = upcoming.first ?? days.last
-        let condition = WeatherCode.describe(code, isDay: isDay)
+        let current = reading(at: now)
+        let condition = WeatherCode.describe(current.code, isDay: current.isDay)
         let parser = FormatterCache.date("yyyy-MM-dd'T'HH:mm", locale: "en_US_POSIX", zone: zone)
         var weather = DataSnapshot.Weather(
-            temperature: temperature, high: first?.high ?? temperature, low: first?.low ?? temperature,
+            // The day's range always holds the temperature shown.
+            temperature: current.temperature, high: max(first?.high ?? current.temperature, current.temperature),
+            low: min(first?.low ?? current.temperature, current.temperature),
             condition: condition.text, symbol: condition.symbol, city: city ?? .plain(""),
             forecast: upcoming.compactMap { day in
                 guard let date = FormatterCache.date("yyyy-MM-dd", locale: "en_US_POSIX", zone: zone).date(from: day.date) else {

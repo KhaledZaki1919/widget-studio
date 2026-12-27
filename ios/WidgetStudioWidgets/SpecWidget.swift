@@ -256,7 +256,7 @@ struct TemplateProvider: TimelineProvider {
 /// hour for data (weather is hourly), and right after the next prayer when it shows prayers.
 enum LiveSchedule {
     static func make(for spec: WidgetSpec, inputs: LiveInputs, now: Date) -> (dates: [Date], reload: Date) {
-        let schedule = SpecTimeline.schedule(for: spec.refresh, from: now)
+        let schedule = SpecTimeline.plan(for: spec, from: now)
         let groups = DataRequirements.groups(for: spec)
         var reload = RefreshEngine.deadline(for: spec, now: now, planned: schedule.reloadAfter)
         if groups.contains(.prayer), let next = LiveData.snapshot(inputs, now: now).prayer?.nextTime {
@@ -264,9 +264,11 @@ enum LiveSchedule {
         }
         // ADR-030: entries at the moments data is known to change (midnight, prayers, events, the timer's end),
         // so they show on time without spending a reload.
-        let boundaries = TimelineBoundaries.dates(for: spec, data: LiveData.snapshot(inputs, now: now), now: now, until: reload)
-        let dates = Array(Set(schedule.dates.filter { $0 < reload } + boundaries)).sorted()
-        return (dates.isEmpty ? [now] : dates, reload)
+        // ADR-049: entries go on after the reload date. They used to stop there, so whenever iOS came late (it often
+        // does for the 15-minute reloads of battery designs) the clock stood still and the date missed midnight.
+        let boundaries = TimelineBoundaries.dates(for: spec, data: LiveData.snapshot(inputs, now: now), now: now,
+                                                  until: max(reload, now.addingTimeInterval(86400)))
+        return (Array(Set(schedule.dates + boundaries)).sorted(), reload)
     }
 }
 

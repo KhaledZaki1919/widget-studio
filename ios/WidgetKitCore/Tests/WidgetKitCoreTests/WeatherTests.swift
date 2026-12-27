@@ -42,6 +42,31 @@ struct WeatherTests {
         #expect(later.high == 28.5)
     }
 
+    /// ADR-049: entries after the measurement follow the hourly forecast, not the old number.
+    @Test func laterEntriesFollowTheHours() throws {
+        var report = try OpenMeteo.parse(try fixture("open-meteo-cairo"), fetched: noon, latitude: 30.04, longitude: 31.24,
+                                         unit: .celsius)
+        func hour(_ time: String, _ temperature: Double, _ code: Int, day: Bool = true) -> WeatherReport.Hour {
+            .init(time: "2026-10-26T" + time, code: code, temperature: temperature, rainChance: 0, rain: 0, isDay: day)
+        }
+        let zone = try #require(TimeZone(identifier: report.timeZone))
+        let parser = FormatterCache.date("yyyy-MM-dd'T'HH:mm", locale: "en_US_POSIX", zone: zone)
+        report.fetched = try #require(parser.date(from: "2026-10-26T12:00"))
+        report.temperature = 24
+        report.code = 3
+        report.hours = [hour("12:00", 23, 3), hour("13:00", 26, 61), hour("14:00", 29, 0), hour("15:00", 20, 0, day: false)]
+        func at(_ minutes: Double) -> DataSnapshot.Weather { report.snapshot(now: report.fetched.addingTimeInterval(minutes * 60), city: nil) }
+        #expect(at(0).temperature == 24 && at(0).symbol == "cloud.fill")
+        #expect(at(15).temperature == 24.5 && at(15).symbol == "cloud.fill")
+        #expect(at(45).temperature == 25.5 && at(45).symbol == "cloud.rain.fill")
+        #expect(at(60).temperature == 26)
+        // The range holds the number shown, and the last hour stays once the forecast ends.
+        #expect(at(120).temperature == 29 && at(120).high == 29 && at(120).symbol == "sun.max.fill")
+        #expect(at(600).temperature == 20 && at(600).symbol == "moon.fill")
+        report.hours = nil
+        #expect(at(45).temperature == 24)
+    }
+
     @Test func unreadableResponsesThrow() {
         #expect(throws: OpenMeteo.Failure.unreadable) {
             try OpenMeteo.parse(Data("{\"error\":true}".utf8), fetched: noon, latitude: 0, longitude: 0, unit: .celsius)
@@ -61,8 +86,8 @@ struct WeatherTests {
     @Test func freshnessByAgePlaceAndUnit() throws {
         let report = try OpenMeteo.parse(try fixture("open-meteo-cairo"), fetched: noon, latitude: 30.04, longitude: 31.24,
                                          unit: .celsius)
-        #expect(report.isFresh(now: noon.addingTimeInterval(30 * 60), latitude: 30.04, longitude: 31.24, unit: .celsius))
-        #expect(!report.isFresh(now: noon.addingTimeInterval(60 * 60), latitude: 30.04, longitude: 31.24, unit: .celsius))
+        #expect(report.isFresh(now: noon.addingTimeInterval(20 * 60), latitude: 30.04, longitude: 31.24, unit: .celsius))
+        #expect(!report.isFresh(now: noon.addingTimeInterval(30 * 60), latitude: 30.04, longitude: 31.24, unit: .celsius))
         #expect(!report.isFresh(now: noon, latitude: 31.2, longitude: 29.9, unit: .celsius))   // Alexandria
         #expect(!report.isFresh(now: noon, latitude: 30.04, longitude: 31.24, unit: .fahrenheit))
     }

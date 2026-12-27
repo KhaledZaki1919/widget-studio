@@ -136,6 +136,36 @@ struct RefreshEngineTests {
         #expect(b.merge(["a": old, "b": old], "dictionary", by: \.measured) == ["a": fresh, "b": old])
     }
 
+    /// ADR-049: iOS reloads late, so the entries must reach past the reload date.
+    @Test func entriesOutliveALateReload() throws {
+        let now = Date(timeIntervalSince1970: 1_793_005_215)
+        func plan(_ id: String) throws -> (dates: [Date], reloadAfter: Date?) {
+            SpecTimeline.plan(for: try TemplateLibrary.load(id: id).get(), from: now)
+        }
+        let clock = try plan("mono.clock.digital").dates
+        #expect(clock.count == 240 && clock.first == now)
+        // Every later entry is on a minute, with none missing.
+        #expect(zip(clock.dropFirst(), clock.dropFirst(2)).allSatisfy { $1.timeIntervalSince($0) == 60 })
+        #expect(clock.dropFirst().allSatisfy { Int($0.timeIntervalSince1970) % 60 == 0 })
+        let weather = try plan("mono.weather.temp").dates
+        #expect(weather.count >= 23 && weather.count <= 25)
+        // A photo design keeps fewer entries and asks earlier.
+        let player = try plan("mono.media.player")
+        #expect(player.dates.count == 60)
+        #expect(try #require(player.reloadAfter) < try #require(player.dates.last))
+        // A clock keeps time even when the design's own refresh says otherwise.
+        var slow = try TemplateLibrary.load(id: "mono.clock.digital").get()
+        slow.refresh = .hourly
+        #expect(SpecTimeline.plan(for: slow, from: now).dates.count == 240)
+        #expect(try plan("mono.battery.gauge").dates == [now])
+    }
+
+    @Test func weatherReloadsTwiceAnHour() throws {
+        let spec = try TemplateLibrary.load(id: "mono.weather.temp").get()
+        let now = Date.now
+        #expect(RefreshEngine.deadline(for: spec, now: now, planned: nil) == now.addingTimeInterval(1800))
+    }
+
     @Test(arguments: ["mono.tasks.small", "mono.battery.gauge", "mono.media.player", "mono.data.fx"])
     func volatileSources(id: String) throws {
         let spec = try TemplateLibrary.load(id: id).get()
