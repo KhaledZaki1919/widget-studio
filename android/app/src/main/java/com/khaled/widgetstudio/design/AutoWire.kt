@@ -78,6 +78,11 @@ object AutoWire {
             }
         }
 
+        /** Forgets a topic the design isn't really about. */
+        fun drop(prefix: String) {
+            score.remove(prefix)
+        }
+
         fun has(prefix: String) = value(prefix) > 0
         fun value(prefix: String) = score[prefix] ?: 0
 
@@ -86,6 +91,28 @@ object AutoWire {
             for (prefix in prefixes) if (has(prefix) && value(prefix) > (result?.let(::value) ?: 0)) result = prefix
             return result
         }
+    }
+
+    /**
+     * What makes a design about music (ADR-049). The catalog's own media keywords include everyday words
+     * ("title", "next", "back", "source", "length"), and a play icon also starts a timer, so none of
+     * those may turn a widget into a player on their own.
+     */
+    object MediaEvidence {
+        val words = listOf("song", "songs", "music", "now playing", "spotify", "soundcloud", "anghami", "artist", "singer", "album",
+            "playlist", "podcast", "lyrics", "media player", "music player", "أغنية", "اغنية", "أغاني", "اغاني", "موسيقى", "الفنان",
+            "المطرب", "ألبوم", "الألبوم", "بودكاست")
+
+        /** Enough together with a play or pause icon. */
+        private val playerWords = listOf("player", "track", "مشغل", "مشغّل")
+        private val icons = setOf("music.note", "music.note.list", "music.mic", "forward.end.fill", "forward.fill", "backward.end.fill", "backward.fill")
+        private val playIcons = setOf("play.fill", "pause.fill")
+        private val glyphs = listOf("⏮", "⏭", "⏪", "⏩")
+        private val bindings = setOf("media.title", "media.artist", "media.album", "media.artwork", "media.progress", "media.elapsed", "media.duration", "media.remaining")
+
+        fun isPresent(corpus: String, shown: Set<String>, bound: Collection<String>): Boolean =
+            words.any { occurs(it, corpus) } || shown.any { it in icons } || glyphs.any { it in corpus } || bound.any { it in bindings } ||
+                (shown.any { it in playIcons } && playerWords.any { occurs(it, corpus) })
     }
 
     /** Pure recognizers for a single text; the tests pin them. */
@@ -220,6 +247,9 @@ object AutoWire {
         val height = spec.family.height
         val topics: Topics
 
+        /** Whether the design is about music at all; without it nothing is wired to the player (ADR-049). */
+        val isMedia: Boolean
+
         init {
             val words = mutableListOf<String>()
             words += spec.name.allValues
@@ -238,7 +268,10 @@ object AutoWire {
                 words += field.label.allValues
                 words += field.default?.allValues ?: emptyList()
             }
-            topics = Topics(words.joinToString("\n").lowercase(), icons)
+            val corpus = words.joinToString("\n").lowercase()
+            topics = Topics(corpus, icons)
+            isMedia = MediaEvidence.isPresent(corpus, icons, BindingNames.names(spec))
+            if (!isMedia) topics.drop("media")
         }
 
         val systemIcons: Int
@@ -248,7 +281,7 @@ object AutoWire {
             }
 
         val hasControls: Boolean
-            get() = spec.layers.flatMap { it.flattened }.any { layer ->
+            get() = isMedia && spec.layers.flatMap { it.flattened }.any { layer ->
                 val icon = layer.content as? LayerContent.Icon ?: return@any false
                 Capabilities.actions.any { it.group == "media" && icon.symbol in it.icons }
             }
@@ -536,7 +569,10 @@ object AutoWire {
             val field = spec.field(key)?.takeIf { it.type == "text" } ?: return null
             val words = (listOf(key) + field.label.allValues).joinToString(" ").lowercase()
             return Capabilities.bindings.firstOrNull { c ->
-                !c.parametric && "text" in c.layers && c.ai && topics.has(c.prefix) && c.keywords.any { occurs(it, words) }
+                // A note's "title" on a card that also has a player stays the note's.
+                val ownWords = c.group != "media" || MediaEvidence.words.any { occurs(it, words) } ||
+                    topics.score.none { it.key != "media" && it.value >= topics.value("media") }
+                !c.parametric && "text" in c.layers && c.ai && topics.has(c.prefix) && ownWords && c.keywords.any { occurs(it, words) }
             }?.id
         }
 
@@ -800,6 +836,7 @@ object AutoWire {
                 if (!capability.ai) continue
                 val prefix = if (capability.id.startsWith("system.toggle")) "system" else capability.prefix
                 if (requireSystem && prefix != "system" && prefix != "volume") continue
+                if (prefix == "media" && !isMedia) continue
                 val iconHit = capability.icons.any { it in icons }
                 val wordHit = label.isNotEmpty() && capability.keywords.any { occurs(it, label) }
                 if (!iconHit && !(wordHit && isTile)) continue
@@ -843,7 +880,7 @@ object AutoWire {
                     }
                     is LayerContent.Text -> {
                         val value = c.value.resolved("en").filter { it != '︎' && it != '️' }.trim()
-                        glyphAction = Capabilities.actions.firstOrNull { value in it.glyphs }
+                        glyphAction = Capabilities.actions.firstOrNull { value in it.glyphs && (it.group != "media" || isMedia) }
                         val area = tile(item.frame)
                         if (glyphAction == null && area != null && !value.contains("{{") && value.isNotEmpty() && !repeated(area)) {
                             val action = actionFor(iconSymbols(area), value.lowercase(), isTile = true)

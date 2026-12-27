@@ -2695,5 +2695,285 @@
    "weather.kind"
   ],
   "notWired": []
+ },
+ {
+  "name": "a field called title on a countdown is no song",
+  "spec": {
+   "schemaVersion": 1,
+   "id": "v.trip",
+   "name": {
+    "en": "Trip",
+    "ar": "Trip"
+   },
+   "family": "medium",
+   "background": {
+    "type": "solid",
+    "color": "#111111"
+   },
+   "fields": [
+    {
+     "key": "title",
+     "type": "text",
+     "label": {
+      "en": "Title",
+      "ar": "Title"
+     },
+     "default": {
+      "en": "Summer trip",
+      "ar": "Summer trip"
+     }
+    },
+    {
+     "key": "source",
+     "type": "text",
+     "label": {
+      "en": "Source",
+      "ar": "Source"
+     },
+     "default": {
+      "en": "Cairo",
+      "ar": "Cairo"
+     }
+    }
+   ],
+   "layers": [
+    {
+     "type": "text",
+     "value": {
+      "en": "{{field.title}}",
+      "ar": "{{field.title}}"
+     },
+     "font": {
+      "family": "system",
+      "size": 20
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 16,
+      "y": 16,
+      "w": 300,
+      "h": 30
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "{{field.source}}",
+      "ar": "{{field.source}}"
+     },
+     "font": {
+      "family": "system",
+      "size": 12
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 16,
+      "y": 60,
+      "w": 300,
+      "h": 20
+     }
+    }
+   ]
+  },
+  "wired": [
+   "field.title",
+   "field.source"
+  ],
+  "notWired": [
+   "media.title",
+   "media.artist",
+   "media.playPause",
+   "media.next",
+   "media.previous",
+   "media.open",
+   "media.symbol",
+   "media.progress",
+   "media.duration",
+   "media.elapsed"
+  ]
+ },
+ {
+  "name": "a play icon on a timer is no player",
+  "spec": {
+   "schemaVersion": 1,
+   "id": "v.focus",
+   "name": {
+    "en": "Focus timer",
+    "ar": "Focus timer"
+   },
+   "family": "medium",
+   "background": {
+    "type": "solid",
+    "color": "#111111"
+   },
+   "fields": [],
+   "layers": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Deep work",
+      "ar": "Deep work"
+     },
+     "font": {
+      "family": "system",
+      "size": 18
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 16,
+      "y": 16,
+      "w": 200,
+      "h": 24
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "12:30",
+      "ar": "12:30"
+     },
+     "font": {
+      "family": "system",
+      "size": 32
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 16,
+      "y": 50,
+      "w": 200,
+      "h": 40
+     }
+    },
+    {
+     "type": "icon",
+     "symbol": "play.fill",
+     "size": 24,
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 300,
+      "y": 110,
+      "w": 30,
+      "h": 30
+     }
+    }
+   ]
+  },
+  "wired": [
+   "timer.remaining",
+   "timer.toggle"
+  ],
+  "notWired": [
+   "media.title",
+   "media.artist",
+   "media.playPause",
+   "media.next",
+   "media.previous",
+   "media.open",
+   "media.symbol",
+   "media.progress",
+   "media.duration",
+   "media.elapsed"
+  ]
+ },
+ {
+  "name": "next and back words on a plain card are no player",
+  "spec": {
+   "schemaVersion": 1,
+   "id": "v.note",
+   "name": {
+    "en": "Notes",
+    "ar": "Notes"
+   },
+   "family": "medium",
+   "background": {
+    "type": "solid",
+    "color": "#111111"
+   },
+   "fields": [
+    {
+     "key": "title",
+     "type": "text",
+     "label": {
+      "en": "Note title",
+      "ar": "Note title"
+     },
+     "default": {
+      "en": "Ideas",
+      "ar": "Ideas"
+     }
+    }
+   ],
+   "layers": [
+    {
+     "type": "text",
+     "value": {
+      "en": "{{field.title}}",
+      "ar": "{{field.title}}"
+     },
+     "font": {
+      "family": "system",
+      "size": 20
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 16,
+      "y": 16,
+      "w": 300,
+      "h": 30
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "What comes next",
+      "ar": "What comes next"
+     },
+     "font": {
+      "family": "system",
+      "size": 14
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 16,
+      "y": 60,
+      "w": 300,
+      "h": 20
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "Back to basics",
+      "ar": "Back to basics"
+     },
+     "font": {
+      "family": "system",
+      "size": 14
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 16,
+      "y": 90,
+      "w": 300,
+      "h": 20
+     }
+    }
+   ]
+  },
+  "wired": [
+   "field.title"
+  ],
+  "notWired": [
+   "media.title",
+   "media.artist",
+   "media.playPause",
+   "media.next",
+   "media.previous",
+   "media.open",
+   "media.symbol",
+   "media.progress",
+   "media.duration",
+   "media.elapsed"
+  ]
  }
 ]

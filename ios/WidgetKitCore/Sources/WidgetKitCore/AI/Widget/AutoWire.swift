@@ -65,6 +65,9 @@ public enum AutoWire {
             String(id.prefix { $0 != "." })
         }
 
+        /// Forgets a topic the design isn't really about.
+        mutating func drop(_ prefix: String) { score[prefix] = nil }
+
         public func has(_ prefix: String) -> Bool { (score[prefix] ?? 0) > 0 }
         public func value(_ prefix: String) -> Int { score[prefix] ?? 0 }
 
@@ -75,6 +78,28 @@ public enum AutoWire {
                 result = (prefix, value(prefix))
             }
             return result?.0
+        }
+    }
+
+    /// What makes a design about music (ADR-049). The catalog's own media keywords include everyday words
+    /// ("title", "next", "back", "source", "length"), and a play icon also starts a timer, so none of
+    /// those may turn a widget into a player on their own.
+    enum MediaEvidence {
+        static let words = ["song", "songs", "music", "now playing", "spotify", "soundcloud", "anghami", "artist", "singer", "album",
+                            "playlist", "podcast", "lyrics", "media player", "music player", "أغنية", "اغنية", "أغاني", "اغاني", "موسيقى", "الفنان",
+                            "المطرب", "ألبوم", "الألبوم", "بودكاست"]
+        /// Enough together with a play or pause icon.
+        static let playerWords = ["player", "track", "مشغل", "مشغّل"]
+        static let icons: Set<String> = ["music.note", "music.note.list", "music.mic", "forward.end.fill", "forward.fill", "backward.end.fill", "backward.fill"]
+        static let playIcons: Set<String> = ["play.fill", "pause.fill"]
+        static let glyphs = ["⏮", "⏭", "⏪", "⏩"]
+        static let bindings: Set<String> = ["media.title", "media.artist", "media.album", "media.artwork", "media.progress", "media.elapsed",
+                                            "media.duration", "media.remaining"]
+
+        static func isPresent(corpus: String, icons shown: Set<String>, bindings bound: [String]) -> Bool {
+            func says(_ list: [String]) -> Bool { list.contains { Keyword.occurs($0, in: corpus) } }
+            return says(words) || !icons.isDisjoint(with: shown) || glyphs.contains { corpus.contains($0) }
+                || !bindings.isDisjoint(with: bound) || (!playIcons.isDisjoint(with: shown) && says(playerWords))
         }
     }
 
@@ -253,6 +278,8 @@ public enum AutoWire {
         /// Text fields a live value replaced.
         var replacedFields = Set<String>()
         let topics: Topics
+        /// Whether the design is about music at all; without it nothing is wired to the player (ADR-049).
+        let isMedia: Bool
         let canvas: CGSizeLike
 
         struct CGSizeLike {
@@ -276,7 +303,12 @@ public enum AutoWire {
             for field in spec.fields {
                 words += [field.key] + field.label.allValues + (field.default?.allValues ?? [])
             }
-            topics = Topics(corpus: words.joined(separator: "\n").lowercased(), icons: icons)
+            let corpus = words.joined(separator: "\n").lowercased()
+            let bound = DataRequirements.bindingNames(in: spec).map { $0.trimmingCharacters(in: .whitespaces) }
+            var found = Topics(corpus: corpus, icons: icons)
+            isMedia = MediaEvidence.isPresent(corpus: corpus, icons: icons, bindings: bound)
+            if !isMedia { found.drop("media") }
+            topics = found
         }
 
         /// Switch-like icons on the card.
@@ -288,7 +320,7 @@ public enum AutoWire {
         }
 
         var hasControls: Bool {
-            spec.allLayers.contains { layer in
+            isMedia && spec.allLayers.contains { layer in
                 guard case .icon(let icon) = layer.content else { return false }
                 return Capabilities.actions.contains { $0.group == "media" && $0.icons.contains(icon.symbol) }
             }
@@ -474,6 +506,9 @@ public enum AutoWire {
             let words = ([key] + field.label.allValues).joined(separator: " ").lowercased()
             for capability in Capabilities.bindings where !capability.parametric && capability.layers.contains("text")
                 && capability.ai && topics.has(Topics.prefix(capability.id)) {
+                // A note's "title" on a card that also has a player stays the note's.
+                if capability.group == "media", !MediaEvidence.words.contains(where: { Keyword.occurs($0, in: words) }),
+                   topics.score.contains(where: { $0.key != "media" && $0.value >= topics.value("media") }) { continue }
                 if capability.keywords.contains(where: { Keyword.occurs($0, in: words) }) { return capability.id }
             }
             return nil
@@ -792,6 +827,7 @@ public enum AutoWire {
             for capability in Capabilities.actions where capability.ai {
                 let prefix = capability.id.hasPrefix("system.toggle") ? "system" : Topics.prefix(capability.id)
                 if requireSystem, !["system", "volume"].contains(prefix) { continue }
+                if prefix == "media", !isMedia { continue }
                 let iconHit = !capability.icons.filter(icons.contains).isEmpty
                 let wordHit = !label.isEmpty && capability.keywords.contains { Keyword.occurs($0, in: label) }
                 guard iconHit || (wordHit && isTile) else { continue }
@@ -840,7 +876,7 @@ public enum AutoWire {
                 case .text(let text):
                     let scalars = text.value.resolved(language: "en").unicodeScalars.filter { $0 != "\u{FE0E}" && $0 != "\u{FE0F}" }
                     let value = String(String.UnicodeScalarView(scalars)).trimmingCharacters(in: .whitespaces)
-                    glyphAction = Capabilities.actions.first { $0.glyphs.contains(value) }
+                    glyphAction = Capabilities.actions.first { $0.glyphs.contains(value) && ($0.group != "media" || isMedia) }
                     if glyphAction == nil, let tile = tile(around: item.frame), Bindings.names(in: value).isEmpty, !value.isEmpty,
                        !seen.contains(where: { Self.inside(tile, $0) && Self.inside($0, tile) }),
                        let action = actionFor(icons: iconSymbols(in: tile), label: value.lowercased(), isTile: true),
