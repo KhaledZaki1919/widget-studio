@@ -257,7 +257,7 @@ internal class ChartDrawer(private val d: Drawing) {
     // MARK: Forecast
 
     fun forecast(canvas: Canvas, row: LayerContent.ForecastRow, rect: RectF, scale: Float, mirrored: Boolean) {
-        if (row.mode == "hourly" || row.font != null || row.dividerColor != null || row.showLow != null || row.iconStyle != null || row.labelColor != null || row.showIcons != null) {
+        if (row.mode == "hourly" || row.font != null || row.dividerColor != null || row.showLow != null || (row.iconStyle != null && row.iconStyle != "color") || row.labelColor != null || row.showIcons != null) {
             return forecastColumns(canvas, row, rect, scale, mirrored)
         }
         val next = context.data.weather?.forecast?.take(row.days) ?: emptyList()
@@ -279,7 +279,7 @@ internal class ChartDrawer(private val d: Drawing) {
             d.text.drawFitted(canvas, name, FontSpec("system", 9.0, "medium"), d.withAlpha(color, 0.7), "center", 1, null, RectF(left, y, left + column, y + heights[0]), scale)
             y += heights[0] + 3 * scale
             val symbol = if (d.renderer.icons.isAllowed(day.symbol)) day.symbol else "cloud"
-            d.drawSymbol(canvas, d.renderer.icons.material(symbol), left + column / 2, y + heights[1] / 2, 15 * scale, color)
+            d.drawSymbol(canvas, d.renderer.icons.material(symbol), left + column / 2, y + heights[1] / 2, 15 * scale, (if (row.iconStyle == "color") d.weatherColor(symbol) else null) ?: color)
             y += heights[1] + 3 * scale
             d.text.drawFitted(canvas, "${day.high.roundToInt()}°", FontSpec("dot", 13.0, "bold"), color, "center", 1, null, RectF(left, y, left + column, y + heights[2]), scale)
             y += heights[2] + 3 * scale
@@ -322,7 +322,7 @@ internal class ChartDrawer(private val d: Drawing) {
             if (showIcons) {
                 val outline = row.iconStyle == "outline"
                 val symbol = if (outline) column.symbol.replace(".fill", "") else column.symbol
-                d.drawSymbol(canvas, d.renderer.icons.material(symbol), left + width / 2, y + lines[1] / 2, (font.size * 1.25 * scale).toFloat(), color, outline)
+                d.drawSymbol(canvas, d.renderer.icons.material(symbol), left + width / 2, y + lines[1] / 2, (font.size * 1.25 * scale).toFloat(), (if (row.iconStyle == "color") d.weatherColor(symbol) else null) ?: color, outline)
                 y += lines[1] + gap
             }
             d.text.drawFitted(canvas, column.high, font, color, "center", 1, null, RectF(left, y, left + width, y + lines[2]), scale)

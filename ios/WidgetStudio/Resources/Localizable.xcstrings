@@ -6529,6 +6529,176 @@
         }
       }
     },
+    "editor.battery.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعطي iOS التطبيقات نسبة البطارية مقرّبة إلى 5%. فعّل النسبة الدقيقة من هنا مرة واحدة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS gives apps the battery rounded to 5%. Set up the exact level here once."
+          }
+        }
+      }
+    },
+    "editor.icon.picture": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدام صورة من عندي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use my own picture"
+          }
+        }
+      }
+    },
+    "editor.icon.picture.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر فتح هذه الصورة. اختر صورة أخرى."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This picture couldn't be opened. Choose another one."
+          }
+        }
+      }
+    },
+    "editor.icon.picture.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحل صورة من مكتبتك محل هذه الأيقونة. يمكنك تغييرها لاحقًا من المحتوى أو التراجع."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replaces this icon with a picture from Photos. You can change it later in Content, or undo."
+          }
+        }
+      }
+    },
+    "editor.icon.picture.live": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه الأيقونة تتغير مع البيانات الحية، لذلك لا يمكن استبدالها بصورة ثابتة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This icon follows live data, so a fixed picture can't replace it."
+          }
+        }
+      }
+    },
+    "editor.layer.iconStyle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النمط"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style"
+          }
+        }
+      }
+    },
+    "editor.layer.iconStyle.color": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ألوان الطقس والبطارية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather and battery colors"
+          }
+        }
+      }
+    },
+    "editor.layer.iconStyle.default": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأصلي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original"
+          }
+        }
+      }
+    },
+    "editor.layer.iconStyle.fill": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ممتلئ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filled"
+          }
+        }
+      }
+    },
+    "editor.layer.iconStyle.outline": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفرّغ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outline"
+          }
+        }
+      }
+    },
     "editor.layer.text.footer": {
       "extractionState": "manual",
       "localizations": {

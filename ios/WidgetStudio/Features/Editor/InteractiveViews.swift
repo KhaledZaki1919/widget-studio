@@ -127,6 +127,24 @@ struct CapabilityPicker: View {
 }
 
 /// The layer editor's Live data and On tap sections (ADR-027).
+/// Battery designs say why the number can differ from the status bar, and lead to the exact level (ADR-049).
+struct BatteryAccuracySection: View {
+    let model: EditorModel
+
+    var body: some View {
+        if DataRequirements.groups(for: model.design.spec).contains(.device) {
+            Section {
+                NavigationLink { BatteryAccuracyView() } label: {
+                    Label("settings.battery.title", systemImage: "battery.75")
+                }
+                .accessibilityIdentifier("ax.editor.battery")
+            } footer: {
+                Text("editor.battery.footer")
+            }
+        }
+    }
+}
+
 struct WiringSections: View {
     @Bindable var model: EditorModel
     let path: LayerEditing.Path

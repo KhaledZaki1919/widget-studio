@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Writes the built-in state sets into capabilities.json (ADR-028). The dot art lives here as ASCII
-// maps: `A` is the accent color, `C` the main color, `.` an unlit dot. Each map becomes up to two
-// dotGrid layers, the only primitive both renderers draw identically at every size. Colors stay
+// Writes the built-in state sets into capabilities.json (ADR-028). The dot art is computed here:
+// each drawing has a main and an accent shape and becomes up to two dotGrid layers, the only primitive both renderers draw identically at every size. Colors stay
 // `$color`, `$accent`, `$dim` until a layer picks them. Run: node scripts/state-art.mjs
 import fs from 'fs';
 import path from 'path';
@@ -10,260 +9,66 @@ import { fileURLToPath } from 'url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const file = path.join(root, 'ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/capabilities.json');
 
-/** One 16 × 16 map as dotGrid layers in a 100 × 100 box, accent dots last so they sit on top. */
-function art(map) {
-  const rows = map.trim().split('\n').map((row) => row.trim());
-  if (rows.length !== 16 || rows.some((row) => row.length !== 16)) throw new Error('map must be 16 × 16:\n' + map);
-  const grid = (mark, color) => {
-    const values = rows.join('').replace(new RegExp(`[^${mark}]`, 'g'), '0').replaceAll(mark, '1');
+// ADR-049: the art is drawn from shapes and sampled on a 24 × 24 grid, so curves are even and nothing is placed by hand.
+const N = 24;
+const disc = (cx, cy, r) => (x, y) => Math.hypot(x - cx, y - cy) <= r;
+const box = (x0, y0, x1, y1) => (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+const line = (x0, y0, x1, y1, w = 1.1) => (x, y) => {
+  const [dx, dy] = [x1 - x0, y1 - y0];
+  const at = Math.min(Math.max(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1), 0), 1);
+  return Math.hypot(x - x0 - at * dx, y - y0 - at * dy) <= w / 2;
+};
+/** Part of a circle's edge, between two angles in degrees (0 = right, 90 = down). */
+const arc = (cx, cy, r, from, to, w = 1.3) => (x, y) => {
+  const angle = (Math.atan2(y - cy, x - cx) * 180 / Math.PI + 360) % 360;
+  return Math.abs(Math.hypot(x - cx, y - cy) - r) <= w / 2 && angle >= from && angle <= to;
+};
+const any = (...shapes) => (x, y) => shapes.some((shape) => shape(x, y));
+const minus = (shape, ...holes) => (x, y) => shape(x, y) && !holes.some((hole) => hole(x, y));
+const move = (shape, dx, dy) => (x, y) => shape(x - dx, y - dy);
+
+/** A main and an accent shape as dotGrid layers in a 100 × 100 box; the accent wins where they meet. */
+function art(main, accent = () => false) {
+  const grid = (lit, color) => {
+    let values = '';
+    for (let row = 0; row < N; row++) for (let col = 0; col < N; col++) values += lit(col + 0.5, row + 0.5) ? '1' : '0';
     if (!values.includes('1')) return [];
-    return [{ type: 'dotGrid', frame: { x: 0, y: 0, w: 100, h: 100 }, rows: 16, cols: 16, dotSize: 5.2, gap: 1.2, onColor: color, offColor: '#00000000', values }];
+    return [{ type: 'dotGrid', frame: { x: 0, y: 0, w: 100, h: 100 }, rows: N, cols: N, dotSize: 3.5, gap: 0.65, onColor: color, offColor: '#00000000', values }];
   };
-  return [...grid('C', '$color'), ...grid('A', '$accent')];
+  return [...grid(minus(main, accent), '$color'), ...grid(accent, '$accent')];
 }
 
+const none = () => false;
+const outline = arc(12, 12, 10.6, 0, 360, 1.7);
+const eyes = any(disc(8, 9.5, 1.5), disc(16, 9.5, 1.5));
 const face = {
-  laughing: `
-.....CCCCCC.....
-...CC......CC...
-..C..........C..
-.C............C.
-.C...C....C...C.
-C...C.C..C.C...C
-C..............C
-C..............C
-C...CCCCCCCC...C
-C...CCCCCCCC...C
-C....CCAACC....C
-.C....CAAC....C.
-.C............C.
-..C..........C..
-...CC......CC...
-.....CCCCCC.....`,
-  happy: `
-.....CCCCCC.....
-...CC......CC...
-..C..........C..
-.C............C.
-.C............C.
-C...CC....CC...C
-C...CC....CC...C
-C..............C
-C..............C
-C...C......C...C
-C....C....C....C
-.C....CCCC....C.
-.C............C.
-..C..........C..
-...CC......CC...
-.....CCCCCC.....`,
-  normal: `
-.....CCCCCC.....
-...CC......CC...
-..C..........C..
-.C............C.
-.C............C.
-C...CC....CC...C
-C...CC....CC...C
-C..............C
-C..............C
-C..............C
-C....CCCCCC....C
-.C............C.
-.C............C.
-..C..........C..
-...CC......CC...
-.....CCCCCC.....`,
-  worried: `
-.....CCCCCC.....
-...CC......CC...
-..C..........C..
-.C...CC..CC...C.
-.C..C......C..C.
-C..............C
-C...CC....CC...C
-C...CC....CC...C
-C..............C
-C..............C
-C....CC..CC....C
-.C.....CC.....C.
-.C............C.
-..C..........C..
-...CC......CC...
-.....CCCCCC.....`,
-  sad: `
-.....CCCCCC.....
-...CC......CC...
-..C..........C..
-.C............C.
-.C............C.
-C...CC....CC...C
-C...CC....CC...C
-C..........A...C
-C..........A...C
-C.....CCCC.....C
-C....C....C....C
-.C..C......C..C.
-.C............C.
-..C..........C..
-...CC......CC...
-.....CCCCCC.....`,
+  laughing: art(any(outline, arc(8, 10.5, 2, 180, 360), arc(16, 10.5, 2, 180, 360), minus((x, y) => disc(12, 13, 6)(x, y) && y >= 13, none)), (x, y) => disc(12, 19, 2.9)(x, y) && disc(12, 13, 5)(x, y)),
+  happy: art(any(outline, eyes, arc(12, 11, 6, 25, 155, 1.5))),
+  normal: art(any(outline, eyes, line(8, 16.5, 16, 16.5, 1.4))),
+  worried: art(any(outline, move(eyes, 0, 1), line(6, 7.5, 9.5, 5.8), line(14.5, 5.8, 18, 7.5), arc(12, 20.5, 4.5, 215, 325, 1.5))),
+  sad: art(any(outline, eyes, arc(12, 21, 5.5, 210, 330, 1.5)), any(disc(16.5, 14.6, 1.4), line(16.5, 12, 16.5, 14.5, 1))),
 };
 
+const cloud = any(disc(7.5, 13.5, 4.5), disc(13, 10.5, 5.5), disc(18.5, 14, 4), box(7.5, 12, 18.5, 18));
+/** The same cloud a dot bigger: what it hides of the sun or moon behind it. */
+const around = any(disc(7.5, 13.5, 5.7), disc(13, 10.5, 6.7), disc(18.5, 14, 5.2), box(6, 12, 20, 19));
+const rays = (cx, cy, from, to) => any(...[...Array(8).keys()].map((n) => {
+  const [c, s] = [Math.cos(n * Math.PI / 4), Math.sin(n * Math.PI / 4)];
+  return line(cx + c * from, cy + s * from, cx + c * to, cy + s * to, 1.5);
+}));
+const star = (x, y) => any(line(x - 1, y, x + 1, y, 1), line(x, y - 1, x, y + 1, 1));
+const high = move(cloud, 0, -4);
+const bolt = any(line(13.5, 14.5, 10.5, 18.5, 1.9), line(10.5, 18.5, 14, 18.5, 1.6), line(14, 18.5, 11, 23, 1.9));
 const sky = {
-  sun: `
-................
-.......AA.......
-.A.....AA.....A.
-..A..........A..
-.....AAAAAA.....
-....AAAAAAAA....
-....AAAAAAAA....
-AA..AAAAAAAA..AA
-AA..AAAAAAAA..AA
-....AAAAAAAA....
-....AAAAAAAA....
-.....AAAAAA.....
-..A..........A..
-.A.....AA.....A.
-.......AA.......
-................`,
-  moon: `
-................
-.......CCCC...A.
-.....CCCC....AAA
-....CCCC......A.
-...CCCC.........
-...CCCC.........
-..CCCCC.........
-..CCCCC.........
-..CCCCCC........
-..CCCCCCC.....C.
-...CCCCCCCC..CC.
-...CCCCCCCCCCCC.
-....CCCCCCCCCC..
-.....CCCCCCCC...
-.......CCCC.....
-................`,
-  partlyDay: `
-..A...A.........
-.....AAA........
-....AAAAA.......
-A..AAAAAAA......
-...AAAAACCCC....
-....AAACCCCCC...
-.....CCCCCCCCCC.
-....CCCCCCCCCCCC
-...CCCCCCCCCCCCC
-..CCCCCCCCCCCCCC
-..CCCCCCCCCCCCCC
-..CCCCCCCCCCCCCC
-...CCCCCCCCCCCC.
-................
-................
-................`,
-  partlyNight: `
-.......AAA......
-.....AAAA.......
-....AAAA......A.
-....AAAA.....AAA
-....AAAACCCC..A.
-.....AACCCCCC...
-.....CCCCCCCCCC.
-....CCCCCCCCCCCC
-...CCCCCCCCCCCCC
-..CCCCCCCCCCCCCC
-..CCCCCCCCCCCCCC
-..CCCCCCCCCCCCCC
-...CCCCCCCCCCCC.
-................
-................
-................`,
-  cloud: `
-................
-................
-................
-................
-.....CCCC.......
-....CCCCCC.CC...
-...CCCCCCCCCCC..
-..CCCCCCCCCCCCC.
-.CCCCCCCCCCCCCCC
-.CCCCCCCCCCCCCCC
-.CCCCCCCCCCCCCCC
-.CCCCCCCCCCCCCCC
-..CCCCCCCCCCCCC.
-................
-................
-................`,
-  rain: `
-................
-.....CCCC.......
-....CCCCCC.CC...
-...CCCCCCCCCCC..
-..CCCCCCCCCCCCC.
-.CCCCCCCCCCCCCCC
-.CCCCCCCCCCCCCCC
-.CCCCCCCCCCCCCCC
-..CCCCCCCCCCCCC.
-................
-...A...A...A....
-...A...A...A....
-.A...A...A...A..
-.A...A...A...A..
-................
-................`,
-  storm: `
-................
-.....CCCC.......
-....CCCCCC.CC...
-...CCCCCCCCCCC..
-..CCCCCCCCCCCCC.
-.CCCCCCCCCCCCCCC
-.CCCCCCCCCCCCCCC
-.CCCCCCCCCCCCCCC
-..CCCCCCCCCCCCC.
-.......AAA......
-......AAA.......
-.....AAAAAA.....
-........AA......
-.......AA.......
-.......A........
-................`,
-  snow: `
-................
-.....CCCC.......
-....CCCCCC.CC...
-...CCCCCCCCCCC..
-..CCCCCCCCCCCCC.
-.CCCCCCCCCCCCCCC
-.CCCCCCCCCCCCCCC
-.CCCCCCCCCCCCCCC
-..CCCCCCCCCCCCC.
-................
-..A....A....A...
-.AAA..AAA..AAA..
-..A....A....A...
-................
-.....A....A.....
-................`,
-  fog: `
-................
-................
-.....CCCC.......
-....CCCCCC.CC...
-...CCCCCCCCCCC..
-..CCCCCCCCCCCCC.
-.CCCCCCCCCCCCCCC
-.CCCCCCCCCCCCCCC
-................
-..AAAAAAAAAAAA..
-................
-AAAAAAAAAAAAAAAA
-................
-...AAAAAAAAAA...
-................
-................`,
+  sun: art(none, any(disc(12, 12, 5.5), rays(12, 12, 8, 10.8))),
+  moon: art(minus(disc(11.5, 12.5, 9.2), disc(15.5, 9, 7.8)), any(star(18.5, 6.5), star(21.5, 12.5))),
+  partlyDay: art(move(cloud, 0, 3.5), minus(any(disc(8, 8, 4.3), rays(8, 8, 6, 8)), move(around, 0, 3.5))),
+  partlyNight: art(move(cloud, 0, 3.5), minus(disc(8.5, 7.5, 6), disc(11.5, 5, 5), move(around, 0, 3.5))),
+  cloud: art(cloud),
+  rain: art(high, any(line(8, 16.5, 6.5, 19.5), line(13, 16.5, 11.5, 19.5), line(18, 16.5, 16.5, 19.5), line(10, 20.5, 9, 22.8), line(15, 20.5, 14, 22.8))),
+  storm: art(minus(high, move(bolt, 0, 0)), bolt),
+  snow: art(high, any(star(6.5, 17.5), star(12.5, 17.5), star(18.5, 17.5), star(9.5, 21.5), star(15.5, 21.5))),
+  fog: art(high, any(line(5, 16.5, 19, 16.5), line(2.5, 19.5, 21.5, 19.5), line(6, 22.5, 18, 22.5))),
 };
 
 const icon = (symbol, color, size = 80) => ({ type: 'icon', frame: { x: 0, y: 0, w: 100, h: 100 }, symbol, size, color });
@@ -277,11 +82,11 @@ const stateSets = [
     keywords: ['face', 'smiley', 'smile', 'mood', 'emoji', 'وجه', 'مزاج', 'ابتسامة'],
     glyphs: ['😀', '😃', '😄', '😁', '😆', '🙂', '😊', '😐', '😟', '😢', '🙁', '☹', '☺'],
     variants: [
-      { id: 'charging', title: t('Charging', 'يشحن'), when: '{{battery.charging}}', sample: { 'battery.charging': '1', 'battery.level': '0.6' }, layers: art(face.laughing) },
-      { id: 'full', title: t('90% or more', '90٪ أو أكثر'), when: '{{battery.level}} >= 0.9', sample: { 'battery.charging': '0', 'battery.level': '0.95' }, layers: art(face.happy) },
-      { id: 'normal', title: t('50 to 89%', 'من 50 إلى 89٪'), when: '{{battery.level}} >= 0.5', sample: { 'battery.charging': '0', 'battery.level': '0.7' }, layers: art(face.normal) },
-      { id: 'worried', title: t('21 to 49%', 'من 21 إلى 49٪'), when: '{{battery.level}} > 0.2', sample: { 'battery.charging': '0', 'battery.level': '0.35' }, layers: art(face.worried) },
-      { id: 'sad', title: t('20% or less', '20٪ أو أقل'), sample: { 'battery.charging': '0', 'battery.level': '0.12' }, layers: art(face.sad) },
+      { id: 'charging', title: t('Charging', 'يشحن'), when: '{{battery.charging}}', sample: { 'battery.charging': '1', 'battery.level': '0.6' }, layers: face.laughing },
+      { id: 'full', title: t('90% or more', '90٪ أو أكثر'), when: '{{battery.level}} >= 0.9', sample: { 'battery.charging': '0', 'battery.level': '0.95' }, layers: face.happy },
+      { id: 'normal', title: t('50 to 89%', 'من 50 إلى 89٪'), when: '{{battery.level}} >= 0.5', sample: { 'battery.charging': '0', 'battery.level': '0.7' }, layers: face.normal },
+      { id: 'worried', title: t('21 to 49%', 'من 21 إلى 49٪'), when: '{{battery.level}} > 0.2', sample: { 'battery.charging': '0', 'battery.level': '0.35' }, layers: face.worried },
+      { id: 'sad', title: t('20% or less', '20٪ أو أقل'), sample: { 'battery.charging': '0', 'battery.level': '0.12' }, layers: face.sad },
     ],
   },
   {
@@ -290,15 +95,15 @@ const stateSets = [
     box: [100, 100], topic: 'weather', needs: ['weather.kind', 'time.isDay'],
     keywords: ['illustration', 'drawing', 'dot art', 'pixel art', 'رسمة', 'رسم'],
     variants: [
-      { id: 'storm', title: t('Storm', 'عاصفة'), when: '{{weather.kind}} == storm', sample: { 'weather.kind': 'storm' }, layers: art(sky.storm) },
-      { id: 'snow', title: t('Snow', 'ثلج'), when: '{{weather.kind}} == snow', sample: { 'weather.kind': 'snow' }, layers: art(sky.snow) },
-      { id: 'rain', title: t('Rain', 'مطر'), when: '{{weather.kind}} == rain', sample: { 'weather.kind': 'rain' }, layers: art(sky.rain) },
-      { id: 'fog', title: t('Fog', 'ضباب'), when: '{{weather.kind}} == fog', sample: { 'weather.kind': 'fog' }, layers: art(sky.fog) },
-      { id: 'cloud', title: t('Cloudy', 'غائم'), when: '{{weather.kind}} == cloudy', sample: { 'weather.kind': 'cloudy' }, layers: art(sky.cloud) },
-      { id: 'partlyDay', title: t('Partly cloudy', 'غائم جزئيًا'), when: '{{weather.kind}} == partlyCloudy && {{time.isDay}}', sample: { 'weather.kind': 'partlyCloudy', 'time.isDay': '1' }, layers: art(sky.partlyDay) },
-      { id: 'partlyNight', title: t('Partly cloudy, night', 'غائم جزئيًا ليلًا'), when: '{{weather.kind}} == partlyCloudy', sample: { 'weather.kind': 'partlyCloudy', 'time.isDay': '0' }, layers: art(sky.partlyNight) },
-      { id: 'sun', title: t('Sunny', 'مشمس'), when: '{{weather.kind}} == clear && {{time.isDay}}', sample: { 'weather.kind': 'clear', 'time.isDay': '1' }, layers: art(sky.sun) },
-      { id: 'moon', title: t('Clear night', 'ليل صافٍ'), when: '{{weather.kind}} == clear', sample: { 'weather.kind': 'clear', 'time.isDay': '0' }, layers: art(sky.moon) },
+      { id: 'storm', title: t('Storm', 'عاصفة'), when: '{{weather.kind}} == storm', sample: { 'weather.kind': 'storm' }, layers: sky.storm },
+      { id: 'snow', title: t('Snow', 'ثلج'), when: '{{weather.kind}} == snow', sample: { 'weather.kind': 'snow' }, layers: sky.snow },
+      { id: 'rain', title: t('Rain', 'مطر'), when: '{{weather.kind}} == rain', sample: { 'weather.kind': 'rain' }, layers: sky.rain },
+      { id: 'fog', title: t('Fog', 'ضباب'), when: '{{weather.kind}} == fog', sample: { 'weather.kind': 'fog' }, layers: sky.fog },
+      { id: 'cloud', title: t('Cloudy', 'غائم'), when: '{{weather.kind}} == cloudy', sample: { 'weather.kind': 'cloudy' }, layers: sky.cloud },
+      { id: 'partlyDay', title: t('Partly cloudy', 'غائم جزئيًا'), when: '{{weather.kind}} == partlyCloudy && {{time.isDay}}', sample: { 'weather.kind': 'partlyCloudy', 'time.isDay': '1' }, layers: sky.partlyDay },
+      { id: 'partlyNight', title: t('Partly cloudy, night', 'غائم جزئيًا ليلًا'), when: '{{weather.kind}} == partlyCloudy', sample: { 'weather.kind': 'partlyCloudy', 'time.isDay': '0' }, layers: sky.partlyNight },
+      { id: 'sun', title: t('Sunny', 'مشمس'), when: '{{weather.kind}} == clear && {{time.isDay}}', sample: { 'weather.kind': 'clear', 'time.isDay': '1' }, layers: sky.sun },
+      { id: 'moon', title: t('Clear night', 'ليل صافٍ'), when: '{{weather.kind}} == clear', sample: { 'weather.kind': 'clear', 'time.isDay': '0' }, layers: sky.moon },
     ],
   },
   {
@@ -442,8 +247,8 @@ insertAfter(catalog.actions, 'timer.reset', newActions);
 catalog.stateSets = stateSets;
 
 // One entry per line, as the file has always been laid out.
-const line = (value) => '    ' + JSON.stringify(value).replace(/":/g, '": ').replace(/,"/g, ', "');
-const section = (name, items) => `  "${name}": [\n${items.map(line).join(',\n')}\n  ]`;
+const row = (value) => '    ' + JSON.stringify(value).replace(/":/g, '": ').replace(/,"/g, ', "');
+const section = (name, items) => `  "${name}": [\n${items.map(row).join(',\n')}\n  ]`;
 const out = `{\n  "version": ${catalog.version},\n  "comment": ${JSON.stringify(catalog.comment)},\n` +
   ['permissions', 'groups', 'bindings', 'actions', 'stateSets'].map((name) => section(name, catalog[name])).join(',\n') + '\n}\n';
 JSON.parse(out);

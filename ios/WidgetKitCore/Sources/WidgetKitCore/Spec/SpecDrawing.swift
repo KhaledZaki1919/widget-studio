@@ -6,8 +6,14 @@ import Foundation
 /// `upper` or `lower`, applied to a text after its bindings resolve.
 public enum TextCase: String, Codable, Sendable, CaseIterable { case upper, lower }
 
-/// Filled or outlined symbols (`cloud.fill` or `cloud`).
-public enum IconStyle: String, Codable, Sendable, CaseIterable { case fill, outline }
+/// Filled or outlined symbols (`cloud.fill` or `cloud`). `color` (ADR-049) gives weather and battery icons their own
+/// colors: a yellow sun, blue rain, a green or red battery; other symbols keep the layer's color.
+public enum IconStyle: String, Codable, Sendable, CaseIterable {
+    case fill, outline, color
+
+    /// What AI replies may use: a design from an image takes its colors from the image.
+    static let forAI: [IconStyle] = [.fill, .outline]
+}
 
 /// One run of a text with its own look. Unset properties take the layer's.
 public struct TextSpan: Codable, Sendable, Equatable {

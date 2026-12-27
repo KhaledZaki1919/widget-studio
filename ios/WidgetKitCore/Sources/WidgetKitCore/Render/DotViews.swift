@@ -369,9 +369,9 @@ struct ForecastColumnsView: View {
                             .font(FontRegistry.font(label, size: label.size * scale, for: column.label))
                             .foregroundStyle(secondary)
                         if layer.showIcons != false {
-                            Image(systemName: IconRendering.symbol(Icons.styled(column.symbol, layer.iconStyle)) ?? "cloud")
+                            StyledSymbol(name: IconRendering.symbol(Icons.styled(column.symbol, layer.iconStyle)) ?? "cloud",
+                                         color: layer.color, style: layer.iconStyle)
                                 .font(.system(size: font.size * 1.25 * scale))
-                                .foregroundStyle(color)
                         }
                         Text(verbatim: column.high)
                             .font(FontRegistry.font(font, size: font.size * scale, for: column.high))

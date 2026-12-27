@@ -273,6 +273,9 @@ struct IconLayerView: View {
     let scale: CGFloat
     @Environment(\.specAccented) private var accented
 
+    /// The level the number beside the icon shows; nil when it isn't known.
+    private var batteryLevel: Double? { resolver.number("{{battery.level}}") }
+
     var body: some View {
         let raw = resolver.soleValue(layer.symbol)?.display ?? layer.symbol
         let symbol = IconRendering.resolve(raw, binding: layer.symbol, style: layer.style)
@@ -282,10 +285,12 @@ struct IconLayerView: View {
                 BluetoothGlyph().stroke(Color(hex: layer.color), style: StrokeStyle(lineWidth: layer.size * scale * 0.09, lineCap: .round,
                                                                                    lineJoin: .round))
                     .frame(width: layer.size * scale * 0.55, height: layer.size * scale)
+            } else if Bindings.soleBinding(layer.symbol)?.trimmingCharacters(in: .whitespaces) == "battery.symbol", let level = batteryLevel {
+                BatteryIcon(level: level, charging: resolver.isSatisfied("{{battery.charging}}"), color: layer.color, style: layer.style,
+                            size: layer.size * scale)
             } else if let symbol {
-                Image(systemName: symbol)
+                StyledSymbol(name: symbol, color: layer.color, style: layer.style)
                     .font(.system(size: layer.size * scale))
-                    .foregroundStyle(Color(hex: layer.color))
             }
         }
         .accentable(layer.color, accented: accented)

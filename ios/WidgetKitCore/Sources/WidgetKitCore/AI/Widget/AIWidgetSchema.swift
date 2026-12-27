@@ -152,7 +152,7 @@ public enum AIWidgetSchema {
         "symbol": JSONSchema.string(pattern: "^([a-z0-9]+(\\.[a-z0-9]+)*|\\{\\{[a-zA-Z0-9_.<>]+\\}\\})$"),
         "size": JSONSchema.number(minimum: 4, maximum: 200),
         "color": JSONSchema.string,
-        "style": nullableEnum(IconStyle.allCases.map(\.rawValue)),
+        "style": nullableEnum(IconStyle.forAI.map(\.rawValue)),
     ]
     static let ringProperties: [String: JSONValue] = [
         "progress": JSONSchema.string, "color": JSONSchema.string, "trackColor": nullableString,
@@ -244,7 +244,7 @@ extension AIWidgetSchema {
             layer("forecastRow", [
                 "days": JSONSchema.integer(minimum: 1, maximum: 8), "color": JSONSchema.string,
                 "mode": nullableEnum(ForecastRowLayer.Mode.allCases.map(\.rawValue)), "font": JSONSchema.nullable(font),
-                "iconStyle": nullableEnum(IconStyle.allCases.map(\.rawValue)), "showLow": JSONSchema.nullable(JSONSchema.boolean),
+                "iconStyle": nullableEnum(IconStyle.forAI.map(\.rawValue)), "showLow": JSONSchema.nullable(JSONSchema.boolean),
                 "dividerColor": nullableString, "labelColor": nullableString, "showIcons": JSONSchema.nullable(JSONSchema.boolean),
             ]),
             // ADR-029.

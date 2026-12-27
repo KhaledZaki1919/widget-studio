@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 import WidgetKitCore
 
@@ -149,7 +150,19 @@ struct LayerDetailView: View {
                     changed.color = $0
                     layer.wrappedValue.content = .icon(changed)
                 }), model: model)
+                Picker("editor.layer.iconStyle", selection: Binding(get: { icon.style }, set: {
+                    var changed = icon
+                    changed.style = $0
+                    layer.wrappedValue.content = .icon(changed)
+                })) {
+                    Text("editor.layer.iconStyle.default").tag(IconStyle?.none)
+                    Text("editor.layer.iconStyle.fill").tag(IconStyle?.some(.fill))
+                    Text("editor.layer.iconStyle.outline").tag(IconStyle?.some(.outline))
+                    Text("editor.layer.iconStyle.color").tag(IconStyle?.some(.color))
+                }
+                .accessibilityIdentifier("ax.editor.layer.iconStyle")
             }
+            IconPictureSection(model: model, path: path, isLive: Bindings.soleBinding(icon.symbol) != nil)
         case .shape(let shape):
             shapeSettings(shape, layer: layer)
         case .stack(let stack):
@@ -192,6 +205,43 @@ struct LayerDetailView: View {
             }
         default:
             EmptyView()
+        }
+    }
+}
+
+/// A picture from Photos instead of the icon (ADR-049). A live icon (weather, battery, play) keeps its symbol,
+/// because one picture couldn't follow its states; the section says so.
+private struct IconPictureSection: View {
+    let model: EditorModel
+    let path: LayerEditing.Path
+    let isLive: Bool
+    @State private var item: PhotosPickerItem?
+    @State private var failed = false
+
+    var body: some View {
+        Section {
+            if !isLive {
+                PhotosPicker(selection: $item, matching: .images) {
+                    Label("editor.icon.picture", systemImage: "photo")
+                }
+                .accessibilityIdentifier("ax.editor.icon.picture")
+            }
+            if failed {
+                Label("editor.icon.picture.failed", systemImage: "exclamationmark.triangle").font(.footnote)
+            }
+        } footer: {
+            Text(isLive ? LocalizedStringKey("editor.icon.picture.live") : LocalizedStringKey("editor.icon.picture.footer"))
+        }
+        .onChange(of: item) { _, picked in
+            guard let picked else { return }
+            Task {
+                if let data = try? await picked.loadTransferable(type: Data.self), SavedDesign.logoData(from: data) != nil {
+                    model.setIconPicture(data, at: path)
+                } else {
+                    failed = true
+                }
+                item = nil
+            }
         }
     }
 }

@@ -274,6 +274,12 @@ internal class Drawing(val renderer: SpecRenderer, val spec: WidgetSpec, val con
     }
 
     fun icon(canvas: Canvas, icon: LayerContent.Icon, rect: RectF, scale: Float) {
+        if (Bindings.soleBinding(icon.symbol)?.trim() == "battery.symbol") {
+            resolver.number("{{battery.level}}")?.let { level ->
+                batteryIcon(canvas, icon, rect, scale, level, resolver.isSatisfied("{{battery.charging}}"))
+                return
+            }
+        }
         val raw = resolver.soleValue(icon.symbol)?.let(resolver::display) ?: icon.symbol
         // ADR-029: any SF Symbol name maps to a Material symbol; outline draws the unfilled font.
         val outline = icon.style == "outline" || (icon.style == null && !raw.contains(".fill") && renderer.icons.isAllowed(raw.replace(Regex("$"), ".fill")))
@@ -283,7 +289,52 @@ internal class Drawing(val renderer: SpecRenderer, val spec: WidgetSpec, val con
             "{{volume.symbol}}" -> "volume_up"
             else -> return
         }
-        drawSymbol(canvas, glyph, rect.centerX(), rect.centerY(), (icon.size * scale).toFloat(), color(icon.color), outline)
+        val tint = if (icon.style == "color") weatherColor(raw) else null
+        drawSymbol(canvas, glyph, rect.centerX(), rect.centerY(), (icon.size * scale).toFloat(), tint ?: color(icon.color), outline)
+    }
+
+    /** `style: color` (ADR-049): Material glyphs have one color, so a weather symbol takes its strongest one; null keeps the layer's. */
+    fun weatherColor(symbol: String): Int? {
+        val parts = symbol.split(".").toSet()
+        return when {
+            "bolt" in parts && "cloud" in parts -> Color.parseColor("#F5A623")
+            parts.any { it in setOf("rain", "heavyrain", "drizzle") } -> Color.parseColor("#3D9BF0")
+            parts.any { it in setOf("snow", "sleet", "hail", "snowflake") } -> Color.parseColor("#6FC3E8")
+            "sun" in parts -> Color.parseColor("#F5A623")
+            "moon" in parts -> Color.parseColor("#8FA3E8")
+            else -> null
+        }
+    }
+
+    /** The battery filled to the real level (BatteryIcon in Swift, ADR-049); a bolt shows charging. */
+    private fun batteryIcon(canvas: Canvas, icon: LayerContent.Icon, rect: RectF, scale: Float, level: Double, charging: Boolean) {
+        val size = (icon.size * scale).toFloat()
+        val base = color(icon.color)
+        val height = size * 0.62f
+        val width = size * 1.12f
+        val line = maxOf(size * 0.065f, 0.75f)
+        val gap = line * 1.5f
+        val left = rect.centerX() - (width + size * 0.11f) / 2
+        val top = rect.centerY() - height / 2
+        val outline = paint(base, Paint.Style.STROKE).apply { strokeWidth = line }
+        canvas.drawRoundRect(RectF(left + line / 2, top + line / 2, left + width - line / 2, top + height - line / 2), height * 0.3f, height * 0.3f, outline)
+        val share = level.coerceIn(0.0, 1.0).toFloat()
+        val inside = width - 2 * gap
+        val tint = when {
+            icon.style != "color" -> base
+            charging -> Color.parseColor("#34C759")
+            level <= 0.2 -> Color.parseColor("#FF3B30")
+            else -> base
+        }
+        if (share > 0f) {
+            val filled = maxOf(inside * share, inside * 0.06f)
+            canvas.drawRoundRect(RectF(left + gap, top + gap, left + gap + filled, top + height - gap), height * 0.16f, height * 0.16f,
+                paint(if (charging) withAlpha(tint, 0.45) else tint))
+        }
+        val cap = left + width + size * 0.04f
+        val capHeight = height * 0.36f
+        canvas.drawRoundRect(RectF(cap, rect.centerY() - capHeight / 2, cap + size * 0.07f, rect.centerY() + capHeight / 2), size * 0.035f, size * 0.035f, paint(base))
+        if (charging) drawSymbol(canvas, renderer.icons.material("bolt.fill"), left + width / 2, rect.centerY(), height * 0.8f, base)
     }
 
     /** A Material Symbols glyph by ligature, centered on (cx, cy), about [size] px tall; [outline] uses the unfilled font. */

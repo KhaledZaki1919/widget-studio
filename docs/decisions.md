@@ -897,3 +897,16 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 
 **Limits:** Android reads `WS1:` and files; for `WS2:` and `WSF1:` it asks for the file. A backup restored on a new phone counts as recovery, which someone could use once to pass five designs; losing a real user's data would be worse. On Fast Store installs there are no purchases (the store re-signs with another bundle ID), so they stay Free.
 **Testing:** StoreKit's local test service refuses command-line runs on the iOS 26.3 simulator ("is not installed for development"), an Apple regression, so purchases run on GitHub's iOS 26.2 simulator (`storekit.yml`). See `docs/pro/test-report.md`.
+
+## ADR-049: Songs only in music widgets, clocks that survive a late reload, live icons (2026-12-27)
+**Context:** the owner saw songs in widgets unrelated to music, a late clock, weather and battery numbers that differ from the phone, and asked for better weather and battery icons and his own pictures as icons.
+**Decision:**
+- **Songs:** `AutoWire` treated any design with a field called "title", or a play icon, as a player, because the catalog's media keywords include everyday words. `MediaEvidence` (Swift and Kotlin) now asks for a real music word, a skip or note icon, an existing media value, or "player"/"track" beside a play icon. Without one, nothing is wired to the player. Three shared vectors pin it. A design saved earlier keeps its song text; its original text wasn't stored.
+- **Clock:** entries used to end at the reload date, 15 minutes for a design with a battery, so a late reload froze the clock. `SpecTimeline.plan` keeps four hours of minutes (one hour with a photo, for memory), whatever the design's `refresh` says, and midnight and prayer times for a day.
+- **Weather:** fetched about twice an hour (was hourly), and later entries follow the hourly forecast: the temperature moves between the points and the icon is the nearest hour's. Widgets reload after the app has fetched, not before.
+- **Battery:** iOS gives apps a level rounded to 5%, and no API gives more. The exact level still comes only from the Shortcuts automation (ADR-042); battery designs link to that guide from the editor.
+- **Icons:** `style: color` colors weather and battery icons (`LiveIcons.swift`, `SpecRenderer.kt`), and the battery icon fills to the real level instead of five steps. AI replies can't use it (`IconStyle.forAI`), so the prompt and its schema are unchanged. On Android a weather glyph has one color.
+- **Dot art:** battery faces and weather drawings are computed from shapes on a 24 x 24 grid in `state-art.mjs`.
+- **Own picture:** a fixed icon can become a picture from Photos, stored like a logo (an `app` field), so there is no new storage or format. A live icon keeps its symbol, because one picture can't follow its states.
+
+**Limits:** Open-Meteo and Apple use different forecasts, so a difference of a degree or two stays. Matching Apple's app needs WeatherKit, which the owner has to enable on the App ID, with new profiles.

@@ -82,6 +82,27 @@ final class EditorModel {
         commitStep()
     }
 
+    /// The user's own picture in place of a fixed icon (ADR-049): an `app` field holds it, like a logo, so sharing,
+    /// backups and the widget treat it the same way.
+    func setIconPicture(_ data: Data, at path: LayerEditing.Path) {
+        guard let picture = SavedDesign.logoData(from: data), var layer = LayerEditing.layer(at: path, in: design.spec.layers),
+              case .icon(let icon) = layer.content else { return }
+        var number = 1
+        while design.spec.field("icon\(number)") != nil { number += 1 }
+        let key = "icon\(number)"
+        // An icon in a stack has no frame of its own; a picture needs one.
+        if layer.frame.w <= 0 { layer.frame.w = icon.size }
+        if layer.frame.h <= 0 { layer.frame.h = icon.size }
+        layer.content = .image(ImageLayer(source: "{{app.\(key).icon}}", fit: .fit))
+        var next = design
+        next.spec.fields.append(FieldSpec(key: key, type: .app, label: .localized(en: "Icon picture \(number)", ar: "صورة الأيقونة \(number)")))
+        LayerEditing.replace(at: path, in: &next.spec.layers, with: layer)
+        next.logos = (next.logos ?? [:]).merging([key: picture]) { _, new in new }
+        commitStep()
+        design = next
+        commitStep()
+    }
+
     // MARK: Sizes (ADR-037)
 
     /// The size being edited: always the spec's main layout while editing.

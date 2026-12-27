@@ -88,7 +88,7 @@ public enum Icons {
             if symbol.hasSuffix(".fill") { return symbol }
             let filled = symbol + ".fill"
             return whitelist[filled] != nil || !isAllowed(symbol) ? filled : symbol
-        case nil:
+        case .color?, nil:
             return symbol
         }
     }
