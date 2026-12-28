@@ -71,11 +71,11 @@ jobs:
           # Keep compiling other files after the first error so one run shows them all.
           defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
           status=0
+          # Signed to run locally (no identity): the tests need the App Group and the Keychain.
           xcodebuild build-for-testing \
             -project WidgetStudio.xcodeproj -scheme WidgetStudio \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
             > build/xcodebuild.log 2>&1 || status=$?
           grep -E '\*\* (TEST )?BUILD (SUCCEEDED|FAILED) \*\*' build/xcodebuild.log || tail -n 40 build/xcodebuild.log
           if [ "$status" -ne 0 ]; then
@@ -84,6 +84,51 @@ jobs:
             echo "::endgroup::"
             exit "$status"
           fi
+
+      # The test jobs run exactly these products instead of compiling everything again, each on its own (ADR-055).
+      - name: Pack the test build
+        if: >-
+          github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full]') ||
+          contains(github.event.head_commit.message, '[ipa]')
+        run: tar -czf build/test-products.tgz -C build/DerivedData/Build Products
+
+      - uses: actions/upload-artifact@v4
+        if: >-
+          github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full]') ||
+          contains(github.event.head_commit.message, '[ipa]')
+        with:
+          name: test-products
+          path: ios/build/test-products.tgz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: ios/build/xcodebuild*.log
+          retention-days: 7
+
+  developer:
+    name: Compile developer mode (Simulator)
+    if: inputs.mode != 'testflight'
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        # Homebrew has no Intel build of XcodeGen and compiled it for ten minutes; the release is pinned by checksum.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Generate project
+        run: xcodegen generate && mkdir -p build
 
       # ADR-014: developer mode (configurable widget, own Apple account later) must keep
       # compiling; it is never shipped as an IPA from CI.
@@ -104,12 +149,12 @@ jobs:
             exit "$status"
           fi
 
-      - name: Upload build logs
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: xcodebuild-log
-          path: ios/build/xcodebuild*.log
+          name: xcodebuild-developer-log
+          path: ios/build/xcodebuild-developer.log
+          if-no-files-found: ignore
           retention-days: 7
 
   lint:
@@ -239,20 +284,17 @@ jobs:
           - part: ui-rest
             select: "-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests"
           - part: ui-pro
-            select: "-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes"
+            select: "-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway"
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install XcodeGen
-        # Homebrew has no Intel build of XcodeGen and compiled it for ten minutes; the release is pinned by checksum.
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
-          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
-          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-products
+          path: ios/build
 
-      - name: Generate project
-        run: xcodegen generate
+      - name: Unpack the test build
+        run: tar -xzf build/test-products.tgz -C build && rm build/test-products.tgz
 
       - name: App tests (renders, snapshots) and UI smoke test (Simulator)
         env:
@@ -266,12 +308,17 @@ jobs:
           xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
           sleep 20
           xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
-          xcodebuild test \
-            -project WidgetStudio.xcodeproj -scheme WidgetStudio \
+          RUN=$(ls build/Products/*.xctestrun)
+          xcodebuild test-without-building \
+            -xctestrun "$RUN" \
             -destination "id=$UDID" \
             ${{ matrix.select }} \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1500 \
             -resultBundlePath build/TestResults.xcresult \
-            -quiet
+            > build/test.log 2>&1 || status=$?
+          # The names and times, also of a test that never ended.
+          grep -E "Test [Cc]ase.*(started|passed|failed|skipped)|✘|Test run with|error:|exceeded" build/test.log | tail -150
+          exit "${status:-0}"
 
       - name: Test summary
         if: always()
@@ -301,13 +348,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: TestResults-${{ matrix.part }}
-          path: ios/build/TestResults.xcresult
+          path: |
+            ios/build/TestResults.xcresult
+            ios/build/test.log
           retention-days: 7
 
   # Build rule (CLAUDE.md): one IPA, only with [ipa] (or a manual run), after every test is green.
   ipa:
     name: Unsigned IPA
-    needs: [build, unit, test, xcode27]
+    needs: [build, developer, unit, test, xcode27]
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.mode == 'ipa') ||
       (github.event_name == 'push' && contains(github.event.head_commit.message, '[ipa]'))
@@ -355,11 +404,11 @@ jobs:
   # Runs with [testflight] in the head commit message, or a manual run in "ipa" mode.
   testflight:
     name: TestFlight upload (App Store build, needs approval)
-    needs: [build, unit, xcode27]
+    needs: [build, developer, unit, xcode27]
     # "testflight" mode skips the jobs above, for a commit they already passed on.
     if: >-
       !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.mode == 'testflight') ||
-      (needs.build.result == 'success' && needs.unit.result == 'success' && needs.xcode27.result == 'success' &&
+      (needs.build.result == 'success' && needs.developer.result == 'success' && needs.unit.result == 'success' && needs.xcode27.result == 'success' &&
       ((github.event_name == 'workflow_dispatch' && inputs.mode == 'ipa') ||
       (github.event_name == 'push' && contains(github.event.head_commit.message, '[testflight]')))))
     runs-on: xcode-27

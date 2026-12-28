@@ -79,7 +79,8 @@ jobs:
           xcodebuild test-without-building -project WidgetStudio.xcodeproj -scheme WidgetStudio -destination "platform=iOS Simulator,id=$DEVICE" \
             -derivedDataPath build/DerivedData -resultBundlePath build/ui.xcresult \
             -only-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages \
-            -only-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes > build/ui.log 2>&1 || status=$?
+            -only-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes \
+            -only-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway > build/ui.log 2>&1 || status=$?
           grep -E "error:|Test Case.*(passed|failed)" build/ui.log | sort -u
           xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/screens || true
           exit $status

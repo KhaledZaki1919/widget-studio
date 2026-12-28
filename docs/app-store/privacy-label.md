@@ -18,17 +18,18 @@ The third row follows the privacy manifest inside Firebase Remote Config 13.3.0,
 
 ### Ads: Google Mobile Ads SDK 13.13.0
 
-From [Google's disclosure page](https://developers.google.com/admob/ios/privacy/data-disclosure). Read it again before submitting: Google changes it, and the answers are the owner's responsibility.
+Read from the built app on 2026-12-28 (`ios/scripts/release-report.py`, artifact `release-report` of every CI run), which joins the privacy manifests of all SDKs like Xcode's Privacy Report. Compare with [Google's disclosure page](https://developers.google.com/admob/ios/privacy/data-disclosure) before submitting; the answers are the owner's responsibility.
 
-| Data type | What it is | Linked to user | Tracking | Purpose |
+| Data type | What it is | Linked to user | Tracking | Purposes |
 |---|---|---|---|---|
-| **Location → Coarse Location** | Derived by Google from the IP address. Collection through the location permission is switched off (`coarseLocationCollectionEnabled = false`). | Yes | Yes | Third-Party Advertising, Analytics |
-| **Identifiers → Device ID** | The advertising identifier, only after the user allows tracking, or an app-bound identifier | Yes | Yes | Third-Party Advertising, Analytics |
-| **Usage Data → Product Interaction** | App launches, taps, views of ads | Yes | Yes | Third-Party Advertising, Analytics |
-| **Usage Data → Advertising Data** | Ads the user saw | Yes | Yes | Third-Party Advertising, Analytics |
-| **Diagnostics → Crash Data, Performance Data** | Of the SDK | No | No | Third-Party Advertising, Analytics |
+| **Identifiers → Device ID** | The advertising identifier, only after the user allows tracking, or an app-bound identifier | Yes | **Yes** | Third-Party Advertising, Developer's Advertising or Marketing, Analytics |
+| **Location → Coarse Location** | Derived by Google from the IP address. Collection through the location permission is switched off | Yes | No | the three above, App Functionality |
+| **Usage Data → Product Interaction** | App launches, taps, views of ads | Yes | No | the three above, App Functionality |
+| **Usage Data → Advertising Data** | Ads the user saw | Yes | No | the three above |
+| **Diagnostics → Crash Data** | Of the SDK | No | No | Analytics |
+| **Diagnostics → Performance Data, Other Diagnostic Data** | Of the SDKs | No | No | the three above, App Functionality |
 
-Coarse Location is one entry in App Store Connect: tick both purposes there. "Linked" is the cautious answer for data kept with a device identifier.
+App Store Connect has one entry per data type. Coarse Location and Other Diagnostic Data are in both tables: enter the wider answer, the one here.
 
 ## Data not collected
 
@@ -41,7 +42,7 @@ Coarse Location is one entry in App Store Connect: tick both purposes there. "Li
 
 ## Tracking
 
-**Yes, for ads** (Device ID, Product Interaction, Advertising Data, Coarse Location), and only after iOS's own question was answered with Allow; otherwise ads are requested without personalization.
+**Yes, for ads** (Device ID), and only after iOS's own question was answered with Allow; otherwise ads are requested without personalization.
 
 `NSPrivacyTracking` in the app's own manifest stays `false` because the app's own code tracks nothing; the ads SDK brings its own manifest. After the first archive, check the two together: Xcode → Organizer → the archive → Generate Privacy Report.
 

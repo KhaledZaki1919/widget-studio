@@ -52,8 +52,10 @@ for unit in UNITS:
     check(unit.encode() in binaries[app], f"ad unit {unit}")
 check(len(extensions) == 1, f"extensions: {', '.join(e.name for e in extensions)}")
 for extension in extensions:
-    for word in (b"GADMobileAds", b"UMPConsent", b"FIRApp", b"ca-app-pub-"):
+    # The unit IDs are plain text in the shared package; what must stay out is code that could use them.
+    for word in (b"GADMobileAds", b"GoogleMobileAds", b"UMPConsent", b"UserMessagingPlatform", b"FIRApp", b"FirebaseRemoteConfig"):
         check(word not in binaries[extension], f"{extension.name} has no {word.decode()}")
+    check(not (extension / "Frameworks").exists(), f"{extension.name} brings no framework")
     check((extension / "PrivacyInfo.xcprivacy").exists(), f"{extension.name} has its privacy manifest")
 
 manifests = {str(path.parent.relative_to(app)): load(path) for path in sorted(app.rglob("PrivacyInfo.xcprivacy"))}

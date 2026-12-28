@@ -148,6 +148,35 @@ final class ProUITests: XCTestCase {
         snap("membership-yearly-after-test-purchase")
     }
 
+    // MARK: Ads
+
+    /// A free user sees an ad, buys Pro in the running app, and it is gone; the next launch asks for none (ADR-054).
+    @MainActor
+    func testBuyingProTakesAdsAway() {
+        let app = launch(extra: ["-uiTestingAds"])
+        let ad = app.descendants(matching: .any)["ax.ads.native"].firstMatch
+        tab(app, 0)
+        for _ in 0..<8 where !ad.exists { app.swipeUp() }
+        XCTAssertTrue(ad.waitForExistence(timeout: 5), "a free user got no ad to begin with")
+        snap("ads-before-purchase")
+        openMembership(app)
+        app.buttons["ax.membership.upgrade"].tap()
+        XCTAssertTrue(app.buttons["ax.pro.plan.yearly"].waitForExistence(timeout: 20))
+        app.buttons["ax.pro.buy"].tap()
+        let status = app.descendants(matching: .any)["ax.membership.status"].firstMatch
+        let isYearly = expectation(for: NSPredicate(format: "label CONTAINS 'Yearly'"), evaluatedWith: status)
+        wait(for: [isYearly], timeout: 20)
+        tab(app, 0)
+        XCTAssertFalse(ad.waitForExistence(timeout: 3), "an ad stayed after the purchase")
+        snap("ads-after-purchase")
+        app.terminate()
+
+        let again = launch(extra: ["-uiTestingAds"])
+        tab(again, 0)
+        for _ in 0..<6 { again.swipeUp() }
+        XCTAssertFalse(again.descendants(matching: .any)["ax.ads.native"].firstMatch.exists, "a member got an ad at the next launch")
+    }
+
     // MARK: Sharing and QR
 
     @MainActor

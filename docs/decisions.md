@@ -968,6 +968,7 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 **Decision:**
 - The app needs only Remote Config, which is free. `admin/scripts/spark-config.mjs` prints a document checked by the dashboard's own rules; the owner pastes it into the console. It refuses `ads.rewardedServerCheck`. The dashboard stays in the repository, undeployed.
 - `ios/scripts/release-report.py` reads the built App Store app: ad IDs, SKAdNetwork list, tracking texts, no Google code in the extension, and every bundle's privacy manifest joined into one table. It runs in the Xcode 27 job and on the archive before the upload, and stops both when something is missing.
+- CI compiles the test build once; the four test jobs run those products. Developer mode compiles in its own job.
 - UI test jobs boot the simulator and open Files once before the tests; four tests had failed only because apps opened too slowly on a cold one.
 
 **Limits:** on Spark there is no emergency button: stopping means pasting a new document. Published templates need the dashboard.
