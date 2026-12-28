@@ -63,14 +63,24 @@ struct EdgeToEdgeTests {
         #expect(home.resolvingTokens(theme: .light, overrides: ["fg": "#123456"]) != home.resolvingTokens(theme: .light))
     }
 
-    @Test func waitingHasALimit() async {
-        let began = Date.now
+    /// The work can't end before the test lets it, so an answer proves the wait stopped without it. No clock is read:
+    /// a busy machine delays both alike.
+    @Test(.timeLimit(.minutes(5))) func waitingHasALimit() async {
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        let (finished, finish) = AsyncStream<Int>.makeStream()
         let slow = await Deadline.value(within: 0.1) { () -> Int in
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            for await _ in gate { break }
+            finish.yield(1)
+            finish.finish()
             return 1
         }
-        #expect(slow == nil && Date.now.timeIntervalSince(began) < 3)
-        let quick = await Deadline.value(within: 5) { 2 }
+        #expect(slow == nil)
+        // The work itself was not cancelled: it still leaves its result.
+        open.yield()
+        var result: Int?
+        for await value in finished { result = value }
+        #expect(result == 1)
+        let quick = await Deadline.value(within: 240) { 2 }
         #expect(quick == 2)
     }
 
