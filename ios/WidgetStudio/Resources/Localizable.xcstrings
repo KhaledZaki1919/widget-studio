@@ -2404,13 +2404,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الصقها في ChatGPT أو Claude أو Gemini على الويب، وأرفق صورتك في الرسالة نفسها. سيصمم كل ويدجت بكل المقاسات ويختبره، ثم يسلمك ملف ‎.zip‎."
+            "value": "الصقها في ChatGPT أو Claude أو Gemini على الويب، وأرفق صورتك في الرسالة نفسها. سيسألك أولًا كيف يعمل كل ويدجت: أجب عن أسئلته، أو اكتب «ابدأ». ثم سيصمم كل ويدجت بكل المقاسات ويختبره، ثم يسلمك ملف ‎.zip‎."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paste them into ChatGPT, Claude or Gemini on the web and attach your image in the same message. It designs each widget in every size, tests it, and gives you a .zip file."
+            "value": "Paste them into ChatGPT, Claude or Gemini on the web and attach your image in the same message. It first asks how each widget should work: answer it, or reply \"go ahead\". Then it designs each widget in every size, tests it, and gives you a .zip file."
           }
         }
       }

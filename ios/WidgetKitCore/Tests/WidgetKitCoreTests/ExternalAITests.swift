@@ -87,6 +87,11 @@ struct ExternalAITests {
             #expect(!assembled.contains("biggest or most central one, unless"))
             #expect(assembled.contains("Widget-Studio-Collection.zip") && assembled.contains("001-digital-clock.json"))
         }
+        // ADR-052: the chat asks before it builds; the app's own prompt can't, so it never says so.
+        for assembled in [text, multi] {
+            #expect(assembled.contains("Before you make anything, ask the user") && assembled.contains("# First message: ask, don't build"))
+        }
+        #expect(!WidgetPrompt.system.contains("ask, don't build"))
         #expect(!WidgetPrompt.system.contains(".zip"))
         // Photo mode can't travel to a web chat: the task is always to recreate.
         #expect(!ExternalAI.instructions(options: GenerationOptions(mode: .photo)).contains("user_image\" for the photo"))

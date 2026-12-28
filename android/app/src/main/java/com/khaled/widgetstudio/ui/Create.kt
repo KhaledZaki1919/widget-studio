@@ -443,7 +443,7 @@ private fun ExternalAIView(
             Spacer(Modifier.padding(4.dp))
             Text(tr("All widgets in the image", "كل الويدجتات في الصورة"))
         }
-        Footnote(tr("Paste them into ChatGPT, Claude or Gemini on the web and attach your image in the same message.", "الصقها في ChatGPT أو Claude أو Gemini على الويب، وأرفق صورتك في الرسالة نفسها."))
+        Footnote(tr("Paste them into ChatGPT, Claude or Gemini on the web and attach your image in the same message. It first asks how each widget should work: answer it, or reply \"go ahead\".", "الصقها في ChatGPT أو Claude أو Gemini على الويب، وأرفق صورتك في الرسالة نفسها. سيسألك أولًا كيف يعمل كل ويدجت: أجب عن أسئلته، أو اكتب «ابدأ»."))
     }
     SectionTitle(tr("2. Import the answer", "٢. استورد الرد"))
     SectionCard {

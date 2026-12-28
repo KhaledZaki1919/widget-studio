@@ -43,7 +43,8 @@ public enum ExternalAI {
             .replacingOccurrences(of: " No buttons.", with: "")
         return [
             "You are designing a widget for the app Widget Studio (iPhone and Android). The user attached an image of "
-                + (recreate.allWidgets ? "the widgets they want." : "the widget they want.") + " Follow every rule below and answer with files that the app imports.",
+                + (recreate.allWidgets ? "the widgets they want." : "the widget they want.") + " Before you make anything, ask the user about it (see \"First message: ask, don't build\") and wait for the answer. "
+                + "Then follow every rule below and deliver files that the app imports.",
             rules,
             "# Task\n\n" + task + "\n" + scope,
             fileContract,

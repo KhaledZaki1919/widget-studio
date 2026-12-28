@@ -185,6 +185,8 @@ class DesignLogicTest {
         // ADR-047: the scope says one thing; 44 x 44 everywhere; a reply in another size is never renamed.
         assertTrue(text.contains("Recreate every widget in the image") && ExternalAI.instructions(prompt, GenerationOptions()).contains("Recreate one widget only"))
         assertFalse(text.contains("36 × 36"))
+        // ADR-052: the chat asks before it builds.
+        assertTrue(text.contains("Before you make anything, ask the user") && text.contains("# First message: ask, don't build"))
         assertEquals("small", ExternalAI.importWidget(prompt.example, "medium").spec.family.raw)
         val all = prompt.example.trim().dropLast(1) + "," + prompt.sizesExample + "}"
         val spec = ExternalAI.importWidget(all).spec

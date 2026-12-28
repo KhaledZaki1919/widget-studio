@@ -930,3 +930,8 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **Weather (iOS):** MET Norway's Locationforecast: worldwide, no key, CC BY 4.0. Fetched hourly at most, with its cache headers. Sunrise and sunset are computed on the device.
 
 **Limits:** a reload more than about 75 minutes late stops a clock (before: three hours). MET Norway gives no chance of rain outside the Nordic countries and no air quality, so `weather.rainChance` and `weather.aqi` show "--" on iOS; its UV index is for a clear sky. Its terms ask apps with heavy traffic (20 requests a second over all users) to use a caching server. When the first report of a day comes late, the day's high is of the hours left. Android keeps Open-Meteo for now. WidgetKit still decides when it asks for a timeline.
+
+## ADR-052: Use another AI asks before it builds (2026-12-28)
+**Context:** the owner wants the external AI to have the user explain the widgets, and to ask its own questions, before it makes anything, so buttons and data come out right the first time.
+**Decision:** `external_rules.md` starts with a first message that has no files: the widgets it sees, a request to explain them, and one numbered list of questions with suggested answers. "Go ahead" accepts them all. A fix request after a failed import skips the questions. The opening line of the copied instructions says the same, and the step's text in the app tells the user to expect it.
+**Limits:** the app's own Create from image makes a single request without a chat, so it doesn't ask; its prompt is unchanged. Not tried in a real ChatGPT, Claude or Gemini chat.
