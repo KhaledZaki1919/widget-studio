@@ -120,9 +120,13 @@ enum ShareCard {
 
     @MainActor
     static func compose(widget: CGImage, name: String, payload: WidgetQR.Payload, language: String) -> Data? {
-        guard let code = codes(payload.codes),
-              let top = render(Top(widget: widget, name: name)),
+        guard let top = render(Top(widget: widget, name: name)),
               let bottom = render(Bottom(needsFile: payload.mode == .file, language: language)) else { return nil }
+        // Keep multipart QR modules at whole-pixel sizes through a 1600px chat resize.
+        if payload.mode == .parts, let compact = compactCard(texts: payload.codes, top: top, bottom: bottom) {
+            return compact
+        }
+        guard let code = codes(payload.codes) else { return nil }
         let gap = 48
         let width = max(Self.width, code.width + 80)
         let height = top.height + code.height + gap + bottom.height
@@ -134,6 +138,48 @@ enum ShareCard {
         context.draw(bottom, in: CGRect(x: (width - bottom.width) / 2, y: 0, width: bottom.width, height: bottom.height))
         context.draw(code, in: CGRect(x: (width - code.width) / 2, y: bottom.height + gap, width: code.width, height: code.height))
         context.draw(top, in: CGRect(x: (width - top.width) / 2, y: bottom.height + gap + code.height, width: top.width, height: top.height))
+        return context.makeImage().flatMap { UIImage(cgImage: $0).pngData() }
+    }
+
+    /// Optimize the preview and QR grid together so chat compression does not shrink the modules.
+    private static func compactCard(texts: [String], top: CGImage, bottom: CGImage) -> Data? {
+        guard !texts.isEmpty else { return nil }
+        let side = 1_600, margin = 20, gap = 16, topHeight = 300, bottomHeight = 100
+        let gridHeight = side - topHeight - bottomHeight - 2 * margin
+        var bestColumns = 1, bestCell = 0
+        for columns in 1...min(texts.count, 4) {
+            let rows = (texts.count + columns - 1) / columns
+            let cell = min((side - 2 * margin - (columns - 1) * gap) / columns,
+                           (gridHeight - (rows - 1) * gap) / rows)
+            if cell > bestCell { (bestColumns, bestCell) = (columns, cell) }
+        }
+        let images = texts.compactMap { QRCodeImage.image($0, side: bestCell) }
+        guard images.count == texts.count, let cell = images.map(\.width).max() else { return nil }
+        let columns = bestColumns
+        let rows = (images.count + columns - 1) / columns
+        let gridWidth = columns * cell + (columns - 1) * gap
+        let gridPixels = rows * cell + (rows - 1) * gap
+        let height = topHeight + gridPixels + bottomHeight + 2 * margin
+        guard let context = CGContext(data: nil, width: side, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        context.setFillColor(CGColor(red: 0.03, green: 0.03, blue: 0.035, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: side, height: height))
+        func drawFitted(_ image: CGImage, y: Int, availableHeight: Int) {
+            let scale = min(Double(side - 2 * margin) / Double(image.width), Double(availableHeight) / Double(image.height))
+            let w = Int(Double(image.width) * scale), h = Int(Double(image.height) * scale)
+            context.draw(image, in: CGRect(x: (side - w) / 2, y: y + (availableHeight - h) / 2, width: w, height: h))
+        }
+        drawFitted(bottom, y: 0, availableHeight: bottomHeight)
+        drawFitted(top, y: height - topHeight, availableHeight: topHeight)
+        context.interpolationQuality = .none
+        let left = (side - gridWidth) / 2, base = bottomHeight + margin
+        context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        context.fill(CGRect(x: left, y: base, width: gridWidth, height: gridPixels))
+        for (index, image) in images.enumerated() {
+            let x = left + (index % columns) * (cell + gap) + (cell - image.width) / 2
+            let y = base + (rows - 1 - index / columns) * (cell + gap) + (cell - image.height) / 2
+            context.draw(image, in: CGRect(x: x, y: y, width: image.width, height: image.height))
+        }
         return context.makeImage().flatMap { UIImage(cgImage: $0).pngData() }
     }
 
