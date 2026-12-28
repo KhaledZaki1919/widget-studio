@@ -15,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "full = app and UI tests only; ipa = tests, then the IPA and TestFlight; testflight = only the upload, for a commit whose tests already passed"
+        description: "repair = only failed QR and membership tests plus compiler check; full = app and UI tests only; ipa = tests, then the IPA and TestFlight; testflight = only the upload, for a commit whose tests already passed"
         type: choice
-        options: [ipa, full, testflight]
+        options: [ipa, full, testflight, repair]
         default: ipa
 
 concurrency:
@@ -113,7 +113,7 @@ jobs:
 
   developer:
     name: Compile developer mode (Simulator)
-    if: inputs.mode != 'testflight'
+    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
     runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
@@ -159,7 +159,7 @@ jobs:
 
   lint:
     name: SwiftLint (non-blocking)
-    if: inputs.mode != 'testflight'
+    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
@@ -172,7 +172,7 @@ jobs:
   # Every push: package unit tests, in parallel with the compile job.
   unit:
     name: Unit tests (WidgetKitCore)
-    if: inputs.mode != 'testflight'
+    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
@@ -266,9 +266,11 @@ jobs:
     name: App and UI tests (${{ matrix.part }})
     needs: [build, unit]
     if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.mode != 'testflight') ||
+      !cancelled() && needs.build.result == 'success' &&
+      (needs.unit.result == 'success' || (inputs.mode == 'repair' && needs.unit.result == 'skipped')) &&
+      ((github.event_name == 'workflow_dispatch' && inputs.mode != 'testflight') ||
       contains(github.event.head_commit.message, '[full]') ||
-      contains(github.event.head_commit.message, '[ipa]')
+      contains(github.event.head_commit.message, '[ipa]'))
     runs-on: macos-26-intel
     timeout-minutes: 120
     # Every test runs, in four independent parts at the same time; a failure in one doesn't stop the others.
@@ -276,15 +278,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - part: app
-            select: "-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests"
-          - part: ui-smoke
-            select: "-only-testing:WidgetStudioUITests/SmokeUITests"
-          - part: ui-rest
-            select: "-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests"
-          - part: ui-pro
-            select: "-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway"
+        include: >-
+          ${{ fromJSON(inputs.mode == 'repair' && '[{"part":"app","select":"-only-testing:WidgetStudioTests/ShareAndRestoreTests/aLargeDesignTravelsInThePictureAlone","minTests":1},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests/testMembershipBoth -only-testing:WidgetStudioUITests/ProUITests/testMembershipExpired -only-testing:WidgetStudioUITests/ProUITests/testMembershipFree","minTests":3}]' || '[{"part":"app","select":"-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests","minTests":4},{"part":"ui-smoke","select":"-only-testing:WidgetStudioUITests/SmokeUITests","minTests":4},{"part":"ui-rest","select":"-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests","minTests":4},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway","minTests":4}]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -353,7 +348,7 @@ jobs:
       - name: Test summary
         if: always()
         run: |
-          [ -d build/TestResults.xcresult ] || exit 0
+          [ -d build/TestResults.xcresult ] || exit 1
           xcrun xcresulttool get test-results summary --path build/TestResults.xcresult --compact > build/summary.json
           python3 - <<'PY'
           import json
@@ -361,7 +356,9 @@ jobs:
           print(f"App and UI tests: {s['passedTests']} passed, {s['failedTests']} failed, {s['skippedTests']} skipped of {s['totalTestCount']}")
           for f in s.get("testFailures", []):
               print(f"FAILED {f.get('testIdentifierString', f.get('testName'))}: {f.get('failureText')}")
-          assert s["totalTestCount"] >= 4 and s["failedTests"] == 0, "expected at least 4 tests in each part, none failing"
+          assert s["totalTestCount"] >= ${{ matrix.minTests }} and s["failedTests"] == 0, "expected selected tests, none failing"
+          if "${{ inputs.mode }}" == "repair":
+              assert s["passedTests"] == ${{ matrix.minTests }} and s["skippedTests"] == 0, "all selected repair tests must execute and pass"
           PY
 
       - name: Upload snapshots
