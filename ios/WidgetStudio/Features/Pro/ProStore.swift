@@ -168,6 +168,10 @@ final class ProStore {
 
     /// Back in the foreground: the membership, and the prices of the storefront the user has now.
     func refresh() async {
+        #if DEBUG
+        // Fixed UI-test memberships must not contact StoreKit for prices or storefronts.
+        if Self.testMembership != nil, !Self.testUsesStore { return }
+        #endif
         await reconcile()
         if products.count < ProPlan.allCases.count || catalog != .ready {
             await loadProducts()
