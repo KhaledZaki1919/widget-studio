@@ -405,13 +405,16 @@ extension EditorView {
     private var appearanceSection: some View {
         @Bindable var model = model
         return Section("editor.appearance") {
-            Picker("editor.theme", selection: $model.themeChoice) {
-                Text("editor.theme.template").tag("template")
-                Text("detail.light").tag("light")
-                Text("detail.dark").tag("dark")
+            // The Lock Screen draws in white only (ADR-051): themes and colors belong to the home layouts.
+            if !model.isLockScreen {
+                Picker("editor.theme", selection: $model.themeChoice) {
+                    Text("editor.theme.template").tag("template")
+                    Text("detail.light").tag("light")
+                    Text("detail.dark").tag("dark")
+                }
+                .accessibilityIdentifier("ax.editor.theme")
+                PalettePicker(model: model)
             }
-            .accessibilityIdentifier("ax.editor.theme")
-            PalettePicker(model: model)
             Picker("editor.clock", selection: $model.clockChoice) {
                 Text("editor.clock.default").tag("default")
                 Text("settings.clock.device").tag(ClockFormat.device.rawValue)
@@ -419,24 +422,27 @@ extension EditorView {
                 Text("settings.clock.h24").tag(ClockFormat.h24.rawValue)
             }
             .accessibilityIdentifier("ax.editor.clock")
-            Toggle("editor.glass", isOn: $model.glassBackground)
-                .accessibilityIdentifier("ax.editor.glass")
-            if !model.design.spec.family.isLockScreen {
-                Button {
-                    showsWallpaper = true
-                } label: {
-                    Label(model.hasWallpaperBackground ? "wallpaper.edit" : "wallpaper.title", systemImage: "rectangle.dashed")
-                }
-                .accessibilityIdentifier("ax.editor.wallpaper")
-            }
-            colorRow("editor.color.accent", token: "accent")
-            colorRow("editor.color.bg", token: "bg")
-            colorRow("editor.color.fg", token: "fg")
-            colorRow("editor.color.muted", token: "muted")
-            // Around a circle or capsule card (ADR-024).
-            if model.design.spec.background.outerColor == "@outer" {
-                colorRow("editor.color.outer", token: "outer")
-            }
+            if !model.isLockScreen { homeColors }
+        }
+    }
+
+    @ViewBuilder private var homeColors: some View {
+        @Bindable var model = model
+        Toggle("editor.glass", isOn: $model.glassBackground)
+            .accessibilityIdentifier("ax.editor.glass")
+        Button {
+            showsWallpaper = true
+        } label: {
+            Label(model.hasWallpaperBackground ? "wallpaper.edit" : "wallpaper.title", systemImage: "rectangle.dashed")
+        }
+        .accessibilityIdentifier("ax.editor.wallpaper")
+        colorRow("editor.color.accent", token: "accent")
+        colorRow("editor.color.bg", token: "bg")
+        colorRow("editor.color.fg", token: "fg")
+        colorRow("editor.color.muted", token: "muted")
+        // Around a circle or capsule card (ADR-024).
+        if model.design.spec.background.outerColor == "@outer" {
+            colorRow("editor.color.outer", token: "outer")
         }
     }
 

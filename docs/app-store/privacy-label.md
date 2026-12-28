@@ -10,7 +10,7 @@ Apple defines "collect" as sending data off the device so that the developer *or
 
 | Data type | Why it leaves the device | Linked to user | Tracking | Purpose |
 |---|---|---|---|---|
-| **Location → Coarse Location** | Weather: coordinates rounded to ~1 km go to Open-Meteo (no identifier). | No | No | App Functionality |
+| **Location → Coarse Location** | Weather: coordinates rounded to ~1 km go to MET Norway (no identifier). | No | No | App Functionality |
 | **User Content → Photos or Videos** | Create from image (optional): the picked image, downscaled and without metadata, goes to the AI provider the user chose, with the user's own key, after consent. | No | No | App Functionality |
 
 ## Data not collected
@@ -38,5 +38,5 @@ No file-timestamp, system-boot-time, disk-space or active-keyboard APIs are used
 
 | Service | What it receives | Their terms |
 |---|---|---|
-| Open-Meteo | Rounded coordinates, temperature unit | https://open-meteo.com/en/terms |
+| MET Norway | Rounded coordinates | https://api.met.no/doc/TermsOfService |
 | Google Gemini / NVIDIA / Groq / OpenRouter / Anthropic / OpenAI / a server the user enters (user's choice, optional) | The picked image, the prompt, the user's own API key | The provider's own privacy policy |

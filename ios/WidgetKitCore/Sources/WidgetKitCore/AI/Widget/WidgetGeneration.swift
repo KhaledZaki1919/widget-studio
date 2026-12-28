@@ -371,6 +371,7 @@ public enum AIWidgetParser {
         var paletteSource = object
         var colors = shared.merging(palette(&paletteSource, problems: &problems)) { $1 }
         let cleaned = try normalize(paletteSource, options: options, id: id, colors: &colors)
+        let drawnCard = object["card"]
         let notes = decorativeNotes(object["wiring"])
         let listed = Self.inventory(object["inventory"])
         let wiring = wiringEntries(object["wiring"])
@@ -389,6 +390,7 @@ public enum AIWidgetParser {
             guard problems.isEmpty else { throw AIValidationError(problems.joined(separator: "; ")) }
             var layout = LayoutRepair.clean
             if !enforceLayout { (spec, layout) = repaired(spec) }
+            if options.mode == .recreate { spec = AIEdgeFit.fit(spec, drawnOn: AIEdgeFit.ownCanvas(drawnCard, family: spec.family)) }
             if !notes.isEmpty { spec.decorative = notes }
             // The post-pass may only add wiring: its result must still pass the AI rules (ADR-027).
             var autoWired: [String] = []
@@ -527,7 +529,7 @@ public enum AIWidgetParser {
         let canvas = family.canvas
         let own = Double(canvas.width / canvas.height)
         // A rounded rectangle with (about) the family's own shape needs no card.
-        if shape == .roundedRect, aspect.map({ abs($0 - own) / own < 0.08 }) ?? true { return nil }
+        if shape == .roundedRect, aspect.map({ abs($0 - own) / own < 0.12 }) ?? true { return nil }
         var card: [String: JSONValue] = ["shape": .string(shape.rawValue), "outerColor": "@outer"]
         if let aspect, aspect.isFinite, (0.15...7).contains(aspect) { card["aspect"] = .number((aspect * 100).rounded() / 100) }
         for key in ["cornerRadius", "orientation", "bumps"] where raw[key] != nil && raw[key] != .null { card[key] = raw[key] }

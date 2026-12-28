@@ -299,7 +299,12 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
     }
 
     func placeholder(in context: Context) -> PickEntry {
-        preview(SpecFamily(context.family) ?? Configuration.size)
+        // The widget's own design where it is known, so a resize or a new icon style never flashes another one (ADR-051).
+        // iOS covers the texts of a placeholder, so no old number shows.
+        let size = SpecFamily(context.family) ?? Configuration.size
+        guard let item = LastShown.only(kind: Configuration.size.rawValue) else { return preview(size) }
+        let own = Self.entry(itemID: item, appearance: .template, date: .now, size: size)
+        return own.spec == nil ? preview(size) : own
     }
 
     func snapshot(for configuration: Configuration, in context: Context) async -> PickEntry {
@@ -320,6 +325,7 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
         guard let spec = first.spec else {
             return Timeline(entries: [first], policy: .after(now.addingTimeInterval(900)))
         }
+        if let item = configuration.itemID { LastShown.record(item, kind: Configuration.size.rawValue, now: now) }
         let values = first.design?.fieldValues ?? [:]
         let inputs = await WidgetData.inputs(for: DataRequirements.groups(for: spec), tickers: MarketData.tickers(in: spec, fieldValues: values),
                                              feeds: FeedData.urls(in: spec, fieldValues: values), now: now)

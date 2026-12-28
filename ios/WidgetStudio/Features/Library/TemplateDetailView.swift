@@ -24,12 +24,15 @@ struct TemplateDetailView: View {
             VStack(alignment: .leading, spacing: 18) {
                 header
                 PermissionNotices(spec: spec)
-                Picker("detail.appearance", selection: $theme) {
-                    Text("detail.light").tag(SpecTheme.light)
-                    Text("detail.dark").tag(SpecTheme.dark)
+                // The Lock Screen has one look: iOS tints white content to suit the wallpaper (ADR-051).
+                if !spec.family.isLockScreen {
+                    Picker("detail.appearance", selection: $theme) {
+                        Text("detail.light").tag(SpecTheme.light)
+                        Text("detail.dark").tag(SpecTheme.dark)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("ax.detail.theme")
                 }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("ax.detail.theme")
 
                 // ADR-037: every size, each with its own layout.
                 ForEach(sizes, id: \.self) { family in

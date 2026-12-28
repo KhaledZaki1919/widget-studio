@@ -13318,13 +13318,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "بيانات الطقس من Open-Meteo.com"
+            "value": "بيانات الطقس من MET Norway (المعهد النرويجي للأرصاد)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weather data by Open-Meteo.com"
+            "value": "Based on data from MET Norway"
           }
         }
       }

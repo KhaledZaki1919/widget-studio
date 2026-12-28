@@ -53,7 +53,7 @@ StoreKit's test service refuses command-line runs on iOS 26.3 ("is not installed
 
 ## Before a public release
 1. Products, prices, agreements and gift codes in App Store Connect (`owner-guide.md`). None exist yet.
-2. A paid Open-Meteo plan or another weather source: the free one excludes apps with subscriptions.
+2. Done: weather comes from MET Norway (ADR-051).
 3. `terms.html` goes live only after the merge to `main`.
 4. On a real iPhone: sandbox purchase and restore, a gift code, a camera scan, placed widgets after Pro ends.
 5. App Store Connect has version 1.0, the project 1.0.0.

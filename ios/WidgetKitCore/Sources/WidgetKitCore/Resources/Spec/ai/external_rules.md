@@ -10,6 +10,13 @@ Cover all of these, and leave out only the main one: `small` 170 × 170, `medium
 - Text must stay readable: at least 11 units on Home Screen sizes, 12 on Lock Screen sizes. Leave room for the longest value (100%, 12:59, Wednesday) and for Arabic.
 - Lock Screen sizes (`circular`, `rectangular`, `inline`) are tinted by the system: only white shapes, text and icons, no `card`, no `background`, no pictures. `circular`: one value (a ring with its number, or an icon over a number). `rectangular`: up to three lines, or a title over up to three player buttons. `inline`: exactly one text and at most one icon.
 
+# Edge to edge, only what is inside the card
+- First find the widget's own rounded outline in the image. Recreate only what is inside it. The wallpaper, the strip or corners around the outline, the shadow and the app name under it are not part of the design: never draw them, and never take `palette.bg` or a background color from them.
+- iOS rounds the widget's corners itself. Never draw a card, a frame, a border or a margin around the whole design. For a normal rounded widget leave `card` out, in every size, and use the whole canvas.
+- Artwork that reaches the outline in the image reaches the canvas edge here: skies, hills, water, floors, photos and bottom panels start at x 0 and end at the full canvas width, and the lowest one ends at the full canvas height (for example `"x": 0, "w": 364` and `y + h = 382` in `large`). Never leave a strip of background beside or below them.
+- `background` has the color or gradient of the design's own edge, so nothing else can show behind the artwork.
+- Only texts, icons, buttons and small panels keep an inner margin of 12 to 16 units.
+
 # Every button works
 - Everything that looks tappable, in every size, has its own top-level `button` layer over it with an action id from the catalog. A button in the main layout keeps the same action in each size that shows it.
 - Tap areas are at least 44 × 44 on Home Screen sizes, stay inside the canvas and don't overlap each other. List them after the layers they cover.
@@ -23,7 +30,7 @@ Cover all of these, and leave out only the main one: `small` 170 × 170, `medium
 Test every file before you give the answer. If you can run code, write a script and run it on the finished files; otherwise check each point by hand. For every widget and every size:
 1. The number of files matches the number of widgets you listed. Each file parses as JSON, is one object with `specVersion` 2, and has all the sizes above.
 2. Every layer type, property, binding, action, font family and icon is one from this message, spelled exactly.
-3. Every frame has x, y, w and h, is inside that size's canvas, and no two texts overlap.
+3. Every frame has x, y, w and h, is inside that size's canvas, and no two texts overlap. Edge artwork starts at 0 and ends exactly at the canvas width and height.
 4. Every tappable-looking element has its button, every button has a real action, and every `{{field.…}}` has its field.
 5. Draw each layout (rectangles and text at their frames, with sample values, both an empty and a full one) and compare the main one with the image. Fix clipped text, empty areas and wrong proportions.
 6. Read each state: 0% and 100%, playing and paused, day and night, a long song title.

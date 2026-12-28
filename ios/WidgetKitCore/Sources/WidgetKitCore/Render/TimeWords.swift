@@ -20,7 +20,7 @@ public enum TimeWords {
 
     /// "No rain in the next 2 hours", "Rain expected within 2 hours" or "Rain expected at 4 PM".
     static func rainNext(_ hours: [DataSnapshot.HourForecast], context: RenderContext) -> String {
-        func wet(_ hour: DataSnapshot.HourForecast) -> Bool { hour.rainChance >= 50 || hour.rain >= 0.2 }
+        func wet(_ hour: DataSnapshot.HourForecast) -> Bool { (hour.rainChance ?? 0) >= 50 || hour.rain >= 0.2 }
         if hours.prefix(2).contains(where: wet) {
             return context.isArabic ? "مطر متوقع خلال ساعتين" : "Rain expected within 2 hours"
         }

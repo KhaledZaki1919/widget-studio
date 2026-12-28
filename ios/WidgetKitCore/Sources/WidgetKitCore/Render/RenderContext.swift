@@ -23,10 +23,10 @@ public struct DataSnapshot: Sendable, Equatable {
         public var date: Date
         public var symbol: String
         public var temperature: Double
-        public var rainChance: Double
+        public var rainChance: Double?
         public var rain: Double
 
-        public init(date: Date, symbol: String, temperature: Double, rainChance: Double, rain: Double) {
+        public init(date: Date, symbol: String, temperature: Double, rainChance: Double?, rain: Double) {
             self.date = date
             self.symbol = symbol
             self.temperature = temperature

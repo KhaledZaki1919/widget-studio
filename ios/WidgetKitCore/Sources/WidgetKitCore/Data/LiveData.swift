@@ -71,6 +71,8 @@ public enum DataGap: String, Codable, Sendable {
 /// Everything real the renderer can use at one moment (ADR-016).
 public struct LiveInputs: Sendable {
     public var fallbackDate: Date?
+    /// A source was still on its way when the timeline was due (`Deadline`): reload soon.
+    public var isLate = false
     public var location: StoredLocation?
     public var weather: WeatherReport?
     public var health: Result<HealthSummary, HealthIssue>?

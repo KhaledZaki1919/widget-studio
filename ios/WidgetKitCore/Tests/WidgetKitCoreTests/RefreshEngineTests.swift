@@ -143,7 +143,7 @@ struct RefreshEngineTests {
             SpecTimeline.plan(for: try TemplateLibrary.load(id: id).get(), from: now)
         }
         let clock = try plan("mono.clock.digital").dates
-        #expect(clock.count == 240 && clock.first == now)
+        #expect(clock.count == 120 && clock.first == now)
         // Every later entry is on a minute, with none missing.
         #expect(zip(clock.dropFirst(), clock.dropFirst(2)).allSatisfy { $1.timeIntervalSince($0) == 60 })
         #expect(clock.dropFirst().allSatisfy { Int($0.timeIntervalSince1970) % 60 == 0 })
@@ -158,14 +158,14 @@ struct RefreshEngineTests {
         // A clock keeps time even when the design's own refresh says otherwise.
         var slow = try TemplateLibrary.load(id: "mono.clock.digital").get()
         slow.refresh = .hourly
-        #expect(SpecTimeline.plan(for: slow, from: now).dates.count == 240)
+        #expect(SpecTimeline.plan(for: slow, from: now).dates.count == 120)
         #expect(try plan("mono.battery.gauge").dates == [now])
     }
 
-    @Test func weatherReloadsTwiceAnHour() throws {
+    @Test func weatherReloadsHourly() throws {
         let spec = try TemplateLibrary.load(id: "mono.weather.temp").get()
         let now = Date.now
-        #expect(RefreshEngine.deadline(for: spec, now: now, planned: nil) == now.addingTimeInterval(1800))
+        #expect(RefreshEngine.deadline(for: spec, now: now, planned: nil) == now.addingTimeInterval(3600))
     }
 
     @Test(arguments: ["mono.tasks.small", "mono.battery.gauge", "mono.media.player", "mono.data.fx"])

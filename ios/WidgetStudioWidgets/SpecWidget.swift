@@ -253,7 +253,7 @@ struct TemplateProvider: TimelineProvider {
 }
 
 /// Entry dates and the next reload for a spec with live data: the spec's own refresh, at most an
-/// hour for data (weather is hourly), and right after the next prayer when it shows prayers.
+/// hour for data, and right after the next prayer when it shows prayers.
 enum LiveSchedule {
     static func make(for spec: WidgetSpec, inputs: LiveInputs, now: Date) -> (dates: [Date], reload: Date) {
         let schedule = SpecTimeline.plan(for: spec, from: now)
@@ -262,6 +262,8 @@ enum LiveSchedule {
         if groups.contains(.prayer), let next = LiveData.snapshot(inputs, now: now).prayer?.nextTime {
             reload = min(reload, next.addingTimeInterval(60))
         }
+        // ADR-051: something was still loading; come back for it.
+        if inputs.isLate { reload = min(reload, now.addingTimeInterval(180)) }
         // ADR-030: entries at the moments data is known to change (midnight, prayers, events, the timer's end),
         // so they show on time without spending a reload.
         // ADR-049: entries go on after the reload date. They used to stop there, so whenever iOS came late (it often

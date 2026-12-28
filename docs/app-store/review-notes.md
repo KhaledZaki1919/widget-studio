@@ -33,7 +33,7 @@ Thank you for reviewing Widget Studio.
 
 **Support screen.** Settings → About → Diagnostics shows permissions and storage status and can share a plain-text report. It doesn't unlock any feature.
 
-**Privacy.** No analytics, ads or tracking. Health data is read on the device only and never transmitted. Weather requests send coordinates rounded to about 1 km to Open-Meteo. Privacy policy: https://khaledzaki1919.github.io/widget-studio/privacy.html
+**Privacy.** No analytics, ads or tracking. Health data is read on the device only and never transmitted. Weather requests send coordinates rounded to about 1 km to MET Norway (free, CC BY 4.0, credited in the app). Privacy policy: https://khaledzaki1919.github.io/widget-studio/privacy.html
 
 Contact: khaled96960@gmail.com
 
@@ -44,5 +44,5 @@ Contact: khaled96960@gmail.com
 - [ ] The build comes from `ios/scripts/appstore.sh` on the Mac (developer mode + WS_APPSTORE: no check widget; ADR-040), and Diagnostics → App Group says Shared ✓ on a test install.
 - [ ] App Privacy answers entered from `privacy-label.md`.
 - [ ] Screenshots uploaded from `screenshots/ar` and `screenshots/en` (6.9").
-- [ ] Open-Meteo terms re-checked for commercial use (brief §2); the app is free.
+- [x] Weather source allowed in a paid app: MET Norway, CC BY 4.0 (ADR-051).
 - [ ] Credit or permission for the reference image's style is not needed: the app ships no part of it (ADR-019, history cleaned).

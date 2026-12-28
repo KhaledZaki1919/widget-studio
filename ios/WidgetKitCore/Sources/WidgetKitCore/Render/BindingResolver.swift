@@ -193,7 +193,8 @@ public struct BindingResolver {
             let short = localizedFormat("EEE")
             return .text(context.isArabic ? short : String(short.prefix(2)))
         case "weather.rainChance":
-            if let hours = upcoming, !hours.isEmpty { return number(hours.prefix(3).map(\.rainChance).max() ?? 0, digits: 0) }
+            // A source without chances shows "--", never 0 (ADR-051).
+            if let chance = upcoming?.prefix(3).compactMap(\.rainChance).max() { return number(chance, digits: 0) }
             return data.live[name]
         case "weather.rainNext":
             if let hours = upcoming, !hours.isEmpty { return .text(TimeWords.rainNext(hours, context: context)) }

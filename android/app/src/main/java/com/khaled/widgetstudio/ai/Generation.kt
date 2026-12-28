@@ -292,6 +292,7 @@ object AIWidgetParser {
             val made = if (version >= 2) cardSpec(obj["card"], family, options.wallpaperColor, colors) else null
             if (made != null) cardSpec = made else if (rawShape != "scallop") applyCard(card, obj, colors, options.wallpaperColor)
         }
+        val drawnCard = obj["card"]
         val notes = decorativeNotes(obj["wiring"])
         val inventory = (obj["inventory"] as? JsonArray)?.mapNotNull { it.str() } ?: emptyList()
         val wiring = (obj["wiring"] as? JsonArray)?.mapNotNull { item -> item["element"].str()?.let { AutoWire.WiringEntry(it, item["shows"].str()) } } ?: emptyList()
@@ -325,6 +326,7 @@ object AIWidgetParser {
         var result = spec.copy(layers = spec.layers.map { it.copy(frame = validator.clamped(it.frame, spec.family)) })
         var layout: LayoutRepair = LayoutRepair.Clean
         if (!enforceLayout) repaired(result).let { (s, l) -> result = s; layout = l }
+        if (options.mode == GenerationMode.RECREATE) result = AIEdgeFit.fit(result, AIEdgeFit.ownCanvas(drawnCard, result.family))
         if (notes.isNotEmpty()) result = result.copy(decorative = notes)
         // The post-pass may only add wiring: its result must still pass the AI rules (ADR-027).
         val wired = AutoWire.apply(result, inventory, wiring)
@@ -348,7 +350,7 @@ object AIWidgetParser {
         if (shape == "none") return null
         val aspect = (raw["aspect"] as? JsonPrimitive)?.content?.toDoubleOrNull()
         val own = family.width / family.height
-        if (shape == "roundedRect" && (aspect == null || kotlin.math.abs(aspect - own) / own < 0.08)) return null
+        if (shape == "roundedRect" && (aspect == null || kotlin.math.abs(aspect - own) / own < 0.12)) return null
         val card = linkedMapOf<String, JsonElement>("shape" to JsonPrimitive(shape), "outerColor" to JsonPrimitive("@outer"))
         if (aspect != null && aspect.isFinite() && aspect in 0.15..7.0) card["aspect"] = JsonPrimitive(Math.round(aspect * 100) / 100.0)
         for (key in listOf("cornerRadius", "orientation", "bumps")) raw[key]?.takeIf { it !is JsonNull }?.let { card[key] = it }

@@ -95,12 +95,12 @@ Scanning every large design without its file would need hosting: someone to pay 
 - [ ] App Store Connect → Trends: how many downloads became Pro, by country and plan.
 - [ ] Subscriptions → Retention: how many monthly and yearly members stayed.
 - [ ] Refunds, reviews and support mail: is five designs the wrong limit?
-- [ ] Costs: Apple's fee, and Open-Meteo's terms now that the app earns money.
+- [ ] Costs: Apple's fee. Weather is free (MET Norway, ADR-051); above 20 requests a second across all users it asks for a caching server.
 - [ ] Decide on the later prices. Keep existing subscribers on their price.
 
 ## Before publishing · قبل النشر
 - [ ] Merge to `main`, then open `/terms.html` and `/privacy.html`.
-- [ ] **Open-Meteo:** its free service is for non-commercial use. A paid app needs its paid plan or another source. · الطقس: الخدمة المجانية لغير التجاري، فلازم تتراجع قبل البيع.
+- [x] **Weather:** the iPhone app uses MET Norway, free and allowed in paid apps (ADR-051). · الطقس على آيفون بقى من MET Norway: مجاني ومسموح في التطبيقات المدفوعة.
 - [ ] Read the terms page yourself; it isn't legal advice.
 - [ ] Sandbox purchase, restore and a gift code on a real iPhone.
 

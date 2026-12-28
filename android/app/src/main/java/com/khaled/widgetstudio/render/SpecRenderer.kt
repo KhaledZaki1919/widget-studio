@@ -52,15 +52,28 @@ class SpecRenderer(context: Context) {
         val scale = min(width / spec.family.width, height / spec.family.height).toFloat()
         // ADR-029: layers live in the card's own canvas, placed where the card sits in the widget.
         val card = spec.cardFrame
-        val ox = (width - spec.family.width.toFloat() * scale) / 2 + (card.x * scale).toFloat()
-        val oy = (height - spec.family.height.toFloat() * scale) / 2 + (card.y * scale).toFloat()
+        var ox = (width - spec.family.width.toFloat() * scale) / 2 + (card.x * scale).toFloat()
+        var oy = (height - spec.family.height.toFloat() * scale) / 2 + (card.y * scale).toFloat()
+        // ADR-051: a layout without a card of its own reaches every edge (EdgeToEdge.swift).
+        val edges = edgeScale(spec, width.toFloat(), height.toFloat())
+        val across = edges?.first ?: scale
+        val down = edges?.second ?: scale
+        if (edges != null) {
+            ox = 0f
+            oy = 0f
+        }
         canvas.translate(ox, oy)
         val buttons = mutableListOf<HitArea>()
         for (layer in spec.layers) {
             if (layer.condition != null && !draw.resolver.isSatisfied(layer.condition)) continue
             val mirrored = context.isArabic && layer.mirror == true
             val frame = if (mirrored) layer.frame.mirrored(spec.canvasWidth) else layer.frame
-            val rect = RectF(frame.x.toFloat() * scale, frame.y.toFloat() * scale, (frame.x + frame.w).toFloat() * scale, (frame.y + frame.h).toFloat() * scale)
+            val rect = RectF(frame.x.toFloat() * across, frame.y.toFloat() * down, (frame.x + frame.w).toFloat() * across, (frame.y + frame.h).toFloat() * down)
+            if (edges != null && keepsShape(layer)) {
+                val (cx, cy) = rect.centerX() to rect.centerY()
+                val (hw, hh) = (frame.w * scale / 2).toFloat() to (frame.h * scale / 2).toFloat()
+                rect.set(cx - hw, cy - hh, cx + hw, cy + hh)
+            }
             val content = layer.content
             if (content is LayerContent.Button) {
                 buttons += HitArea(RectF(rect).apply { offset(ox, oy) }, content.action, content.arg?.let(draw.resolver::render))
@@ -69,6 +82,26 @@ class SpecRenderer(context: Context) {
             draw.layer(canvas, layer, rect, scale, mirrored)
         }
         return RenderResult(bitmap, buttons)
+    }
+}
+
+/** Scale of layer positions per axis when the layout fills the widget, else null: even and centered (EdgeToEdge.swift). */
+internal fun edgeScale(spec: WidgetSpec, width: Float, height: Float): Pair<Float, Float>? {
+    val fills = spec.card?.hasOuter != true && spec.background.outerColor == null &&
+        spec.canvasWidth == spec.family.width && spec.canvasHeight == spec.family.height
+    if (!fills || width <= 0f || height <= 0f) return null
+    val x = width / spec.canvasWidth.toFloat()
+    val y = height / spec.canvasHeight.toFloat()
+    return if (maxOf(x, y) / minOf(x, y) <= 1.15f) x to y else null
+}
+
+/** Shapes that would look wrong a few percent wider. */
+private fun keepsShape(layer: Layer): Boolean {
+    val shape = layer.content as? LayerContent.Shape ?: return false
+    return when (shape.kind) {
+        "star", "scallop", "sector", "semicircle", "quarter", "heart", "drop", "arrow", "cross" -> true
+        "polygon" -> (shape.points?.size ?: 0) < 3
+        else -> false
     }
 }
 

@@ -29,6 +29,10 @@ public struct SpecView: View {
             // ADR-029: layers live in the card's own canvas, placed where the card sits in the widget.
             let card = spec.cardFrame
             let canvas = spec.canvas
+            // ADR-051: a layout without a card of its own reaches every edge, whatever the phone's proportions.
+            let edges = spec.edgeScale(in: proxy.size)
+            let across = edges?.width ?? scale
+            let down = edges?.height ?? scale
             let resolver = BindingResolver(spec: spec, context: context)
             ZStack {
                 if drawsBackground {
@@ -40,14 +44,14 @@ public struct SpecView: View {
                             let mirrored = context.isArabic && layer.mirror == true
                             let frame = mirrored ? layer.frame.mirrored(canvasWidth: canvas.width) : layer.frame
                             LayerView(layer: layer, resolver: resolver, scale: scale, mirrored: mirrored)
-                                .frame(width: frame.w * scale, height: frame.h * scale)
+                                .frame(width: frame.w * (layer.keepsShape ? scale : across), height: frame.h * (layer.keepsShape ? scale : down))
                                 .modifier(LayerRotation(degrees: layer.rotation.flatMap(resolver.number)))
                                 .opacity(layer.opacity ?? 1)
-                                .position(x: (frame.x + frame.w / 2) * scale, y: (frame.y + frame.h / 2) * scale)
+                                .position(x: (frame.x + frame.w / 2) * across, y: (frame.y + frame.h / 2) * down)
                         }
                     }
                 }
-                .frame(width: canvas.width * scale, height: canvas.height * scale)
+                .frame(width: canvas.width * across, height: canvas.height * down)
                 .offset(x: (card.x + card.w / 2 - family.width / 2) * scale, y: (card.y + card.h / 2 - family.height / 2) * scale)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)

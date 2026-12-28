@@ -13,7 +13,7 @@ public enum RefreshEngine {
         if external || !groups.isDisjoint(with: [.device, .health, .tasks, .media, .audio, .system, .calendar, .reminders]) {
             next = min(next, now.addingTimeInterval(900))
         } else if !groups.isDisjoint(with: [.weather, .location, .prayer]) {
-            next = min(next, now.addingTimeInterval(groups.contains(.weather) ? 1800 : 3600))
+            next = min(next, now.addingTimeInterval(3600))
         }
         return next
     }

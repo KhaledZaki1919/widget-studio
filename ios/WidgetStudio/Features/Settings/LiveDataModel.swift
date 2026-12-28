@@ -6,7 +6,7 @@ import WidgetKit
 import WidgetKitCore
 
 /// The app's real data for previews (ADR-016), from the same providers the widget uses: location,
-/// Open-Meteo (same cache format), prayer times, HealthKit, battery, and the app's own counter and
+/// MET Norway (same cache format), prayer times, HealthKit, battery, and the app's own counter and
 /// stopwatch. It also owns the settings and records its own `SourceStatus` ("app-status").
 @MainActor
 @Observable
@@ -194,8 +194,8 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
                 updates[.weather] = .init(ok: true, detail: "cached", updated: cached.fetched, checked: now)
             } else {
                 do {
-                    let report = try await OpenMeteo.fetch(latitude: location.latitude, longitude: location.longitude,
-                                                           unit: settings.temperatureUnit, now: now)
+                    let report = try await MetNorway.fetch(latitude: location.latitude, longitude: location.longitude,
+                                                           unit: settings.temperatureUnit, previous: inputs.weather, now: now)
                     guard isLocationAllowed else { return }
                     let latestReport = cache.publish(report, WeatherReport.cacheName, by: \.fetched)
                     inputs.weather = latestReport.isFresh(now: .now, latitude: location.latitude,
@@ -204,7 +204,7 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
                     await RefreshEngine.changed([.weather], reason: "weather fetched")
                 } catch {
                     if inputs.weather?.isFresh(now: now, latitude: location.latitude, longitude: location.longitude,
-                                               unit: settings.temperatureUnit, maximumAge: 21600) != true { inputs.weather = nil }
+                                               unit: settings.temperatureUnit, maximumAge: WeatherReport.usableAge) != true { inputs.weather = nil }
                     updates[.weather] = .init(ok: inputs.weather != nil, detail: "fetch failed", updated: inputs.weather?.fetched,
                                               checked: now)
                 }

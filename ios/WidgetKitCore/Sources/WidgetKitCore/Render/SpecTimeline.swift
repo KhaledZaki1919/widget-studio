@@ -4,7 +4,9 @@ import Foundation
 public enum SpecTimeline {
     /// Minutes of clock entries kept ready (ADR-049). WidgetKit treats a reload date as a wish and can be late by hours;
     /// the clock runs on these entries until it comes. A photo is drawn into every entry, so photo designs keep fewer.
-    static let clockMinutes = 240
+    /// Every entry is drawn before the widget shows anything, and again for each size and icon style, so there are
+    /// two hours and not four, with an earlier reload (ADR-051).
+    static let clockMinutes = 120
     static let photoClockMinutes = 60
     /// Hours of weather and day/night entries kept ready.
     static let hoursAhead = 12
@@ -36,8 +38,8 @@ public enum SpecTimeline {
             let hasPhoto = spec.allLayers.contains { if case .image = $0.content { true } else { false } }
             let start = calendar.dateInterval(of: .minute, for: now)?.start ?? now
             for minute in 1..<(hasPhoto ? photoClockMinutes : clockMinutes) { dates.insert(start.addingTimeInterval(Double(minute) * 60)) }
-            // With fewer entries the reload comes earlier, so a late one still finds the clock running.
-            if hasPhoto { reload = start.addingTimeInterval(45 * 60) }
+            // The reload comes well before the last entry, so a late one still finds the clock running.
+            reload = start.addingTimeInterval(45 * 60)
         }
         let names = DataRequirements.bindingNames(in: spec).map { $0.trimmingCharacters(in: .whitespaces) }
         if DataRequirements.groups(for: spec).contains(.weather) || names.contains("time.isDay") || names.contains("day.progress") {

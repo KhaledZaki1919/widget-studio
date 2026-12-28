@@ -1,6 +1,6 @@
 import Foundation
 
-/// A weather report from Open-Meteo (no API key; brief §2), as cached (ADR-016).
+/// A weather report from MET Norway (`MetNorway`, no API key; ADR-051), as cached (ADR-016).
 public struct WeatherReport: Codable, Sendable, Equatable {
     public struct Day: Codable, Sendable, Equatable {
         /// "yyyy-MM-dd" in the report's time zone.
@@ -36,14 +36,17 @@ public struct WeatherReport: Codable, Sendable, Equatable {
         public var time: String
         public var code: Int
         public var temperature: Double
-        public var rainChance: Double
+        /// Percent; nil where the source gives none (MET Norway has it for the Nordic countries only).
+        public var rainChance: Double?
         public var rain: Double
         public var isDay: Bool
     }
 
-    public static let cacheName = "weather"
-    /// Refreshed about twice an hour (ADR-049); a little early so the half-hourly timeline reload fetches.
-    public static let maxAge: TimeInterval = 25 * 60
+    public static let cacheName = "weather-met"
+    /// Refreshed hourly (ADR-051): the forecast has a value for every hour, so entries stay right in between.
+    public static let maxAge: TimeInterval = 55 * 60
+    /// How old a report may be and still be shown while a new one is on its way, or offline.
+    public static let usableAge: TimeInterval = 6 * 3600
 
     /// Fresh enough for `now` at this place and unit (moved less than 5 km).
     public func isFresh(now: Date, latitude lat: Double, longitude lon: Double, unit wanted: AppSettings.TemperatureUnit, maximumAge: TimeInterval = WeatherReport.maxAge) -> Bool {
@@ -124,139 +127,7 @@ public struct WeatherReport: Codable, Sendable, Equatable {
     }
 }
 
-/// Open-Meteo forecast API: current temperature and code, 7 days of code, high and low.
-public enum OpenMeteo {
-    public static func url(latitude: Double, longitude: Double, unit: AppSettings.TemperatureUnit) -> URL? {
-        var components = URLComponents(string: "https://api.open-meteo.com/v1/forecast")
-        components?.queryItems = [
-            URLQueryItem(name: "latitude", value: String(format: "%.2f", latitude)),
-            URLQueryItem(name: "longitude", value: String(format: "%.2f", longitude)),
-            URLQueryItem(name: "current", value: "temperature_2m,weather_code,is_day,relative_humidity_2m,apparent_temperature,wind_speed_10m,uv_index"),
-            // ADR-029: the next hours (icons, temperatures, rain).
-            URLQueryItem(name: "hourly", value: "temperature_2m,weather_code,precipitation_probability,precipitation,is_day"),
-            URLQueryItem(name: "forecast_hours", value: "30"),
-            URLQueryItem(name: "daily", value: "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset"),
-            URLQueryItem(name: "timezone", value: "auto"),
-            URLQueryItem(name: "forecast_days", value: "7"),
-            URLQueryItem(name: "temperature_unit", value: unit.rawValue),
-        ]
-        return components?.url
-    }
-
-    public enum Failure: Error, Equatable {
-        case badURL
-        case http(Int)
-        case unreadable
-    }
-
-    struct Response: Decodable {
-        struct Current: Decodable {
-            let temperature: Double
-            let weatherCode: Int
-            let isDay: Int?
-            let humidity: Double?
-            let feelsLike: Double?
-            let wind: Double?
-            let uv: Double?
-
-            enum CodingKeys: String, CodingKey {
-                case temperature = "temperature_2m", weatherCode = "weather_code", isDay = "is_day",
-                     humidity = "relative_humidity_2m", feelsLike = "apparent_temperature", wind = "wind_speed_10m", uv = "uv_index"
-            }
-        }
-
-        struct Hourly: Decodable {
-            let time: [String]
-            let temperature: [Double?]
-            let weatherCode: [Int?]
-            let rainChance: [Double?]?
-            let rain: [Double?]?
-            let isDay: [Int?]?
-
-            enum CodingKeys: String, CodingKey {
-                case time, temperature = "temperature_2m", weatherCode = "weather_code", rainChance = "precipitation_probability",
-                     rain = "precipitation", isDay = "is_day"
-            }
-        }
-
-        struct Daily: Decodable {
-            let time: [String]
-            let weatherCode: [Int]
-            let high: [Double?]
-            let low: [Double?]
-            let sunrise: [String]?
-            let sunset: [String]?
-
-            enum CodingKeys: String, CodingKey {
-                case time, weatherCode = "weather_code", high = "temperature_2m_max", low = "temperature_2m_min", sunrise, sunset
-            }
-        }
-
-        let timezone: String?
-        let current: Current
-        let daily: Daily
-        let hourly: Hourly?
-    }
-
-    public static func parse(_ data: Data, fetched: Date, latitude: Double, longitude: Double,
-                             unit: AppSettings.TemperatureUnit) throws -> WeatherReport {
-        guard let response = try? JSONDecoder().decode(Response.self, from: data) else { throw Failure.unreadable }
-        let daily = response.daily
-        let count = min(daily.time.count, daily.weatherCode.count, daily.high.count, daily.low.count)
-        let days = (0..<count).compactMap { index -> WeatherReport.Day? in
-            guard let high = daily.high[index], let low = daily.low[index] else { return nil }
-            return WeatherReport.Day(date: daily.time[index], code: daily.weatherCode[index], high: high, low: low)
-        }
-        var report = WeatherReport(
-            fetched: fetched, latitude: latitude, longitude: longitude, unit: unit,
-            timeZone: response.timezone ?? TimeZone.current.identifier,
-            temperature: response.current.temperature, code: response.current.weatherCode,
-            isDay: (response.current.isDay ?? 1) == 1, days: days, humidity: response.current.humidity, wind: response.current.wind,
-            feelsLike: response.current.feelsLike, sunrise: daily.sunrise, sunset: daily.sunset
-        )
-        report.uv = response.current.uv
-        if let hourly = response.hourly {
-            report.hours = hourly.time.indices.compactMap { index -> WeatherReport.Hour? in
-                guard index < hourly.temperature.count, let temperature = hourly.temperature[index],
-                      index < hourly.weatherCode.count, let code = hourly.weatherCode[index] else { return nil }
-                return WeatherReport.Hour(time: hourly.time[index], code: code, temperature: temperature,
-                                          rainChance: hourly.rainChance?[safe: index].flatMap { $0 } ?? 0,
-                                          rain: hourly.rain?[safe: index].flatMap { $0 } ?? 0,
-                                          isDay: (hourly.isDay?[safe: index].flatMap { $0 } ?? 1) == 1)
-            }
-        }
-        return report
-    }
-
-    /// The current European AQI (Open-Meteo air quality, no key), or nil.
-    public static func airQuality(latitude: Double, longitude: Double, session: URLSession = .shared) async -> Double? {
-        let text = String(format: "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.2f&longitude=%.2f&current=european_aqi",
-                          latitude, longitude)
-        guard let url = URL(string: text), let result = try? await session.data(from: url),
-              case .object(let root)? = try? JSONDecoder().decode(JSONValue.self, from: result.0),
-              case .object(let current)? = root["current"] else { return nil }
-        switch current["european_aqi"] {
-        case .int(let value)?: return Double(value)
-        case .number(let value)?: return value
-        default: return nil
-        }
-    }
-
-    /// Downloads a report (15 s timeout: a widget timeline has little time).
-    public static func fetch(latitude: Double, longitude: Double, unit: AppSettings.TemperatureUnit,
-                             session: URLSession = .shared, now: Date = .now) async throws -> WeatherReport {
-        guard let url = url(latitude: latitude, longitude: longitude, unit: unit) else { throw Failure.badURL }
-        var request = URLRequest(url: url, timeoutInterval: 15)
-        request.setValue("WidgetStudio/1.0 (iOS widget)", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await session.data(for: request)
-        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { throw Failure.http(http.statusCode) }
-        var report = try parse(data, fetched: now, latitude: latitude, longitude: longitude, unit: unit)
-        report.aqi = await airQuality(latitude: latitude, longitude: longitude, session: session)
-        return report
-    }
-}
-
-/// WMO weather interpretation codes (Open-Meteo) → whitelisted SF Symbol and ar/en text.
+/// WMO weather interpretation codes → whitelisted SF Symbol and ar/en text.
 public enum WeatherCode {
     public static func describe(_ code: Int, isDay: Bool) -> (symbol: String, text: LocalizedText) {
         switch code {

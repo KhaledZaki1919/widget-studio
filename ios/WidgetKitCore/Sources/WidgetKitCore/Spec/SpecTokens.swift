@@ -34,7 +34,11 @@ extension WidgetSpec {
     /// set). Tokens appear only as whole JSON string values, so a JSON round trip is exact.
     /// `overrides` (token name → hex, e.g. a design's accent) win over the theme's values.
     public func resolvingTokens(theme: SpecTheme? = nil, overrides: [String: String] = [:]) -> WidgetSpec {
-        let theme = theme ?? self.theme
+        // The Lock Screen tints by brightness (ADR-031), so dark text all but disappears there: always the dark theme,
+        // which draws in white, whatever Light or a palette says (ADR-051).
+        let theme = family.isLockScreen ? .dark : theme ?? self.theme
+        let overrides = family.isLockScreen ? [:] : overrides
+        if let known = Self.resolved.value(of: self, theme: theme, overrides: overrides) { return known }
         guard var json = (try? JSONEncoder().encode(self)).flatMap({ String(data: $0, encoding: .utf8) }) else { return self }
         for name in SpecTokens.names {
             let override = overrides[name].flatMap { HexColor.parse($0) == nil ? nil : $0 }
@@ -44,8 +48,12 @@ extension WidgetSpec {
         }
         guard var resolved = try? JSONDecoder().decode(WidgetSpec.self, from: Data(json.utf8)) else { return self }
         resolved.theme = theme
+        Self.resolved.store(resolved, of: self, theme: theme, overrides: overrides)
         return resolved
     }
+
+    /// A timeline draws one spec up to 120 times, twice per entry; encoding it each time was most of the wait (ADR-051).
+    private static let resolved = ResolvedSpecs()
 }
 
 /// A parsed layer `when` condition (ADR-011).
@@ -123,4 +131,31 @@ public struct SpecExpression: Sendable, Equatable {
     }
 
     public var bindings: [String] { groups.flatMap { $0.map(\.binding) } }
+}
+
+/// The last few specs with their tokens resolved.
+private final class ResolvedSpecs: @unchecked Sendable {
+    private struct Entry {
+        let spec: WidgetSpec
+        let theme: SpecTheme
+        let overrides: [String: String]
+        let result: WidgetSpec
+    }
+
+    private let lock = NSLock()
+    private var entries: [Entry] = []
+
+    func value(of spec: WidgetSpec, theme: SpecTheme, overrides: [String: String]) -> WidgetSpec? {
+        lock.lock()
+        let known = entries
+        lock.unlock()
+        return known.first { $0.theme == theme && $0.overrides == overrides && $0.spec == spec }?.result
+    }
+
+    func store(_ result: WidgetSpec, of spec: WidgetSpec, theme: SpecTheme, overrides: [String: String]) {
+        lock.lock()
+        defer { lock.unlock() }
+        entries.insert(Entry(spec: spec, theme: theme, overrides: overrides, result: result), at: 0)
+        if entries.count > 6 { entries.removeLast() }
+    }
 }
