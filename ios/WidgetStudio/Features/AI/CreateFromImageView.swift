@@ -15,6 +15,13 @@ struct CreateFromImageView: View {
     @Environment(ProStore.self) private var pro
     @State private var upgrade: UpgradeRequest?
     @State private var showExternal = false
+    /// Switched off from the dashboard (ADR-053).
+    @State private var pausedFeature: RemoteFeature?
+    private func isPaused(_ feature: RemoteFeature) -> Bool {
+        guard !RemoteModel.shared.controls.isOn(feature) else { return false }
+        pausedFeature = feature
+        return true
+    }
     /// Crop step (ADR-024): the widgets found in `picked`, the chosen crop and its card shape.
     @State private var detected: [DetectedWidget] = []
     @State private var crop: CGRect?
@@ -75,10 +82,13 @@ struct CreateFromImageView: View {
                         }
                     }
                     .paywall($upgrade)
+                    .pausedAlert($pausedFeature)
                     .navigationDestination(isPresented: $showExternal) {
-                        ExternalAIView(size: options.size) { design, layout in
-                            showExternal = false
-                            phase = .imported(design: design, layout: layout)
+                        FeatureGate(feature: .externalAI, isSheet: false) {
+                            ExternalAIView(size: options.size) { design, layout in
+                                showExternal = false
+                                phase = .imported(design: design, layout: layout)
+                            }
                         }
                     }
             }
@@ -384,6 +394,7 @@ extension CreateFromImageView {
     }
 
     private func startBatch(_ widgets: [DetectedWidget]) {
+        guard !isPaused(.aiCreation) else { return }
         settings = AISettings.load()
         guard service.hasKey else {
             phase = .failed(.noKey)
@@ -501,6 +512,7 @@ extension CreateFromImageView {
 
     /// Checks the key and the consent for this provider, then generates.
     private func start() {
+        guard !isPaused(.aiCreation) else { return }
         settings = AISettings.load()
         guard service.hasKey else {
             phase = .failed(.noKey)

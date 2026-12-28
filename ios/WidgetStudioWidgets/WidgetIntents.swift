@@ -156,6 +156,7 @@ struct MediaControlIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        guard RemoteControls.current().isOn(.music) else { return .result() }
         let done = await MediaControl.send(command)
         WidgetLog.add("intent \(command) \(done ? "sent" : "not allowed")")
         if done {

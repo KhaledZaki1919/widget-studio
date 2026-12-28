@@ -44,7 +44,7 @@ final class DesignsModel {
     @ObservationIgnored var membership: @MainActor () -> Membership = { .unknown }
 
     /// What Free and Pro allow now, with the designs on disk rather than the ones on screen.
-    var access: FeatureAccess { FeatureAccess(membership: membership(), activeDesigns: store.designs().count) }
+    var access: FeatureAccess { FeatureAccess(membership: membership(), activeDesigns: store.designs().count, terms: RemoteModel.shared.controls.terms) }
 
     private func require(_ decision: AccessDecision) throws {
         guard decision == .allow else { throw AccessDenied(decision) }
@@ -62,7 +62,7 @@ final class DesignsModel {
         let access = access
         if store.design(id: design.id) == nil {
             // The template it was opened from in this app, or an unchanged Pro drawing.
-            let isPremium = TemplateCatalog.current.access(design.templateID) == .pro || TemplateCatalog.isProtected(design)
+            let isPremium = (RemoteModel.shared.controls.access(design.templateID) == .pro) || TemplateCatalog.isProtected(design)
             let decision = access.newDesigns(premium: isPremium)
             if decision != .allow { return decision }
         }
@@ -88,6 +88,8 @@ final class DesignsModel {
     @discardableResult
     func add(_ candidates: [ImportCandidate], isArchive: Bool = false, isRecovery: Bool = false) throws -> [SavedDesign] {
         guard !candidates.isEmpty else { return [] }
+        // The user's own backup always comes back (ADR-053).
+        guard isRecovery || RemoteModel.shared.controls.isOn(.widgetImport) else { throw FeaturePaused() }
         let access = access
         try require(importDecision(candidates, isArchive: isArchive, isRecovery: isRecovery))
         var names = Set(designs.map(\.name))
@@ -134,6 +136,7 @@ final class DesignsModel {
 
     /// Several designs in one file for someone else (Pro), each cleaned like a single share.
     func bundleFile(_ list: [SavedDesign], includePhotos: Bool) throws -> URL {
+        guard RemoteModel.shared.controls.isOn(.widgetExport) else { throw FeaturePaused() }
         try require(access.sharing(count: list.count))
         let options = ShareSanitizer.Options(includePhotos: includePhotos)
         var photos: [String: Data] = [:]
@@ -210,6 +213,9 @@ final class DesignsModel {
         AppReloads.all("designs changed")
     }
 }
+
+/// The dashboard switched the feature off (ADR-053). Nothing was written.
+struct FeaturePaused: Error {}
 
 /// Which tab is showing; Save in the editor switches to My widgets.
 @MainActor

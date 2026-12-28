@@ -1,0 +1,15 @@
+{
+  "name": "widget-studio-admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync-spec.mjs",
+    "test": "node scripts/sync-spec.mjs && node --test test/config.test.js test/templates.test.js",
+    "test:emulator": "node --test --test-concurrency=1 test/rules.emulator.js test/service.emulator.js",
+    "emulators": "node scripts/sync-spec.mjs && firebase emulators:start --config firebase.emulators.json --project demo-widget-studio"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.5.1"
+  }
+}

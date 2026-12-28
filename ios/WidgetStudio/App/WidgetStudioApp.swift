@@ -75,7 +75,10 @@ struct WidgetStudioApp: App {
             RootView()
                 .environment(pro)
                 .environment(designs)
-                .onAppear { designs.membership = { pro.membership } }
+                .onAppear {
+                    designs.membership = { pro.membership }
+                    RemoteModel.shared.start()
+                }
                 .environment(appState)
                 .environment(live)
                 .environment(tasks)
@@ -94,6 +97,7 @@ struct WidgetStudioApp: App {
                     if phase == .active {
                         Task { await live.refresh() }
                         Task { await pro.refresh() }
+                        RemoteModel.shared.refresh()
                     }
                     // ADR-030: whatever changed in the app shows on the home screen the user returns to.
                     if phase == .background { AppReloads.all("app went to the background") }

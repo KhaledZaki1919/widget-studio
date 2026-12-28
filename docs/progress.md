@@ -1,3 +1,6 @@
+# Progress: remote configuration and dashboard (ADR-053), 2026-12-28
+- Written, local commits only; details and what is verified: `docs/remote/report.md`. Swift not compiled yet (waiting for the owner to say build).
+
 # Progress: brief + sharing (ADR-047), 2026-12-25
 - Done on iOS and tested on the simulator; the Kotlin twins are written. Android's spec, design and AI code compiled on the Mac and passed 152 logic checks (auto-wire vectors, imports, sharing); its screens and the Gradle suite haven't been built.
 - Not verified: the live AI eval on prompt v11, and everything that needs a phone (battery against the status bar, taps, opening a shared file from WhatsApp).

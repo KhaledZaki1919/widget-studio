@@ -131,7 +131,9 @@ struct EditorView: View {
                 }
             }
             .paywall($upgrade)
-            .sheet(item: $sharing) { ShareDesignView(design: $0.design, photo: $0.photo, language: RenderContext.preferredLanguage) }
+            .sheet(item: $sharing) { draft in
+                FeatureGate(feature: .widgetExport) { ShareDesignView(design: draft.design, photo: draft.photo, language: RenderContext.preferredLanguage) }
+            }
             .sheet(isPresented: $showsWallpaper) { WallpaperBackgroundView(model: model) }
             .onChange(of: model.photoItem) { _, item in
                 if let item { Task { await model.loadPhoto(item) } }

@@ -901,6 +901,23 @@
           }
         }
       }
+    },
+    "widget.gap.paused": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مصدر هذه البيانات متوقف مؤقتًا. تصميمك محفوظ كما هو."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This data source is paused for now. Your design is unchanged."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

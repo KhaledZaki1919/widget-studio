@@ -10,6 +10,9 @@ struct BulkRequest: Identifiable, Hashable {
     /// The photo that came inside the scanned picture.
     var scannedImage: Data?
 
+    /// Only backups made by this app: they are read even while importing is switched off (ADR-053).
+    var isBackup: Bool { !urls.isEmpty && text == nil && scanned == nil && urls.allSatisfy { $0.pathExtension.lowercased() == DesignSharing.backupExtension } }
+
     static func == (left: BulkRequest, right: BulkRequest) -> Bool { left.id == right.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
@@ -85,11 +88,15 @@ struct ImportView: View {
     @State private var saveFailed = false
     @State private var upgrade: UpgradeRequest?
     @State private var fixCopied = false
+    /// Importing is switched off and this isn't the user's own backup.
+    @State private var isPaused = false
     private let language = RenderContext.preferredLanguage
 
     var body: some View {
         Group {
-            if let review {
+            if isPaused {
+                if case .paused(let message) = RemoteModel.shared.controls.status(.widgetImport) { FeaturePausedView(message: message) } else { FeaturePausedView(message: nil) }
+            } else if let review {
                 List {
                     if isFinished { finished(review) } else if let only = review.candidates.first, review.candidates.count == 1, !review.isRecovery {
                         single(only, review)
@@ -98,7 +105,7 @@ struct ImportView: View {
                     }
                     problems(review)
                 }
-                .safeAreaInset(edge: .bottom) { if !isFinished, !review.candidates.isEmpty { importBar(review) } }
+                .safeAreaInset(edge: .bottom) { if !isPaused, !isFinished, !review.candidates.isEmpty { importBar(review) } }
             } else {
                 progress
             }
@@ -120,7 +127,7 @@ struct ImportView: View {
             Button("import.full.manage") { manage() }.accessibilityIdentifier("ax.import.manage")
             Button("pro.upgrade") { upgrade = UpgradeRequest(.designLimit, resume: commit) }.accessibilityIdentifier("ax.import.upgrade")
             Button("common.cancel", role: .cancel) {}
-        } message: { Text("import.full.body \(FeatureAccess.freeDesigns)") }
+        } message: { Text("import.full.body \(designs.access.terms.freeDesigns)") }
         .alert("import.saveFailed", isPresented: $saveFailed) { Button("common.ok", role: .cancel) {} }
     }
 
@@ -137,6 +144,11 @@ struct ImportView: View {
     }
 
     private func load(retrying names: Set<String>? = nil) async {
+        let isOn = RemoteModel.shared.controls.isOn(.widgetImport)
+        guard isOn || request.isBackup else {
+            isPaused = true
+            return
+        }
         let (request, saved, store, language) = (request, designs.designs, designs.store, language)
         review = nil
         let work = Task.detached(priority: .userInitiated) {
@@ -145,8 +157,10 @@ struct ImportView: View {
             }
         }
         working = work
-        review = await work.value
+        let made = await work.value
         working = nil
+        isPaused = !isOn && !made.isRecovery
+        review = made
     }
 
     // MARK: Before the tap

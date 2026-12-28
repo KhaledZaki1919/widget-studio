@@ -31,8 +31,12 @@ public enum WidgetPicker {
             Item(id: "design:\($0.id)", name: .plain($0.name), category: $0.spec.category, family: $0.spec.layout(for: size).family, isDesign: true)
         }
         // Pro collections are listed only for members; a widget that already shows one keeps drawing it (`resolve`).
-        let pro = MembershipSnapshot.read(store.location)?.allowsPro() == true ? TemplateCatalog.proTemplates.filter { $0.fits(in: size) } : []
-        let specs = templates ?? TemplateLibrary.fitting(size) + pro
+        let isPro = MembershipSnapshot.read(store.location)?.allowsPro() == true
+        // ADR-053: with the dashboard's templates, without what it hides or pauses.
+        let controls = RemoteControls.current()
+        let more = (TemplateCatalog.proTemplates + RemoteLibrary.templates(location: store.location))
+            .filter { $0.fits(in: size) && (isPro || controls.access($0.id) == .free) }
+        let specs = templates ?? (TemplateLibrary.fitting(size) + more).filter(controls.offers)
         let library = specs.map {
             Item(id: "template:\($0.id)", name: $0.name, category: $0.category, family: $0.layout(for: size).family, isDesign: false)
         }

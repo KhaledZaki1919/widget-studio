@@ -349,6 +349,8 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
             // ADR-037: the design's own layout for this size, when it has one.
             return PickEntry(date: date, spec: design.spec.layout(for: size), design: design, image: design.imageFile.flatMap(store.image(named:)),
                              problem: nil, appearance: appearance)
+        case .template(let spec) where RemoteControls.current().isDisabled(spec.id):
+            return PickEntry(date: date, spec: nil, design: nil, image: nil, problem: PausedTemplate.message, appearance: appearance)
         case .template(let spec) where WidgetPicker.compatible(spec, with: size):
             return PickEntry(date: date, spec: spec.layout(for: size), design: nil, image: nil, problem: nil, appearance: appearance)
         default:

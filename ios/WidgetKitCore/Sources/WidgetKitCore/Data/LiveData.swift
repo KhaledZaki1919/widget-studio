@@ -66,6 +66,8 @@ public enum DataGap: String, Codable, Sendable {
     case noBattery
     /// Reminders access isn't granted, and tasks live there on iOS.
     case noTasks
+    /// The source is switched off for now from the dashboard (ADR-053).
+    case paused
 }
 
 /// Everything real the renderer can use at one moment (ADR-016).
@@ -73,6 +75,8 @@ public struct LiveInputs: Sendable {
     public var fallbackDate: Date?
     /// A source was still on its way when the timeline was due (`Deadline`): reload soon.
     public var isLate = false
+    /// Sources the dashboard switched off.
+    public var paused: Set<Bindings.Group> = []
     public var location: StoredLocation?
     public var weather: WeatherReport?
     public var health: Result<HealthSummary, HealthIssue>?
@@ -167,6 +171,8 @@ public enum LiveData {
     /// The first group the spec needs that has no real data, if any.
     public static func gap(for spec: WidgetSpec, _ inputs: LiveInputs) -> DataGap? {
         let groups = DataRequirements.groups(for: spec)
+        // Without music the design still draws, with "--"; a widget made of weather or health data has nothing to show.
+        if !groups.isDisjoint(with: inputs.paused.intersection([.weather, .health])) { return .paused }
         if !groups.isDisjoint(with: [.weather, .prayer, .location]), inputs.location == nil { return .noLocation }
         if groups.contains(.weather), inputs.weather == nil { return .noWeather }
         if groups.contains(.health) {

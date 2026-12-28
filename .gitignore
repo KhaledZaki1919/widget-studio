@@ -28,3 +28,12 @@ private-eval-out/
 AuthKey_*
 .env
 .env.*
+
+# Dashboard and backend (ADR-053): generated from the app's schemas, installed packages, the owner's project id.
+admin/functions/spec/
+admin/node_modules/
+admin/functions/node_modules/
+admin/.firebaserc
+admin/.firebase/
+*-debug.log
+admin/firebase.emulators.json

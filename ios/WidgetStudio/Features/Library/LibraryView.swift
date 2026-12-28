@@ -21,18 +21,23 @@ struct LibraryView: View {
     }
     @State private var query = ""
     private let catalog = TemplateLibrary.all() + TemplateCatalog.proTemplates
+    private var controls: RemoteControls { RemoteModel.shared.controls }
     private var templates: [WidgetSpec] {
-        catalog.filter { spec in
+        (catalog + RemoteModel.shared.templates).filter { spec in
+            guard controls.offers(spec) else { return false }
             if let family = appState.creationFamily, !spec.fits(in: family) { return false }
-            return plan == .all || (TemplateCatalog.current.access(spec.id) == .pro) == (plan == .pro)
+            return plan == .all || isPro(spec) == (plan == .pro)
         }
     }
-    private func isPro(_ spec: WidgetSpec) -> Bool { TemplateCatalog.current.access(spec.id) == .pro }
+    private func isPro(_ spec: WidgetSpec) -> Bool { controls.access(spec.id) == .pro }
+    /// In a Pro collection's row, whether or not it is open to everyone now.
+    private func isCollected(_ spec: WidgetSpec) -> Bool { TemplateCatalog.current.access(spec.id) == .pro }
     private let language = RenderContext.preferredLanguage
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                RemoteNotices()
                 if query.isEmpty { createCard }
                 DestinationPicker(family: Binding(get: { appState.creationFamily }, set: { appState.creationFamily = $0 }))
                     .padding(.horizontal, 16)
@@ -53,6 +58,8 @@ struct LibraryView: View {
                     grid(filtered)
                     if filtered.isEmpty { ContentUnavailableView("library.none", systemImage: "square.grid.2x2") }
                 } else {
+                    picks("control.featured", controls.configuration.templates.featured, id: "featured")
+                    picks("control.recommended", controls.configuration.templates.recommended, id: "recommended")
                     let rows = visibleCategories
                     if let first = rows.first { row(first) }
                     if plan != .free { proSection }
@@ -77,8 +84,21 @@ struct LibraryView: View {
 
     private var filtered: [WidgetSpec] {
         templates.filter { spec in
-            if let topic { return TemplateCatalog.current.topics(spec.id).contains(topic) }
+            if let topic { return controls.topics(spec.id).contains(topic) }
             return spec.category == category
+        }
+    }
+
+    /// The owner's picks, in their order (ADR-053).
+    @ViewBuilder private func picks(_ title: LocalizedStringKey, _ ids: [String], id: String) -> some View {
+        let items = ids.compactMap { id in templates.first { $0.id == id } }
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(title).font(.title3.weight(.bold)).padding(.horizontal, 16)
+                cards(items)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("ax.library.\(id)")
         }
     }
 
@@ -161,11 +181,11 @@ struct LibraryView: View {
     // MARK: Categories
 
     private var visibleCategories: [SpecCategory] {
-        SpecCategory.allCases.filter { item in templates.contains { $0.category == item && !isPro($0) } }
+        SpecCategory.allCases.filter { item in templates.contains { $0.category == item && !isCollected($0) } }
     }
 
     private var visibleTopics: [GalleryTopic] {
-        let used = Set(templates.flatMap { TemplateCatalog.current.topics($0.id) })
+        let used = Set(templates.flatMap { controls.topics($0.id) })
         return GalleryTopic.allCases.filter { used.contains($0) || topic == $0 }
     }
 
@@ -201,7 +221,7 @@ struct LibraryView: View {
 
     /// A category as a titled row of cards that scrolls sideways, with "See all".
     private func row(_ category: SpecCategory) -> some View {
-        let items = templates.filter { $0.category == category && !isPro($0) }
+        let items = templates.filter { $0.category == category && !isCollected($0) }
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Label {

@@ -1,0 +1,9 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "libraryIndexes", "fieldPath": "json", "indexes": [] },
+    { "collectionGroup": "templateBlobs", "fieldPath": "json", "indexes": [] },
+    { "collectionGroup": "contents", "fieldPath": "json", "indexes": [] },
+    { "collectionGroup": "items", "fieldPath": "thumbnail", "indexes": [] }
+  ]
+}

@@ -37,6 +37,9 @@ settings:
 packages:
   WidgetKitCore:
     path: WidgetKitCore
+  # Firebase Remote Config, app target only (ADR-053).
+  RemoteConfigKit:
+    path: RemoteConfigKit
 
 targets:
   WidgetStudio:
@@ -50,6 +53,8 @@ targets:
     dependencies:
       - package: WidgetKitCore
         product: WidgetKitCore
+      - package: RemoteConfigKit
+        product: RemoteConfigKit
       - target: WidgetStudioWidgets
       - sdk: HealthKit.framework
     entitlements:
@@ -130,6 +135,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.khaled.widgetstudio
         PROVISIONING_PROFILE_SPECIFIER: "$(WS_APP_PROFILE)"
+        # Firebase registers its parts from Objective-C categories, which the linker drops without this.
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
 

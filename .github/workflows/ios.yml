@@ -9,9 +9,9 @@ name: iOS
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "docs/**", "admin/**", ".github/workflows/admin.yml"]
   pull_request:
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "docs/**", "admin/**", ".github/workflows/admin.yml"]
   workflow_dispatch:
     inputs:
       mode:

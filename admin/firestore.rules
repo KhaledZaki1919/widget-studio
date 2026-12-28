@@ -1,0 +1,20 @@
+rules_version = '2';
+
+// ADR-053. Clients never write, and never read anything but what was published for the app.
+// The dashboard goes through the `admin` function, which checks the administrator on the server.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Published lists and template files: public by name, never listable.
+    match /libraryIndexes/{id} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+    match /templateBlobs/{sha} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

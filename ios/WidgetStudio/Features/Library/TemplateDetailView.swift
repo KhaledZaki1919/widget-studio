@@ -11,7 +11,7 @@ struct TemplateDetailView: View {
     @State private var customizing: SavedDesign?
     @Environment(ProStore.self) private var pro
     @State private var upgrade: UpgradeRequest?
-    private var isLocked: Bool { TemplateCatalog.current.access(spec.id) == .pro && !pro.membership.isPro }
+    private var isLocked: Bool { RemoteModel.shared.controls.access(spec.id) == .pro && !pro.membership.isPro }
     private let language = RenderContext.preferredLanguage
 
     init(spec: WidgetSpec) {
@@ -131,7 +131,7 @@ struct TemplateDetailView: View {
                 }
             }
             Spacer()
-            if TemplateCatalog.current.access(spec.id) == .pro { ProBadge() }
+            if RemoteModel.shared.controls.access(spec.id) == .pro { ProBadge() }
             SizeBadges(families: sizes)
         }
     }

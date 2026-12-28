@@ -21,6 +21,15 @@ struct DiagnosticsView: View {
             }
             #endif
             dataSection
+            Section("control.diag") {
+                let remote = RemoteModel.shared
+                LabeledContent { Text(verbatim: "\(remote.environment) · \(remote.controls.configuration.revision)") } label: { Text("control.diag.revision") }
+                LabeledContent { Text(verbatim: remote.lastResult) } label: { Text("control.diag.result") }
+                LabeledContent { Text(verbatim: "\(remote.templates.count)") } label: { Text("control.diag.templates") }
+                ForEach(RemoteLibrary.refused().sorted { $0.key < $1.key }, id: \.key) { id, reason in
+                    Text(verbatim: id + ": " + reason).font(.caption2.monospaced())
+                }
+            }
             buildSection
             ForEach(model.signings, id: \.name) { signing in
                 signingSection(signing)

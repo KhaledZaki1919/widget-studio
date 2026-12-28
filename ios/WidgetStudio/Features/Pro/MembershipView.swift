@@ -72,7 +72,7 @@ struct MembershipView: View {
                         Text("pro.member.pro.detail")
                     } else if membership.isKnown {
                         let access = pro.access(activeDesigns: designs.designs.count)
-                        Text("pro.member.count \(designs.designs.count) \(FeatureAccess.freeDesigns)")
+                        Text("pro.member.count \(designs.designs.count) \(access.terms.freeDesigns)")
                         Text("pro.member.remaining \(access.remaining)")
                     }
                 }

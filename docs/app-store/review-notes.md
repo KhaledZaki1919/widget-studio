@@ -10,7 +10,7 @@ Thank you for reviewing Widget Studio.
 
 **Sharing and QR.** My widgets → a design → Share Widget makes a design file and a picture with a QR code. Create → Import Widget via QR reads it with the camera, from Photos or from the file. A code holds a design only: never code to run, a link to open or a purchase.
 
-**No login.** The app has no account and no server. Everything works offline except the weather and the optional "Create from image" feature.
+**No login.** The app has no account. It reads its settings and additional template files (JSON data, checked and drawn by the app's own renderer) from Firebase; nothing it downloads is code, and it works without that connection. Everything works offline except the weather and the optional "Create from image" feature.
 
 **How to see the app's main function**
 1. Open the app → Gallery → tap any template → Customize → Save. The design appears in "My widgets". Every template has its own layout for small, medium and large; the editor switches between them at the top.

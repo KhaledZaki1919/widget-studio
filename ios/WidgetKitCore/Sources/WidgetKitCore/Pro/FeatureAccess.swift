@@ -30,24 +30,30 @@ public struct FeatureAccess: Sendable, Equatable {
 
     public let membership: Membership
     public let activeDesigns: Int
+    /// The owner's changes to the Free plan (ADR-053).
+    public let terms: AccessTerms
 
-    public init(membership: Membership, activeDesigns: Int) {
+    public init(membership: Membership, activeDesigns: Int, terms: AccessTerms = .standard) {
         self.membership = membership
         self.activeDesigns = activeDesigns
+        self.terms = terms
     }
 
     public var isPro: Bool { membership.isPro }
-    public var remaining: Int { max(0, Self.freeDesigns - activeDesigns) }
+    public var remaining: Int { max(0, terms.freeDesigns - activeDesigns) }
     /// The cap the store enforces when it writes; nil is no cap.
-    public var designLimit: Int? { isPro ? nil : Self.freeDesigns }
+    public var designLimit: Int? { isPro ? nil : terms.freeDesigns }
 
     private func needsPro(_ reason: UpgradeReason) -> AccessDecision {
-        isPro ? .allow : membership.isKnown ? .upgrade(reason) : .loading
+        isPro || terms.open.contains(reason) ? .allow : membership.isKnown ? .upgrade(reason) : .loading
     }
 
     /// New designs: `premium` for an unchanged design of a Pro collection.
     public func newDesigns(_ count: Int = 1, premium: Bool = false) -> AccessDecision {
-        if premium { return needsPro(.premiumDesign) }
+        if premium {
+            let decision = needsPro(.premiumDesign)
+            if decision != .allow || isPro { return decision }
+        }
         return count <= remaining ? .allow : needsPro(.designLimit)
     }
 
@@ -64,7 +70,7 @@ public struct FeatureAccess: Sendable, Equatable {
     public func style(_ tools: Set<ProTool>) -> AccessDecision { tools.isEmpty ? .allow : needsPro(.advancedStyle) }
 
     public func template(_ access: TemplateAccess) -> AccessDecision {
-        access == .free || isPro ? .allow : .preview(.premiumDesign)
+        access == .free || isPro || terms.open.contains(.premiumDesign) ? .allow : .preview(.premiumDesign)
     }
 
     /// Placing a saved design on the Home or Lock Screen is free; it only needs the shared container.

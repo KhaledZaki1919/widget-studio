@@ -9,10 +9,16 @@ import WidgetKitCore
 /// outcome goes to `SourceStatus` (the large check widget shows it) and to `WidgetLog`.
 enum WidgetData {
     /// Inputs for a spec that reads `groups`, fetching what's missing or stale.
-    static func inputs(for groups: Set<Bindings.Group>, tickers: [String] = [], feeds: [String] = [], now: Date = .now) async -> LiveInputs {
+    static func inputs(for wanted: Set<Bindings.Group>, tickers wantedTickers: [String] = [], feeds wantedFeeds: [String] = [], now: Date = .now) async -> LiveInputs {
+        // ADR-053: a paused source isn't asked at all.
+        let controls = RemoteControls.current()
+        let groups = wanted.subtracting(controls.pausedGroups)
+        let tickers = controls.isOn(.markets) ? wantedTickers : []
+        let feeds = controls.isOn(.feeds) ? wantedFeeds : []
         let cache = DataCache()
         let settings = AppSettings.load(cache)
         var inputs = LiveInputs(settings: settings)
+        inputs.paused = controls.pausedGroups
         // Independent reads overlap a location fix and weather request. Empty
         // inputs must never trigger network, HealthKit, or cache writes.
         // Every wait has a limit (ADR-051): iOS shows gray bars until the timeline is here.
@@ -109,7 +115,8 @@ enum WidgetData {
                           weather: cache.read(WeatherReport.self, WeatherReport.cacheName),
                           health: health.map { .success($0) }, counter: CounterState.load(cache),
                           stopwatch: StopwatchState.load(cache), timer: TimerState.load(cache), settings: AppSettings.load(cache))
-        let groups = DataRequirements.groups(for: spec)
+        inputs.paused = RemoteControls.current().pausedGroups
+        let groups = DataRequirements.groups(for: spec).subtracting(inputs.paused)
         inputs.device = await DeviceData.read(groups: groups, language: RenderContext.preferredLanguage)
         inputs.battery = inputs.device.battery?.level
         if let place = inputs.location, !(0..<86400).contains(Date.now.timeIntervalSince(place.updated)) {

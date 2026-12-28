@@ -23,6 +23,9 @@ struct LiveActivityView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            if !RemoteModel.shared.controls.isOn(.liveActivity) {
+                Section { Label { Text(verbatim: RemoteModel.shared.controls.pausedText(.liveActivity)) } icon: { Image(systemName: "pause.circle") } }
+            }
             Section {
                 Picker("live.kind", selection: $kind) {
                     Text("live.kind.timer").tag(StudioActivityKind.timer)
@@ -52,7 +55,7 @@ struct LiveActivityView: View {
                 TextField("live.title", text: $title)
                     .accessibilityIdentifier("ax.live.title")
                 Button("live.start", action: start)
-                    .disabled(kind == .prayer && live.snapshot(now: .now).prayer == nil)
+                    .disabled(!RemoteModel.shared.controls.isOn(.liveActivity) || kind == .prayer && live.snapshot(now: .now).prayer == nil)
                     .accessibilityIdentifier("ax.live.start")
             } footer: {
                 Text("live.footer")

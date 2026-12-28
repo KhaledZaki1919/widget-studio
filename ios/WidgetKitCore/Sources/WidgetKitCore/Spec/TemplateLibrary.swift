@@ -46,6 +46,7 @@ public enum TemplateLibrary {
     /// Loads and validates only `Templates/<id>.json`: what a widget timeline needs, without
     /// decoding the other 27 templates (ADR-012).
     public static func load(id: String) -> Result<WidgetSpec, SpecIssues> {
+        if RemoteLibrary.isRemote(id) { return RemoteLibrary.load(id: id) }
         guard SpecValidatorID.isValid(id),
               let url = url(id: id) else {
             return .failure(SpecIssues([SpecIssue("", "template \(id) is not in the library")]))

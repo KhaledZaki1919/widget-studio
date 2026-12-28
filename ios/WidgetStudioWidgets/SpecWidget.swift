@@ -238,6 +238,8 @@ struct TemplateProvider: TimelineProvider {
     /// Loads only this template, in the layout for the widget's size (ADR-037); failures become `problem`.
     func entry(date: Date, family: WidgetFamily) -> TemplateEntry {
         switch TemplateLibrary.load(id: templateID) {
+        case .success where RemoteControls.current().isDisabled(templateID):
+            return TemplateEntry(date: date, templateID: templateID, spec: nil, problem: PausedTemplate.message)
         case .success(let spec):
             let layout = SpecFamily(family).map { spec.layout(for: $0) } ?? spec.layout(for: spec.family)
             return TemplateEntry(date: date, templateID: templateID, spec: layout, problem: nil)
@@ -249,6 +251,15 @@ struct TemplateProvider: TimelineProvider {
     /// "free 23.4 MB" (the extension's remaining memory budget).
     static func memory() -> String {
         String(format: "free %.1f MB", Double(os_proc_available_memory()) / 1_048_576)
+    }
+}
+
+/// A template the dashboard switched off (ADR-053): a sentence instead of a drawing that may fail.
+enum PausedTemplate {
+    static var message: String {
+        RenderContext.preferredLanguage.hasPrefix("ar")
+            ? "هذا القالب متوقف مؤقتًا. تصاميمك المحفوظة كما هي."
+            : "This template is paused for now. Your saved designs are unchanged."
     }
 }
 
@@ -351,6 +362,7 @@ struct DataGapView: View {
         case .noHealth: "heart.text.square"
         case .noBattery: "battery.0"
         case .noTasks: "checklist"
+        case .paused: "pause.circle"
         }
     }
 
@@ -361,6 +373,7 @@ struct DataGapView: View {
         case .noHealth: "widget.gap.noHealth"
         case .noBattery: "widget.gap.noBattery"
         case .noTasks: "widget.gap.noTasks"
+        case .paused: "widget.gap.paused"
         }
     }
 }

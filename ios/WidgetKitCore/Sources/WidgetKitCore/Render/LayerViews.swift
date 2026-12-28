@@ -439,6 +439,8 @@ struct ButtonLayerView: View {
         if let custom, let button = custom(layer.action, layer.arg.map(resolver.render)) {
             button
         } else if let name = ShortcutLinks.fallback(action: layer.action.rawValue, argument: layer.arg.map(resolver.render)),
+                  // Paused from the dashboard (ADR-053): the tap opens the app, which says so.
+                  RemoteControls.current().isOn(.shortcuts),
                   let destination = TileSetupState.load().destination(for: name) {
             Link(destination: destination) { Color.clear.contentShape(Rectangle()) }
         } else if let url = actionURL {

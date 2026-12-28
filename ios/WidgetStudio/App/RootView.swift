@@ -17,6 +17,27 @@ struct RootView: View {
     @State private var showCamera = false
     @State private var showTorch = false
     @Environment(TilesModel.self) private var tiles
+    @Environment(ProStore.self) private var pro
+    @Environment(\.scenePhase) private var scenePhase
+    /// ADR-053: a critical update and the optional launch offer, each at most once per launch.
+    @State private var criticalUpdate: CriticalUpdate?
+    @State private var sawCriticalUpdate = false
+    @State private var offer: UpgradeRequest?
+
+    private struct CriticalUpdate: Identifiable {
+        let id: String
+    }
+
+    private func showNotices() {
+        guard !appState.isShowingOnboarding, scenePhase == .active else { return }
+        if case .critical(let version)? = RemoteModel.shared.controls.updateNotice {
+            guard !sawCriticalUpdate else { return }
+            sawCriticalUpdate = true
+            criticalUpdate = CriticalUpdate(id: version)
+        } else if offer == nil, !appState.isCreatingFromImage, !appState.isImportingQR, RemoteModel.shared.shouldOfferPro(to: pro.membership) {
+            offer = UpgradeRequest(.general)
+        }
+    }
 
     private func handle(_ outcome: WidgetActions.Outcome) {
         switch outcome {
@@ -32,6 +53,10 @@ struct RootView: View {
     }
 
     private func requestMusicAccess(_ command: String) {
+        guard RemoteModel.shared.controls.isOn(.music) else {
+            actionHint = RemoteModel.shared.controls.pausedText(.music)
+            return
+        }
         Task { @MainActor in
             if MPMediaLibrary.authorizationStatus() == .notDetermined {
                 await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
@@ -93,8 +118,10 @@ struct RootView: View {
             OnboardingView(permissionsOnly: appState.onboardingPermissionsOnly, onFinish: appState.finishOnboarding)
         }
         .sheet(isPresented: $appState.isCreatingFromImage) {
-            CreateFromImageView()
-                .interactiveDismissDisabled()
+            // With both ways of making one switched off there is nothing to open; otherwise the screen says which is.
+            FeatureGate(feature: RemoteModel.shared.controls.isOn(.externalAI) ? .externalAI : .aiCreation) {
+                CreateFromImageView().interactiveDismissDisabled()
+            }
         }
         .sheet(isPresented: $showQibla) {
             NavigationStack {
@@ -106,7 +133,12 @@ struct RootView: View {
                     }
             }
         }
-        .sheet(isPresented: $appState.isImportingQR) { QRImportView() }
+        .sheet(isPresented: $appState.isImportingQR) { FeatureGate(feature: .widgetImport) { QRImportView() } }
+        .sheet(item: $criticalUpdate) { CriticalUpdateView(version: $0.id) }
+        .paywall($offer)
+        .onChange(of: scenePhase, initial: true) { _, _ in showNotices() }
+        .onChange(of: RemoteModel.shared.controls.configuration.revision) { _, _ in showNotices() }
+        .onChange(of: pro.membership.isKnown) { _, _ in showNotices() }
         .fullScreenCover(isPresented: $showCamera) { CameraView().ignoresSafeArea() }
         .sheet(isPresented: $showTorch) { TorchView().presentationDetents([.medium]) }
         .sheet(item: $tiles.request) { request in
@@ -185,6 +217,7 @@ enum WidgetActions {
             return .hint(capability.hintText(language: language, platform: .ios))
         }
         if let name = ShortcutLinks.fallback(action: id, argument: arg) {
+            guard RemoteModel.shared.controls.isOn(.shortcuts) else { return .hint(RemoteModel.shared.controls.pausedText(.shortcuts)) }
             if tiles.status(name) != .ready, let direct = DirectActions.action(shortcutName: name).flatMap({ Capabilities.action($0) }) {
                 return openInApp(direct, argument: "", language: language, later: later)
             }

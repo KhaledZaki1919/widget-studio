@@ -14,7 +14,13 @@ if [ -n "$files" ]; then
   exit 1
 fi
 
-hits="$(git ls-files -z | grep -zv '^scripts/secret-scan.sh$' | xargs -0 grep -nIE "$PATTERN" -- 2>/dev/null || true)"
+# Firebase's app file holds a public client identifier in the form of a Google key (ADR-053): allowed in this one file
+# only, and everything else in it is still scanned. Access is decided by the rules and the backend, not by this key.
+FIREBASE='ios/WidgetStudio/Resources/GoogleService-Info.plist'
+hits="$(git ls-files -z | grep -zvxF -e 'scripts/secret-scan.sh' -e "$FIREBASE" | xargs -0 grep -nIE "$PATTERN" -- 2>/dev/null || true)"
+if git ls-files --error-unmatch "$FIREBASE" >/dev/null 2>&1; then
+  hits+="$(grep -nIE "${PATTERN/AIza[0-9A-Za-z_-]\{35\}|/}" "$FIREBASE" | sed "s|^|$FIREBASE:|" || true)"
+fi
 if [ -n "$hits" ]; then
   echo "Secret scan failed. Possible secrets (file:line):" >&2
   cut -d: -f1,2 <<<"$hits" >&2

@@ -32,6 +32,7 @@ struct MyWidgetsView: View {
     @State private var confirmingMany = false
     /// Files, a folder or pasted designs (ADR-027).
     @State private var bulk: BulkRequest?
+    @State private var pausedFeature: RemoteFeature?
     private let language = RenderContext.preferredLanguage
 
     private func takePendingBulk() {
@@ -50,6 +51,10 @@ struct MyWidgetsView: View {
     private func shareSelection() {
         if picked.count == 1 {
             sharing = picked.first
+            return
+        }
+        guard RemoteModel.shared.controls.isOn(.widgetExport) else {
+            pausedFeature = .widgetExport
             return
         }
         Task {
@@ -220,6 +225,7 @@ struct MyWidgetsView: View {
         .onChange(of: appState.pendingBulk) { _, _ in takePendingBulk() }
         .navigationDestination(item: $bulk) { ImportView(request: $0) }
         .paywall($upgrade)
+        .pausedAlert($pausedFeature)
         .onChange(of: appState.waitingImport) { _, waiting in
             // Making room for an import: the list, ready to select.
             guard waiting != nil else { return }
@@ -236,7 +242,7 @@ struct MyWidgetsView: View {
             EditorView(design: design, isNew: false)
         }
         .sheet(item: $sharing) { design in
-            ShareDesignView(design: design, photo: designs.imageData(for: design), language: language)
+            FeatureGate(feature: .widgetExport) { ShareDesignView(design: design, photo: designs.imageData(for: design), language: language) }
         }
         .alert("mywidgets.rename.title", isPresented: renameBinding) {
             TextField("mywidgets.rename.placeholder", text: $newName)

@@ -82,7 +82,7 @@ final class ProStore {
     /// The membership now; temporary rights end at their verified time even offline.
     var membership: Membership { verified.current() }
 
-    func access(activeDesigns: Int) -> FeatureAccess { FeatureAccess(membership: membership, activeDesigns: activeDesigns) }
+    func access(activeDesigns: Int) -> FeatureAccess { FeatureAccess(membership: membership, activeDesigns: activeDesigns, terms: RemoteModel.shared.controls.terms) }
 
     /// Waits for StoreKit's first answer, so a member never sees a paywall flash.
     func ready() async {

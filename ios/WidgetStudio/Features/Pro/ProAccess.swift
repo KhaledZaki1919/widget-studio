@@ -44,8 +44,10 @@ private struct PaywallPresenter: ViewModifier {
             pending = nil
             if pro.membership.isPro { resume?() }
         }, content: { request in
-            PaywallView(reason: request.reason)
-                .onAppear { pending = request.resume }
+            FeatureGate(feature: .purchases) {
+                PaywallView(reason: request.reason)
+                    .onAppear { pending = request.resume }
+            }
         })
     }
 }

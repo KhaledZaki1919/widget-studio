@@ -57,7 +57,7 @@ final class TilesModel {
     }
 
     func run(_ name: String) {
-        guard let url = state.destination(for: name) else { return }
+        guard RemoteModel.shared.controls.isOn(.shortcuts), let url = state.destination(for: name) else { return }
         change { $0.recordRun(name) }
         UIApplication.shared.open(url, options: [:]) { [weak self] opened in
             guard let self, !opened, self.state.destination(for: name) == url else { return }

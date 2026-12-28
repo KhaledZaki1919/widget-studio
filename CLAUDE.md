@@ -1,6 +1,6 @@
 # CLAUDE.md — Widget Studio
 
-Home-screen widget builder for iOS 17+ (native Swift / SwiftUI) and Android (Kotlin, Compose, Glance; M7, ADR-025). Arabic default (RTL) + English. Every widget is a **spec JSON + optional user image**, drawn by one renderer shared by the app preview and the widget. Templates are bundled; an optional AI flow uses the user's own key (BYOK). No backend, no accounts, no analytics. App Store later.
+Home-screen widget builder for iOS 17+ (native Swift / SwiftUI) and Android (Kotlin, Compose, Glance; M7, ADR-025). Arabic default (RTL) + English. Every widget is a **spec JSON + optional user image**, drawn by one renderer shared by the app preview and the widget. Templates are bundled; an optional AI flow uses the user's own key (BYOK). No user accounts, no analytics. iOS reads its remote configuration and published templates from Firebase (ADR-053); the only backend is the owner's dashboard in `admin/`.
 
 **Install method (owner, every build since M0):** every IPA is installed with **Fast Store**, a paid signing store that re-signs the app and the widget extension with its own certificate and profile. No Sideloadly. The store decides bundle IDs, team, profile and entitlements (the App Group was not granted in the M0 or M2 tests), so never assume the compiled values at runtime (ADR-004) and check Diagnostics → Signing when a capability fails.
 
@@ -46,6 +46,8 @@ Enforced as a system, never by special cases:
 | `site/` | Privacy policy and support pages (ar/en), deployed to GitHub Pages by `pages.yml` (ADR-020) |
 
 **Pro and sharing (ADR-048):** `WidgetKitCore/Pro/` (`ProCatalog` ids, `Membership` rules, `FeatureAccess` = the one Free/Pro policy), `Resources/Collections/` (Pro templates and `catalog.json`, the only source of template access), `Designs/ProStyle`, `ShareSanitizer`, `WidgetQR` (WS1, WS2, WSP1, WSF1), `DesignPicture` (the design file inside the PNG, ADR-050), `ImportCandidate`, `QRCodeImage`; app: `Features/Pro/` (`ProStore` = StoreKit, `PaywallView`, `MembershipView`), `Features/QR/` (`QRImportView`, `QRScanner`, `ImportView` = the one import screen), `Sharing/ShareCard`. Owner guide and test report: `docs/pro/`.
+
+**Remote configuration (ADR-053):** `WidgetKitCore/Remote/` (`RemoteConfiguration` = the document and its rules, `RemoteControls` = the answers, `RemoteConfigStore` = last good one, `RemoteLibrary` = published templates), `ios/RemoteConfigKit/` (the only code that knows Firebase; app target only), `Features/Remote/` (`RemoteModel`, `FeatureGate`, notices), `admin/` (backend, Firestore rules, dashboard, tests; `npm test`, `npm run test:emulator`), owner guide `docs/remote/setup.md`. A new switch = a case in `RemoteFeature` and in `admin/functions/lib/config.js` and `web/labels.js`, a gate on the screen and where it runs. Never let it grant or revoke Pro, delete data or block saved widgets. A rule change goes into both languages and `Fixtures/RemoteConfig/vectors.json`.
 
 ## Environment
 - **Mac (ADR-046, preferred by the owner since 2026-12-22):** tests run on the local simulator and uploads go through `ios/scripts/upload-from-mac.sh` (no questions asked; then `ios/scripts/testflight-status.sh`; steps in `docs/app-store/upload-from-mac.md`). Never print, commit or store passwords or signing files. Don't use GitHub Actions for iOS unless asked.

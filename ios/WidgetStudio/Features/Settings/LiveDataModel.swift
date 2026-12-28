@@ -81,7 +81,7 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
         guard eventTask == nil else { return }
         eventTask = Task {
             try? await Task.sleep(for: .milliseconds(120))
-            let groups = pending
+            let groups = pending.subtracting(RemoteModel.shared.controls.pausedGroups)
             pending.removeAll()
             eventTask = nil
             // A battery or track change must never block on EventKit or a network path.
@@ -106,7 +106,7 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
     private func updateDevice(_ changes: Set<Bindings.Group>) async {
         generation += 1
         let token = generation
-        let device = await DeviceData.read(groups: [.device, .media, .audio, .system, .calendar, .reminders, .tasks],
+        let device = await DeviceData.read(groups: Set<Bindings.Group>([.device, .media, .audio, .system, .calendar, .reminders, .tasks]).subtracting(RemoteModel.shared.controls.pausedGroups),
                                            language: RenderContext.preferredLanguage)
         guard token == generation else { return }
         let extras = inputs.device.live.filter { $0.key.hasPrefix("stock.") || $0.key.hasPrefix("feed.") }
@@ -156,8 +156,9 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
         let feeds = FeedData.urls(in: spec, fieldValues: fieldValues)
         guard !tickers.isEmpty || !feeds.isEmpty else { return }
         var live: [String: BindingResolver.Value] = [:]
-        if !tickers.isEmpty { live.merge(MarketData.values(await MarketData.refresh(tickers, cache: cache))) { _, new in new } }
-        if !feeds.isEmpty { live.merge(FeedData.values(await FeedData.refresh(feeds, cache: cache))) { _, new in new } }
+        let controls = RemoteModel.shared.controls
+        if !tickers.isEmpty, controls.isOn(.markets) { live.merge(MarketData.values(await MarketData.refresh(tickers, cache: cache))) { _, new in new } }
+        if !feeds.isEmpty, controls.isOn(.feeds) { live.merge(FeedData.values(await FeedData.refresh(feeds, cache: cache))) { _, new in new } }
         inputs.device.live.merge(live) { _, new in new }
     }
 
@@ -189,7 +190,10 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
 
         if let location = inputs.location {
             updates[.prayer] = .init(ok: true, detail: "computed (\(settings.prayerMethod))", updated: now, checked: now)
-            if let cached = inputs.weather,
+            if !RemoteModel.shared.controls.isOn(.weather) {
+                inputs.weather = nil
+                updates[.weather] = .init(ok: false, detail: "paused", updated: nil, checked: now)
+            } else if let cached = inputs.weather,
                cached.isFresh(now: now, latitude: location.latitude, longitude: location.longitude, unit: settings.temperatureUnit) {
                 updates[.weather] = .init(ok: true, detail: "cached", updated: cached.fetched, checked: now)
             } else {
@@ -214,7 +218,9 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
             updates[.weather] = .init(ok: false, detail: "no location", updated: nil, checked: now)
         }
 
-        let health = await HealthReader.read(now: now)
+        // Paused from the dashboard (ADR-053): Health isn't asked.
+        var health: Result<HealthSummary, HealthIssue> = .failure(.unavailable)
+        if RemoteModel.shared.controls.isOn(.health) { health = await HealthReader.read(now: now) }
         inputs.health = health
         switch health {
         case .success(let summary):
