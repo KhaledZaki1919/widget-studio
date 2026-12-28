@@ -309,13 +309,43 @@ jobs:
           sleep 20
           xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
           RUN=$(ls build/Products/*.xctestrun)
-          xcodebuild test-without-building \
-            -xctestrun "$RUN" \
-            -destination "id=$UDID" \
-            ${{ matrix.select }} \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1500 \
-            -resultBundlePath build/TestResults.xcresult \
-            > build/test.log 2>&1 || status=$?
+          # The matrix already isolates each UI suite. Avoid additional simulator clones
+          # competing for the accessibility service on the Intel runner.
+          parallel=()
+          if [[ "${{ matrix.part }}" == ui-* ]]; then
+            parallel=(-parallel-testing-enabled NO)
+          fi
+          run_tests() {
+            xcodebuild test-without-building \
+              -xctestrun "$RUN" \
+              -destination "id=$UDID" \
+              "${parallel[@]}" \
+              ${{ matrix.select }} \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1500 \
+              -resultBundlePath build/TestResults.xcresult \
+              > build/test.log 2>&1
+          }
+          status=0
+          run_tests || status=$?
+          # Retry once only if the runner failed before executing any test case.
+          # Do not retry or suppress ordinary assertions or functional test failures.
+          if [[ "$status" != 0 && "${{ matrix.part }}" == ui-* ]] &&
+             grep -qiE 'test runner failed to initialize.*(Accessibility|UI testing)|Timed out while loading Accessibility' build/test.log &&
+             ! grep -qE 'Test Case .* started' build/test.log; then
+            echo "::warning::Simulator accessibility failed before tests started; restarting once."
+            mv build/test.log build/test-first-attempt.log
+            if [ -d build/TestResults.xcresult ]; then
+              mv build/TestResults.xcresult build/TestResults-first-attempt.xcresult
+            fi
+            xcrun simctl shutdown "$UDID" || true
+            xcrun simctl boot "$UDID"
+            xcrun simctl bootstatus "$UDID"
+            xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
+            sleep 20
+            xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
+            status=0
+            run_tests || status=$?
+          fi
           # The names and times, also of a test that never ended.
           grep -E "Test [Cc]ase.*(started|passed|failed|skipped)|✘|Test run with|error:|exceeded" build/test.log | tail -150
           exit "${status:-0}"
@@ -342,6 +372,17 @@ jobs:
           path: ios/build/snapshots
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Upload simulator startup retry diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimulatorRetry-${{ matrix.part }}
+          path: |
+            ios/build/test-first-attempt.log
+            ios/build/TestResults-first-attempt.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload test results
         if: failure()
