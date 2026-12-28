@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "ipa = tests, then the IPA and TestFlight; full = app and UI tests only; testflight = only the upload, for a commit a full run already passed; repair = only the large QR share and two membership screens"
+        description: "ipa = tests, then the IPA and TestFlight; full = app and UI tests only; testflight = only the upload, for a commit a full run already passed; repair = only what failed last: the share sheet test and the developer compile"
         type: choice
         options: [ipa, full, testflight, repair]
         default: ipa
@@ -115,7 +115,7 @@ jobs:
 
   developer:
     name: Compile developer mode (Simulator)
-    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
+    if: inputs.mode != 'testflight'
     runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
@@ -274,7 +274,7 @@ jobs:
         # Swift Testing: select whole suites. A single test's name is matched differently by each Xcode, and a wrong one runs
         # nothing without an error; `require` names the tests that must have run and passed (ADR-056).
         include: >-
-          ${{ fromJSON(inputs.mode == 'repair' && '[{"part":"app","select":"-only-testing:WidgetStudioTests/ShareAndRestoreTests","minTests":10,"require":"aLargeDesignTravelsInThePictureAlone"},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests/testMembershipBoth -only-testing:WidgetStudioUITests/ProUITests/testMembershipFree","minTests":2,"require":"testMembershipBoth testMembershipFree"}]' || '[{"part":"app","select":"-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests","minTests":4,"require":"aLargeDesignTravelsInThePictureAlone"},{"part":"ui-smoke","select":"-only-testing:WidgetStudioUITests/SmokeUITests","minTests":4,"require":""},{"part":"ui-rest","select":"-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests","minTests":4,"require":""},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway","minTests":4,"require":"testMembershipBoth testMembershipFree testShareSheetShowsTheCard"}]') }}
+          ${{ fromJSON(inputs.mode == 'repair' && '[{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests/testShareSheetShowsTheCard","minTests":1,"require":"testShareSheetShowsTheCard"}]' || '[{"part":"app","select":"-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests","minTests":4,"require":"aLargeDesignTravelsInThePictureAlone"},{"part":"ui-smoke","select":"-only-testing:WidgetStudioUITests/SmokeUITests","minTests":4,"require":""},{"part":"ui-rest","select":"-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests","minTests":4,"require":""},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway","minTests":4,"require":"testMembershipBoth testMembershipFree testShareSheetShowsTheCard"}]') }}
     steps:
       - uses: actions/checkout@v4
 
