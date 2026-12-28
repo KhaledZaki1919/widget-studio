@@ -53,28 +53,42 @@ public enum QRCodeImage {
         #endif
         try? VNImageRequestHandler(cgImage: image).perform([request])
         var texts = (request.results ?? []).compactMap(\.payloadStringValue)
-        if texts.isEmpty {
-            let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
-            texts = (detector?.features(in: CIImage(cgImage: image)) ?? []).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
-        }
+        if texts.isEmpty { texts = readCoreImage(image) }
         return texts.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
     }
 
-    /// The same, looking closer when a picture with several codes didn't give all of its parts at once.
+    private static func readCoreImage(_ image: CGImage) -> [String] {
+        let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
+        return (detector?.features(in: CIImage(cgImage: image)) ?? []).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+    }
+
+    /// Look closer if the first pass finds no QR codes, or only part of a multipart design.
     public static func readAll(_ image: CGImage) -> [String] {
         var texts = read(image)
-        guard WidgetQR.joined(texts).missing != nil else { return texts }
-        // Overlapping tiles: each code is whole in at least one.
+        func needsRecovery() -> Bool { texts.isEmpty || WidgetQR.joined(texts).missing != nil }
+        func append(_ recovered: [String]) {
+            for text in recovered where !texts.contains(text) { texts.append(text) }
+        }
+
+        // Vision and Core Image can recognize different parts in the same picture.
+        if !texts.isEmpty && needsRecovery() { append(readCoreImage(image)) }
+        guard needsRecovery() else { return texts }
+        // Large share cards may have no codes recognized at full scale. Use overlapping tiles
+        // even in that case; don't stop until a complete set has actually been recovered.
+        guard min(image.width, image.height) >= 600 else { return texts }
         for share in [0.6, 0.45] {
             let (width, height) = (Double(image.width) * share, Double(image.height) * share)
             for row in 0..<3 {
                 for column in 0..<3 {
                     let tile = CGRect(x: (Double(image.width) - width) / 2 * Double(column), y: (Double(image.height) - height) / 2 * Double(row),
                                       width: width, height: height).integral
-                    for text in image.cropping(to: tile).map(read) ?? [] where !texts.contains(text) { texts.append(text) }
+                    guard let crop = image.cropping(to: tile) else { continue }
+                    let recovered = read(crop)
+                    append(recovered)
+                    if !recovered.isEmpty && needsRecovery() { append(readCoreImage(crop)) }
+                    if !needsRecovery() { return texts }
                 }
             }
-            if WidgetQR.joined(texts).missing == nil { break }
         }
         return texts
     }
