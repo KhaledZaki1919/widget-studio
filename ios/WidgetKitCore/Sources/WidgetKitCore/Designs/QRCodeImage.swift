@@ -17,7 +17,8 @@ public enum QRCodeImage {
         return medium.width > 121 ? matrix(text, level: "L") ?? medium : medium
     }
 
-    private static func matrix(_ text: String, level: String) -> CGImage? {
+    /// The same at a fixed correction level. L gives the fewest modules, so the largest ones in the same space.
+    public static func matrix(_ text: String, level: String) -> CGImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)
         filter.correctionLevel = level

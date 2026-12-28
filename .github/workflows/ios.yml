@@ -1,9 +1,11 @@
 # iOS CI (ADR-003, ADR-006, build rule in CLAUDE.md).
 # Every push: secret scan + compile-only build (all errors, full log as artifact) and the
 # WidgetKitCore unit tests. With [full] or [ipa] in the head commit message: Simulator app and
-# UI tests. With [ipa] only: the unsigned IPA. SwiftLint runs in parallel and never blocks.
-# Docs-only commits skip the workflow; superseded runs are cancelled. A manual run takes
-# mode "full" (app and UI tests, no IPA) or "ipa" (default: tests, then the IPA).
+# UI tests (also with [testflight]). With [ipa] only: the unsigned IPA. SwiftLint runs in parallel and never blocks.
+# Docs-only commits skip the workflow; superseded runs are cancelled. A manual run takes a mode:
+# "full" (app and UI tests, no IPA), "ipa" (default: tests, then the IPA and TestFlight), "testflight" (only the upload,
+# for a commit that a full run already passed; checked) or "repair" (only the tests of the last repair).
+# Everything runs with Xcode 26 on Intel, which Apple accepts until April 2027 (ADR-056). The iOS 27 SDK: xcode27.yml.
 name: iOS
 
 on:
@@ -15,9 +17,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "repair-reuse = QR only using run 265 products; repair-pro = two remaining membership tests; repair = failed QR and membership tests plus compiler check; full = app and UI tests only; ipa = tests, then the IPA and TestFlight; testflight = only the upload, for a commit whose tests already passed"
+        description: "ipa = tests, then the IPA and TestFlight; full = app and UI tests only; testflight = only the upload, for a commit a full run already passed; repair = only the large QR share and two membership screens"
         type: choice
-        options: [ipa, full, testflight, repair, repair-reuse, repair-pro]
+        options: [ipa, full, testflight, repair]
         default: ipa
 
 concurrency:
@@ -31,12 +33,11 @@ defaults:
 # Least privilege (ADR-041): the token can only read the repository.
 permissions:
   contents: read
-  actions: read
 
 jobs:
   build:
     name: Compile (Simulator)
-    if: inputs.mode != 'testflight' && inputs.mode != 'repair-reuse'
+    if: inputs.mode != 'testflight'
     # Intel: it starts in seconds, while the arm64 runners (macos-15, macos-26, xcode-27) queue until GitHub cancels the job (ADR-045).
     runs-on: macos-26-intel
     timeout-minutes: 45
@@ -90,13 +91,13 @@ jobs:
       - name: Pack the test build
         if: >-
           github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full]') ||
-          contains(github.event.head_commit.message, '[ipa]')
+          contains(github.event.head_commit.message, '[ipa]') || contains(github.event.head_commit.message, '[testflight]')
         run: tar -czf build/test-products.tgz -C build/DerivedData/Build Products
 
       - uses: actions/upload-artifact@v4
         if: >-
           github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full]') ||
-          contains(github.event.head_commit.message, '[ipa]')
+          contains(github.event.head_commit.message, '[ipa]') || contains(github.event.head_commit.message, '[testflight]')
         with:
           name: test-products
           path: ios/build/test-products.tgz
@@ -114,7 +115,7 @@ jobs:
 
   developer:
     name: Compile developer mode (Simulator)
-    if: inputs.mode != 'testflight' && !startsWith(inputs.mode, 'repair')
+    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
     runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
@@ -160,7 +161,7 @@ jobs:
 
   lint:
     name: SwiftLint (non-blocking)
-    if: inputs.mode != 'testflight' && !startsWith(inputs.mode, 'repair')
+    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
@@ -173,7 +174,7 @@ jobs:
   # Every push: package unit tests, in parallel with the compile job.
   unit:
     name: Unit tests (WidgetKitCore)
-    if: inputs.mode != 'testflight' && !startsWith(inputs.mode, 'repair')
+    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
@@ -199,79 +200,66 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # Build rule (CLAUDE.md): Simulator tests only with [full] or [ipa] in the head commit
-  # message, or a manual run.
-  xcode27:
-    name: Compile with Xcode 27 (4 x 6 widget)
-    if: inputs.mode != 'testflight' && inputs.mode != 'repair-reuse' && inputs.mode != 'repair-pro'
-    # ADR-030: catches iOS 27 SDK errors on every push, before the IPA job builds with it.
-    runs-on: xcode-27
-    timeout-minutes: 40
+  # What TestFlight gets, unsigned: a compile error or a missing privacy answer shows here, not after the approval (ADR-056).
+  release:
+    name: App Store build (device, unsigned)
+    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
-      - name: Toolchain
-        run: |
-          xcodebuild -version
-          swift --version
-
       - name: Install XcodeGen
-        run: brew install xcodegen
+        # Homebrew has no Intel build of XcodeGen and compiled it for ten minutes; the release is pinned by checksum.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Generate project
-        run: xcodegen generate
+        run: xcodegen generate && mkdir -p build
 
-      - name: Build for a device (unsigned)
-        run: |
-          mkdir -p build
-          status=0
-          xcodebuild build WS_EXTRA_CONDITIONS=WS_XL27 \
-            -project WidgetStudio.xcodeproj -scheme WidgetStudio \
-            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            > build/xcodebuild-27.log 2>&1 || status=$?
-          grep -E '\*\* BUILD (SUCCEEDED|FAILED) \*\*' build/xcodebuild-27.log || tail -n 40 build/xcodebuild-27.log
-          if [ "$status" -ne 0 ]; then
-            grep -E "error:" build/xcodebuild-27.log | sort -u
-            exit "$status"
-          fi
-
-      - name: Build the App Store mode (developer + WS_APPSTORE, unsigned, ADR-040)
+      - name: Build (Release, developer + WS_APPSTORE)
         run: |
           status=0
-          xcodebuild build "WS_EXTRA_CONDITIONS=WS_XL27 WS_DEVELOPER WS_APPSTORE" \
+          xcodebuild build "WS_EXTRA_CONDITIONS=$(bash scripts/build-conditions.sh WS_DEVELOPER WS_APPSTORE)" \
             -project WidgetStudio.xcodeproj -scheme WidgetStudio \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath build/DerivedDataDev \
+            -derivedDataPath build/DerivedDataStore \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            > build/xcodebuild-27-dev.log 2>&1 || status=$?
-          grep -E '\*\* BUILD (SUCCEEDED|FAILED) \*\*' build/xcodebuild-27-dev.log || tail -n 40 build/xcodebuild-27-dev.log
+            > build/xcodebuild-store.log 2>&1 || status=$?
+          grep -E '\*\* BUILD (SUCCEEDED|FAILED) \*\*' build/xcodebuild-store.log || tail -n 40 build/xcodebuild-store.log
           if [ "$status" -ne 0 ]; then
-            grep -E "error:" build/xcodebuild-27-dev.log | sort -u
+            grep -E "error:" build/xcodebuild-store.log | sort -u
             exit "$status"
           fi
 
       - name: Release report (ads, privacy manifests, ADR-055)
-        run: python3 scripts/release-report.py build/DerivedDataDev/Build/Products/Release-iphoneos/WidgetStudio.app build/release-report.md
+        run: python3 scripts/release-report.py build/DerivedDataStore/Build/Products/Release-iphoneos/WidgetStudio.app build/release-report.md
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: release-report
-          path: ios/build/release-report.md
+          path: |
+            ios/build/release-report.md
+            ios/build/xcodebuild-store.log
           if-no-files-found: ignore
           retention-days: 30
 
+  # Build rule (CLAUDE.md): Simulator tests only with [full] or [ipa] in the head commit
+  # message, or a manual run.
   test:
     name: App and UI tests (${{ matrix.part }})
     needs: [build, unit]
     if: >-
-      !cancelled() && (needs.build.result == 'success' || (inputs.mode == 'repair-reuse' && needs.build.result == 'skipped')) &&
-      (needs.unit.result == 'success' || (startsWith(inputs.mode, 'repair') && needs.unit.result == 'skipped')) &&
+      !cancelled() && needs.build.result == 'success' &&
+      (needs.unit.result == 'success' || (inputs.mode == 'repair' && needs.unit.result == 'skipped')) &&
       ((github.event_name == 'workflow_dispatch' && inputs.mode != 'testflight') ||
       contains(github.event.head_commit.message, '[full]') ||
-      contains(github.event.head_commit.message, '[ipa]'))
+      contains(github.event.head_commit.message, '[ipa]') ||
+      contains(github.event.head_commit.message, '[testflight]'))
     runs-on: macos-26-intel
     timeout-minutes: 120
     # Every test runs, in four independent parts at the same time; a failure in one doesn't stop the others.
@@ -279,31 +267,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Swift Testing: select whole suites. A single test's name is matched differently by each Xcode, and a wrong one runs
+        # nothing without an error; `require` names the tests that must have run and passed (ADR-056).
         include: >-
-          ${{ fromJSON(inputs.mode == 'repair-reuse' && '[{"part":"app","select":"-only-testing:WidgetStudioTests/ShareAndRestoreTests/aLargeDesignTravelsInThePictureAlone()()","minTests":1}]' || inputs.mode == 'repair-pro' && '[{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests/testMembershipBoth -only-testing:WidgetStudioUITests/ProUITests/testMembershipFree","minTests":2}]' || inputs.mode == 'repair' && '[{"part":"app","select":"-only-testing:WidgetStudioTests/ShareAndRestoreTests/aLargeDesignTravelsInThePictureAlone()()","minTests":1},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests/testMembershipBoth -only-testing:WidgetStudioUITests/ProUITests/testMembershipFree","minTests":2}]' || '[{"part":"app","select":"-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests","minTests":4},{"part":"ui-smoke","select":"-only-testing:WidgetStudioUITests/SmokeUITests","minTests":4},{"part":"ui-rest","select":"-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests","minTests":4},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway","minTests":4}]') }}
+          ${{ fromJSON(inputs.mode == 'repair' && '[{"part":"app","select":"-only-testing:WidgetStudioTests/ShareAndRestoreTests","minTests":10,"require":"aLargeDesignTravelsInThePictureAlone"},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests/testMembershipBoth -only-testing:WidgetStudioUITests/ProUITests/testMembershipFree","minTests":2,"require":"testMembershipBoth testMembershipFree"}]' || '[{"part":"app","select":"-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests","minTests":4,"require":"aLargeDesignTravelsInThePictureAlone"},{"part":"ui-smoke","select":"-only-testing:WidgetStudioUITests/SmokeUITests","minTests":4,"require":""},{"part":"ui-rest","select":"-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests","minTests":4,"require":""},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway","minTests":4,"require":"testMembershipBoth testMembershipFree testShareSheetShowsTheCard"}]') }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Verify source matches successful simulator build
-        if: inputs.mode == 'repair-reuse'
-        working-directory: .
-        run: git diff --exit-code 0495bc80d8eace86094962f7b2cbf1d873b21c0f HEAD -- ios
 
       - uses: actions/download-artifact@v4
-        if: inputs.mode != 'repair-reuse'
         with:
           name: test-products
           path: ios/build
-
-      - uses: actions/download-artifact@v4
-        if: inputs.mode == 'repair-reuse'
-        with:
-          name: test-products
-          path: ios/build
-          run-id: 52366116869
-          github-token: ${{ github.token }}
 
       - name: Unpack the test build
         run: tar -xzf build/test-products.tgz -C build && rm build/test-products.tgz
@@ -329,29 +303,6 @@ jobs:
             parallel=(-parallel-testing-enabled NO)
           fi
           read -r -a selectors <<< "$TEST_SELECTION"
-          # Swift Testing test identifiers can be normalized differently across Xcode versions.
-          # Enumerate with the exact filter before running any test, to avoid a zero-test run.
-          if [[ "${{ matrix.part }}" == app && "${{ inputs.mode }}" == repair* ]]; then
-            found=0
-            for suffix in '()()' '()' ''; do
-              selector="-only-testing:WidgetStudioTests/ShareAndRestoreTests/aLargeDesignTravelsInThePictureAlone${suffix}"
-              rm -f build/selected-tests.txt
-              if xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$UDID" \
-                "$selector" -enumerate-tests -test-enumeration-style flat -test-enumeration-format text \
-                -test-enumeration-output-path build/selected-tests.txt > build/enumeration.log 2>&1 &&
-                grep -q 'aLargeDesignTravelsInThePictureAlone' build/selected-tests.txt; then
-                selectors=("$selector")
-                found=1
-                cat build/selected-tests.txt
-                break
-              fi
-            done
-            if [[ "$found" != 1 ]]; then
-              cat build/enumeration.log
-              echo "::error::QR test identifier did not enumerate; no tests were started."
-              exit 1
-            fi
-          fi
           run_tests() {
             xcodebuild test-without-building \
               -xctestrun "$RUN" \
@@ -383,25 +334,26 @@ jobs:
             status=0
             run_tests || status=$?
           fi
-          # The names and times, also of a test that never ended.
-          grep -E "Test [Cc]ase.*(started|passed|failed|skipped)|✘|Test run with|error:|exceeded" build/test.log | tail -150
+          # The names and times, also of a test that never ended, and what a failed Swift Testing expectation says.
+          grep -E "Test [Cc]ase.*(started|passed|failed|skipped)|✘|↳|Test run with|error:|exceeded" build/test.log | tail -200
+          if [[ "$status" != 0 && "${{ matrix.part }}" == ui-* ]]; then
+            # The steps before each failure: the log can be read from a phone, the result bundle can't.
+            echo "::group::Steps before each failure"
+            grep -B45 -E "error: -\[" build/test.log | grep -E "^ +t = |Membership UI state|error: -\[" | cut -c1-240 | tail -200 || true
+            echo "::endgroup::"
+          fi
           exit "${status:-0}"
 
       - name: Test summary
         if: always()
+        env:
+          REQUIRED: ${{ matrix.require }}
         run: |
           [ -d build/TestResults.xcresult ] || exit 1
           xcrun xcresulttool get test-results summary --path build/TestResults.xcresult --compact > build/summary.json
-          python3 - <<'PY'
-          import json
-          s = json.load(open("build/summary.json"))
-          print(f"App and UI tests: {s['passedTests']} passed, {s['failedTests']} failed, {s['skippedTests']} skipped of {s['totalTestCount']}")
-          for f in s.get("testFailures", []):
-              print(f"FAILED {f.get('testIdentifierString', f.get('testName'))}: {f.get('failureText')}")
-          assert s["totalTestCount"] >= ${{ matrix.minTests }} and s["failedTests"] == 0, "expected selected tests, none failing"
-          if "${{ inputs.mode }}".startswith("repair"):
-              assert s["passedTests"] == ${{ matrix.minTests }} and s["skippedTests"] == 0, "all selected repair tests must execute and pass"
-          PY
+          xcrun xcresulttool get test-results tests --path build/TestResults.xcresult --compact > build/tests.json
+          read -r -a required <<< "$REQUIRED"
+          python3 scripts/check-test-results.py build/summary.json build/tests.json ${{ matrix.minTests }} ${required[@]+"${required[@]}"}
 
       - name: Upload snapshots
         if: always()
@@ -431,20 +383,19 @@ jobs:
           path: |
             ios/build/TestResults.xcresult
             ios/build/test.log
-            ios/build/enumeration.log
-            ios/build/selected-tests.txt
+            ios/build/tests.json
           retention-days: 7
 
   # Build rule (CLAUDE.md): one IPA, only with [ipa] (or a manual run), after every test is green.
   ipa:
     name: Unsigned IPA
-    needs: [build, developer, unit, test, xcode27]
+    needs: [build, developer, unit, test, release]
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.mode == 'ipa') ||
       (github.event_name == 'push' && contains(github.event.head_commit.message, '[ipa]'))
-    # ADR-030: the IPA is built with Xcode 27 (iOS 27 SDK), so the 4 x 6 widget (systemExtraLargePortrait) is compiled in.
-    runs-on: xcode-27
-    timeout-minutes: 40
+    # With Xcode 26 the 4 x 6 widget (systemExtraLargePortrait, iOS 27 SDK) isn't in the IPA (ADR-056).
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -452,14 +403,19 @@ jobs:
         run: xcodebuild -version
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        # Homebrew has no Intel build of XcodeGen and compiled it for ten minutes; the release is pinned by checksum.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Generate project
         run: xcodegen generate
 
       - name: Build (unsigned, Release)
         run: |
-          xcodebuild build WS_EXTRA_CONDITIONS=WS_XL27 \
+          xcodebuild build "WS_EXTRA_CONDITIONS=$(bash scripts/build-conditions.sh)" \
             -project WidgetStudio.xcodeproj -scheme WidgetStudio \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
@@ -479,6 +435,22 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # A manual "testflight" run skips the tests, so it first finds the run in which this very commit passed them all (ADR-056).
+  tested:
+    name: This commit passed every test
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'testflight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for the run that tested it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/require-tested-commit.py "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+
   # ADR-041 (replaces ADR-038's cloud signing): App Store build (developer mode + WS_APPSTORE, ADR-040), signed
   # manually with an Apple Distribution certificate and two App Store profiles, uploaded with an App Store Connect
   # API key that has only the Developer role (upload). No Admin key, no -allowProvisioningUpdates.
@@ -486,15 +458,16 @@ jobs:
   # Runs with [testflight] in the head commit message, or a manual run in "ipa" mode.
   testflight:
     name: TestFlight upload (App Store build, needs approval)
-    needs: [build, developer, unit, xcode27]
-    # "testflight" mode skips the jobs above, for a commit they already passed on.
+    needs: [build, developer, unit, release, test, tested]
+    # Nothing untested is uploaded: either every job above passed in this run, or "testflight" mode found the run that did.
     if: >-
-      !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.mode == 'testflight') ||
-      (needs.build.result == 'success' && needs.developer.result == 'success' && needs.unit.result == 'success' && needs.xcode27.result == 'success' &&
+      !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.mode == 'testflight' && needs.tested.result == 'success') ||
+      (needs.build.result == 'success' && needs.developer.result == 'success' && needs.unit.result == 'success' &&
+      needs.release.result == 'success' && needs.test.result == 'success' &&
       ((github.event_name == 'workflow_dispatch' && inputs.mode == 'ipa') ||
       (github.event_name == 'push' && contains(github.event.head_commit.message, '[testflight]')))))
-    runs-on: xcode-27
-    timeout-minutes: 60
+    runs-on: macos-26-intel
+    timeout-minutes: 90
     environment: app-store
     permissions:
       contents: read
@@ -532,7 +505,12 @@ jobs:
 
       - name: Install XcodeGen
         if: steps.secrets.outputs.ready == 'true'
-        run: brew install xcodegen
+        # Homebrew has no Intel build of XcodeGen and compiled it for ten minutes; the release is pinned by checksum.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Generate project
         if: steps.secrets.outputs.ready == 'true'
@@ -589,7 +567,7 @@ jobs:
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath build/WidgetStudio.xcarchive \
             -derivedDataPath build/DerivedData \
-            "WS_EXTRA_CONDITIONS=WS_XL27 WS_DEVELOPER WS_APPSTORE" \
+            "WS_EXTRA_CONDITIONS=$(bash scripts/build-conditions.sh WS_DEVELOPER WS_APPSTORE)" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
             OTHER_CODE_SIGN_FLAGS="--keychain $SIGNING_KEYCHAIN" \
             WS_APP_PROFILE="$WS_APP_PROFILE" WS_WIDGET_PROFILE="$WS_WIDGET_PROFILE" \

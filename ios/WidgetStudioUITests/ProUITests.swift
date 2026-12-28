@@ -109,7 +109,8 @@ final class ProUITests: XCTestCase {
     private func checkMembershipScreens(_ membership: String) {
         for language in ["en", "ar"] {
             print("Membership UI state: \(membership), language: \(language)")
-            let app = launch(language, membership: membership)
+            // Starts on Settings, so the gallery's live previews don't compete with the queries on GitHub's slow Intel Macs (ADR-056).
+            let app = launch(language, membership: membership, extra: ["-uiTestingSettingsTab"])
             defer { app.terminate() }
             openMembership(app)
             XCTAssertEqual(app.buttons["ax.membership.upgrade"].exists, membership != "lifetime" && membership != "both", membership)

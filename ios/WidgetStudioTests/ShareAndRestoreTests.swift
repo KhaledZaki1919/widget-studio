@@ -177,6 +177,33 @@ struct ShareAndRestoreTests {
         }
     }
 
+    /// How many codes each reading step gets from both card layouts, so one failed run says where a code was lost (ADR-056).
+    /// The cards themselves go to the snapshots artifact.
+    private func readingReport(_ design: SavedDesign) throws -> String {
+        let clean = ShareSanitizer.sanitize(design, hasPhoto: false).design
+        let payload = try WidgetQR.payload(for: clean, file: DesignSharing.encode(clean, image: nil))
+        var lines = ["\(payload.mode.rawValue), \(payload.codes.count) codes, \(payload.text.utf8.count) characters"]
+        guard let widget = ShareCard.widget(clean, photo: nil, language: "en") else { return "no preview" }
+        for prefersLargeCodes in [false, true] {
+            let layout = prefersLargeCodes ? "large" : "roomy"
+            guard let png = ShareCard.compose(widget: widget, name: clean.name, payload: payload, language: "en", prefersLargeCodes: prefersLargeCodes),
+                  let full = QRCodeImage.upright(png), let small = QRCodeImage.upright(png, maxSide: 1_600),
+                  let jpeg = UIImage(cgImage: small).jpegData(compressionQuality: 0.7), let chat = QRCodeImage.upright(jpeg) else {
+                lines.append("\(layout): no card")
+                continue
+            }
+            for (name, image) in [("png", full), ("chat", chat)] {
+                let once = Set(QRCodeImage.read(image)).intersection(payload.codes).count
+                let all = Set(QRCodeImage.readAll(image)).intersection(payload.codes).count
+                lines.append("\(layout) \(name) \(image.width)x\(image.height): first look \(once), closer look \(all)")
+            }
+            if let export = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] {
+                try? png.write(to: URL(fileURLWithPath: export).appendingPathComponent("share-card-\(layout)-failed.png"))
+            }
+        }
+        return lines.joined(separator: "; ")
+    }
+
     /// ADR-050: too large for one code, and the picture alone is still enough, as sent and after a chat compressed it.
     @Test func aLargeDesignTravelsInThePictureAlone() async throws {
         var large = try design("Large", template: "mono.weather.forecast")
@@ -191,6 +218,10 @@ struct ShareAndRestoreTests {
         }
         let package = try await SharePackage.make(large, photo: nil, options: .init(), language: "en")
         #expect(package.mode == .parts)
+        if package.mode != .parts {
+            let report = try readingReport(large)
+            Issue.record("Reading the codes back: \(report)")
+        }
         let card = try #require(package.card)
         let png = try Data(contentsOf: card)
         let file = try Data(contentsOf: package.file)

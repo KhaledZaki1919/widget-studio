@@ -972,3 +972,18 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - UI test jobs boot the simulator and open Files once before the tests; four tests had failed only because apps opened too slowly on a cold one.
 
 **Limits:** on Spark there is no emergency button: stopping means pasting a new document. Published templates need the dashboard.
+
+## ADR-056: Large shares that survive a chat, and CI that can reach TestFlight (2026-12-28)
+**Context:** runs 263 to 266 failed on one app test and on membership UI tests, and no run could reach TestFlight.
+- The large-design card was about 2,860 pixels tall, so a chat's 1,600-pixel copy left about 2.8 pixels a QR module. Other decoders still read it; the Simulator's missed a code, and the share fell back to the file.
+- Runs 265 and 266 tested nothing: the filter named one Swift Testing function in a form Xcode didn't match, and the check that followed accepted the name although Xcode listed it as disabled.
+- The upload and the IPA waited for the `xcode-27` runner, which GitHub often doesn't give. The upload didn't wait for the app and UI tests.
+
+**Decision:**
+- **Card:** with several codes the whole picture is at most 1,600 × 1,600, modules are whole pixels, and codes use level L. The flattest grid with four pixels a module is tried first and leaves the preview the most room; the largest modules second; the file reference last. When both fail, the test reports how many codes each step read and keeps the cards in the snapshots artifact.
+- **Test selection:** CI selects whole Swift Testing suites. `ios/scripts/check-test-results.py` reads the result bundle and needs the named tests among the passed ones, so zero tests, or a disabled one, fail.
+- **Membership UI tests** start on Settings (`-uiTestingSettingsTab`, debug builds only), without StoreKit; every assertion and both languages stay.
+- **Uploads use Xcode 26** on `macos-26-intel`, as `upload-from-mac.sh` does. `build-conditions.sh` adds `WS_XL27` when the Xcode has the iOS 27 SDK. The job **App Store build (device, unsigned)** compiles exactly what is uploaded, with the release report, on every push. The iOS 27 compile is the manual workflow **Xcode 27 compile**.
+- **TestFlight needs tests:** the upload waits for every job, and a manual `testflight` run first finds the run in which the same commit passed them all.
+
+**Limits:** builds made with Xcode 26 have no 4 × 6 widget, and Apple requires the iOS 27 SDK from April 2027.

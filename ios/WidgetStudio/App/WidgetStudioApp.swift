@@ -43,7 +43,12 @@ struct WidgetStudioApp: App {
             let introDone = !ProcessInfo.processInfo.arguments.contains("-uiTestingOnboarding")
             UserDefaults.standard.set(introDone, forKey: AppState.onboardingDoneKey)
             UserDefaults.standard.set(introDone, forKey: AppState.permissionsSeenKey)
-            _appState = State(initialValue: AppState())
+            let state = AppState()
+            #if DEBUG
+            // Tests of a Settings screen don't draw the gallery's live previews first (ADR-056).
+            if ProcessInfo.processInfo.arguments.contains("-uiTestingSettingsTab") { state.tab = .settings }
+            #endif
+            _appState = State(initialValue: state)
             // App Store screenshots: a few saved designs in My widgets.
             if ProcessInfo.processInfo.arguments.contains("-uiTestingSeedDesigns") {
                 Self.seedDesigns(into: model)

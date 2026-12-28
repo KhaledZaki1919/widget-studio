@@ -1,0 +1,57 @@
+# The iOS 27 SDK compile (4 x 6 widget, ADR-030), on its own since ADR-056: GitHub often has no "xcode-27" runner, and that
+# must not stop the tests or an upload. Run it by hand. Apple requires this SDK for uploads from April 2027.
+name: Xcode 27 compile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: ios
+
+jobs:
+  xcode27:
+    name: Compile with Xcode 27 (4 x 6 widget)
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate && mkdir -p build
+
+      - name: Build for a device, store mode and App Store mode (unsigned)
+        run: |
+          failed=0
+          for mode in "" "WS_DEVELOPER WS_APPSTORE"; do
+            log="build/xcodebuild-27${mode:+-store}.log"
+            # shellcheck disable=SC2086
+            conditions=$(bash scripts/build-conditions.sh $mode)
+            echo "Conditions: $conditions"
+            xcodebuild build "WS_EXTRA_CONDITIONS=$conditions" \
+              -project WidgetStudio.xcodeproj -scheme WidgetStudio \
+              -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+              -derivedDataPath "build/DerivedData${mode:+Store}" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              > "$log" 2>&1 || { failed=1; grep -E "error:" "$log" | sort -u; }
+          done
+          exit "$failed"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xcodebuild-27-log
+          path: ios/build/xcodebuild-27*.log
+          if-no-files-found: ignore
+          retention-days: 7
