@@ -9,6 +9,8 @@ final class ProUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        // Fixed membership cases never purchase; keep the StoreKit setup for all other cases.
+        if name.contains("testMembership") { return }
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "WidgetStudioPro", withExtension: "storekit"))
         let session = try SKTestSession(contentsOf: url)
         session.resetToDefaultState()
@@ -106,6 +108,7 @@ final class ProUITests: XCTestCase {
     @MainActor
     private func checkMembershipScreens(_ membership: String) {
         for language in ["en", "ar"] {
+            print("Membership UI state: \(membership), language: \(language)")
             let app = launch(language, membership: membership)
             defer { app.terminate() }
             openMembership(app)
