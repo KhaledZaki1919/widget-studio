@@ -17000,6 +17000,295 @@
           }
         }
       }
+    },
+    "advert.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعلان"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad"
+          }
+        }
+      }
+    },
+    "advert.diag": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإعلانات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ads"
+          }
+        }
+      }
+    },
+    "advert.privacy.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خصوصية الإعلانات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad privacy"
+          }
+        }
+      }
+    },
+    "advert.privacy.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد خيارات إضافية في منطقتك. يمكنك السماح بالتتبع أو منعه من إعدادات iPhone في أي وقت، والتطبيق يعمل بنفس الشكل في الحالتين."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no further choices in your region. You can allow or stop tracking in iPhone Settings at any time; the app works the same either way."
+          }
+        }
+      }
+    },
+    "advert.privacy.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح الإعدادات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        }
+      }
+    },
+    "advert.reward.button": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أو شاهد إعلانًا وافتحه مؤقتًا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or watch an ad to open it for a while"
+          }
+        }
+      }
+    },
+    "advert.reward.loading": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ تحميل الإعلان…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the ad…"
+          }
+        }
+      }
+    },
+    "advert.reward.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح هذا القالب بإعلان"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open this template with an ad"
+          }
+        }
+      }
+    },
+    "advert.reward.body %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شاهد إعلان فيديو واحدًا حتى نهايته، وسيُفتح قالب «%1$@» للتخصيص والحفظ. المدة بالساعات: %2$lld. ما تحفظه يبقى لك، ويُحسب ضمن تصاميمك المجانية. هذا ليس اشتراك PRO، ولا يلزم الضغط على الإعلان."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch one video ad to the end, and you can customize and save “%1$@”. Hours it stays open: %2$lld. What you save stays yours and counts as one of your free designs. This isn't PRO, and you never need to tap the ad."
+          }
+        }
+      }
+    },
+    "advert.reward.watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مشاهدة الإعلان"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch the ad"
+          }
+        }
+      }
+    },
+    "advert.reward.open %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفتوح لك حتى %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open for you until %@"
+          }
+        }
+      }
+    },
+    "advert.reward.checking.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نتأكد من المشاهدة…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the view…"
+          }
+        }
+      }
+    },
+    "advert.reward.checking.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شاهدت الإعلان، ولم يصلنا التأكيد بعد. سيُفتح القالب وحده عند وصوله، غالبًا خلال دقائق."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You watched the ad, but the confirmation hasn't arrived. The template opens by itself when it does, usually within minutes."
+          }
+        }
+      }
+    },
+    "advert.reward.unfinished.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يكتمل الإعلان"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ad wasn't finished"
+          }
+        }
+      }
+    },
+    "advert.reward.unfinished.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يُفتح القالب بعد مشاهدة الإعلان حتى نهايته. يمكنك المحاولة مرة أخرى."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The template opens after the whole ad. You can try again."
+          }
+        }
+      }
+    },
+    "advert.reward.unavailable.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد إعلان الآن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No ad right now"
+          }
+        }
+      }
+    },
+    "advert.reward.unavailable.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر تحميل إعلان. تأكد من اتصالك وحاول لاحقًا. باقي التطبيق يعمل كالمعتاد."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An ad couldn't be loaded. Check your connection and try later. The rest of the app works as usual."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

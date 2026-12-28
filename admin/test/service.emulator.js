@@ -4,6 +4,8 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 import { digest } from '../functions/lib/templates.js';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { RewardService, rewardedUnit } from '../functions/lib/reward.js';
 import { AdminService, Refusal } from '../functions/lib/service.js';
 
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
@@ -137,6 +139,16 @@ test('an emergency switch leaves the draft unpublished and is not undone by it',
   assert.deepEqual(live.templates.disabled, ['mono.media.player']);
 });
 
+test('ads stop at once and start only by publishing', async () => {
+  await save((config) => { Object.assign(config.ads, { enabled: true, native: true, rollout: 5 }); });
+  await publish();
+  assert.ok(remote.document('testflight').ads.enabled);
+  await refuses(service.emergency('testflight', { target: 'ads', off: false }, 'NOW', actor), 'invalid-argument');
+  await service.emergency('testflight', { target: 'ads', off: true }, 'NOW', actor);
+  assert.deepEqual([remote.document('testflight').ads.enabled, remote.document('testflight').ads.rollout], [false, 5]);
+  assert.equal((await view()).config.ads.enabled, false);
+});
+
 test('a failed release changes nothing, a cut-off one is found again', async () => {
   await publish();
   remote.failure = 'offline';
@@ -186,4 +198,16 @@ test('rate limits, with emergencies on their own allowance', async () => {
   clockNow += 600_001;
   await service.limit('u', 'read');
   await service.limit('u', 'release');
+});
+
+test('a reward confirmed twice at the same moment is stored once', async () => {
+  const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const keys = { keys: [{ keyId: 1, base64: pair.publicKey.export({ format: 'der', type: 'spki' }).toString('base64') }] };
+  const claim = crypto.randomUUID().toUpperCase();
+  const query = `ad_unit=${rewardedUnit}&custom_data=${claim}&timestamp=${Date.now()}&transaction_id=${claim.replaceAll('-', '')}`;
+  const url = `${query}&signature=${sign('sha256', Buffer.from(query), pair.privateKey).toString('base64url')}&key_id=1`;
+  const rewards = new RewardService({ db, fetchKeys: async () => keys });
+  const results = await Promise.all([1, 2, 3].map(() => rewards.receive(url)));
+  assert.deepEqual(results.sort(), ['duplicate', 'duplicate', 'stored']);
+  assert.equal(JSON.parse((await db.doc(`rewardClaims/${claim}`).get()).data().json).claim, claim);
 });

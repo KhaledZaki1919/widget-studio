@@ -5,11 +5,11 @@ import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebas
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 
 let env;
-const paths = ['drafts/production', 'state/production', 'versions/production/items/00000001', 'templates/production/items/remote.a', 'contents/abc', 'audit/x', 'rate/u', 'anything/else'];
+const paths = ['drafts/production', 'state/production', 'versions/production/items/00000001', 'templates/production/items/remote.a', 'contents/abc', 'audit/x', 'rate/u', 'rewardTransactions/abc', 'anything/else'];
 before(async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-rules', firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') } });
   await env.withSecurityRulesDisabled(async (context) => {
-    for (const path of [...paths, 'libraryIndexes/production-1', 'templateBlobs/abc']) await setDoc(doc(context.firestore(), path), { json: '{}' });
+    for (const path of [...paths, 'libraryIndexes/production-1', 'templateBlobs/abc', 'rewardClaims/abc']) await setDoc(doc(context.firestore(), path), { json: '{}' });
   });
 });
 after(() => env.cleanup());
@@ -23,7 +23,7 @@ const users = () => ({
 
 test('published files are readable by name, not listable, never writable', async () => {
   for (const db of Object.values(users())) {
-    for (const path of ['libraryIndexes/production-1', 'templateBlobs/abc']) {
+    for (const path of ['libraryIndexes/production-1', 'templateBlobs/abc', 'rewardClaims/abc']) {
       await assertSucceeds(getDoc(doc(db, path)));
       await assertFails(getDocs(collection(db, path.split('/')[0])));
       await assertFails(setDoc(doc(db, path), { json: 'x' }));

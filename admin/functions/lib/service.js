@@ -308,10 +308,12 @@ export class AdminService {
     this.environment(env);
     if (confirm !== 'NOW') throw new Refusal('failed-precondition', 'the switch was not confirmed');
     if (typeof off !== 'boolean') throw new Refusal('invalid-argument', 'on or off?');
-    if (target === 'feature' ? !features.includes(id) : target !== 'template' || !isTemplateID(id)) throw new Refusal('invalid-argument', 'unknown feature or template');
+    if (target === 'ads' ? !off : target === 'feature' ? !features.includes(id) : target !== 'template' || !isTemplateID(id)) throw new Refusal('invalid-argument', 'unknown feature or template');
     const apply = (config) => {
       const next = structuredClone(config);
-      if (target === 'feature') {
+      // Ads can only be stopped here; starting them is a normal publish.
+      if (target === 'ads') next.ads.enabled = false;
+      else if (target === 'feature') {
         // Off means off for every version; on returns to the percentage that was set.
         next.features[id] = { enabled: !off, rollout: next.features[id].rollout };
         if (off && message && (message.en || message.ar)) next.features[id].message = { en: message.en ?? '', ar: message.ar ?? '' };
@@ -321,7 +323,7 @@ export class AdminService {
       }
       return next;
     };
-    return this.release(env, actor, { kind: 'emergency', note: `${off ? 'off' : 'on'}: ${id}` }, async (tx, live) => {
+    return this.release(env, actor, { kind: 'emergency', note: `${off ? 'off' : 'on'}: ${target === 'ads' ? 'ads' : id}` }, async (tx, live) => {
       const version = live ? (await tx.get(this.versionRef(env, live))).data() : null;
       // The draft gets the same switch, or the next publish would undo it.
       const mirror = (_, draft) => apply(draft);

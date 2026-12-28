@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { AccessError, requireAdmin, sessionSeconds } from '../functions/lib/access.js';
-import { changes, defaults, problems, published, warnings } from '../functions/lib/config.js';
+import { adRanges, changes, defaults, problems, published, warnings } from '../functions/lib/config.js';
 import { parameter, RemoteConfigPublisher } from '../functions/lib/remote.js';
+import * as labels from '../web/labels.js';
 
 const vectors = JSON.parse(readFileSync(new URL('../../ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/RemoteConfig/vectors.json', import.meta.url), 'utf8'));
 const merge = (target, patch) => {
@@ -27,6 +28,17 @@ test('launch defaults: monetization off, features on', () => {
   assert.ok(!config.ads.enabled && !config.paywall.launchPrompt && config.update.mode === 'off');
   assert.ok(Object.values(config.features).every((rule) => rule.enabled && rule.rollout === 100));
   assert.deepEqual(warnings(config, new Set()), []);
+});
+
+test('ads: launch values and warnings', () => {
+  const ads = (change) => merge(defaults(), { ads: change });
+  assert.deepEqual(defaults().ads, { enabled: false, native: false, rewarded: false, interstitial: false, nativeInterval: 15, nativeMaxPerSession: 2,
+    interstitialMaxPerSession: 1, interstitialCooldownSeconds: 900, rewardedHours: 24, rewardedServerCheck: false, rollout: 0 });
+  assert.deepEqual(labels.adRanges, adRanges);
+  assert.deepEqual(warnings(ads({ enabled: true, native: true }), new Set()), ['adsIdle']);
+  assert.deepEqual(warnings(ads({ enabled: true, rollout: 100 }), new Set()), ['adsIdle']);
+  assert.deepEqual(warnings(ads({ enabled: true, native: true, interstitial: true, rollout: 5 }), new Set()), ['ads:5', 'interstitial']);
+  assert.ok(problems(ads({ everyMinutes: 60 })).some((item) => item.path === 'ads.everyMinutes'));
 });
 
 test('unknown and missing parts are refused', () => {

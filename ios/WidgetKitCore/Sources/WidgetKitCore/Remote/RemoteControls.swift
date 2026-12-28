@@ -71,6 +71,16 @@ public struct RemoteControls: Sendable, Equatable {
         return topics.isEmpty ? [.more] : topics
     }
 
+    // MARK: Ads
+
+    /// The ad settings for this install and user (ADR-054); nil means no ad may be asked for. Pro, and a membership
+    /// StoreKit hasn't confirmed yet, always get nil.
+    public func ads(for membership: Membership) -> RemoteConfiguration.Ads? {
+        let ads = configuration.ads
+        guard ads.enabled, membership.isKnown, !membership.isPro, Self.bucket(installID, "ads") < ads.rollout else { return nil }
+        return ads.native || ads.rewarded || ads.interstitial ? ads : nil
+    }
+
     // MARK: Templates
 
     public func isDisabled(_ templateID: String) -> Bool {

@@ -4,7 +4,7 @@ These answers match `PrivacyInfo.xcprivacy` in the app and the widget extension 
 
 ## Does the app collect data?
 
-**Yes**, three types, all for **App Functionality** only, **not linked** to the user's identity, **not used for tracking**.
+**Yes.** The first table is for the app's own features: **App Functionality** only, **not linked**, **not used for tracking**. The second is for ads (ADR-054). Enter both from the first version that contains the ads SDK, even while ads are switched off: the owner can turn them on without a release.
 
 Apple defines "collect" as sending data off the device so that the developer *or third-party partners* can access it longer than needed to serve the request. We never receive any data, but two features send data to third parties that may keep it under their own terms, so we declare them conservatively:
 
@@ -16,18 +16,34 @@ Apple defines "collect" as sending data off the device so that the developer *or
 
 The third row follows the privacy manifest inside Firebase Remote Config 13.3.0, which declares this type (with purpose Analytics). Compare with Firebase's own page on App Store data disclosure before submitting.
 
+### Ads: Google Mobile Ads SDK 13.13.0
+
+From [Google's disclosure page](https://developers.google.com/admob/ios/privacy/data-disclosure). Read it again before submitting: Google changes it, and the answers are the owner's responsibility.
+
+| Data type | What it is | Linked to user | Tracking | Purpose |
+|---|---|---|---|---|
+| **Location → Coarse Location** | Derived by Google from the IP address. Collection through the location permission is switched off (`coarseLocationCollectionEnabled = false`). | Yes | Yes | Third-Party Advertising, Analytics |
+| **Identifiers → Device ID** | The advertising identifier, only after the user allows tracking, or an app-bound identifier | Yes | Yes | Third-Party Advertising, Analytics |
+| **Usage Data → Product Interaction** | App launches, taps, views of ads | Yes | Yes | Third-Party Advertising, Analytics |
+| **Usage Data → Advertising Data** | Ads the user saw | Yes | Yes | Third-Party Advertising, Analytics |
+| **Diagnostics → Crash Data, Performance Data** | Of the SDK | No | No | Third-Party Advertising, Analytics |
+
+Coarse Location is one entry in App Store Connect: tick both purposes there. "Linked" is the cautious answer for data kept with a device identifier.
+
 ## Data not collected
 
 - **Camera**: scans a design's QR code (nothing is kept), or takes a photo when a camera tap can't open the Camera app (saved to the user's library). Never transmitted.
 - **Purchases**: handled by Apple. The app checks StoreKit's transactions on the device and sends them nowhere (ADR-048).
 - **Health & Fitness** (steps, sleep, heart rate, activity): read on the device through HealthKit, shown in widgets, never transmitted.
 - **Precise Location**: never sent (only the rounded value above). Prayer times and the Qibla are calculated on the device.
-- **Contact info, identifiers, usage data, purchases, browsing history, search history, financial info, sensitive info, contacts, messages, audio**: none. There is no account, no analytics SDK, no crash reporter, no ads. The Firebase installation id is only used to deliver settings.
+- **Contact info, purchases, browsing history, search history, financial info, sensitive info, contacts, messages, audio**: none. There is no account and no analytics SDK of ours. The Firebase installation id is only used to deliver settings.
 - **User Content → Other**: the optional extra instructions typed for Create from image go to the same AI provider as the photo; they are short design wishes, covered by the same disclosure if Apple asks (declare "Other User Content", same answers as Photos, if the reviewer requests it).
 
 ## Tracking
 
-**No.** `NSPrivacyTracking` is `false`, no tracking domains.
+**Yes, for ads** (Device ID, Product Interaction, Advertising Data, Coarse Location), and only after iOS's own question was answered with Allow; otherwise ads are requested without personalization.
+
+`NSPrivacyTracking` in the app's own manifest stays `false` because the app's own code tracks nothing; the ads SDK brings its own manifest. After the first archive, check the two together: Xcode → Organizer → the archive → Generate Privacy Report.
 
 ## Required-reason APIs (privacy manifest)
 
@@ -42,5 +58,6 @@ No file-timestamp, system-boot-time, disk-space or active-keyboard APIs are used
 | Service | What it receives | Their terms |
 |---|---|---|
 | Google Firebase (Remote Config, Firestore) | Installation id, app and iOS version, language, country; the names of the template files it downloads | https://firebase.google.com/support/privacy |
+| Google AdMob and its consent SDK (free version, only while ads are on) | IP address, device or app identifiers, ad interactions, crash and performance data | https://policies.google.com/technologies/partner-sites |
 | MET Norway | Rounded coordinates | https://api.met.no/doc/TermsOfService |
 | Google Gemini / NVIDIA / Groq / OpenRouter / Anthropic / OpenAI / a server the user enters (user's choice, optional) | The picked image, the prompt, the user's own API key | The provider's own privacy policy |

@@ -138,6 +138,7 @@ struct SettingsView: View {
                     SettingsIcon(symbol: "hand.raised.fill", color: .blue) { Text("settings.privacy").foregroundStyle(.primary) }
                 }
                 .accessibilityIdentifier("ax.settings.privacy")
+                if AdsModel.shared.showsPrivacyChoices { AdPrivacyRow() }
                 Link(destination: AppInfo.termsURL) {
                     SettingsIcon(symbol: "doc.text.fill", color: .gray) { Text("pro.terms").foregroundStyle(.primary) }
                 }

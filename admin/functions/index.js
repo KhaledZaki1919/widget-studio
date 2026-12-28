@@ -4,9 +4,10 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getRemoteConfig } from 'firebase-admin/remote-config';
 import { logger } from 'firebase-functions';
-import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { AccessError, requireAdmin } from './lib/access.js';
 import { EmulatedPublisher, RemoteConfigPublisher } from './lib/remote.js';
+import { RewardError, RewardService } from './lib/reward.js';
 import { AdminService, Refusal } from './lib/service.js';
 
 initializeApp();
@@ -47,5 +48,23 @@ export const admin = onCall({
     if (error instanceof Refusal) throw new HttpsError(error.code, error.message, error.details);
     logger.error('failed', { action: name.slice(0, 40), error: String(error.stack ?? error) });
     throw new HttpsError('internal', 'something went wrong, see the function log');
+  }
+});
+
+// Google's callback after a rewarded ad (ADR-054). Open to the internet, so it accepts only what Google signed.
+const rewards = new RewardService({ db });
+export const adReward = onRequest({ region: 'us-central1', maxInstances: 3, memory: '256MiB', timeoutSeconds: 30, invoker: 'public', cors: false }, async (request, response) => {
+  if (request.method !== 'GET') return void response.status(405).end();
+  try {
+    logger.info('reward', { result: await rewards.receive(request.originalUrl.split('?').slice(1).join('?')) });
+    response.status(200).end();
+  } catch (error) {
+    if (error instanceof RewardError) {
+      logger.warn('reward refused', { reason: error.message });
+      return void response.status(error.status).end();
+    }
+    // Google tries again after a server error.
+    logger.error('reward failed', { error: String(error.stack ?? error) });
+    response.status(500).end();
   }
 });

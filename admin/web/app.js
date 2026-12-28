@@ -147,7 +147,11 @@ function warningsOf(config) {
   const known = new Set([...state.data.bundled, ...state.data.templates].map((item) => item.id));
   const list = [];
   if (config.limits.freeDesigns < 5) list.push('freeDesigns');
-  if (config.ads.enabled) list.push('ads');
+  const { ads } = config;
+  if (ads.enabled && ads.rollout > 0 && (ads.native || ads.rewarded || ads.interstitial)) list.push(`ads:${ads.rollout}`);
+  else if (ads.enabled) list.push('adsIdle');
+  if (ads.enabled && ads.interstitial) list.push('interstitial');
+  if (ads.enabled && ads.rewardedServerCheck) list.push('rewardedServerCheck');
   if (config.paywall.launchPrompt) list.push('launchPrompt');
   if (config.update.mode === 'critical') list.push('critical');
   if (config.update.minimumVersion && config.update.mode !== 'off') list.push('minimumVersion');
@@ -199,7 +203,8 @@ async function emergency(target, id, name, off) {
   toast(`تم. النسخة ${result.revision}.`);
   // The draft got the same switch on the server; unsaved edits get it here.
   if (isDirty()) {
-    if (target === 'feature') state.config.features[id].enabled = !off;
+    if (target === 'ads') state.config.ads.enabled = false;
+    else if (target === 'feature') state.config.features[id].enabled = !off;
     else state.config.templates.disabled = [...state.config.templates.disabled.filter((item) => item !== id), ...(off ? [id] : [])];
   }
   await run(() => load({ keepEdits: true }));
@@ -213,7 +218,9 @@ function homePage() {
   return [
     isEmulator ? h('p', { className: 'banner' }, 'وضع تجريبي على هذا الجهاز. لا شيء يصل إلى تطبيق حقيقي.') : null,
     h('section', null, h('h2', null, 'مفاتيح الطوارئ'), h('p', { className: 'small' }, 'حالة ما هو منشور الآن. الإيقاف ينفذ فورًا، ويصل خلال ثوانٍ لمن فتح التطبيق، ولغيره عند فتحه.'),
-      h('div', { className: 'list' }, Object.entries(labels.features).map(([id, [name, hint]]) => {
+      h('div', { className: 'list' }, h('div', { className: 'row' }, h('div', { className: 'grow' }, h('h3', null, 'الإعلانات'), h('p', { className: 'small' }, 'كل الأنواع. التشغيل من صفحة الخطة ثم النشر')),
+        badge(liveConfig.ads.enabled ? 'تعمل' : 'متوقفة', liveConfig.ads.enabled ? 'good' : 'bad'),
+        liveConfig.ads.enabled ? button('إيقاف', () => emergency('ads', 'ads', 'الإعلانات', true), 'outlined', { 'aria-label': 'إيقاف الإعلانات', id: 'kill-ads' }) : null), Object.entries(labels.features).map(([id, [name, hint]]) => {
         const on = liveConfig.features[id].enabled;
         return h('div', { className: 'row' }, h('div', { className: 'grow' }, h('h3', null, name), h('p', { className: 'small' }, hint)), badge(on ? 'تعمل' : 'متوقفة', on ? 'good' : 'bad'),
           button(on ? 'إيقاف' : 'تشغيل', () => emergency('feature', id, name, on), 'outlined', { 'aria-label': `${on ? 'إيقاف' : 'تشغيل'} ${name}`, id: `kill-${id}` }));
@@ -259,6 +266,7 @@ function featuresPage() {
 
 function proPage() {
   const { limits, access, ads, paywall } = state.config;
+  const adNumber = (name, label, hint) => field(label, number(ads[name], (value) => edit(() => { ads[name] = value; }, { redraw: false }), ...labels.adRanges[name], { id: `ads-${name}` }), hint);
   return [
     h('section', null, h('h2', null, 'الخطة المجانية'), h('div', { className: 'fields' },
       field('عدد التصاميم المحفوظة', number(limits.freeDesigns, (value) => edit(() => { limits.freeDesigns = value; }, { redraw: false }), 1, 500, { id: 'free-designs' }), 'إن قلّ العدد فلا يُحذف شيء محفوظ')),
@@ -267,9 +275,16 @@ function proPage() {
     h('section', null, h('h2', null, 'عرض Pro عند الفتح'), h('p', { className: 'small' }, 'متوقف: لا تظهر شاشة الشراء إلا إذا طلبها المستخدم.'),
       toggle('عرض Pro عند فتح التطبيق', paywall.launchPrompt, (on) => edit(() => { paywall.launchPrompt = on; }), { id: 'launch-prompt' }),
       h('div', { className: 'fields' }, field('مرة كل (أيام)', number(paywall.everyDays, (value) => edit(() => { paywall.everyDays = value; }, { redraw: false }), 1, 365)))),
-    h('section', null, h('h2', null, 'الإعلانات'), h('p', { className: 'banner' }, 'هذا الإصدار من التطبيق لا يحتوي على أي إعلانات. القيم هنا تُحفظ لإصدار قادم يضيفها، ولا يظهر شيء الآن.'),
+    h('section', null, h('h2', null, 'الإعلانات'), h('p', { className: 'small' }, 'لا تظهر أبدًا لمشترك Pro، ولا داخل المحرر أو الويدجات. TestFlight والتطوير يعرضان إعلانات Google التجريبية فقط.'),
       toggle('تفعيل الإعلانات', ads.enabled, (on) => edit(() => { ads.enabled = on; }), { id: 'ads' }),
-      h('div', { className: 'fields' }, field('أقل فاصل بين إعلانين (دقائق)', number(ads.everyMinutes, (value) => edit(() => { ads.everyMinutes = value; }, { redraw: false }), 5, 10080)))),
+      h('div', { className: 'fields' }, adNumber('rollout', 'نسبة المستخدمين %', 'ابدأ بـ 5 ثم ارفعها بالتدريج')),
+      toggle('إعلان داخل المعرض', ads.native, (on) => edit(() => { ads.native = on; }), { id: 'ads-native' }),
+      h('div', { className: 'fields' }, adNumber('nativeInterval', 'إعلان بعد كل (قالب)'), adNumber('nativeMaxPerSession', 'أقصى عدد في الجلسة')),
+      toggle('إعلان بمكافأة', ads.rewarded, (on) => edit(() => { ads.rewarded = on; }), { id: 'ads-rewarded' }),
+      h('div', { className: 'fields' }, adNumber('rewardedHours', 'مدة فتح القالب (ساعات)')),
+      toggle('انتظار تأكيد الخادم للمكافأة', ads.rewardedServerCheck, (on) => edit(() => { ads.rewardedServerCheck = on; }), { id: 'ads-server' }),
+      toggle('إعلان بملء الشاشة', ads.interstitial, (on) => edit(() => { ads.interstitial = on; }), { id: 'ads-interstitial' }),
+      h('div', { className: 'fields' }, adNumber('interstitialMaxPerSession', 'أقصى عدد في الجلسة'), adNumber('interstitialCooldownSeconds', 'أقل فاصل (ثوانٍ)'))),
   ];
 }
 

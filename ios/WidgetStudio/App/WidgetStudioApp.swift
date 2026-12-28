@@ -34,6 +34,7 @@ struct WidgetStudioApp: App {
             let model = DesignsModel()
             model.deleteAll()
             #if DEBUG
+            AdsModel.shared.resetForTesting()
             model.membership = { ProStore.testMembership ?? .free }
             #endif
             // AI starts from defaults, so the consent sheet shows every run.
@@ -79,6 +80,7 @@ struct WidgetStudioApp: App {
                     designs.membership = { pro.membership }
                     RemoteModel.shared.start()
                 }
+                .onChange(of: pro.membership, initial: true) { _, membership in AdsModel.shared.update(membership) }
                 .environment(appState)
                 .environment(live)
                 .environment(tasks)
@@ -93,6 +95,7 @@ struct WidgetStudioApp: App {
                     live.deviceEvent(.media)
                 }
                 .onChange(of: scenePhase, initial: true) { _, phase in
+                    AdsModel.shared.scenePhaseChanged(phase)
                     live.observeMusic(phase == .active)
                     if phase == .active {
                         Task { await live.refresh() }

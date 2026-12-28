@@ -27,7 +27,7 @@ State: written and committed locally. **Not pushed, not built, not deployed.** N
 | Rollout, version range | Share of installs, or only the app versions given |
 | Free limit, open Pro tools | Changes the Free plan only |
 | Launch offer | At most once per launch, every N days, never on the first day |
-| **Ads** | **Nothing: the app has no ad code** |
+| Ads | All three formats, frequency, share of users (ADR-054, `docs/ads/report.md`) |
 | Templates | Hide, disable, feature, recommend bundled ones; publish, edit, hide, disable, archive your own |
 | Maintenance, updates | A card in the gallery; "critical" is a sheet that can be dismissed |
 

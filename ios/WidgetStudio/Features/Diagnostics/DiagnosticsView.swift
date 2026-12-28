@@ -26,6 +26,7 @@ struct DiagnosticsView: View {
                 LabeledContent { Text(verbatim: "\(remote.environment) · \(remote.controls.configuration.revision)") } label: { Text("control.diag.revision") }
                 LabeledContent { Text(verbatim: remote.lastResult) } label: { Text("control.diag.result") }
                 LabeledContent { Text(verbatim: "\(remote.templates.count)") } label: { Text("control.diag.templates") }
+                LabeledContent { Text(verbatim: AdsModel.shared.state) } label: { Text("advert.diag") }
                 ForEach(RemoteLibrary.refused().sorted { $0.key < $1.key }, id: \.key) { id, reason in
                     Text(verbatim: id + ": " + reason).font(.caption2.monospaced())
                 }

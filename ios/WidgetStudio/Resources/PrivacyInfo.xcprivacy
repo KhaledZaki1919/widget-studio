@@ -3,7 +3,9 @@
 <!-- Privacy manifest (M6). No tracking. Coarse location (rounded to ~1 km) goes to MET
      Norway for the weather; in the app, an image the user picks goes to the AI provider they chose,
      with their own key (Create from image). UserDefaults stores the app's own settings.
-     Remote configuration (ADR-053) asks Firebase for settings with an installation id; its SDK has its own manifest. -->
+     Remote configuration (ADR-053) asks Firebase for settings with an installation id; its SDK has its own manifest.
+     Ads (ADR-054): this file describes the app's own code, which tracks nothing and gives ads no data; Google's SDK brings
+     its own manifest. The App Store privacy label covers both (docs/app-store/privacy-label.md). -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>

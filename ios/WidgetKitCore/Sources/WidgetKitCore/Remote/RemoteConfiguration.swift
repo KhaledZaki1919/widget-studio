@@ -65,10 +65,24 @@ public struct RemoteConfiguration: Codable, Sendable, Equatable {
         public init() {}
     }
 
-    /// Ads: this build has no ad code, so the values are stored and checked but show nothing.
+    /// Ads (ADR-054): everything is off until the owner switches it on. Who is Pro never sees one, whatever this says.
     public struct Ads: Codable, Sendable, Equatable {
+        /// The switch above all formats.
         public var enabled = false
-        public var everyMinutes = 60
+        public var native = false
+        public var rewarded = false
+        public var interstitial = false
+        /// Templates between two native ads.
+        public var nativeInterval = 15
+        public var nativeMaxPerSession = 2
+        public var interstitialMaxPerSession = 1
+        public var interstitialCooldownSeconds = 900
+        /// How long a rewarded ad opens a Pro template.
+        public var rewardedHours = 24
+        /// Also wait for Google's signed callback to the owner's server before a reward counts.
+        public var rewardedServerCheck = false
+        /// Percent of installs that can see ads.
+        public var rollout = 0
         public init() {}
     }
 
@@ -184,7 +198,12 @@ public struct RemoteConfiguration: Codable, Sendable, Equatable {
             if let message = rule.message, !Self.fits(message) { return "features.\(name).message" }
         }
         if !(1...500).contains(limits.freeDesigns) { return "limits.freeDesigns" }
-        if !(5...10_080).contains(ads.everyMinutes) { return "ads.everyMinutes" }
+        if !(5...100).contains(ads.nativeInterval) { return "ads.nativeInterval" }
+        if !(0...10).contains(ads.nativeMaxPerSession) { return "ads.nativeMaxPerSession" }
+        if !(0...5).contains(ads.interstitialMaxPerSession) { return "ads.interstitialMaxPerSession" }
+        if !(60...86_400).contains(ads.interstitialCooldownSeconds) { return "ads.interstitialCooldownSeconds" }
+        if !(1...168).contains(ads.rewardedHours) { return "ads.rewardedHours" }
+        if !(0...100).contains(ads.rollout) { return "ads.rollout" }
         if !(1...365).contains(paywall.everyDays) { return "paywall.everyDays" }
         for list in [templates.hidden, templates.disabled, templates.featured, templates.recommended]
         where list.count > 300 || !list.allSatisfy(SpecValidatorID.isValid) { return "templates" }

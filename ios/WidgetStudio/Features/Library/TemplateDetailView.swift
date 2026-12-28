@@ -11,7 +11,12 @@ struct TemplateDetailView: View {
     @State private var customizing: SavedDesign?
     @Environment(ProStore.self) private var pro
     @State private var upgrade: UpgradeRequest?
-    private var isLocked: Bool { RemoteModel.shared.controls.access(spec.id) == .pro && !pro.membership.isPro }
+    @Environment(DesignsModel.self) private var designs
+    private var isLocked: Bool { RemoteModel.shared.controls.access(spec.id) == .pro && !pro.membership.isPro && openUntil == nil }
+    /// Opened for a while by a rewarded ad (ADR-054).
+    private var openUntil: Date? { pro.membership.isPro ? nil : AdsModel.shared.openUntil(spec.id) }
+    /// Offered only when the design could also be saved.
+    private var offersReward: Bool { isLocked && AdsModel.shared.offersReward && designs.access.remaining > 0 }
     private let language = RenderContext.preferredLanguage
 
     init(spec: WidgetSpec) {
@@ -78,23 +83,34 @@ struct TemplateDetailView: View {
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .safeAreaInset(edge: .bottom) {
-            Button {
-                Task {
-                    await pro.ready()
-                    if isLocked { upgrade = UpgradeRequest(.premiumDesign, resume: customize) } else { customize() }
+            VStack(spacing: 4) {
+                Button {
+                    Task {
+                        await pro.ready()
+                        if isLocked { upgrade = UpgradeRequest(.premiumDesign, resume: customize) } else { customize() }
+                    }
+                } label: {
+                    Label(isLocked ? "pro.unlock" : "detail.customize", systemImage: isLocked ? "lock.open" : "slider.horizontal.3")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
                 }
-            } label: {
-                Label(isLocked ? "pro.unlock" : "detail.customize", systemImage: isLocked ? "lock.open" : "slider.horizontal.3")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("ax.detail.customize")
+                if offersReward {
+                    RewardOffer(spec: spec)
+                } else if let openUntil {
+                    Text("advert.reward.open \(openUntil.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("ax.ads.open")
+                }
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(.bar)
-            .accessibilityIdentifier("ax.detail.customize")
         }
+        .onAppear { AdsModel.shared.openedTemplate() }
         .navigationTitle(Text(verbatim: spec.name.resolved(language: language)))
         .navigationBarTitleDisplayMode(.inline)
         .paywall($upgrade)
@@ -104,6 +120,7 @@ struct TemplateDetailView: View {
     }
 
     private func customize() {
+        AdsModel.shared.startedDesign()
         let selected = appState.creationFamily ?? spec.family
         customizing = SavedDesign.new(from: spec.promoting(selected), language: language)
     }

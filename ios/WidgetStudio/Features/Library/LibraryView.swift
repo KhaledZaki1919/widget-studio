@@ -61,9 +61,12 @@ struct LibraryView: View {
                     picks("control.featured", controls.configuration.templates.featured, id: "featured")
                     picks("control.recommended", controls.configuration.templates.recommended, id: "recommended")
                     let rows = visibleCategories
-                    if let first = rows.first { row(first) }
-                    if plan != .free { proSection }
-                    ForEach(rows.dropFirst(), id: \.self) { row($0) }
+                    let slots = homeSlots(rows)
+                    if let first = rows.first { row(first).modifier(GalleryAdSlot(slot: slots[0])) }
+                    if plan != .free { proSection.modifier(GalleryAdSlot(slot: slots[1])) }
+                    ForEach(Array(rows.dropFirst().enumerated()), id: \.element) { index, item in
+                        row(item).modifier(GalleryAdSlot(slot: slots[index + 2]))
+                    }
                 }
                 Text(verbatim: "Widget Studio \(AppInfo.versionText)")
                     .font(.footnote)
@@ -80,6 +83,24 @@ struct LibraryView: View {
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text("library.search"))
         .accessibilityIdentifier("ax.library.list")
         .paywall($upgrade)
+        // Also when a template is closed: a natural pause (ADR-054).
+        .onAppear { AdsModel.shared.returnedToGallery() }
+    }
+
+    // MARK: Ads (ADR-054)
+
+    /// Which ad, if any, comes after each group of templates. Always empty for Pro and while ads are off.
+    private func slots(_ groups: [Int]) -> [Int: Int] {
+        guard let ads = AdsModel.shared.settings, ads.native else { return [:] }
+        let breaks = AdPlacement.breaks(groups: groups, interval: ads.nativeInterval, limit: ads.nativeMaxPerSession)
+        return Dictionary(uniqueKeysWithValues: breaks.enumerated().map { ($0.element, $0.offset) })
+    }
+
+    /// The home rows as groups: the first category, the Pro collections, the other categories.
+    private func homeSlots(_ rows: [SpecCategory]) -> [Int: Int] {
+        func count(_ category: SpecCategory) -> Int { templates.filter { $0.category == category && !isCollected($0) }.count }
+        let pro = plan == .free ? 0 : templates.filter(isCollected).count
+        return slots([rows.first.map(count) ?? 0, pro] + rows.dropFirst().map(count))
     }
 
     private var filtered: [WidgetSpec] {
@@ -250,15 +271,37 @@ struct LibraryView: View {
         }
     }
 
-    /// Small templates two per row, wider ones across.
+    /// Small templates that follow each other without an ad between them.
+    private struct GridPart: Identifiable {
+        let id: Int
+        let items: [WidgetSpec]
+        let slot: Int?
+    }
+
+    /// Small templates two per row, wider ones across. An ad, when there is one, takes a whole row.
     private func grid(_ items: [WidgetSpec]) -> some View {
         let small = items.filter { $0.family == .small || $0.family.isLockScreen }
         let wide = items.filter { !($0.family == .small || $0.family.isLockScreen) }
+        let pairs = (small.count + 1) / 2
+        // No ads among search results: they change with every letter.
+        let places = query.isEmpty ? slots((0..<pairs).map { min(2, small.count - $0 * 2) } + wide.map { _ in 1 }) : [:]
+        var parts: [GridPart] = []
+        var start = 0
+        for pair in 0..<pairs where places[pair] != nil || pair == pairs - 1 {
+            let end = min(small.count, (pair + 1) * 2)
+            parts.append(GridPart(id: start, items: Array(small[start..<end]), slot: places[pair]))
+            start = end
+        }
         return VStack(alignment: .leading, spacing: 16) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 18) {
-                ForEach(small, id: \.id) { card($0, width: nil) }
+            ForEach(parts) { part in
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 18) {
+                    ForEach(part.items, id: \.id) { card($0, width: nil) }
+                }
+                .modifier(GalleryAdSlot(slot: part.slot, spacing: 16, inset: 0))
             }
-            ForEach(wide, id: \.id) { card($0, width: nil) }
+            ForEach(Array(wide.enumerated()), id: \.element.id) { index, spec in
+                card(spec, width: nil).modifier(GalleryAdSlot(slot: places[pairs + index], spacing: 16, inset: 0))
+            }
         }
         .padding(.horizontal, 16)
     }

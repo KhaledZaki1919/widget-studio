@@ -50,7 +50,7 @@ struct RemoteConfigurationTests {
 
     @Test func embeddedDefaults() {
         let value = RemoteConfiguration()
-        #expect(value.revision == 0 && !value.ads.enabled && !value.paywall.launchPrompt && value.update.mode == .off && !value.maintenance.active)
+        #expect(value.revision == 0 && value.ads == .init() && !value.ads.enabled && value.ads.rollout == 0 && !value.paywall.launchPrompt && value.update.mode == .off && !value.maintenance.active)
         let controls = controls { _ in }
         #expect(RemoteFeature.allCases.allSatisfy(controls.isOn))
         #expect(controls.terms == .standard && controls.terms.freeDesigns == 5 && controls.updateNotice == nil && controls.pausedGroups.isEmpty)

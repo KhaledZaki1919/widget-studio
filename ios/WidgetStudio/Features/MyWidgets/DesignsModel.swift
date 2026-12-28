@@ -62,7 +62,9 @@ final class DesignsModel {
         let access = access
         if store.design(id: design.id) == nil {
             // The template it was opened from in this app, or an unchanged Pro drawing.
-            let isPremium = (RemoteModel.shared.controls.access(design.templateID) == .pro) || TemplateCatalog.isProtected(design)
+            // A rewarded ad opens one template for a while (ADR-054): it can be saved, and what was saved stays.
+            let isOpen = AdsModel.shared.openUntil(design.templateID) != nil
+            let isPremium = !isOpen && ((RemoteModel.shared.controls.access(design.templateID) == .pro) || TemplateCatalog.isProtected(design))
             let decision = access.newDesigns(premium: isPremium)
             if decision != .allow { return decision }
         }

@@ -4,6 +4,9 @@ export const environments = ['development', 'testflight', 'production'];
 export const features = ['aiCreation', 'externalAI', 'widgetImport', 'widgetExport', 'music', 'shortcuts', 'liveActivity', 'weather', 'health',
   'markets', 'feeds', 'homeTemplates', 'lockTemplates', 'remoteLibrary', 'purchases'];
 export const openable = ['bulkImport', 'batchShare', 'premiumDesign', 'advancedStyle'];
+/** Whole-number ad settings and their ranges (ADR-054). */
+export const adRanges = { nativeInterval: [5, 100], nativeMaxPerSession: [0, 10], interstitialMaxPerSession: [0, 5], interstitialCooldownSeconds: [60, 86400], rewardedHours: [1, 168], rollout: [0, 100] };
+export const adSwitches = ['enabled', 'native', 'rewarded', 'interstitial', 'rewardedServerCheck'];
 export const templateLists = ['hidden', 'disabled', 'featured', 'recommended'];
 
 const text = () => ({ en: '', ar: '' });
@@ -14,7 +17,8 @@ export function defaults() {
     features: Object.fromEntries(features.map((name) => [name, { enabled: true, rollout: 100 }])),
     limits: { freeDesigns: 5 },
     access: Object.fromEntries(openable.map((name) => [name, 'pro'])),
-    ads: { enabled: false, everyMinutes: 60 },
+    ads: { enabled: false, native: false, rewarded: false, interstitial: false, nativeInterval: 15, nativeMaxPerSession: 2,
+      interstitialMaxPerSession: 1, interstitialCooldownSeconds: 900, rewardedHours: 24, rewardedServerCheck: false, rollout: 0 },
     paywall: { launchPrompt: false, everyDays: 7 },
     templates: { hidden: [], disabled: [], featured: [], recommended: [] },
     maintenance: { active: false, message: text() },
@@ -63,10 +67,10 @@ export function problems(config) {
   if (limits && !isInt(limits.freeDesigns, 1, 500)) add('limits.freeDesigns', 'must be 1 to 500');
   const access = section('access', openable);
   for (const [name, value] of Object.entries(access ?? {})) if (!['free', 'pro'].includes(value)) add(`access.${name}`, 'must be free or pro');
-  const ads = section('ads', ['enabled', 'everyMinutes']);
+  const ads = section('ads', [...adSwitches, ...Object.keys(adRanges)]);
   if (ads) {
-    flag('ads.enabled', ads.enabled);
-    if (!isInt(ads.everyMinutes, 5, 10080)) add('ads.everyMinutes', 'must be 5 to 10080');
+    for (const name of adSwitches) flag(`ads.${name}`, ads[name]);
+    for (const [name, [low, high]] of Object.entries(adRanges)) if (!isInt(ads[name], low, high)) add(`ads.${name}`, `must be ${low} to ${high}`);
   }
   const paywall = section('paywall', ['launchPrompt', 'everyDays']);
   if (paywall) {
@@ -100,7 +104,11 @@ export function problems(config) {
 export function warnings(config, knownIDs) {
   const list = [];
   if (config.limits.freeDesigns < 5) list.push('freeDesigns');
-  if (config.ads.enabled) list.push('ads');
+  const { ads } = config;
+  if (ads.enabled && ads.rollout > 0 && (ads.native || ads.rewarded || ads.interstitial)) list.push(`ads:${ads.rollout}`);
+  else if (ads.enabled) list.push('adsIdle');
+  if (ads.enabled && ads.interstitial) list.push('interstitial');
+  if (ads.enabled && ads.rewardedServerCheck) list.push('rewardedServerCheck');
   if (config.paywall.launchPrompt) list.push('launchPrompt');
   if (config.update.mode === 'critical') list.push('critical');
   if (config.update.minimumVersion && config.update.mode !== 'off') list.push('minimumVersion');

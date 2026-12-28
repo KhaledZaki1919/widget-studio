@@ -13,6 +13,11 @@ service cloud.firestore {
       allow get: if true;
       allow list, write: if false;
     }
+    // Rewarded ads Google confirmed (ADR-054), by the random name the app made; no personal data.
+    match /rewardClaims/{claim} {
+      allow get: if true;
+      allow list, write: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

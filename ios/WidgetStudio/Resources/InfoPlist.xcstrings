@@ -153,6 +153,23 @@
           }
         }
       }
+    },
+    "NSUserTrackingUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا سمحت، تستخدم Google معرّف جهازك لعرض إعلانات أقرب لاهتماماتك ولقياسها. التطبيق يعمل بنفس الشكل إن رفضت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you allow it, Google uses your device's identifier to show and measure ads closer to your interests. The app works the same if you don't."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

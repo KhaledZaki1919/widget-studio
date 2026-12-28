@@ -27,6 +27,8 @@ final class RemoteModel {
     }
 
     var environment: String { store.environment.rawValue }
+    /// The owner's public documents; nil without Firebase.
+    var documents: PublishedDocuments? { source.map { PublishedDocuments(project: $0.projectID, apiKey: $0.apiKey) } }
 
     /// Once at launch, after the first screen is up.
     func start() {
@@ -65,13 +67,12 @@ final class RemoteModel {
 
     /// One at a time; a newer list that arrives meanwhile gets its own pass.
     private func syncLibrary() {
-        guard let source, controls.isOn(.remoteLibrary) else { return }
+        guard let documents, controls.isOn(.remoteLibrary) else { return }
         guard syncing == nil else {
             syncAgain = true
             return
         }
         let (target, version, environment) = (controls.configuration.library, controls.appVersion, store.environment)
-        let documents = PublishedDocuments(project: source.projectID, apiKey: source.apiKey)
         syncing = Task {
             let report = await Task.detached(priority: .utility) {
                 try? await RemoteLibrary.sync(to: target, environment: environment, appVersion: version) { try await documents.data($0) }

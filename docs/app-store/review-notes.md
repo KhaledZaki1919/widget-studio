@@ -33,7 +33,9 @@ Thank you for reviewing Widget Studio.
 
 **Support screen.** Settings → About → Diagnostics shows permissions and storage status and can share a plain-text report. It doesn't unlock any feature.
 
-**Privacy.** No analytics, ads or tracking. Health data is read on the device only and never transmitted. Weather requests send coordinates rounded to about 1 km to MET Norway (free, CC BY 4.0, credited in the app). Privacy policy: https://khaledzaki1919.github.io/widget-studio/privacy.html
+**Ads.** The free version contains Google AdMob. Ads are controlled from our server and are **off at launch**; when we turn them on, they appear (1) in the gallery between templates, labeled "Ad"; (2) as an optional rewarded ad on a Pro template, which opens that template for 24 hours; (3) rarely, when returning from a template to the gallery. Never in the editor, widgets or Live Activities, and never for Pro members. The consent form and the App Tracking Transparency question come before the first ad; refusing changes nothing in the app. Settings → Ad privacy reopens the choices. To see ads during review, tell us and we will turn on Google's test ads for the review build.
+
+**Privacy.** No analytics of our own. No Health data, photo or widget content is ever given to advertising. Health data is read on the device only and never transmitted. Weather requests send coordinates rounded to about 1 km to MET Norway (free, CC BY 4.0, credited in the app). Privacy policy: https://khaledzaki1919.github.io/widget-studio/privacy.html
 
 Contact: khaled96960@gmail.com
 
@@ -42,7 +44,8 @@ Contact: khaled96960@gmail.com
 ## Before submitting (checklist)
 
 - [ ] The build comes from `ios/scripts/appstore.sh` on the Mac (developer mode + WS_APPSTORE: no check widget; ADR-040), and Diagnostics → App Group says Shared ✓ on a test install.
-- [ ] App Privacy answers entered from `privacy-label.md`.
+- [ ] App Privacy answers entered from `privacy-label.md`, the ads table included.
+- [ ] The testflight configuration (which App Review sees) matches what is planned for production, ads included (`docs/ads/owner-guide.md`).
 - [ ] Screenshots uploaded from `screenshots/ar` and `screenshots/en` (6.9").
 - [x] Weather source allowed in a paid app: MET Norway, CC BY 4.0 (ADR-051).
 - [ ] Credit or permission for the reference image's style is not needed: the app ships no part of it (ADR-019, history cleaned).

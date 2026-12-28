@@ -139,3 +139,7 @@ Handoff note for the run the owner asked for in one go: every widget live and in
 - Song wiring needs real evidence of music; clocks have four hours of entries; weather is fetched twice an hour and follows the hourly forecast; weather and battery icons in color; a picture from Photos can replace a fixed icon.
 - Not checked on a phone yet: how late iOS reloads now, and the memory of 240 entries in a photo-free design.
 - Open for the owner: WeatherKit (same numbers as Apple's app) and the Shortcuts automation for the exact battery level.
+
+
+# Progress: remote configuration and ads (2026-12-28, ADR-053, ADR-054)
+- Written and committed locally; not compiled, built or pushed until the owner says so. State and open steps: `docs/remote/report.md`, `docs/ads/report.md`.
