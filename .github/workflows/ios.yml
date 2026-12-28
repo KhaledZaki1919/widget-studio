@@ -206,6 +206,17 @@ jobs:
             exit "$status"
           fi
 
+      - name: Release report (ads, privacy manifests, ADR-055)
+        run: python3 scripts/release-report.py build/DerivedDataDev/Build/Products/Release-iphoneos/WidgetStudio.app build/release-report.md
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-report
+          path: ios/build/release-report.md
+          if-no-files-found: ignore
+          retention-days: 30
+
   test:
     name: App and UI tests (${{ matrix.part }})
     needs: [build, unit]
@@ -249,6 +260,12 @@ jobs:
           TEST_RUNNER_SNAPSHOT_DIR: ${{ github.workspace }}/ios/build/snapshots
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
+          # A cold simulator on these machines can take longer to open an app than XCTest waits: boot it and open Files once first.
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID"
+          xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
+          sleep 20
+          xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
           xcodebuild test \
             -project WidgetStudio.xcodeproj -scheme WidgetStudio \
             -destination "id=$UDID" \
@@ -456,6 +473,7 @@ jobs:
             echo "$plist version $version build $actual"
             test "$actual" = "$expected" || exit 1
           done
+          python3 scripts/release-report.py "$app" build/release-report.md
 
       - name: Export and upload to App Store Connect
         if: steps.secrets.outputs.ready == 'true'
@@ -499,5 +517,6 @@ jobs:
           path: |
             ios/build/archive.log
             ios/build/export.log
+            ios/build/release-report.md
           if-no-files-found: ignore
           retention-days: 14

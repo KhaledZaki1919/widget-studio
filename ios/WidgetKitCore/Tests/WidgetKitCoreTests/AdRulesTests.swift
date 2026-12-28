@@ -62,7 +62,9 @@ struct AdRulesTests {
             #expect(AdInventory.test.unit(format)?.hasPrefix("ca-app-pub-3940256099942544/") == true)
             #expect(AdInventory.production.unit(format)?.hasPrefix("ca-app-pub-4121949232531243/") == true)
         }
-        #expect(Set(AdFormat.allCases.compactMap(AdInventory.production.unit)).count == 3)
+        #expect(AdInventory.production.unit(.native) == "ca-app-pub-4121949232531243/6240314448")
+        #expect(AdInventory.production.unit(.rewarded) == "ca-app-pub-4121949232531243/9963937036")
+        #expect(AdInventory.production.unit(.interstitial) == "ca-app-pub-4121949232531243/2085447011")
     }
 
     // MARK: Where and how often
@@ -85,10 +87,12 @@ struct AdRulesTests {
         #expect(!session.mayLoadNative(ads, at: now))
         // Ten minutes away is the same session, half an hour is a new one.
         session.leave(at: now)
-        #expect(!session.come(at: now.addingTimeInterval(600)))
+        let afterTenMinutes = session.come(at: now.addingTimeInterval(600))
+        #expect(!afterTenMinutes)
         #expect(!session.mayLoadNative(ads, at: now))
         session.leave(at: now)
-        #expect(session.come(at: now.addingTimeInterval(AdSession.restart)))
+        let afterHalfAnHour = session.come(at: now.addingTimeInterval(AdSession.restart))
+        #expect(afterHalfAnHour)
         #expect(session.mayLoadNative(ads, at: now))
     }
 
@@ -129,7 +133,8 @@ struct AdRulesTests {
     @Test func rewardOpensOneTemplateForAWhile() {
         var ledger = RewardLedger()
         #expect(ledger.openUntil("pro.signal.clock", at: now) == nil)
-        #expect(ledger.grant(earned(), at: now))
+        let opened = ledger.grant(earned(), at: now)
+        #expect(opened)
         #expect(ledger.openUntil("pro.signal.clock", at: now) == now.addingTimeInterval(86_400))
         #expect(ledger.openUntil("pro.signal.music", at: now) == nil)
         #expect(ledger.openUntil("pro.signal.clock", at: now.addingTimeInterval(86_400)) == nil)
@@ -139,16 +144,20 @@ struct AdRulesTests {
 
     @Test func noRewardWithoutTheCallbackAndNoneTwice() {
         var ledger = RewardLedger()
-        #expect(!ledger.grant(RewardLedger.Claim(templateID: "pro.signal.clock", hours: 24), at: now))
+        let withoutCallback = ledger.grant(RewardLedger.Claim(templateID: "pro.signal.clock", hours: 24), at: now)
+        #expect(!withoutCallback)
         #expect(ledger.openUntil("pro.signal.clock", at: now) == nil)
         let claim = earned(id: "one")
-        #expect(ledger.grant(claim, at: now))
-        #expect(!ledger.grant(claim, at: now.addingTimeInterval(3600)))
+        let first = ledger.grant(claim, at: now)
+        #expect(first)
+        let again = ledger.grant(claim, at: now.addingTimeInterval(3600))
+        #expect(!again)
         #expect(ledger.openUntil("pro.signal.clock", at: now) == now.addingTimeInterval(86_400))
         ledger.wait(for: claim)
         #expect(ledger.pending.isEmpty)
         // Shorter by now: what is open stays open.
-        #expect(ledger.grant(earned(hours: 1), at: now.addingTimeInterval(60)))
+        let shorter = ledger.grant(earned(hours: 1), at: now.addingTimeInterval(60))
+        #expect(shorter)
         #expect(ledger.openUntil("pro.signal.clock", at: now.addingTimeInterval(60)) == now.addingTimeInterval(86_400))
     }
 
@@ -161,7 +170,8 @@ struct AdRulesTests {
         #expect(RewardLedger.confirms(Data(#"{"claim":"0F8FAD5B-D9CB-469F-A165-70867728950E","at":1}"#.utf8), claim))
         #expect(!RewardLedger.confirms(Data(#"{"claim":"other"}"#.utf8), claim))
         #expect(!RewardLedger.confirms(Data(), claim))
-        #expect(ledger.grant(claim, at: now) && ledger.pending.isEmpty)
+        let confirmed = ledger.grant(claim, at: now)
+        #expect(confirmed && ledger.pending.isEmpty)
         ledger.wait(for: earned())
         ledger.clean(at: now.addingTimeInterval(90_000))
         #expect(ledger.pending.isEmpty && ledger.unlocks.isEmpty)

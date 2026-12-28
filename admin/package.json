@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "sync": "node scripts/sync-spec.mjs",
-    "test": "node scripts/sync-spec.mjs && node --test test/config.test.js test/templates.test.js test/reward.test.js",
+    "test": "node scripts/sync-spec.mjs && node --test test/config.test.js test/templates.test.js test/reward.test.js test/spark.test.js",
     "test:emulator": "node --test --test-concurrency=1 test/rules.emulator.js test/service.emulator.js",
     "emulators": "node scripts/sync-spec.mjs && firebase emulators:start --config firebase.emulators.json --project demo-widget-studio"
   },

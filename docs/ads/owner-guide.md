@@ -3,7 +3,7 @@
 كل الإعلانات **متوقفة** في التطبيق ولوحة التحكم حتى تشغّلها أنت. الخطوات دي محتاجة حساباتك.
 
 ## 1. قبل أي حاجة
-لوحة التحكم ومشروع Firebase لازم يكونوا شغالين (`docs/remote/setup.md`). من غيرهم التطبيق يفضل على القيم المدمجة، يعني من غير إعلانات.
+محتاج مشروع Firebase على الخطة المجانية Spark وملف `GoogleService-Info.plist` جوه التطبيق (أول جزء في `docs/remote/setup.md`). من غيرهم التطبيق يفضل على القيم المدمجة، يعني من غير إعلانات. كل كلمة «اللوحة» تحت معناها على Spark: الأداة `spark-config.mjs` ثم اللصق في Remote Config.
 
 ## 2. AdMob
 1. **Privacy & messaging** → European regulations → أنشئ رسالة للتطبيق (عربي وإنجليزي) وانشرها. لو مفيش رسالة منشورة، مستخدمو أوروبا مش هيشوفوا إعلانات.
@@ -56,7 +56,7 @@ google.com, pub-4121949232531243, DIRECT, f08c47fec0942fa0
 
 هي جزء من ملف الإعدادات الواحد لكل بيئة (`ws_config_production` وغيره)، مش مفاتيح منفصلة في Firebase، عشان ملف ناقص أو غلط يترفض كله.
 
-## 6. تأكيد المكافأة من الخادم (اختياري)
+## 6. تأكيد المكافأة من الخادم (اختياري، محتاج Blaze، يعني مش دلوقتي)
 1. `firebase deploy` من `admin/` بينشر الدالة `adReward` ومعاها قواعد Firestore.
 2. AdMob → Ad units → Rewarded → Server-side verification → الرابط: `https://us-central1-<معرّف المشروع>.cloudfunctions.net/adReward` ← Verify URL.
 3. Firestore → TTL: أضف سياسة على الحقل `expireAt` لمجموعتي `rewardClaims` و`rewardTransactions`، عشان السجلات تتمسح بعد أسبوعين زي ما سياسة الخصوصية بتقول.

@@ -2,6 +2,24 @@
 
 كل خطوة هنا تعملها أنت مرة واحدة، لأنها تحتاج حسابك في Google. قبلها التطبيق يعمل عاديًا بقيمه المدمجة.
 
+## الطريقة المجانية: خطة Spark (المعتمدة الآن، ADR-055)
+التطبيق نفسه يحتاج Remote Config فقط، وهو مجاني. لوحة التحكم وحدها تحتاج Blaze.
+
+1. من [console.firebase.google.com](https://console.firebase.google.com) أنشئ مشروعًا على Spark، بدون Google Analytics.
+2. Project settings → Your apps → **iOS**، بالمعرّف `com.khaled.widgetstudio`. نزّل `GoogleService-Info.plist` وضعه في `ios/WidgetStudio/Resources/`. **بدونه لا يستلم التطبيق أي إعدادات.**
+3. اطبع ملف الإعدادات على جهازك. الأداة تراجعه ولا ترسل شيئًا:
+   ```
+   node admin/scripts/spark-config.mjs testflight ads.enabled=true ads.native=true ads.rewarded=true ads.rollout=100
+   ```
+4. Firebase → Remote Config → Create parameter: الاسم `ws_config_testflight`، النوع **JSON**، والصق الناتج → Save → **Publish changes**.
+5. لأي تعديل: شغّل الأداة من جديد بكل القيم التي تريدها، والصق الناتج مكان القديم. لا تعدّل النص بيدك: التطبيق يرفض أي ملف رقمه ليس أحدث.
+
+للإيقاف: نفس الأداة بدون أي `ads.*`. للمتجر المعامل اسمه `ws_config_production`، ولا تنشئه قبل قرارك بتشغيل الإعلانات.
+
+لا يعمل على Spark: لوحة التحكم، نشر قوالب جديدة منها، وتأكيد الخادم للمكافأة. إعلان المكافأة يعمل بدونه، بتأكيد Google داخل التطبيق.
+
+باقي هذه الصفحة للوحة التحكم على Blaze، **ولا تُنفَّذ إلا بقرارك**.
+
 ## 1. مشروع Firebase
 1. من [console.firebase.google.com](https://console.firebase.google.com) أنشئ مشروعًا. لا تفعّل Google Analytics.
 2. حوّل الخطة إلى **Blaze** (الدوال لا تُنشر بدونها). ضع تنبيه ميزانية من Google Cloud → Billing → Budgets.

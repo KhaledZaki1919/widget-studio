@@ -962,3 +962,12 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **Privacy:** Google's consent first, then Apple's question (skipped when consent was refused), then the SDK. Coarse location through the app's permission and the first-party ID are off; without tracking permission personalization is off; ads rated G only. Requests carry no keywords or content hints.
 
 **Limits:** the unlock is kept on the device, so someone who edits the app's files can fake it; the server check proves the view, not the device. `app-ads.txt` must lie at the root of the domain, which this repository's Pages site can't serve (`docs/ads/owner-guide.md`). Android has no ads. The SKAdNetwork list is a copy of Google's and has to be renewed with the SDK.
+
+## ADR-055: Free Firebase plan, and a check of every release build (2026-12-28)
+**Context:** the owner wants Firebase on the free Spark plan. Cloud Functions, and so the dashboard and the signed reward callback, need the paid plan. Xcode's Privacy Report exists only as a button in the Organizer.
+**Decision:**
+- The app needs only Remote Config, which is free. `admin/scripts/spark-config.mjs` prints a document checked by the dashboard's own rules; the owner pastes it into the console. It refuses `ads.rewardedServerCheck`. The dashboard stays in the repository, undeployed.
+- `ios/scripts/release-report.py` reads the built App Store app: ad IDs, SKAdNetwork list, tracking texts, no Google code in the extension, and every bundle's privacy manifest joined into one table. It runs in the Xcode 27 job and on the archive before the upload, and stops both when something is missing.
+- UI test jobs boot the simulator and open Files once before the tests; four tests had failed only because apps opened too slowly on a cold one.
+
+**Limits:** on Spark there is no emergency button: stopping means pasting a new document. Published templates need the dashboard.

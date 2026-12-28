@@ -5,7 +5,7 @@ final class AdsUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     @MainActor
-    private func launch(_ language: String = "en", membership: String? = "free", _ extra: [String]) -> XCUIApplication {
+    private func launch(language: String = "en", membership: String? = "free", _ extra: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-uiTestingSampleData", "-uiTestingStubAI",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "ar" ? "ar_EG" : "en_US"]
@@ -49,7 +49,7 @@ final class AdsUITests: XCTestCase {
     @MainActor
     func testGalleryShowsLabeledAdsToFreeUsersOnly() {
         for language in ["en", "ar"] {
-            let app = launch(language, ["-uiTestingAds"])
+            let app = launch(language: language, ["-uiTestingAds"])
             XCTAssertTrue(scroll(app, to: ad(app)))
             XCTAssertTrue(app.staticTexts[language == "ar" ? "إعلان" : "Ad"].exists)
             snap("ads-gallery-\(language)")
