@@ -15,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "repair = only failed QR and membership tests plus compiler check; full = app and UI tests only; ipa = tests, then the IPA and TestFlight; testflight = only the upload, for a commit whose tests already passed"
+        description: "repair-reuse = QR only using run 265 products; repair-pro = two remaining membership tests; repair = failed QR and membership tests plus compiler check; full = app and UI tests only; ipa = tests, then the IPA and TestFlight; testflight = only the upload, for a commit whose tests already passed"
         type: choice
-        options: [ipa, full, testflight, repair]
+        options: [ipa, full, testflight, repair, repair-reuse, repair-pro]
         default: ipa
 
 concurrency:
@@ -31,11 +31,12 @@ defaults:
 # Least privilege (ADR-041): the token can only read the repository.
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
     name: Compile (Simulator)
-    if: inputs.mode != 'testflight'
+    if: inputs.mode != 'testflight' && inputs.mode != 'repair-reuse'
     # Intel: it starts in seconds, while the arm64 runners (macos-15, macos-26, xcode-27) queue until GitHub cancels the job (ADR-045).
     runs-on: macos-26-intel
     timeout-minutes: 45
@@ -113,7 +114,7 @@ jobs:
 
   developer:
     name: Compile developer mode (Simulator)
-    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
+    if: inputs.mode != 'testflight' && !startsWith(inputs.mode, 'repair')
     runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
@@ -159,7 +160,7 @@ jobs:
 
   lint:
     name: SwiftLint (non-blocking)
-    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
+    if: inputs.mode != 'testflight' && !startsWith(inputs.mode, 'repair')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
@@ -172,7 +173,7 @@ jobs:
   # Every push: package unit tests, in parallel with the compile job.
   unit:
     name: Unit tests (WidgetKitCore)
-    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
+    if: inputs.mode != 'testflight' && !startsWith(inputs.mode, 'repair')
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
@@ -202,7 +203,7 @@ jobs:
   # message, or a manual run.
   xcode27:
     name: Compile with Xcode 27 (4 x 6 widget)
-    if: inputs.mode != 'testflight'
+    if: inputs.mode != 'testflight' && inputs.mode != 'repair-reuse' && inputs.mode != 'repair-pro'
     # ADR-030: catches iOS 27 SDK errors on every push, before the IPA job builds with it.
     runs-on: xcode-27
     timeout-minutes: 40
@@ -266,8 +267,8 @@ jobs:
     name: App and UI tests (${{ matrix.part }})
     needs: [build, unit]
     if: >-
-      !cancelled() && needs.build.result == 'success' &&
-      (needs.unit.result == 'success' || (inputs.mode == 'repair' && needs.unit.result == 'skipped')) &&
+      !cancelled() && (needs.build.result == 'success' || (inputs.mode == 'repair-reuse' && needs.build.result == 'skipped')) &&
+      (needs.unit.result == 'success' || (startsWith(inputs.mode, 'repair') && needs.unit.result == 'skipped')) &&
       ((github.event_name == 'workflow_dispatch' && inputs.mode != 'testflight') ||
       contains(github.event.head_commit.message, '[full]') ||
       contains(github.event.head_commit.message, '[ipa]'))
@@ -279,14 +280,30 @@ jobs:
       fail-fast: false
       matrix:
         include: >-
-          ${{ fromJSON(inputs.mode == 'repair' && '[{"part":"app","select":"-only-testing:WidgetStudioTests/ShareAndRestoreTests/aLargeDesignTravelsInThePictureAlone","minTests":1},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests/testMembershipBoth -only-testing:WidgetStudioUITests/ProUITests/testMembershipExpired -only-testing:WidgetStudioUITests/ProUITests/testMembershipFree","minTests":3}]' || '[{"part":"app","select":"-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests","minTests":4},{"part":"ui-smoke","select":"-only-testing:WidgetStudioUITests/SmokeUITests","minTests":4},{"part":"ui-rest","select":"-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests","minTests":4},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway","minTests":4}]') }}
+          ${{ fromJSON(inputs.mode == 'repair-reuse' && '[{"part":"app","select":"-only-testing:WidgetStudioTests/ShareAndRestoreTests/aLargeDesignTravelsInThePictureAlone()()","minTests":1}]' || inputs.mode == 'repair-pro' && '[{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests/testMembershipBoth -only-testing:WidgetStudioUITests/ProUITests/testMembershipFree","minTests":2}]' || inputs.mode == 'repair' && '[{"part":"app","select":"-only-testing:WidgetStudioTests/ShareAndRestoreTests/aLargeDesignTravelsInThePictureAlone()()","minTests":1},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests/testMembershipBoth -only-testing:WidgetStudioUITests/ProUITests/testMembershipFree","minTests":2}]' || '[{"part":"app","select":"-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests","minTests":4},{"part":"ui-smoke","select":"-only-testing:WidgetStudioUITests/SmokeUITests","minTests":4},{"part":"ui-rest","select":"-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests","minTests":4},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway","minTests":4}]') }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify source matches successful simulator build
+        if: inputs.mode == 'repair-reuse'
+        working-directory: .
+        run: git diff --exit-code 0495bc80d8eace86094962f7b2cbf1d873b21c0f HEAD -- ios
 
       - uses: actions/download-artifact@v4
+        if: inputs.mode != 'repair-reuse'
         with:
           name: test-products
           path: ios/build
+
+      - uses: actions/download-artifact@v4
+        if: inputs.mode == 'repair-reuse'
+        with:
+          name: test-products
+          path: ios/build
+          run-id: 52366116869
+          github-token: ${{ github.token }}
 
       - name: Unpack the test build
         run: tar -xzf build/test-products.tgz -C build && rm build/test-products.tgz
@@ -295,6 +312,7 @@ jobs:
         env:
           # Passed to the test process as SNAPSHOT_DIR (ADR-010).
           TEST_RUNNER_SNAPSHOT_DIR: ${{ github.workspace }}/ios/build/snapshots
+          TEST_SELECTION: ${{ matrix.select }}
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
           # A cold simulator on these machines can take longer to open an app than XCTest waits: boot it and open Files once first.
@@ -310,12 +328,36 @@ jobs:
           if [[ "${{ matrix.part }}" == ui-* ]]; then
             parallel=(-parallel-testing-enabled NO)
           fi
+          read -r -a selectors <<< "$TEST_SELECTION"
+          # Swift Testing test identifiers can be normalized differently across Xcode versions.
+          # Enumerate with the exact filter before running any test, to avoid a zero-test run.
+          if [[ "${{ matrix.part }}" == app && "${{ inputs.mode }}" == repair* ]]; then
+            found=0
+            for suffix in '()()' '()' ''; do
+              selector="-only-testing:WidgetStudioTests/ShareAndRestoreTests/aLargeDesignTravelsInThePictureAlone${suffix}"
+              rm -f build/selected-tests.txt
+              if xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$UDID" \
+                "$selector" -enumerate-tests -test-enumeration-style flat -test-enumeration-format text \
+                -test-enumeration-output-path build/selected-tests.txt > build/enumeration.log 2>&1 &&
+                grep -q 'aLargeDesignTravelsInThePictureAlone' build/selected-tests.txt; then
+                selectors=("$selector")
+                found=1
+                cat build/selected-tests.txt
+                break
+              fi
+            done
+            if [[ "$found" != 1 ]]; then
+              cat build/enumeration.log
+              echo "::error::QR test identifier did not enumerate; no tests were started."
+              exit 1
+            fi
+          fi
           run_tests() {
             xcodebuild test-without-building \
               -xctestrun "$RUN" \
               -destination "id=$UDID" \
               "${parallel[@]}" \
-              ${{ matrix.select }} \
+              "${selectors[@]}" \
               -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1500 \
               -resultBundlePath build/TestResults.xcresult \
               > build/test.log 2>&1
@@ -357,7 +399,7 @@ jobs:
           for f in s.get("testFailures", []):
               print(f"FAILED {f.get('testIdentifierString', f.get('testName'))}: {f.get('failureText')}")
           assert s["totalTestCount"] >= ${{ matrix.minTests }} and s["failedTests"] == 0, "expected selected tests, none failing"
-          if "${{ inputs.mode }}" == "repair":
+          if "${{ inputs.mode }}".startswith("repair"):
               assert s["passedTests"] == ${{ matrix.minTests }} and s["skippedTests"] == 0, "all selected repair tests must execute and pass"
           PY
 
@@ -389,6 +431,8 @@ jobs:
           path: |
             ios/build/TestResults.xcresult
             ios/build/test.log
+            ios/build/enumeration.log
+            ios/build/selected-tests.txt
           retention-days: 7
 
   # Build rule (CLAUDE.md): one IPA, only with [ipa] (or a manual run), after every test is green.
