@@ -69,4 +69,4 @@ node admin/scripts/set-admin.mjs <معرّف المشروع> <بريدك>
 **مهم عند إرسال نسخة للمراجعة:** مراجع Apple يرى إعدادات **TestFlight** لا المتجر. اجعلها مطابقة للمتجر قبل الإرسال، ولا تشغّل بعد القبول ميزة لم يرها المراجع.
 
 ## تجربة محلية بدون مشروع
-`npm run emulators` داخل `admin/` ثم `node admin/scripts/seed-emulator.mjs`، وافتح `http://127.0.0.1:15055`. يحتاج Java 21، والحساب التجريبي مكتوب في السكربت.
+`npm run emulators` داخل `admin/` ثم `node admin/scripts/seed-emulator.mjs`، وافتح `http://127.0.0.1:15055`. يحتاج Java 25، والحساب التجريبي مكتوب في السكربت.

@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - run: npm ci && npm ci --prefix functions
       - run: npm test
       - run: npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-widget-studio "npm run test:emulator"
