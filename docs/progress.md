@@ -142,4 +142,4 @@ Handoff note for the run the owner asked for in one go: every widget live and in
 
 
 # Progress: remote configuration and ads (2026-12-28, ADR-053, ADR-054)
-- Written and committed locally; not compiled, built or pushed until the owner says so. State and open steps: `docs/remote/report.md`, `docs/ads/report.md`.
+- Pushed without CI; not compiled or built until the owner says so. State and open steps: `docs/remote/report.md`, `docs/ads/report.md`.

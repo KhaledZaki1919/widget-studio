@@ -1,6 +1,6 @@
 # Ads: implementation report (2026-12-28)
 
-State: written and committed locally. **Not pushed, not compiled, not built.** No ad, test or real, has been shown by this code yet.
+State: pushed to `main` without running CI. **Not compiled, not built.** No ad, test or real, has been shown by this code yet.
 
 ## Verified on this computer
 | What | How |

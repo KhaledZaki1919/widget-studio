@@ -1,6 +1,6 @@
 # Remote configuration: implementation report (2026-12-28)
 
-State: written and committed locally. **Not pushed, not built, not deployed.** No Firebase project exists yet.
+State: pushed to `main` without running CI. **Not compiled, not built, not deployed.** No Firebase project exists yet.
 
 ## Verified on this computer
 | What | How |
