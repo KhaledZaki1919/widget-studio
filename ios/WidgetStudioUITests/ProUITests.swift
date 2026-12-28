@@ -198,6 +198,21 @@ final class ProUITests: XCTestCase {
 
     // MARK: Sharing and QR
 
+    /// Long-presses a card until its menu is open. While a slow Simulator still draws the previews, the app can see the
+    /// touch begin and end together and take it for a tap, which opens the editor (ADR-056): close it, press longer.
+    @MainActor
+    private func opensMenu(of card: XCUIElement, with item: XCUIElement, in app: XCUIApplication) -> Bool {
+        for seconds in [1.2, 3.0, 5.0] {
+            card.press(forDuration: seconds)
+            if item.waitForExistence(timeout: 10) { return true }
+            let cancel = app.buttons["ax.editor.cancel"]
+            print("Card menu: not open after \(seconds) s, editor open: \(cancel.exists)")
+            if cancel.exists { cancel.tap() }
+            guard card.waitForExistence(timeout: 10) else { return false }
+        }
+        return false
+    }
+
     @MainActor
     func testShareSheetShowsTheCard() {
         for language in ["en", "ar"] {
@@ -205,9 +220,8 @@ final class ProUITests: XCTestCase {
             tab(app, 1)
             let card = app.descendants(matching: .any).matching(identifier: "ax.mywidgets.design").firstMatch
             XCTAssertTrue(card.waitForExistence(timeout: 10))
-            card.press(forDuration: 1.2)
             let share = app.buttons["ax.mywidgets.share"]
-            XCTAssertTrue(share.waitForExistence(timeout: 10))
+            XCTAssertTrue(opensMenu(of: card, with: share, in: app), "a long press didn't open the card's menu")
             share.tap()
             XCTAssertTrue(app.buttons["ax.share.both"].waitForExistence(timeout: 30), "no file + picture share")
             snap("share-\(language)")

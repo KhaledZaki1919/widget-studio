@@ -151,6 +151,10 @@ jobs:
             exit "$status"
           fi
 
+      - name: Where a compile that ran out of time stopped
+        if: cancelled()
+        run: tail -n 15 build/xcodebuild-developer.log | cut -c1-300
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -335,7 +339,7 @@ jobs:
             run_tests || status=$?
           fi
           # The names and times, also of a test that never ended, and what a failed Swift Testing expectation says.
-          grep -E "Test [Cc]ase.*(started|passed|failed|skipped)|✘|↳|Test run with|error:|exceeded" build/test.log | tail -200
+          grep -E "Test [Cc]ase.*(started|passed|failed|skipped)|✘|↳|Test run with|error:|exceeded|Card menu:" build/test.log | tail -200
           if [[ "$status" != 0 && "${{ matrix.part }}" == ui-* ]]; then
             # The steps before each failure: the log can be read from a phone, the result bundle can't.
             echo "::group::Steps before each failure"

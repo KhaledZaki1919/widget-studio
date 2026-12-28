@@ -982,7 +982,7 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 **Decision:**
 - **Card:** with several codes the whole picture is at most 1,600 × 1,600, modules are whole pixels, and codes use level L. The flattest grid with four pixels a module is tried first and leaves the preview the most room; the largest modules second; the file reference last. When both fail, the test reports how many codes each step read and keeps the cards in the snapshots artifact.
 - **Test selection:** CI selects whole Swift Testing suites. `ios/scripts/check-test-results.py` reads the result bundle and needs the named tests among the passed ones, so zero tests, or a disabled one, fail.
-- **Membership UI tests** start on Settings (`-uiTestingSettingsTab`, debug builds only), without StoreKit; every assertion and both languages stay.
+- **Membership UI tests** start on Settings (`-uiTestingSettingsTab`, debug builds only), without StoreKit; every assertion and both languages stay. The share test presses a card again, longer, when a slow Simulator took the long press for a tap.
 - **Uploads use Xcode 26** on `macos-26-intel`, as `upload-from-mac.sh` does. `build-conditions.sh` adds `WS_XL27` when the Xcode has the iOS 27 SDK. The job **App Store build (device, unsigned)** compiles exactly what is uploaded, with the release report, on every push. The iOS 27 compile is the manual workflow **Xcode 27 compile**.
 - **TestFlight needs tests:** the upload waits for every job, and a manual `testflight` run first finds the run in which the same commit passed them all.
 
