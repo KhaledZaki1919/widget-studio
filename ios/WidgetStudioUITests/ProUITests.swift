@@ -101,20 +101,35 @@ final class ProUITests: XCTestCase {
         }
     }
 
+    // Each membership has its own XCTest case. A slow accessibility snapshot must not
+    // hide the outcomes of the other membership states, and every state still checks both languages.
     @MainActor
-    func testMembershipScreens() {
-        for membership in ["free", "yearly", "lifetime", "both", "expired"] {
-            for language in ["en", "ar"] {
-                let app = launch(language, membership: membership)
-                openMembership(app)
-                XCTAssertEqual(app.buttons["ax.membership.upgrade"].exists, membership != "lifetime" && membership != "both", membership)
-                XCTAssertEqual(app.buttons["ax.membership.manage"].exists, membership != "free" && membership != "lifetime", membership)
-                XCTAssertTrue(app.buttons["ax.membership.restore"].exists)
-                snap("membership-\(membership)-\(language)-simulated")
-                app.terminate()
-            }
+    private func checkMembershipScreens(_ membership: String) {
+        for language in ["en", "ar"] {
+            let app = launch(language, membership: membership)
+            defer { app.terminate() }
+            openMembership(app)
+            XCTAssertEqual(app.buttons["ax.membership.upgrade"].exists, membership != "lifetime" && membership != "both", membership)
+            XCTAssertEqual(app.buttons["ax.membership.manage"].exists, membership != "free" && membership != "lifetime", membership)
+            XCTAssertTrue(app.buttons["ax.membership.restore"].exists)
+            snap("membership-\(membership)-\(language)-simulated")
         }
     }
+
+    @MainActor
+    func testMembershipFree() { checkMembershipScreens("free") }
+
+    @MainActor
+    func testMembershipYearly() { checkMembershipScreens("yearly") }
+
+    @MainActor
+    func testMembershipLifetime() { checkMembershipScreens("lifetime") }
+
+    @MainActor
+    func testMembershipBoth() { checkMembershipScreens("both") }
+
+    @MainActor
+    func testMembershipExpired() { checkMembershipScreens("expired") }
 
     // MARK: The sixth design
 
