@@ -19,7 +19,8 @@ fi
 FIREBASE='ios/WidgetStudio/Resources/GoogleService-Info.plist'
 hits="$(git ls-files -z | grep -zvxF -e 'scripts/secret-scan.sh' -e "$FIREBASE" | xargs -0 grep -nIE "$PATTERN" -- 2>/dev/null || true)"
 if git ls-files --error-unmatch "$FIREBASE" >/dev/null 2>&1; then
-  hits+="$(grep -nIE "${PATTERN/AIza[0-9A-Za-z_-]\{35\}|/}" "$FIREBASE" | sed "s|^|$FIREBASE:|" || true)"
+  # The value of API_KEY is taken out, and nothing else: the same key under another name, or a second one, still fails.
+  hits+="$(tr -d '\r' < "$FIREBASE" | sed -E '/<key>API_KEY<\/key>/{n;s/<string>AIza[0-9A-Za-z_-]{35}<\/string>/<string><\/string>/;}' | grep -nIE "$PATTERN" | sed "s|^|$FIREBASE:|" || true)"
 fi
 if [ -n "$hits" ]; then
   echo "Secret scan failed. Possible secrets (file:line):" >&2

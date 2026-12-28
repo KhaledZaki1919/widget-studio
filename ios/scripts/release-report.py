@@ -42,6 +42,8 @@ binaries = {bundle: (bundle / load(bundle / "Info.plist")["CFBundleExecutable"])
 
 out.append(f"# Release report: {info['CFBundleIdentifier']} {info['CFBundleShortVersionString']} ({info['CFBundleVersion']})\n")
 check(info.get("GADApplicationIdentifier") == APP_ID, "AdMob app ID in Info.plist")
+firebase = app / "GoogleService-Info.plist"
+check(firebase.exists() and load(firebase).get("BUNDLE_ID") == info["CFBundleIdentifier"], "Firebase file for this app")
 identifiers = [item["SKAdNetworkIdentifier"] for item in info.get("SKAdNetworkItems", [])]
 check(len(identifiers) == len(set(identifiers)) >= 50 and "cstr6suwn9.skadnetwork" in identifiers, f"SKAdNetwork IDs: {len(identifiers)}, none twice, Google's included")
 check(bool(info.get("NSUserTrackingUsageDescription")), "tracking question has a text")

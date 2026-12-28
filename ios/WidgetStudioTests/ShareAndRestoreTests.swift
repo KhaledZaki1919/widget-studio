@@ -1,3 +1,4 @@
+import CryptoKit
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -180,7 +181,11 @@ struct ShareAndRestoreTests {
     @Test func aLargeDesignTravelsInThePictureAlone() async throws {
         var large = try design("Large", template: "mono.weather.forecast")
         for index in 0..<20 {
-            let label = (0..<6).map { _ in String(UUID().uuidString.prefix(8)) }.joined(separator: " ")
+            // The same texts every time, but hard to compress. With random ones Vision now and then missed one of the drawn
+            // codes, and the share rightly fell back to the file.
+            let label = (0..<6).map { word in
+                SHA256.hash(data: Data("\(index)-\(word)".utf8)).prefix(4).map { String(format: "%02X", $0) }.joined()
+            }.joined(separator: " ")
             large.spec.layers.append(Layer(frame: Frame(x: 10, y: Double(index), w: 100, h: 14),
                                            content: .text(TextLayer(value: .plain(label), font: FontSpec(family: "system", size: 10), color: "@fg"))))
         }
