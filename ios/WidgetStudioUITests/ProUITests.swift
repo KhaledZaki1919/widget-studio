@@ -182,9 +182,11 @@ final class ProUITests: XCTestCase {
         app.buttons["ax.membership.upgrade"].tap()
         XCTAssertTrue(app.buttons["ax.pro.plan.yearly"].waitForExistence(timeout: 20))
         app.buttons["ax.pro.buy"].tap()
+        // The paywall closes by itself once the purchase is verified. The first one on a fresh Simulator has taken over 20 seconds.
+        XCTAssertTrue(app.buttons["ax.pro.buy"].waitForNonExistence(timeout: 120), "the test purchase didn't finish")
         let status = app.descendants(matching: .any)["ax.membership.status"].firstMatch
-        let isYearly = expectation(for: NSPredicate(format: "label CONTAINS 'Yearly'"), evaluatedWith: status)
-        wait(for: [isYearly], timeout: 20)
+        XCTAssertTrue(status.waitForExistence(timeout: 20))
+        XCTAssertTrue(status.label.contains("Yearly"), status.label)
         tab(app, 0)
         XCTAssertFalse(ad.waitForExistence(timeout: 3), "an ad stayed after the purchase")
         snap("ads-after-purchase")

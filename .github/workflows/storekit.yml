@@ -29,7 +29,7 @@ jobs:
   purchases:
     name: Purchases (iOS 26.2)
     runs-on: macos-26-intel
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -85,6 +85,20 @@ jobs:
           xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/screens || true
           exit $status
 
+      # Google's SDK with its test units, over the network. No ad is a skip, not a failure; the log says what Google answered.
+      - name: Google's test ads
+        if: always()
+        run: |
+          status=0
+          xcodebuild test-without-building -project WidgetStudio.xcodeproj -scheme WidgetStudio -destination "platform=iOS Simulator,id=$DEVICE" \
+            -derivedDataPath build/DerivedData -resultBundlePath build/ads.xcresult \
+            -only-testing:WidgetStudioUITests/AdsUITests/testLiveTestAds > build/ads.log 2>&1 || status=$?
+          grep -E "error:|Test Case.*(passed|failed|skipped)|skipped" build/ads.log | sort -u
+          xcrun simctl spawn "$DEVICE" log show --last 10m --style compact --predicate 'process == "WidgetStudio"' 2>/dev/null \
+            | grep -iE "<Google>|<UMP|consent|GoogleMobileAds|googleads|admob" | cut -c1-600 | tail -60 | tee build/google.log || true
+          xcrun xcresulttool export attachments --path build/ads.xcresult --output-path build/screens-ads || true
+          exit $status
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -92,4 +106,5 @@ jobs:
           path: |
             ios/build/*.log
             ios/build/screens
+            ios/build/screens-ads
           retention-days: 14
