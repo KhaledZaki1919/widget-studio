@@ -15,9 +15,11 @@ import sys
 BUILDS = {"Compile (Simulator)", "Unit tests (WidgetKitCore)", "App Store build (device, unsigned)"}
 TESTS = {f"App and UI tests ({part})" for part in ("app", "ui-smoke", "ui-rest", "ui-pro")}
 GOOD = {"Passed", "Skipped", "Expected Failure"}
-# Everything under ios/ is the app, except the tests and the two scripts that only judge them.
-APP = ["ios", ":!ios/WidgetStudioTests", ":!ios/WidgetStudioUITests", ":!ios/WidgetKitCore/Tests",
-       ":!ios/scripts/check-test-results.py", ":!ios/scripts/require-tested-commit.py"]
+# Everything under ios/ is the app, except the tests and the two scripts that only judge them. The paths start at the top
+# of the repository: CI runs this inside ios/, where a plain "ios" matches nothing and every commit would look the same.
+APP = [":(top)ios"] + [f":(top,exclude)ios/{path}" for path in (
+    "WidgetStudioTests", "WidgetStudioUITests", "WidgetKitCore/Tests",
+    "scripts/check-test-results.py", "scripts/require-tested-commit.py")]
 
 
 def listed(log):
@@ -54,6 +56,14 @@ def api(path):
     return subprocess.run(["gh", "api", path], check=True, capture_output=True, text=True).stdout
 
 
+def log_of(repository, job):
+    """Empty when GitHub no longer has it, which then counts as no list of tests."""
+    try:
+        return api(f"repos/{repository}/actions/jobs/{job}/logs")
+    except subprocess.CalledProcessError:
+        return ""
+
+
 def same_app(one, other):
     return subprocess.run(["git", "diff", "--quiet", one, other, "--", *APP], stderr=subprocess.DEVNULL).returncode == 0
 
@@ -64,7 +74,7 @@ def main(repository, commit):
         if run["status"] != "completed" or not same_app(run["head_sha"], commit):
             continue
         jobs = json.loads(api(f"repos/{repository}/actions/runs/{run['id']}/jobs?per_page=100"))["jobs"]
-        tests = {job["name"]: listed(api(f"repos/{repository}/actions/jobs/{job['id']}/logs"))
+        tests = {job["name"]: listed(log_of(repository, job["id"]))
                  for job in jobs if job["name"] in TESTS and job["conclusion"] in ("success", "failure")}
         runs.append({"number": run["run_number"], "jobs": {job["name"]: job["conclusion"] for job in jobs}, "tests": tests})
         print(f"Run {run['run_number']} ({run['head_sha'][:7]}), same app code: " +
