@@ -4,7 +4,7 @@
 # UI tests (also with [testflight]). With [ipa] only: the unsigned IPA. SwiftLint runs in parallel and never blocks.
 # Docs-only commits skip the workflow; superseded runs are cancelled. A manual run takes a mode:
 # "full" (app and UI tests, no IPA), "ipa" (default: tests, then the IPA and TestFlight), "testflight" (only the upload,
-# for a commit that a full run already passed; checked) or "repair" (only the tests of the last repair).
+# for app code whose tests all passed; checked) or "repair" (only the tests of the last repair).
 # Everything runs with Xcode 26 on Intel, which Apple accepts until April 2027 (ADR-056). The iOS 27 SDK: xcode27.yml.
 name: iOS
 
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "ipa = tests, then the IPA and TestFlight; full = app and UI tests only; testflight = only the upload, for a commit a full run already passed; repair = only what failed last: the share sheet test and the developer compile"
+        description: "ipa = tests, then the IPA and TestFlight; full = app and UI tests only; testflight = only the upload, for app code whose tests all passed; repair = only what failed last: the share sheet test and the developer compile"
         type: choice
         options: [ipa, full, testflight, repair]
         default: ipa
@@ -439,9 +439,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # A manual "testflight" run skips the tests, so it first finds the run in which this very commit passed them all (ADR-056).
+  # A manual "testflight" run skips the tests, so it first checks that every build and test passed on this app code, in the
+  # last full run or, for what failed there, in a later run of that part alone (ADR-056).
   tested:
-    name: This commit passed every test
+    name: This app code passed every test
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'testflight'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -450,7 +451,9 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v4
-      - name: Look for the run that tested it
+        with:
+          fetch-depth: 0
+      - name: Look for the runs that tested it
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/require-tested-commit.py "$GITHUB_REPOSITORY" "$GITHUB_SHA"
@@ -463,7 +466,7 @@ jobs:
   testflight:
     name: TestFlight upload (App Store build, needs approval)
     needs: [build, developer, unit, release, test, tested]
-    # Nothing untested is uploaded: either every job above passed in this run, or "testflight" mode found the run that did.
+    # Nothing untested is uploaded: either every job above passed in this run, or "testflight" mode found the runs that did.
     if: >-
       !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.mode == 'testflight' && needs.tested.result == 'success') ||
       (needs.build.result == 'success' && needs.developer.result == 'success' && needs.unit.result == 'success' &&
