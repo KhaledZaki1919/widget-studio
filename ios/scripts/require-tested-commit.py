@@ -52,17 +52,20 @@ def open_points(runs):
     return points
 
 
-def api(path):
-    return subprocess.run(["gh", "api", path], check=True, capture_output=True, text=True).stdout
+def api(path, *flags):
+    return subprocess.run(["gh", "api", *flags, path], check=True, capture_output=True, text=True).stdout
 
 
 def log_of(repository, job):
-    """Empty when GitHub no longer has it, which then counts as no list of tests."""
-    try:
-        return api(f"repos/{repository}/actions/jobs/{job}/logs")
-    except subprocess.CalledProcessError as error:
-        print(f"No log of job {job}: {error.stderr.strip()[:300]}")
-        return ""
+    """Empty when it can't be read, which then counts as no list of tests. Newer versions of gh refuse a log with color
+    codes without the flag, older ones don't know it."""
+    for flags in (["--allow-escape-sequences"], []):
+        try:
+            return api(f"repos/{repository}/actions/jobs/{job}/logs", *flags)
+        except subprocess.CalledProcessError as error:
+            reason = error.stderr.strip()[:300]
+    print(f"No log of job {job}: {reason}")
+    return ""
 
 
 def same_app(one, other):
