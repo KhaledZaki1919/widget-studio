@@ -244,7 +244,8 @@ final class ProUITests: XCTestCase {
             tab(app, 1)
             app.buttons["ax.mywidgets.empty.qr"].tap()
             let confirm = app.buttons["ax.import.confirm"]
-            XCTAssertTrue(confirm.waitForExistence(timeout: 20), "no preview")
+            // A busy CI machine was still reading the picture after 20 seconds (run 52496728665).
+            XCTAssertTrue(confirm.waitForExistence(timeout: 90), "no preview")
             XCTAssertTrue(app.staticTexts["ax.import.name"].exists)
             snap("qr-preview-\(language)")
             confirm.tap()
@@ -253,7 +254,7 @@ final class ProUITests: XCTestCase {
             app.buttons["ax.editor.cancel"].tap()
             app.buttons["ax.import.done"].tap()
             app.buttons["ax.mywidgets.qr"].tap()
-            XCTAssertTrue(confirm.waitForExistence(timeout: 20))
+            XCTAssertTrue(confirm.waitForExistence(timeout: 90))
             confirm.tap()
             XCTAssertTrue(app.buttons["ax.import.openExisting"].waitForExistence(timeout: 10), "a duplicate wasn't noticed")
             app.terminate()
