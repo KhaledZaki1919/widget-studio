@@ -987,3 +987,8 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **TestFlight needs tests:** the upload waits for every job, and a manual `testflight` run first checks the runs on the same app code: the last full run lists every test, and what failed there must have passed in a later run, also when only that part ran again.
 
 **Limits:** builds made with Xcode 26 have no 4 × 6 widget, and Apple requires the iOS 27 SDK from April 2027.
+
+## ADR-057: iPhone only, checked in the built app (2026-12-29)
+**Context:** App Store Connect refused version 1.0 without iPad screenshots. The project said `TARGETED_DEVICE_FAMILY: "1"`, but XcodeGen sets "1,2" on every iOS target, so all builds so far also declared iPad, where nothing was designed or tested.
+**Decision:** the app and the widget extension set "1" themselves, and `release-report.py` reads `UIDeviceFamily` from the built bundles, so an upload that declares iPad stops.
+**Limits:** iPads still run the app in iPhone compatibility mode. Apple does not let an app drop iPad after a release that had it, so this had to come before 1.0.

@@ -42,6 +42,8 @@ binaries = {bundle: (bundle / load(bundle / "Info.plist")["CFBundleExecutable"])
 
 out.append(f"# Release report: {info['CFBundleIdentifier']} {info['CFBundleShortVersionString']} ({info['CFBundleVersion']})\n")
 check(info.get("GADApplicationIdentifier") == APP_ID, "AdMob app ID in Info.plist")
+for bundle in [app, *extensions]:
+    check(load(bundle / "Info.plist").get("UIDeviceFamily") == [1], f"{bundle.name} is for iPhone only (ADR-057)")
 firebase = app / "GoogleService-Info.plist"
 check(firebase.exists() and load(firebase).get("BUNDLE_ID") == info["CFBundleIdentifier"], "Firebase file for this app")
 identifiers = [item["SKAdNetworkIdentifier"] for item in info.get("SKAdNetworkItems", [])]

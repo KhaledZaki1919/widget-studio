@@ -195,6 +195,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.khaled.widgetstudio
+        # XcodeGen gives every iOS target "1,2", which beats the project value above (ADR-057).
+        TARGETED_DEVICE_FAMILY: "1"
         PROVISIONING_PROFILE_SPECIFIER: "$(WS_APP_PROFILE)"
         # Firebase registers its parts from Objective-C categories, which the linker drops without this.
         OTHER_LDFLAGS: "$(inherited) -ObjC"
@@ -242,6 +244,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.khaled.widgetstudio.widgets
+        TARGETED_DEVICE_FAMILY: "1"
         PROVISIONING_PROFILE_SPECIFIER: "$(WS_WIDGET_PROFILE)"
 
   # App-hosted unit tests: renders and snapshots of the specs (ADR-010).
