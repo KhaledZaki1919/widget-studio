@@ -60,7 +60,8 @@ def log_of(repository, job):
     """Empty when GitHub no longer has it, which then counts as no list of tests."""
     try:
         return api(f"repos/{repository}/actions/jobs/{job}/logs")
-    except subprocess.CalledProcessError:
+    except subprocess.CalledProcessError as error:
+        print(f"No log of job {job}: {error.stderr.strip()[:300]}")
         return ""
 
 
