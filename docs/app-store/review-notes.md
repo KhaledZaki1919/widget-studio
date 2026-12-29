@@ -1,6 +1,6 @@
 # Notes for App Review (M6)
 
-Paste into App Store Connect → App Review Information → Notes.
+The full notes. App Store Connect takes 4,000 characters: paste `review-notes-paste.txt` instead, and keep both in step.
 
 ---
 

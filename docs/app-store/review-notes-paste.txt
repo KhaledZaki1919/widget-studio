@@ -1,0 +1,27 @@
+Thank you for reviewing Widget Studio. No login is needed.
+
+HOW TO TEST
+1. Open the app > Templates > tap a template > Customize > Save. The design appears in My widgets.
+2. Home Screen: touch and hold > Edit > Add Widget > Widget Studio > pick a size > Add Widget. Touch and hold the widget > Edit Widget > Design, then choose a saved design or a template. A new widget asks for a design until one is picked.
+3. Location (weather, prayer times, Qibla) and Health (steps, sleep) are optional.
+
+IN-APP PURCHASES
+Settings > Membership > Upgrade to Pro shows the monthly, yearly and lifetime plans. Restore Purchases, Redeem a Gift Code and Manage Subscription are there too. The free plan keeps five saved designs; the sixth save shows the same screen. Nothing is deleted when a subscription ends.
+
+CREATE FROM IMAGE (OPTIONAL)
+The user adds their own AI provider key in Settings > AI. A free Google Gemini key works: https://aistudio.google.com/apikey. Before the first upload, a consent sheet names the provider; consent can be withdrawn in Settings > AI. The image goes directly from the device to that provider, which returns a JSON description that our native renderer draws. No code is downloaded or executed. Everything else works without a key.
+
+SHARING AND QR
+Shared files and QR codes hold a widget design only: never code to run, a link to open or a purchase.
+
+HEALTH AND TASKS
+Health data is only read, to show it in widgets. It is never sent, written or used as medical advice. Tasks are kept in a "Widget Studio" list in Reminders, after asking for access.
+
+SHORTCUT TILES
+iOS widgets can't toggle Wi-Fi or Bluetooth, so these tiles open the app, which runs a Shortcut the user made, through the public shortcuts:// URL scheme. No private APIs are used.
+
+ADS
+The free version contains Google AdMob, and ads are off at launch. When enabled from our remote settings, they appear in the gallery (labeled "Ad"), as an optional rewarded ad that opens one Pro template for 24 hours, and rarely when returning to the gallery. Never in the editor, widgets or Live Activities, and never for Pro members. Consent and App Tracking Transparency are asked before the first ad. To see them during review, tell us and we will turn on Google's test ads.
+
+PRIVACY
+We run no analytics of our own. Health data, photos and widget content are never given to advertising. Weather requests send approximate coordinates to MET Norway. Privacy policy: https://khaledzaki1919.github.io/widget-studio/privacy.html
