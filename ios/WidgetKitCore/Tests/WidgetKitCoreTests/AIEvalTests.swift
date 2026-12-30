@@ -53,6 +53,10 @@ struct AIEvalTests {
         let models = requested.isEmpty ? [kind.recommendedModel] : requested
         let review = environment["AI_EVAL_REVIEW"] == "1"
         let only = environment["AI_EVAL_CASES"].map { Set($0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }) }
+        if only == ["daily-habits-ar"] {
+            try await dailyHabitsFromArabicImage(kind: kind, key: key, models: models, output: output)
+            return
+        }
         let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: input.appendingPathComponent("cases.json")))
             .filter { item in
                 guard let only, !only.isEmpty, only != [""] else { return true }
@@ -373,5 +377,73 @@ struct AIEvalTests {
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { throw AIValidationError("PNG encoding failed") }
         return output as Data
+    }
+}
+
+extension AIEvalTests {
+    /// Explicit manual eval only. Render a local reference without sending its spec to the model.
+    @MainActor
+    func dailyHabitsFromArabicImage(kind: AIProviderKind, key: String, models: [String], output: URL) async throws {
+        let model = try #require(models.first)
+        try #require(kind == .openrouter && models.count == 1 && (model.hasSuffix(":free") || model == "openrouter/free"))
+        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/WidgetState/daily-habits.json")
+        let reference = try ExternalAI.importWidget(String(contentsOf: fixture, encoding: .utf8))
+        let image = try #require(SpecSnapshot.render(reference.spec, colors: reference.colors, language: "ar"))
+        try png(image).write(to: output.appendingPathComponent("reference.png"))
+        let prepared = try #require(AIImage.prepare(image: image))
+        let keys = AIKeyStore(storage: MemoryKeyStorage())
+        try keys.save(key, for: kind)
+        let defaults = testDefaults()
+        AISettings(provider: kind, models: [kind.rawValue: model]).save(to: defaults)
+        let service = AIService(keyStore: keys, defaults: defaults)
+        service.structuredFirst = false
+        let request = "صمم متابع عادات يومية مطابق للصورة. لكل عادة زر يبدّل إنجاز اليوم ويلغيه واسم قابل للتعديل وسجل آخر ستة أيام وسلسلة. "
+            + "استخدم water walk read sleep كمعرفات يومية و pending لحساب المتبقي من ٤، وزر لكل صف. أضف سطر القفل inline يعرض المتبقي."
+        let generated = try await WidgetGenerator(service: service).generate(
+            image: prepared, options: GenerationOptions(mode: .recreate, size: .large, instructions: request))
+        let result = try ExternalAI.importWidget(generated.reply)
+        try generated.reply.write(to: output.appendingPathComponent("daily-habits.json"), atomically: true, encoding: .utf8)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let location = StoreLocation(directory: directory, appGroupID: nil, source: nil)
+        let store = SharedStore(location: location)
+        var design = SavedDesign(name: "عادات يومية", template: result.spec, colors: result.colors)
+        design.parked = result.parked
+        try store.save(design)
+        let persisted = try #require(SharedStore(location: location).design(id: design.id))
+        let variables = try #require(persisted.spec.state)
+        let cache = DataCache(location: location)
+        let date = Date(timeIntervalSince1970: 1_792_580_700)
+        let zone = try #require(TimeZone(identifier: "Africa/Cairo"))
+        let buttons = persisted.spec.layers.compactMap { layer -> String? in
+            guard case .button(let b) = layer.content, b.action.rawValue == "state.run" else { return nil }
+            return b.arg
+        }
+        try #require(buttons.count == 4)
+        let lock = persisted.moved(to: .inline)
+        let independent = try #require(try store.duplicate(id: design.id, name: "Independent"))
+        for (i, command) in buttons.enumerated() {
+            let tap = StateTap(scope: persisted.stateScope, variables: variables, run: command)
+            for step in 0...2 {
+                if step != 0 { try cache.modify(WidgetStates.cacheName, initial: WidgetStates()) { $0.run(tap, at: date, zone: zone) } }
+                let states = WidgetStates.load(cache)
+                let values = states.preview(variables, scope: persisted.stateScope, date: date, zone: zone)
+                let expected = step == 1 ? 3.0 : 4.0
+                #expect(values["state.pending"].flatMap(Double.init) == expected)
+                let isolated = states.preview(variables, scope: independent.stateScope, date: date, zone: zone)
+                #expect(isolated["state.pending"].flatMap(Double.init) == 4)
+                let next = states.preview(variables, scope: persisted.stateScope, date: date.addingTimeInterval(86400), zone: zone)
+                #expect(next["state.pending"].flatMap(Double.init) == 4)
+                let preview = try #require(SpecSnapshot.render(persisted.spec, colors: result.colors, language: "ar", date: date, overrides: values))
+                try png(preview).write(to: output.appendingPathComponent("habit-\(i)-\(step).png"))
+                if step == 1 {
+                    #expect(values.filter { $0.key.hasSuffix(".streak") && Double($0.value) == 1 }.count == 1)
+                    #expect(next.filter { $0.key.hasSuffix(".day1") && Double($0.value) == 1 }.count == 1)
+                }
+            }
+        }
+        #expect(lock.spec.allLayers.contains { DataRequirements.bindingNames(in: $0).contains("state.pending") })
+        let summary = "# Daily Habits\n\n\(request)\n\n\(model), \(generated.attempts) replies. See the test log for assertion results.\n"
+        try summary.write(to: output.appendingPathComponent("summary.md"), atomically: true, encoding: .utf8)
     }
 }
