@@ -1,0 +1,66 @@
+name: Interactive tracker regression
+on:
+  push:
+    branches: [feature/advanced-interactive-widget-engine]
+    paths:
+      - .github/workflows/interactive-trackers.yml
+      - ios/WidgetKitCore/**
+      - android/app/src/**
+      - scripts/state-tests/**
+permissions:
+  contents: read
+concurrency:
+  group: tracker-tests-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  swift:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: ios/WidgetKitCore/.build
+          key: spm-xcode26-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ios/WidgetKitCore/Package.swift') }}
+      - name: Test WidgetKitCore including migration and interactive snapshots
+        env:
+          RENDER_OUT: ${{ github.workspace }}/renders
+        working-directory: ios
+        run: swift test --package-path WidgetKitCore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-trackers
+          path: renders/interactive
+          if-no-files-found: error
+          retention-days: 7
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+          cache-disabled: true
+      - name: Verify tracker conversions and render all Android fixtures
+        env:
+          RENDER_OUT: ${{ github.workspace }}/renders
+        run: gradle -p android testDebugUnitTest --stacktrace --refresh-dependencies
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-trackers
+          path: |
+            renders/interactive
+            android/app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: error
+          retention-days: 7
