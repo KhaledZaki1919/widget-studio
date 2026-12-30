@@ -311,7 +311,7 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
             }
             is BindingCatalog.Name.Field -> {
                 val field = spec.field(name.key) ?: return fail(path, "{{$raw}} refers to a missing field")
-                if (ai && (field.type == "image" || field.type !in aiFieldTypes)) fail(path, "AI output may cannot bind this field type")
+                if (ai && (field.type == "image" || field.type !in aiFieldTypes)) fail(path, "AI output cannot bind this field type")
                 when (field.type) {
                     "date" -> BindingCatalog.Kind.DATE
                     "number" -> BindingCatalog.Kind.NUMBER

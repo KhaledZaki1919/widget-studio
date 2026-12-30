@@ -66,7 +66,9 @@ data class SavedDesign(
     val clockFormat: ClockFormat? = null,
     val created: Long = System.currentTimeMillis(),
     val updated: Long = created,
+    val linkedStateId: String? = null,
 ) {
+    val stateScope: String get() = linkedStateId ?: id
     val effectiveTheme: Theme get() = theme ?: spec.theme
 
     /** The image layer the photo is processed for, if the design has one. */
@@ -78,11 +80,12 @@ data class SavedDesign(
     fun renderContext(context: Context, now: Instant, language: String, data: DataSnapshot, image: Bitmap?, defaultClock: ClockFormat) =
         RenderContext(
             now = now, language = language, zone = ZoneId.systemDefault(), fieldValues = fieldValues, data = data, userImage = image,
-            freezesLiveText = true, uses24Hour = (clockFormat ?: defaultClock).uses24Hour(context), theme = theme, tokenOverrides = colors, stateScope = id,
+            freezesLiveText = true, uses24Hour = (clockFormat ?: defaultClock).uses24Hour(context), theme = theme, tokenOverrides = colors, stateScope = stateScope,
         )
 
     fun toJson(): JsonObject = buildJsonObject {
         put("id", id)
+        linkedStateId?.let { put("linkedStateID", it) }
         put("name", name)
         put("templateID", templateId)
         put("spec", SpecWriter.write(spec))
@@ -111,6 +114,7 @@ data class SavedDesign(
             }?.toMap() ?: emptyMap()
             return SavedDesign(
                 id = o["id"]!!.jsonPrimitive.content,
+                linkedStateId = o["linkedStateID"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() },
                 name = o["name"]?.jsonPrimitive?.content ?: "",
                 templateId = o["templateID"]?.jsonPrimitive?.content ?: "",
                 spec = SpecParser.spec(o["spec"]!!.jsonObject),
@@ -230,7 +234,7 @@ class DesignStore private constructor(private val root: File) {
 
     /** An imported design (ADR-036) with its already processed photo. */
     fun add(design: SavedDesign, image: ByteArray?): SavedDesign {
-        var stored = design
+        var stored = design.copy(linkedStateId = null)
         if (image != null && design.imageLayer != null) {
             val file = "${design.id}.png"
             File(imagesDir, file).writeBytes(image)
@@ -253,14 +257,15 @@ class DesignStore private constructor(private val root: File) {
         File(stashDir, name).delete()
     }
 
-    fun duplicate(design: SavedDesign, copySuffix: String): SavedDesign {
+    fun duplicate(design: SavedDesign, copySuffix: String, linked: Boolean = false): SavedDesign {
         val id = UUID.randomUUID().toString()
         val image = design.imageFile?.let { old ->
             val file = "$id.png"
             runCatching { File(imagesDir, old).copyTo(File(imagesDir, file), overwrite = true) }.getOrNull()?.let { file }
         }
         val now = System.currentTimeMillis()
-        return save(design.copy(id = id, name = (design.name + copySuffix).take(SavedDesign.MAX_NAME_LENGTH), imageFile = image, created = now, updated = now))
+        val scope = if (linked && design.spec.state.isNotEmpty()) design.stateScope else null
+        return save(design.copy(id = id, linkedStateId = scope, name = (design.name + copySuffix).take(SavedDesign.MAX_NAME_LENGTH), imageFile = image, created = now, updated = now))
     }
 
     fun image(design: SavedDesign): Bitmap? = design.imageFile?.let { BitmapFactory.decodeFile(File(imagesDir, it).path) }
