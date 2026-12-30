@@ -1,0 +1,71 @@
+name: Tracker editor simulator build
+on:
+  push:
+    branches: [feature/advanced-interactive-widget-engine]
+    paths:
+      - ios/WidgetStudio/Features/Editor/**
+      - .github/workflows/tracker-editor.yml
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: ios
+concurrency:
+  group: tracker-editor-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  simulator:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Secret scan
+        working-directory: .
+        run: bash scripts/secret-scan.sh
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        # Homebrew has no Intel build of XcodeGen and compiled it for ten minutes; the release is pinned by checksum.
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Localization check
+        run: python3 scripts/check-strings.py
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Build app, extension and test bundles (no tests)
+        run: |
+          mkdir -p build
+          # Keep compiling other files after the first error so one run shows them all.
+          defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
+          status=0
+          # Signed to run locally (no identity): the tests need the App Group and the Keychain.
+          xcodebuild build-for-testing \
+            -project WidgetStudio.xcodeproj -scheme WidgetStudio \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            > build/xcodebuild.log 2>&1 || status=$?
+          grep -E '\*\* (TEST )?BUILD (SUCCEEDED|FAILED) \*\*' build/xcodebuild.log || tail -n 40 build/xcodebuild.log
+          if [ "$status" -ne 0 ]; then
+            echo "::group::All compiler errors (de-duplicated)"
+            grep -E "error:" build/xcodebuild.log | sort -u
+            echo "::endgroup::"
+            exit "$status"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: simulator-compiler-log
+          path: ios/build/xcodebuild.log
+          retention-days: 7
