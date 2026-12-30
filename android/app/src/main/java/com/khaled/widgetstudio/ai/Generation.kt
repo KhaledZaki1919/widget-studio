@@ -188,7 +188,15 @@ object AIWidgetParser {
     /** [enforceLayout]: overlaps send the retry; false (the last attempt) repairs them locally. */
     fun parseWidget(text: String, options: GenerationOptions, id: String, enforceLayout: Boolean = true): Parsed {
         val raw = extractJSON(text)?.let(::dayNames) ?: throw AIValidationError("no JSON object found")
-        val parsed = runCatching { json.parseToJsonElement(raw) }.getOrNull() as? JsonObject ?: throw AIValidationError("no JSON object found")
+        var parsed = runCatching { json.parseToJsonElement(raw) }.getOrNull() as? JsonObject ?: throw AIValidationError("no JSON object found")
+        if ("version" in parsed && "layouts" in parsed && "specVersion" !in parsed) {
+            val rules = com.khaled.widgetstudio.spec.Capabilities.trackerMigration ?: throw AIValidationError("Missing tracker migration rules")
+            parsed = try {
+                TrackerMigration.convert(parsed, rules)
+            } catch (problem: IllegalArgumentException) {
+                throw AIValidationError("${problem.message}: unsupported v1 tracker property or value")
+            }
+        }
         val sizes = (parsed["sizes"] as? JsonObject)?.takeIf { it.isNotEmpty() } ?: return parseLayout(parsed, options, id, enforceLayout)
         return parseSizes(sizes, parsed, options, id, enforceLayout)
     }
