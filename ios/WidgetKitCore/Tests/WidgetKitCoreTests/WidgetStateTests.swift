@@ -105,6 +105,12 @@ extension WidgetStateTests {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/WidgetState")
         let water = try String(contentsOf: folder.appendingPathComponent("water.json"), encoding: .utf8)
         let habits = try String(contentsOf: folder.appendingPathComponent("daily-habits.json"), encoding: .utf8)
+        for file in ["converted.json", "paged-habits.json"] {
+            let text = try String(contentsOf: folder.appendingPathComponent(file), encoding: .utf8)
+            let imported = try ExternalAI.importWidget(text)
+            #expect(imported.spec.state?.isEmpty == false)
+            #expect(try JSONDecoder().decode(WidgetSpec.self, from: JSONEncoder().encode(imported.spec)) == imported.spec)
+        }
         #expect(try ExternalAI.importWidget(water).spec.state?.first?.goal == 8)
         #expect(try ExternalAI.importWidget(habits).spec.state?.count == 5)
         for (source, replacement) in [("{{state.cups}} / {{state.cups.goal}}", "0 / 8"), ("{{state.cups.progress}}", "0.5"),
@@ -113,5 +119,57 @@ extension WidgetStateTests {
             #expect(broken != water)
             #expect(throws: Error.self) { try ExternalAI.importWidget(broken) }
         }
+    }
+}
+
+extension WidgetStateTests {
+    @Test func conditionalTapNeedsTwoSteps() {
+        func example(_ command: String, _ threshold: String) -> WidgetSpec {
+            let cups = StateVariable(key: "cups", min: 0, max: 8, goal: 8)
+            var value = spec([cups], text: "{{state.cups}}", buttons: ["cups += 1", command])
+            value.layers[2].when = "{{state.cups.progress}} >= " + threshold
+            return value
+        }
+        let invalid = example("missing = 1", "0.25")
+        if case .failure(let failure) = SpecValidator().validate(invalid) {
+            #expect(failure.issues.contains { $0.path == "layers[2].arg" })
+        } else { Issue.record("accepted missing target") }
+        #expect(StateCheck.deadButtons(in: example("cups = 0", "1.1")).map(\.index) == [2])
+        #expect(StateCheck.deadButtons(in: example("cups = 0", "0.25")).isEmpty)
+    }
+
+    @Test func simultaneousWritersUseTheSameCache() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let variable = StateVariable(key: "cups", min: 0, max: 100)
+        let tap = StateTap(scope: "shared", variables: [variable], run: "cups += 1")
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for _ in 0..<2 {
+                group.addTask {
+                    let cache = DataCache(directory: root)
+                    for _ in 0..<25 {
+                        try cache.modify(WidgetStates.cacheName, initial: WidgetStates()) { $0.run(tap) }
+                    }
+                }
+            }
+            try await group.waitForAll()
+        }
+        let latest = WidgetStates.load(DataCache(directory: root))
+        #expect(latest.value(of: variable, scope: "shared", on: .now, zone: zone) == 50)
+    }
+}
+
+extension WidgetStateTests {
+    @Test func movingBetweenHomeAndLockKeepsEditedGoal() throws {
+        let source = spec([StateVariable(key: "cups", min: 0, max: 20, reset: .daily, goal: 8)],
+                          text: "{{state.cups}} / {{state.cups.goal}}", buttons: ["cups += 1"])
+        let original = SavedDesign(name: "Water", template: source)
+        var lock = original.moved(to: .inline)
+        #expect(lock.spec.state?.first?.goal == 8)
+        lock.spec.state?[0].goal = 12
+        let home = lock.moved(to: nil)
+        #expect(home.spec.state?.first?.goal == 12)
+        #expect(home.stateScope == original.stateScope)
+        #expect(home.spec.layers == original.spec.layers)
     }
 }
