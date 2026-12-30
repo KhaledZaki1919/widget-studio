@@ -624,6 +624,12 @@ private fun VariableControls(state: EditorState) {
             if (item.formula != null) {
                 OutlinedTextField(item.formula, { update(item.copy(formula = it)) }, label = { Text(tr("Formula", "المعادلة")) })
             } else {
+                var initial by remember(item.key, item.initial) { mutableStateOf(item.initial.toString().removeSuffix(".0")) }
+                OutlinedTextField(initial, { initial = it }, label = { Text(tr("Initial value", "القيمة الأولية")) })
+                val number = initial.toDoubleOrNull()?.takeIf { it.isFinite() }
+                TextButton(enabled = number != null, onClick = { number?.let { update(item.copy(initial = it)) } }) {
+                    Text(tr("Apply initial value", "تطبيق القيمة الأولية"))
+                }
                 val goal = item.goal ?: item.max
                 if (goal != null && goal > 0) {
                     var draft by remember(item.key, goal) { mutableStateOf(goal.toString().removeSuffix(".0")) }
@@ -638,13 +644,35 @@ private fun VariableControls(state: EditorState) {
         }
     }
     SectionTitle(tr("Try without saving", "تجربة بدون حفظ"))
-    spec.layers.forEach { layer ->
+    val trial = state.trial ?: com.khaled.widgetstudio.spec.WidgetStates()
+    val context = com.khaled.widgetstudio.spec.RenderContext(Instant.now(), language = appLanguage(),
+        fieldValues = state.design.fieldValues, overrides = trial.preview(spec.state, "preview"))
+    val resolver = com.khaled.widgetstudio.spec.BindingResolver(spec, context)
+    spec.layers.forEachIndexed { index, layer ->
         val button = layer.content as? com.khaled.widgetstudio.spec.LayerContent.Button
-        if (button?.action == "state.run") button.arg?.let { command ->
-            TextButton(onClick = {
-                val tap = com.khaled.widgetstudio.spec.StateTap("preview", spec.state, command)
-                state.trial = (state.trial ?: com.khaled.widgetstudio.spec.WidgetStates()).run(tap)
-            }) { Text(command) }
+        if (button?.action == "state.run") {
+            val command = button.arg.orEmpty()
+            fun edit(key: String, change: (com.khaled.widgetstudio.spec.Layer) -> com.khaled.widgetstudio.spec.Layer) {
+                state.update("button.$index.$key") { design ->
+                    val layers = design.spec.layers.toMutableList()
+                    layers[index] = change(layers[index])
+                    design.copy(spec = design.spec.copy(layers = layers))
+                }
+            }
+            SectionCard {
+                Text(tr("Button ", "زر ") + (index + 1))
+                OutlinedTextField(command, { text ->
+                    edit("action") { it.copy(content = button.copy(arg = text)) }
+                }, label = { Text(tr("Action", "الأمر")) })
+                OutlinedTextField(layer.condition.orEmpty(), { text ->
+                    edit("condition") { it.copy(condition = text.ifEmpty { null }) }
+                }, label = { Text(tr("Show when", "شرط الظهور")) })
+                val enabled = layer.condition?.let { com.khaled.widgetstudio.spec.SpecExpression.parse(it) != null && resolver.isSatisfied(it) } ?: true
+                TextButton(enabled = enabled && com.khaled.widgetstudio.spec.StateProgram.parse(command) != null, onClick = {
+                    val tap = com.khaled.widgetstudio.spec.StateTap("preview", spec.state, command)
+                    state.trial = trial.run(tap)
+                }) { Text(tr("Try button", "جرّب الزر")) }
+            }
         }
     }
     TextButton(onClick = { state.trial = null }) { Text(tr("End preview", "إنهاء التجربة")) }
