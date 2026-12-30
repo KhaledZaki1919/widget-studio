@@ -35,7 +35,7 @@ Cover all of these, and leave out only the main one: `small` 170 × 170, `medium
 # Every button works
 - Everything that looks tappable, in every size, has its own top-level `button` layer over it with an action id from the catalog. A button in the main layout keeps the same action in each size that shows it.
 - Tap areas are at least 44 × 44 on Home Screen sizes, stay inside the canvas and don't overlap each other. List them after the layers they cover.
-- `arg` is only for actions that need it, and it is `{{field.<key>}}` of a field you declare. Player controls are `media.playPause`, `media.previous` and `media.next` with no arg; never `shortcut.run` for them.
+- For `state.run`, use literal commands as explained in Local trackers and habits. For other actions, `arg` is only for actions that need it, and it is `{{field.<key>}}` of a field you declare. Player controls are `media.playPause`, `media.previous` and `media.next` with no arg; never `shortcut.run` for them.
 - When controls are too close for 44 × 44, spread them or move the least important one to a larger size. Never put a full-card button under other buttons; a card without controls may have one.
 - A control that switches shows its state with live data (play and pause, on and off).
 - Each Lock Screen layout has one `button` over its whole canvas that opens the matching app (`weather.open`, `calendar.open`, `clock.open`, `health.open`, `media.open`…). In `rectangular`, player buttons replace it. No other Lock Screen buttons.

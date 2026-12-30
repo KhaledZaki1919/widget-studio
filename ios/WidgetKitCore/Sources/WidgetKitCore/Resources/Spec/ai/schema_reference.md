@@ -9,7 +9,8 @@ Widget object ("?" marks a property you may leave out or set to null):
   card: { aspect?: number 0.15–7, bumps?: integer 5–24, cornerRadius?: number 0–200, orientation?: "horizontal" | "vertical", shape: "roundedRect" | "circle" | "capsule" | "scallop" | "none" }
   palette: { accent: string, bg: string, fg: string }
   background: { angle?: number, color?: string, colors?: string[], outerColor?: string, type: "solid" | "gradient" | "glass" }
-  fields: { default?: string | { ar: string, en: string }, key: string, label: string | { ar: string, en: string }, type: "text" | "date" | "url" | "shortcut" | "timezone" | "app" | "ticker" | "image" }[]
+  fields: { default?: string | { ar: string, en: string }, key: string, label: string | { ar: string, en: string }, type: "text" | "date" | "url" | "shortcut" | "timezone" | "app" | "ticker" | "image" | "number" }[]
+  state: { formula?: string, goal?: number, initial?: number, key: string, max?: number, min?: number, reset?: "never" | "daily" | "weekly" | "monthly" }[] (up to 24)
   layers: Layer[] (1 to 30 drawn layers plus buttons; the first is drawn at the bottom)
 }
 
