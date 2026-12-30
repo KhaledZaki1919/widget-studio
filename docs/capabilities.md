@@ -202,6 +202,15 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 |---|---|---|---|---|---|---|
 | `{{state.<key>}}` | Widget value | Yes | Yes |  |  |  |
 | `{{state.<key>.progress}}` | Widget value progress | Yes | Yes |  |  |  |
+| `{{state.<key>.goal}}` | Widget goal | Yes | Yes |  |  |  |
+| `{{state.<key>.remaining}}` | Widget remaining | Yes | Yes |  |  |  |
+| `{{state.<key>.streak}}` | Widget streak | Yes | Yes |  |  |  |
+| `{{state.<key>.day0}}` | Widget day0 | Yes | Yes |  |  |  |
+| `{{state.<key>.day1}}` | Widget day1 | Yes | Yes |  |  |  |
+| `{{state.<key>.day2}}` | Widget day2 | Yes | Yes |  |  |  |
+| `{{state.<key>.day3}}` | Widget day3 | Yes | Yes |  |  |  |
+| `{{state.<key>.day4}}` | Widget day4 | Yes | Yes |  |  |  |
+| `{{state.<key>.day5}}` | Widget day5 | Yes | Yes |  |  |  |
 | `{{counter.value}}` | Counter | Yes | Yes |  |  |  |
 | `{{counter.progress}}` | Counter progress | Yes | Yes |  |  |  |
 | `{{counter.dhikr}}` | Current dhikr | Yes | Yes |  |  |  |
