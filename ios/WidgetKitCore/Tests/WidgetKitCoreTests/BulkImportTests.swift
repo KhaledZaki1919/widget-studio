@@ -167,3 +167,28 @@ struct BulkImportTests {
         #expect(missing.failed.first?.error == .unreadable)
     }
 }
+
+extension BulkImportTests {
+    @Test func mixedTrackersRetainActionsAndReportInvalidSiblings() throws {
+        let folder = Self.folder.deletingLastPathComponent().appendingPathComponent("WidgetState")
+        let data = try Data(contentsOf: folder.appendingPathComponent("mixed-trackers.zip"))
+        let batch = try BulkImport.contents(data: data, name: "trackers.zip")
+        let result = BulkImport.run(batch.sources, existing: [], language: "ar")
+        #expect(result.failed.map(\.name).sorted() == ["broken.json", "frozen.json"])
+        let designs = result.added.map(\.design)
+        #expect(Set(designs.map(\.id)).count == 6)
+        for design in designs {
+            #expect(design.spec.state?.isEmpty == false)
+            #expect(design.spec.allLayers.contains { layer in
+                if case .button(let b) = layer.content { return b.action.rawValue == "state.run" }
+                return false
+            })
+        }
+        let variables = designs.flatMap { $0.spec.state ?? [] }
+        #expect(variables.contains { $0.key == "coffee" && $0.goal == 3 && $0.reset == .daily })
+        #expect(variables.contains { $0.key == "sessions" && $0.goal == 5 && $0.reset == .weekly })
+        let repeatImport = BulkImport.run(batch.sources, existing: designs, language: "ar")
+        #expect(repeatImport.added.isEmpty)
+        #expect(repeatImport.duplicates.count == 6)
+    }
+}
