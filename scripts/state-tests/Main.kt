@@ -34,4 +34,40 @@ fun main(args: Array<String>) {
     val invalid = cases.getValue("invalidCommands").jsonArray
     invalid.forEach { check(StateProgram.parse(it.jsonPrimitive.content) == null) }
     println("Kotlin: ${runs.size} scenarios, ${invalid.size} invalid commands")
+    for (file in listOf("water", "daily-habits", "converted")) {
+        val fixture = Json.parseToJsonElement(File(File(args[0]).parentFile,"$file.json").readText()).jsonObject
+        val vars = fixture.getValue("state").jsonArray.map { StateVariable.parse(it.jsonObject) }
+        val actions = fixture.getValue("layers").jsonArray.map { it.jsonObject }
+            .filter { it["action"]?.jsonPrimitive?.content == "state.run" }.map { it.getValue("arg").jsonPrimitive.content }
+        val now = Instant.parse("2027-01-01T22:30:00Z")
+        val west = ZoneId.of("America/New_York")
+        var store = WidgetStates()
+        fun read(k: String, part: String = "", tz: ZoneId = zone, scope: String = "shared") =
+            store.metric(part, vars.single { it.key == k }, scope, now, tz, vars)!!
+        fun execute(command: String) {
+            check(command in actions)
+            val tap = StateTap("shared", vars, command)
+            store = WidgetStates.parse(store.run(StateTap.parse(tap.payload)!!, now, zone).toJson())
+        }
+        if (file == "daily-habits") {
+            check(actions.size == 4 && read("pending") == 4.0)
+            for (action in actions) {
+                val key = action.substringBefore(" ")
+                execute(action)
+                check(read("pending") == 3.0 && read(key,"day0") == 1.0 && read(key,"streak") == 1.0)
+                check(read(key,"",west) == 0.0 && read(key,"",zone,"other") == 0.0)
+                execute(action)
+                check(read("pending") == 4.0 && read(key,"day0") == 0.0 && read(key,"streak") == 0.0)
+            }
+        } else {
+            execute("cups += 1")
+            check(read("cups") == 1.0 && read("cups","remaining") == 7.0 && read("cups","progress") == 0.125)
+            check(read("cups","",west) == 0.0 && read("cups") == 1.0)
+            execute("cups -= 1")
+            check(read("cups") == 0.0 && read("cups","remaining") == 8.0 && read("cups","progress") == 0.0)
+            repeat(25) { execute("cups += 1") }
+            check(read("cups") == 20.0 && read("cups","progress") == 1.0 && read("cups","remaining") == 0.0)
+        }
+        println("Kotlin: fixture actions passed for $file")
+    }
 }
