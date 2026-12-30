@@ -96,6 +96,7 @@ class EditorState(initial: SavedDesign, val isNew: Boolean, photo: Bitmap?) {
     private val redoStack = ArrayDeque<SavedDesign>()
     private var lastKey: String? = null
     /** The States panel's preview: which state to show, and with what values (ADR-028). */
+    var trial by mutableStateOf<com.khaled.widgetstudio.spec.WidgetStates?>(null)
     var previewForced by mutableStateOf<Map<String, String>>(emptyMap())
     var previewOverrides by mutableStateOf<Map<String, String>>(emptyMap())
     var canUndo by mutableStateOf(false)
@@ -293,7 +294,7 @@ private fun EditorPreview(state: EditorState, language: String, onPick: (List<In
                 if (index != null) onPick(listOf(index))
             }
         }) {
-            DesignPreview(design, language, photo, Modifier.fillMaxWidth(), state.previewForced, state.previewOverrides)
+            DesignPreview(design, language, photo, Modifier.fillMaxWidth(), state.previewForced, state.trial?.preview(design.spec.state, "preview") ?: state.previewOverrides)
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -326,6 +327,7 @@ private fun MainForm(state: EditorState, layout: LayoutRepair?, onRegenerate: ((
     SectionTitle(tr("Name", "الاسم"))
     OutlinedTextField(design.name, { value -> state.update("name") { it.copy(name = value.take(SavedDesign.MAX_NAME_LENGTH)) } }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
+    if (design.spec.state.isNotEmpty()) VariableControls(state)
     design.imageLayer?.let { (frame, layer) ->
         val store = remember { DesignStore.get(context) }
         var stashed by remember { mutableStateOf(store.stashed()) }
@@ -605,4 +607,45 @@ fun IconBrowserButton(symbol: String, onPick: (String) -> Unit) {
                 }
             }
         })
+}
+
+@Composable
+private fun VariableControls(state: EditorState) {
+    val spec = state.design.spec
+    SectionTitle(tr("Variables", "المتغيرات"))
+    spec.state.forEachIndexed { index, item ->
+        fun update(next: com.khaled.widgetstudio.spec.StateVariable) {
+            state.update("state." + item.key) { design ->
+                design.copy(spec = design.spec.copy(state = design.spec.state.toMutableList().apply { set(index, next) }))
+            }
+        }
+        SectionCard {
+            Text(item.key)
+            if (item.formula != null) {
+                OutlinedTextField(item.formula, { update(item.copy(formula = it)) }, label = { Text(tr("Formula", "المعادلة")) })
+            } else {
+                val goal = item.goal ?: item.max
+                if (goal != null && goal > 0) {
+                    var draft by remember(item.key, goal) { mutableStateOf(goal.toString().removeSuffix(".0")) }
+                    OutlinedTextField(draft, { draft = it }, label = { Text(tr("Goal", "الهدف")) })
+                    TextButton(onClick = { draft.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { update(item.copy(goal = it)) } }) {
+                        Text(tr("Apply goal", "تطبيق الهدف"))
+                    }
+                }
+                Dropdown(tr("Reset", "التصفير"), listOf("never" to tr("Never", "أبدًا"), "daily" to tr("Daily", "يومي"),
+                    "weekly" to tr("Weekly", "أسبوعي"), "monthly" to tr("Monthly", "شهري")), item.reset) { update(item.copy(reset = it)) }
+            }
+        }
+    }
+    SectionTitle(tr("Try without saving", "تجربة بدون حفظ"))
+    spec.layers.forEach { layer ->
+        val button = layer.content as? com.khaled.widgetstudio.spec.LayerContent.Button
+        if (button?.action == "state.run") button.arg?.let { command ->
+            TextButton(onClick = {
+                val tap = com.khaled.widgetstudio.spec.StateTap("preview", spec.state, command)
+                state.trial = (state.trial ?: com.khaled.widgetstudio.spec.WidgetStates()).run(tap)
+            }) { Text(command) }
+        }
+    }
+    TextButton(onClick = { state.trial = null }) { Text(tr("End preview", "إنهاء التجربة")) }
 }
