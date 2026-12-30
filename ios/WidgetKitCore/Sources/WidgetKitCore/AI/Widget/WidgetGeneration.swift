@@ -353,8 +353,18 @@ public enum AIWidgetParser {
     public static func parseWidget(_ text: String, options: GenerationOptions, id: String,
                                    enforceLayout: Bool = true, autoWire: Bool = true) throws -> Parsed {
         guard let data = StructuredAI.extractJSON(AIFrameRepair.dayNames(text)),
-              case .object(let root)? = try? JSONDecoder().decode(JSONValue.self, from: data) else {
+              case .object(var root)? = try? JSONDecoder().decode(JSONValue.self, from: data) else {
             throw AIValidationError("no JSON object found")
+        }
+        if root["version"] != nil, root["layouts"] != nil, root["specVersion"] == nil {
+            guard let url = Bundle.module.url(forResource: "tracker-migration", withExtension: "json", subdirectory: "Spec") else {
+                throw AIValidationError("Missing tracker migration rules")
+            }
+            do {
+                root = try TrackerMigration.convert(root, rules: Data(contentsOf: url))
+            } catch let problem as TrackerMigration.Problem {
+                throw AIValidationError(problem.path + ": unsupported v1 tracker property or value")
+            }
         }
         // ADR-043: one reply may hold a layout for every size.
         if case .object(let sizes)? = root["sizes"], !sizes.isEmpty {

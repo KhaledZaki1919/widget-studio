@@ -480,6 +480,8 @@ public enum AutoWire {
 
         /// A text field whose key or label names a value of a topic this widget is about.
         func fieldBinding(_ key: String) -> String? {
+            // A habit named Walk or Sleep is a user label, not a request for Health data.
+            guard spec.state?.isEmpty != false else { return nil }
             guard let field = spec.field(key), field.type == .text else { return nil }
             let words = ([key] + field.label.allValues).joined(separator: " ").lowercased()
             for capability in Capabilities.bindings where !capability.parametric && capability.layers.contains("text")
