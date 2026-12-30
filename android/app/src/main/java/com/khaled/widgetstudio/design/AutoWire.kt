@@ -566,6 +566,8 @@ object AutoWire {
         }
 
         fun fieldBinding(key: String): String? {
+            // Keep editable tracker labels even when a name matches a Health keyword.
+            if (spec.state.isNotEmpty()) return null
             val field = spec.field(key)?.takeIf { it.type == "text" } ?: return null
             val words = (listOf(key) + field.label.allValues).joinToString(" ").lowercase()
             return Capabilities.bindings.firstOrNull { c ->
