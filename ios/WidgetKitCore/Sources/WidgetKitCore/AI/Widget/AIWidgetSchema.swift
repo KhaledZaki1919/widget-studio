@@ -38,9 +38,13 @@ public enum AIWidgetSchema {
                 "angle": nullableNumber,
                 "outerColor": nullableString,
             ]),
+            "state": JSONSchema.array(JSONSchema.object([
+                "key": JSONSchema.string, "initial": nullableNumber, "min": nullableNumber, "max": nullableNumber,
+                "goal": nullableNumber, "formula": nullableString, "reset": nullableEnum(StateVariable.Reset.allCases.map(\.rawValue)),
+            ]), maxItems: StateCheck.maxVariables),
             "fields": JSONSchema.array(JSONSchema.object([
                 "key": JSONSchema.string,
-                "type": JSONSchema.enumeration(["text", "date", "url", "shortcut", "timezone", "app", "ticker", "image"]),
+                "type": JSONSchema.enumeration(["text", "date", "url", "shortcut", "timezone", "app", "ticker", "image", "number"]),
                 "label": localized,
                 "default": JSONSchema.nullable(localized),
             ])),
