@@ -102,8 +102,11 @@ class StateProgram private constructor(private val commands: List<Command>) {
                     else -> operand
                 },
             )
+            if (variables.any { it.formula != null }) {
+                values.putAll(StateMath.resolve(variables, values) ?: return start)
+            }
         }
-        return StateMath.resolve(variables, values) ?: start
+        return values
     }
 
     companion object {

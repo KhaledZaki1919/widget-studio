@@ -19,7 +19,23 @@ object StateCheck {
         while (queue.isNotEmpty() && alive.size < buttons.size) {
             val values = queue.removeFirst()
             val resolver = BindingResolver(spec, RenderContext(java.time.Instant.EPOCH, language = "en",
-                overrides = values.mapKeys { "state." + it.key }.mapValues { it.value.toString().removeSuffix(".0") }))
+                overrides = buildMap {
+                    for (variable in spec.state) {
+                        val value = values[variable.key] ?: continue
+                        val key = "state." + variable.key
+                        put(key, value.toString())
+                        (variable.goal ?: variable.max)?.let { goal ->
+                            put("$key.goal", goal.toString())
+                            put("$key.remaining", maxOf(0.0, goal - value).toString())
+                            variable.progress(value)?.let { put("$key.progress", it.toString()) }
+                        }
+                        if (variable.reset == "daily") {
+                            val done = if (value >= (variable.goal ?: 1.0)) "1" else "0"
+                            put("$key.day0", done)
+                            put("$key.streak", done)
+                        }
+                    }
+                }))
             for ((index, program) in buttons) {
                 val condition = spec.layers[index].condition
                 if (condition != null && "state." in condition && !resolver.isSatisfied(condition)) continue
