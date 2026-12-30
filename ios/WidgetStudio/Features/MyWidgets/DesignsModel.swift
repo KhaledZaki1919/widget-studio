@@ -163,10 +163,10 @@ final class DesignsModel {
         changed()
     }
 
-    func duplicate(_ design: SavedDesign, name: String) throws {
+    func duplicate(_ design: SavedDesign, name: String, linked: Bool = false) throws {
         let access = access
         try require(access.newDesigns(premium: TemplateCatalog.isProtected(design)))
-        _ = try writing { try store.duplicate(id: design.id, name: String(name.prefix(SavedDesign.maxNameLength)), limit: access.designLimit) }
+        _ = try writing { try store.duplicate(id: design.id, name: String(name.prefix(SavedDesign.maxNameLength)), linked: linked, limit: access.designLimit) }
         changed()
     }
 

@@ -74,11 +74,11 @@ struct MyWidgetsView: View {
         } catch { designs.deletionFailed = true }
     }
 
-    private func duplicate(_ design: SavedDesign) {
+    private func duplicate(_ design: SavedDesign, linked: Bool = false) {
         Task {
             await pro.ready()
-            do { try designs.duplicate(design, name: copyName(design)) } catch {
-                if let request = UpgradeRequest(error, resume: { duplicate(design) }) { upgrade = request } else { designs.deletionFailed = true }
+            do { try designs.duplicate(design, name: copyName(design), linked: linked) } catch {
+                if let request = UpgradeRequest(error, resume: { duplicate(design, linked: linked) }) { upgrade = request } else { designs.deletionFailed = true }
             }
         }
     }
@@ -386,6 +386,11 @@ extension MyWidgetsView {
             Button { startRename(design) } label: { Label("mywidgets.rename", systemImage: "pencil") }
             Button { duplicate(design) } label: {
                 Label("mywidgets.duplicate", systemImage: "plus.square.on.square")
+            }
+            if design.spec.state?.isEmpty == false {
+                Button { duplicate(design, linked: true) } label: {
+                    Label(language.hasPrefix("ar") ? "نسخة مرتبطة بنفس السجل" : "Duplicate with shared history", systemImage: "link")
+                }
             }
             if design.spec.family.isLockScreen {
                 Button { move(design, to: nil) } label: { Label("mywidgets.toHome", systemImage: "apps.iphone") }
