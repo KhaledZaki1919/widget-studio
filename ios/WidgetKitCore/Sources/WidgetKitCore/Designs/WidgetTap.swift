@@ -45,7 +45,7 @@ public enum WidgetTap {
     public static func actions(for family: SpecFamily) -> [Capability] {
         let system = Set(systemApps.map(\.id))
         return Capabilities.actions.filter { action in
-            !["open.app", "open.url", "open.deeplink", "task.toggle"].contains(action.id) && !system.contains(action.id)
+            !["open.app", "open.url", "open.deeplink", "task.toggle", "state.run"].contains(action.id) && !system.contains(action.id)
                 && (action.support(on: .ios) == .native || action.id == "shortcut.run")
                 && !(family == .inline && NativeActions.widgetExtension.contains(action.id) && !MediaControl.isTransport(action.id))
         }

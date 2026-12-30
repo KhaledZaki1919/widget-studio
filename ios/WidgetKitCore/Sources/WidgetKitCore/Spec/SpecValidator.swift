@@ -116,6 +116,7 @@ public struct SpecValidator: Sendable {
         case .appIcon: return Capabilities.binding("app.<appField>.icon")?.ai ?? false
         case .stock: return Capabilities.binding("stock.<tickerField>.price")?.ai ?? false
         case .feed: return Capabilities.binding("feed.<urlField>.value")?.ai ?? false
+        case .state: return Capabilities.binding("state.<key>")?.ai ?? false
         }
     }
 
@@ -201,6 +202,7 @@ private struct Check {
         for value in spec.name.allValues { text(path: "name", value, allowBindings: false) }
         checkBackground()
         checkFields()
+        checkState()
         if spec.layers.isEmpty { fail("layers", "needs at least one layer") }
         // Tap areas don't count: every control needs one (ADR-027).
         func drawn(_ layers: [Layer]) -> Int { layers.filter { if case .button = $0.content { false } else { true } }.count }
@@ -363,6 +365,13 @@ private struct Check {
             if case .stock = name, field.type != .ticker { fail(path, "{{\(raw)}} needs a field of type ticker") }
             if case .feed = name, field.type != .url { fail(path, "{{\(raw)}} needs a field of type url") }
             kind = name.builtinKind ?? .text
+        case .state(let key, let progress):
+            guard let variable = (spec.state ?? []).first(where: { $0.key == key }) else {
+                fail(path, "{{\(raw)}} refers to a variable missing from \"state\"")
+                return
+            }
+            if progress, variable.progress(0) == nil { fail(path, "{{\(raw)}} needs a \"max\" on the variable") }
+            kind = .number
         case .builtin:
             if raw.trimmingCharacters(in: .whitespaces) == "counter.progress",
                spec.field("target")?.type != .number {
@@ -753,6 +762,10 @@ private struct Check {
             fail("\(path).action", "\(capability.id) is not allowed in AI output")
             return
         }
+        if capability.id == "state.run" {
+            checkStateRun(button.arg ?? "", path: "\(path).arg")
+            return
+        }
         guard let required = capability.argFieldKind else {
             if let arg = button.arg, !arg.isEmpty { text(path: "\(path).arg", arg) }
             return
@@ -763,6 +776,34 @@ private struct Check {
             fail("\(path).arg", "must be {{field.<key>}} of a \(required.rawValue) field")
             return
         }
+    }
+
+    /// ADR-058: the widget's variables, and buttons that can never do anything.
+    mutating func checkState() {
+        let variables = spec.state ?? []
+        if variables.count > StateCheck.maxVariables { fail("state", "at most \(StateCheck.maxVariables) variables") }
+        var keys = Set<String>()
+        let range = -StateProgram.limit...StateProgram.limit
+        for (index, variable) in variables.enumerated() {
+            let path = "state[\(index)]"
+            if !Bindings.isValidKey(variable.key) { fail("\(path).key", "letters, digits and underscores, starting with a letter") }
+            if !keys.insert(variable.key).inserted { fail("\(path).key", "duplicate key \"\(variable.key)\"") }
+            number("\(path).initial", variable.initial, in: range)
+            number("\(path).min", variable.min, in: range)
+            number("\(path).max", variable.max, in: range)
+            if let low = variable.min, let high = variable.max, low >= high { fail("\(path).max", "must be above min") }
+            if variable.clamped(variable.initial) != variable.initial { fail("\(path).initial", "must be between min and max") }
+        }
+        for dead in StateCheck.deadButtons(in: spec) { fail("layers[\(dead.index)].arg", dead.message) }
+    }
+
+    mutating func checkStateRun(_ arg: String, path: String) {
+        guard let program = StateProgram(arg) else {
+            fail(path, "use commands like \"water += 1\", \"water = 0\" or \"done = !done\", joined by ; (at most \(StateProgram.maxCommands))")
+            return
+        }
+        let known = Set((spec.state ?? []).map(\.key))
+        for key in program.keys.subtracting(known).sorted() { fail(path, "variable \"\(key)\" is missing from \"state\"") }
     }
 
     /// ADR-029: the new shape kinds' own properties.

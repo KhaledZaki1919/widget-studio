@@ -25,6 +25,7 @@ import com.khaled.widgetstudio.data.MediaHub
 import com.khaled.widgetstudio.data.settle
 import com.khaled.widgetstudio.spec.Capabilities
 import com.khaled.widgetstudio.spec.Capability
+import com.khaled.widgetstudio.spec.StateTap
 import com.khaled.widgetstudio.ui.MainActivity
 import kotlinx.coroutines.delay
 
@@ -43,6 +44,8 @@ object ActionRouter {
         "counter.increment", "counter.reset", "counter.next", "stopwatch.toggle", "timer.toggle", "timer.add", "timer.reset",
         "media.playPause", "media.next", "media.previous", "volume.up", "volume.down", "volume.mute", "volume.ringUp", "volume.ringDown",
         "brightness.up", "brightness.down", "system.toggle.torch", "system.toggle.silent", "system.toggle.rotation", "system.toggle.dnd", "task.toggle",
+        // ADR-058
+        "state.run",
     )
 
     /** Start an activity ([activity]). */
@@ -192,6 +195,7 @@ object ActionRouter {
             "timer.toggle" -> { live.timer = live.timer.toggle(arg.toIntOrNull()); "done" }
             "timer.add" -> { live.timer = live.timer.add(arg.toIntOrNull() ?: 5); "done" }
             "timer.reset" -> { live.timer = live.timer.reset(); "done" }
+            "state.run" -> StateTap.parse(arg)?.let { live.runState(it); "done" } ?: "unreadable tap"
             "task.toggle" -> com.khaled.widgetstudio.data.TaskStore.get(context).toggle(arg)
             "media.playPause", "media.next", "media.previous" -> MediaHub.perform(context, id) ?: "no session: media key sent".also { MediaHub.mediaKey(context, id) }
             "volume.up" -> adjust(context, AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE)

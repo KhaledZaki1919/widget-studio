@@ -102,6 +102,8 @@ public struct DataSnapshot: Sendable, Equatable {
     /// What is playing, with its position, so each timeline entry shows the right progress.
     public var media: MediaPlayback?
     public var timer: TimerState?
+    /// ADR-058: the widgets' own variables.
+    public var states = WidgetStates()
     /// Every other catalog binding by id (ADR-027): a provider fills this, so a new capability
     /// needs no field here and no case in `BindingResolver`.
     public var live: [String: BindingResolver.Value] = [:]
@@ -219,6 +221,8 @@ public struct RenderContext {
     public var forcedStates: [String: String] = [:]
     /// Binding values that replace the real ones, as a state's `sample` writes them.
     public var overrides: [String: String] = [:]
+    /// Whose variables to read (ADR-058): the saved design's id; nil = the spec's own id (templates).
+    public var stateScope: String?
 
     public init(date: Date = .now, language: String = "ar", timeZone: TimeZone = .current,
                 fieldValues: [String: LocalizedText] = [:], data: DataSnapshot = DataSnapshot(), userImage: CGImage? = nil) {

@@ -22,6 +22,8 @@ public struct WidgetSpec: Codable, Sendable, Equatable {
     /// ADR-037: layouts for other home screen sizes, keyed by family ("medium", "large"…). The
     /// spec itself is the layout of `family`; fields, theme and refresh are shared by every size.
     public var sizes: [String: SizeLayout]?
+    /// ADR-058: the widget's own variables, shared by every size.
+    public var state: [StateVariable]?
 
     /// The newest spec version this app reads (ADR-029). Version 1 files still open unchanged.
     public static let currentVersion = 2
@@ -42,7 +44,7 @@ public struct WidgetSpec: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case schemaVersion, specVersion, id, name, family, theme, refresh, background, fields, layers, category, decorative, card, sizes
+        case schemaVersion, specVersion, id, name, family, theme, refresh, background, fields, layers, category, decorative, card, sizes, state
     }
 
     public init(from decoder: Decoder) throws {
@@ -67,6 +69,7 @@ public struct WidgetSpec: Codable, Sendable, Equatable {
         decorative = try container.decodeIfPresent([DecorativeNote].self, forKey: .decorative)
         card = try container.decodeIfPresent(CardSpec.self, forKey: .card)
         sizes = try container.decodeIfPresent([String: SizeLayout].self, forKey: .sizes)
+        state = try container.decodeIfPresent([StateVariable].self, forKey: .state)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -84,6 +87,7 @@ public struct WidgetSpec: Codable, Sendable, Equatable {
         try container.encodeIfPresent(decorative, forKey: .decorative)
         try container.encodeIfPresent(card, forKey: .card)
         if let sizes, !sizes.isEmpty { try container.encode(sizes, forKey: .sizes) }
+        if let state, !state.isEmpty { try container.encode(state, forKey: .state) }
     }
 
     public func field(_ key: String) -> FieldSpec? {

@@ -76,7 +76,7 @@ class SpecRenderer(context: Context) {
             }
             val content = layer.content
             if (content is LayerContent.Button) {
-                buttons += HitArea(RectF(rect).apply { offset(ox, oy) }, content.action, content.arg?.let(draw.resolver::render))
+                buttons += HitArea(RectF(rect).apply { offset(ox, oy) }, content.action, draw.resolver.argument(content))
                 continue
             }
             draw.layer(canvas, layer, rect, scale, mirrored)

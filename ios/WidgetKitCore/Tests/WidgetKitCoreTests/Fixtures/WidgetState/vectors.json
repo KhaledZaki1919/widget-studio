@@ -1,0 +1,37 @@
+{
+  "runs": [
+    { "name": "two counters keep their own values",
+      "state": [{ "key": "water", "min": 0, "max": 8 }, { "key": "coffee", "min": 0 }],
+      "taps": [{ "run": "water += 1", "at": "2026-12-30T08:00:00Z" }, { "run": "water += 1", "at": "2026-12-30T09:00:00Z" }, { "run": "coffee += 1", "at": "2026-12-30T09:05:00Z" }],
+      "at": "2026-12-30T10:00:00Z", "shows": { "{{state.water}}": "2", "{{state.coffee}}": "1", "{{state.water.progress}}": "25" } },
+    { "name": "limits hold",
+      "state": [{ "key": "water", "initial": 7, "min": 0, "max": 8 }],
+      "taps": [{ "run": "water += 5", "at": "2026-12-30T08:00:00Z" }],
+      "at": "2026-12-30T08:00:00Z", "shows": { "{{state.water}}": "8", "{{state.water.progress}}": "100" } },
+    { "name": "a daily value starts again, another stays",
+      "state": [{ "key": "water", "min": 0, "max": 8, "reset": "daily" }, { "key": "total" }],
+      "taps": [{ "run": "water += 1; total += 1", "at": "2026-12-30T12:00:00Z" }],
+      "at": "2026-12-31T12:00:00Z", "shows": { "{{state.water}}": "0", "{{state.total}}": "1" } },
+    { "name": "a tap on the next day counts from the start",
+      "state": [{ "key": "water", "min": 0, "max": 8, "reset": "daily" }],
+      "taps": [{ "run": "water = 6", "at": "2026-12-30T12:00:00Z" }, { "run": "water += 1", "at": "2026-12-31T12:00:00Z" }],
+      "at": "2026-12-31T13:00:00Z", "shows": { "{{state.water}}": "1" } },
+    { "name": "toggle, copy and decimals",
+      "state": [{ "key": "done", "min": 0, "max": 1 }, { "key": "sum" }, { "key": "price", "initial": 2.5 }],
+      "taps": [{ "run": "done = !done; sum += price; sum += price; price -= 0.25", "at": "2026-12-30T08:00:00Z" }],
+      "at": "2026-12-30T08:00:00Z", "shows": { "{{state.done}}": "1", "{{state.sum}}": "5", "{{state.price}}": "2.25" } },
+    { "name": "one decimal and a negative number",
+      "state": [{ "key": "a" }, { "key": "b" }],
+      "taps": [{ "run": "a = 1.5; b = -3", "at": "2026-12-30T08:00:00Z" }],
+      "at": "2026-12-30T08:00:00Z", "shows": { "{{state.a}}": "1.5", "{{state.b}}": "-3" } }
+  ],
+  "invalidCommands": ["", "water", "water ++", "water * 2", "water += ", "1 = 2", "water = 1;", "water = 1e5", "water == 1", "water = a.b", "a=1;a=1;a=1;a=1;a=1;a=1;a=1;a=1;a=1"],
+  "layouts": [
+    { "name": "counter with undo", "state": [{ "key": "water", "min": 0, "max": 8 }], "text": "{{state.water}}", "buttons": ["water += 1", "water -= 1", "water = 0"], "problems": [] },
+    { "name": "nothing shows the value", "state": [{ "key": "water" }, { "key": "tea" }], "text": "{{state.tea}}", "buttons": ["water += 1", "tea += 1"], "problems": ["layers[1].arg"] },
+    { "name": "reset to a value it never leaves", "state": [{ "key": "water" }], "text": "{{state.water}}", "buttons": ["water = 0"], "problems": ["layers[1].arg"] },
+    { "name": "missing variable", "state": [], "text": "Hi", "buttons": ["water += 1"], "problems": ["layers[1].arg"] },
+    { "name": "progress without a max", "state": [{ "key": "water" }], "text": "{{state.water.progress}}", "buttons": ["water += 1"], "problems": ["layers[0].value"] },
+    { "name": "bad limits", "state": [{ "key": "water", "initial": 9, "min": 0, "max": 8 }, { "key": "water" }], "text": "{{state.water}}", "buttons": ["water -= 1"], "problems": ["state[0].initial", "state[1].key"] }
+  ]
+}

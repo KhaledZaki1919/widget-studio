@@ -36,8 +36,10 @@ import com.khaled.widgetstudio.spec.DataSnapshot
 import com.khaled.widgetstudio.spec.LText
 import com.khaled.widgetstudio.spec.LayerContent
 import com.khaled.widgetstudio.spec.MonthGrid
+import com.khaled.widgetstudio.spec.StateTap
 import com.khaled.widgetstudio.spec.TimerValues
 import com.khaled.widgetstudio.spec.WidgetSpec
+import com.khaled.widgetstudio.spec.WidgetStates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -188,6 +190,14 @@ class LiveRepository(private val context: Context) {
             prefs.edit().putString("timer", JSONObject().put("end", value.endMillis).put("left", value.left).put("total", value.total).toString()).apply()
         }
 
+    /** ADR-058: the widgets' own variables. */
+    var states: WidgetStates
+        get() = WidgetStates.parse(prefs.getString("widget-state", null))
+        set(value) = prefs.edit().putString("widget-state", value.toJson()).apply()
+
+    /** One tap; taps from two widgets never lose each other's change. */
+    fun runState(tap: StateTap) = synchronized(stateLock) { states = states.run(tap) }
+
     private var weatherJson: String?
         get() = prefs.getString("weather", null)
         set(value) = prefs.edit().putString("weather", value).apply()
@@ -231,6 +241,7 @@ class LiveRepository(private val context: Context) {
             media = MediaHub.playback(context, now),
             timer = timer,
             live = DeviceState.read(context, now, language) + weatherExtras(now, zone) + healthExtras(health, now, zone),
+            states = states,
         )
     }
 
@@ -291,7 +302,7 @@ class LiveRepository(private val context: Context) {
             focusToday = sample.focusToday, focusWeek = sample.focusWeek, prayer = real.prayer ?: sample.prayer,
             qiblaBearing = real.qiblaBearing ?: sample.qiblaBearing, latitude = real.latitude ?: sample.latitude,
             longitude = real.longitude ?: sample.longitude, altitude = real.altitude ?: sample.altitude, batteryLevel = real.batteryLevel ?: sample.batteryLevel,
-            place = real.place, media = real.media, timer = real.timer, live = sample.live + real.live,
+            place = real.place, media = real.media, timer = real.timer, live = sample.live + real.live, states = real.states,
         )
     }
 
@@ -509,6 +520,7 @@ class LiveRepository(private val context: Context) {
     }
 
     companion object {
+        private val stateLock = Any()
         val prayerNames = listOf(
             "fajr" to LText.Localized("Fajr", "الفجر"), "dhuhr" to LText.Localized("Dhuhr", "الظهر"), "asr" to LText.Localized("Asr", "العصر"),
             "maghrib" to LText.Localized("Maghrib", "المغرب"), "isha" to LText.Localized("Isha", "العشاء"),

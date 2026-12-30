@@ -21,6 +21,8 @@ data class WidgetSpec(
     val card: CardSpec? = null,
     /** ADR-037: layouts for other home screen sizes; this spec is the layout of [family]. */
     val sizes: Map<Family, SizeLayout> = emptyMap(),
+    /** ADR-058: the widget's own variables, shared by every size. */
+    val state: List<StateVariable> = emptyList(),
 ) {
     fun field(key: String): FieldSpec? = fields.firstOrNull { it.key == key }
 

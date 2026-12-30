@@ -43,6 +43,7 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
         inputs = LiveInputs(location: cache.read(StoredLocation.self, StoredLocation.cacheName),
                             weather: cache.read(WeatherReport.self, WeatherReport.cacheName),
                             counter: CounterState.load(cache), stopwatch: StopwatchState.load(cache), settings: settings)
+        inputs.states = WidgetStates.load(cache)
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
         authorization = manager.authorizationStatus
@@ -164,6 +165,7 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
 
     func refresh() async {
         inputs.timer = TimerState.load(cache)
+        inputs.states = WidgetStates.load(cache)
         await updateDevice([.device, .media, .audio, .system, .tasks, .calendar, .reminders, .app])
         guard !isRefreshing else { return }
         isRefreshing = true

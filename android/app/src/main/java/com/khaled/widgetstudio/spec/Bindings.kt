@@ -42,6 +42,8 @@ data class DataSnapshot(
     val timer: TimerValues? = null,
     /** Every other catalog binding by id: a provider fills this, so a new capability needs no field here and no case in the resolver. */
     val live: Map<String, BindingResolver.Value> = emptyMap(),
+    /** ADR-058: the widgets' own variables. */
+    val states: WidgetStates = WidgetStates(),
 ) {
     data class DayForecast(val date: LocalDate, val symbol: String, val high: Double, val low: Double)
     /** One hour of the forecast (ADR-029): chance of rain in percent, rain in mm. */
@@ -171,6 +173,8 @@ data class RenderContext(
     val forcedStates: Map<String, String> = emptyMap(),
     /** Binding values that replace the real ones, as a state's `sample` writes them. */
     val overrides: Map<String, String> = emptyMap(),
+    /** Whose variables to read (ADR-058): the saved design's id; null = the spec's own id (templates). */
+    val stateScope: String? = null,
 ) {
     val isArabic get() = language.startsWith("ar")
     /** Words in the render language, digits Latin (ar-EG with Latin numbers). */
@@ -408,6 +412,16 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
                 val url = fieldValue(parts[1])?.trim()?.takeIf { it.isNotEmpty() } ?: return sample
                 return context.data.live["feed.$url.${parts[2]}"] ?: sample
             }
+            name.startsWith("state.") -> {
+                val parts = name.split(".")
+                val variable = spec.state.firstOrNull { it.key == parts[1] } ?: return null
+                val value = context.data.states.value(variable, stateScope, context.now, context.zone)
+                return when {
+                    parts.size == 2 -> Value.Number(value, stateText(value))
+                    parts.size == 3 && parts[2] == "progress" -> variable.progress(value)?.let { Value.Number(it, Math.round(it * 100).toString()) }
+                    else -> null
+                }
+            }
             name.startsWith("tz.") && name.endsWith(".time") -> {
                 val zone = fieldValue(name.drop(3).dropLast(5))?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: return null
                 return Value.Text(DateTimeFormatter.ofPattern(context.timePattern, Locale.US).format(context.now.atZone(zone)))
@@ -415,6 +429,19 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
         }
         return builtin(name)
     }
+
+    private val stateScope: String get() = context.stateScope ?: spec.id
+
+    /** A whole number without decimals, else at most two. */
+    private fun stateText(value: Double): String {
+        val cents = Math.round(value * 100)
+        if (cents % 100 == 0L) return (cents / 100).toString()
+        return String.format(Locale.US, "%.2f", cents / 100.0).removeSuffix("0")
+    }
+
+    /** What a button hands to its action: the filled-in `arg`, or everything a `state.run` tap needs (ADR-058). */
+    fun argument(button: LayerContent.Button): String? =
+        if (button.action == "state.run") StateTap(stateScope, spec.state, button.arg ?: "").payload else button.arg?.let(::render)
 
     fun parseDate(value: String): Instant? {
         runCatching { return Instant.parse(value) }

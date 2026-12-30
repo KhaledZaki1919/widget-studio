@@ -128,7 +128,28 @@ public struct BindingResolver {
             let sample = context.data.live["feed.<urlField>.\(part)"]
             guard let url = fieldValue(key)?.trimmingCharacters(in: .whitespaces), !url.isEmpty else { return sample }
             return context.data.live["feed.\(url).\(part)"] ?? sample
+        case .state(let key, let progress):
+            guard let variable = (spec.state ?? []).first(where: { $0.key == key }) else { return nil }
+            let value = context.data.states.value(of: variable, scope: stateScope, on: context.date, zone: context.timeZone)
+            guard progress else { return .number(value, display: Self.stateText(value)) }
+            return variable.progress(value).map { .number($0, display: String(Int(($0 * 100).rounded()))) }
         }
+    }
+
+    private var stateScope: String { context.stateScope ?? spec.id }
+
+    /// A whole number without decimals, else at most two.
+    static func stateText(_ value: Double) -> String {
+        let cents = (value * 100).rounded() / 100
+        if cents == cents.rounded() { return String(Int(cents)) }
+        let text = String(format: "%.2f", cents)
+        return text.hasSuffix("0") ? String(text.dropLast()) : text
+    }
+
+    /// What a button hands to its action: the filled-in `arg`, or everything a `state.run` tap needs (ADR-058).
+    public func argument(of button: ButtonLayer) -> String? {
+        guard button.action.rawValue == "state.run" else { return button.arg.map(render) }
+        return StateTap(scope: stateScope, variables: spec.state ?? [], run: button.arg ?? "").payload
     }
 
     /// Whether a layer's `when` holds (ADR-011, ADR-028). Unknown or missing values are falsy,

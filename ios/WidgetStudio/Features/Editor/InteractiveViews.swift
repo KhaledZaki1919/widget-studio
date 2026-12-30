@@ -184,7 +184,7 @@ struct WiringSections: View {
         let existing = Wiring.button(over: path, in: model.design.spec)
         Section {
             NavigationLink {
-                CapabilityPicker(capabilities: Capabilities.actions, selected: existing?.button.action.rawValue) { picked in
+                CapabilityPicker(capabilities: Capabilities.actions.filter { $0.id != "state.run" }, selected: existing?.button.action.rawValue) { picked in
                     Wiring.setAction(picked?.id, over: path, in: &model.design.spec)
                 }
             } label: {

@@ -81,6 +81,7 @@ enum WidgetData {
             inputs.counter = CounterState.load(cache)
             inputs.stopwatch = StopwatchState.load(cache)
             inputs.timer = TimerState.load(cache)
+            inputs.states = WidgetStates.load(cache)
             status[.counter] = .init(ok: true, detail: "\(inputs.counter.value)", updated: inputs.counter.updated, checked: now)
             status[.stopwatch] = .init(ok: true, detail: inputs.stopwatch.isRunning ? "running" : "stopped",
                                        updated: inputs.stopwatch.start ?? inputs.stopwatch.sessions.last?.end, checked: now)
@@ -115,6 +116,7 @@ enum WidgetData {
                           weather: cache.read(WeatherReport.self, WeatherReport.cacheName),
                           health: health.map { .success($0) }, counter: CounterState.load(cache),
                           stopwatch: StopwatchState.load(cache), timer: TimerState.load(cache), settings: AppSettings.load(cache))
+        inputs.states = WidgetStates.load(cache)
         inputs.paused = RemoteControls.current().pausedGroups
         let groups = DataRequirements.groups(for: spec).subtracting(inputs.paused)
         inputs.device = await DeviceData.read(groups: groups, language: RenderContext.preferredLanguage)

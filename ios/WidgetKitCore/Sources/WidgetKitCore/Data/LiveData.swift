@@ -85,6 +85,8 @@ public struct LiveInputs: Sendable {
     public var counter: CounterState
     public var stopwatch: StopwatchState
     public var timer: TimerState
+    /// ADR-058: the widgets' own variables.
+    public var states = WidgetStates()
     public var settings: AppSettings
     /// Catalog bindings read from the device (`DeviceData`, ADR-027).
     public var device = DeviceValues()
@@ -131,6 +133,7 @@ public enum LiveData {
         }
         data.media = inputs.device.media
         data.timer = inputs.timer
+        data.states = inputs.states
         if let weather = inputs.weather {
             data.weather = weather.snapshot(now: now, city: inputs.location?.city)
             data.live.merge(weather.liveValues(now: now)) { _, new in new }

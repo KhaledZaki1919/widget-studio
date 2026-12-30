@@ -177,7 +177,7 @@ fun WiringCards(state: EditorState, path: List<Int>) {
             picking = null
             state.update { design -> design.copy(spec = design.spec.copy(layers = LayerEditing.replace(path, design.spec.layers, Wiring.withBinding(picked?.id, layer)))) }
         }
-        "tap" -> CapabilityDialog(tr("On tap", "عند الضغط"), Capabilities.actions, action?.id, { picking = null }) { picked ->
+        "tap" -> CapabilityDialog(tr("On tap", "عند الضغط"), Capabilities.actions.filter { it.id != "state.run" }, action?.id, { picking = null }) { picked ->
             picking = null
             state.update { design -> design.copy(spec = Wiring.withAction(picked?.id, null, path, design.spec)) }
         }

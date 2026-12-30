@@ -194,6 +194,29 @@ struct TaskToggleIntent: AppIntent {
     }
 }
 
+/// Changes the widget's own variables (ADR-058). The payload carries the design's id, its variables and the commands.
+struct StateRunIntent: AppIntent {
+    static var title: LocalizedStringResource = "widget.intent.state.run"
+    static var isDiscoverable = false
+
+    @Parameter(title: "widget.intent.state.payload", default: "")
+    var payload: String
+
+    init() {}
+
+    init(payload: String) {
+        self.payload = payload
+    }
+
+    func perform() async throws -> some IntentResult {
+        guard let tap = StateTap(payload: payload) else { return .result() }
+        try DataCache().modify(WidgetStates.cacheName, initial: WidgetStates()) { $0.run(tap) }
+        WidgetLog.add("intent state \(tap.run)")
+        await RefreshEngine.changed([.app], reason: String(describing: Self.self))
+        return .result()
+    }
+}
+
 /// Interactive controls for the renderer's button layers (`specActionButton`). Everything else
 /// keeps the default link to the app, which follows the catalog (Shortcut, hint, open…).
 enum WidgetActionButtons {
@@ -204,6 +227,7 @@ enum WidgetActionButtons {
         case "counter.next": AnyView(button(CounterNextIntent()))
         case "stopwatch.toggle": AnyView(button(StopwatchToggleIntent()))
         case "task.toggle": (arg ?? "").isEmpty ? nil : AnyView(button(TaskToggleIntent(id: arg ?? "")))
+        case "state.run": arg.map { AnyView(button(StateRunIntent(payload: $0))) }
         case "timer.toggle": AnyView(button(TimerToggleIntent(minutes: arg.flatMap { Int($0) } ?? 0)))
         case "timer.add": AnyView(button(TimerAddIntent(minutes: arg.flatMap { Int($0) } ?? 5)))
         case "timer.reset": AnyView(button(TimerResetIntent()))

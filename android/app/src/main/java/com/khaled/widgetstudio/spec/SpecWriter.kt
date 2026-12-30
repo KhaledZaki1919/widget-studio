@@ -24,6 +24,7 @@ object SpecWriter {
         if (spec.decorative.isNotEmpty()) {
             put("decorative", JsonArray(spec.decorative.map { note -> buildJsonObject { put("element", note.element); put("reason", note.reason) } }))
         }
+        if (spec.state.isNotEmpty()) put("state", JsonArray(spec.state.map { it.toJson() }))
         // ADR-037: other sizes' layouts.
         if (spec.sizes.isNotEmpty()) {
             put("sizes", buildJsonObject {

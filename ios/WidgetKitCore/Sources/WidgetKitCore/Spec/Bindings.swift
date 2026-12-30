@@ -42,6 +42,8 @@ public enum Bindings {
         case stock(String, String)
         /// `feed.<urlFieldKey>.<part>`: a value or title read from a URL the user gives (ADR-034).
         case feed(String, String)
+        /// `state.<key>` or `state.<key>.progress`: a variable of the widget itself (ADR-058).
+        case state(String, progress: Bool)
 
         public static let stockParts = ["price", "change", "changePct", "series"]
         public static let feedParts = ["value", "title", "title2", "title3"]
@@ -70,6 +72,9 @@ public enum Bindings {
             } else if name.hasPrefix("feed."), case let parts = name.split(separator: ".").map(String.init), parts.count == 3,
                       Bindings.isValidKey(parts[1]), Name.feedParts.contains(parts[2]) {
                 self = .feed(parts[1], parts[2])
+            } else if name.hasPrefix("state."), case let parts = name.split(separator: ".", omittingEmptySubsequences: false).map(String.init),
+                      parts.count == 2 || (parts.count == 3 && parts[2] == "progress"), Bindings.isValidKey(parts[1]) {
+                self = .state(parts[1], progress: parts.count == 3)
             } else if Bindings.catalog[name] != nil {
                 self = .builtin(name)
             } else {
@@ -83,7 +88,7 @@ public enum Bindings {
             case .field: .field
             case .timezoneTime, .daysUntil: .time
             case .appIcon: .media
-            case .stock, .feed: .app
+            case .stock, .feed, .state: .app
             }
         }
 
@@ -92,7 +97,7 @@ public enum Bindings {
             switch self {
             case .builtin(let name): Bindings.catalog[name]?.0
             case .timezoneTime: .text
-            case .daysUntil: .number
+            case .daysUntil, .state: .number
             case .appIcon: .image
             case .stock(_, let part): part == "series" ? Kind.levels : Kind.number
             case .feed: .text

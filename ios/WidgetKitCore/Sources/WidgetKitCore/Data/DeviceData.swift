@@ -80,6 +80,8 @@ public enum NativeActions {
     public static let widgetExtension: Set<String> = [
         "counter.increment", "counter.reset", "counter.next", "stopwatch.toggle",
         "timer.toggle", "timer.add", "timer.reset", "media.playPause", "media.next", "media.previous", "task.toggle",
+        // ADR-058: the widget's own variables.
+        "state.run",
     ]
     /// Opened by the app when the widget's link arrives.
     public static let app: Set<String> = [

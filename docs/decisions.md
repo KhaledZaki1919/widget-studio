@@ -992,3 +992,15 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 **Context:** App Store Connect refused version 1.0 without iPad screenshots. The project said `TARGETED_DEVICE_FAMILY: "1"`, but XcodeGen sets "1,2" on every iOS target, so all builds so far also declared iPad, where nothing was designed or tested.
 **Decision:** the app and the widget extension set "1" themselves, and `release-report.py` reads `UIDeviceFamily` from the built bundles, so an upload that declares iPad stops.
 **Limits:** iPads still run the app in iPhone compatibility mode. Apple does not let an app drop iPad after a release that had it, so this had to come before 1.0.
+
+## ADR-058: Widgets with their own variables (2026-12-30)
+**Context:** buttons could only run fixed catalog actions, and the one counter (the tasbeeh) is shared by every widget. A design with a water count and a coffee count, a habit tick or a score could be drawn but not made to work.
+**Decision:**
+- A spec may declare `state`: up to 24 variables with `key`, `initial`, `min`, `max` and `reset` (`never`, or `daily`: back to `initial` when the day changes). Every size shares them.
+- `{{state.<key>}}` shows a value and `{{state.<key>.progress}}` its share of `max`; both work in `when`, rings, bars and state layers.
+- One action, `state.run`, whose `arg` is commands joined by `;`: `water += 1`, `water = 0`, `done = !done`, `sum += price`. It is data, not code: at most 8 commands, numbers and variables only, every result kept in its limits.
+- Values are kept per design (`SavedDesign.id`, or the template's id), so two designs never share a count and a duplicate starts fresh. Two widgets showing the same design share one. A button carries the design's id, the variables and the commands, so the tap never looks the design up.
+- The validator presses every `state.run` button of every layout (`StateCheck`): one that can never change something the layout shows is an error.
+- `WidgetState.swift` and `WidgetState.kt` are one behavior and share `Fixtures/WidgetState/vectors.json`.
+
+**Limits:** `ai` is false for these in the catalog, so AI replies can't use them yet; that needs a new prompt and schema version with an AI eval run (ADR-019). There is no editor for variables. On iOS without an App Group, saved designs still don't reach the home screen (ADR-014).

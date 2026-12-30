@@ -167,6 +167,22 @@
       "type": "object",
       "description": "ADR-029: the card inside the widget: shape (roundedRect, circle, capsule, scallop, none), aspect, inset, cornerRadius, orientation, bumps, outerColor"
     },
+    "state": {
+      "type": "array",
+      "maxItems": 24,
+      "description": "ADR-058: the widget's own variables, shown with {{state.<key>}} and changed by the action state.run",
+      "items": {
+        "type": "object",
+        "required": ["key"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
+          "initial": { "type": "number" },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "reset": { "type": "string", "enum": ["never", "daily"] }
+        }
+      }
+    },
     "sizes": {
       "type": "object",
       "description": "ADR-037: layouts for other home screen sizes, keyed by small, medium, large or xlarge. Each has layers and may override background and card; fields, theme and refresh are shared.",
@@ -701,7 +717,8 @@
             "search.open",
             "alarm.open",
             "clock.open",
-            "health.open"
+            "health.open",
+            "state.run"
           ]
         },
         "arg": {

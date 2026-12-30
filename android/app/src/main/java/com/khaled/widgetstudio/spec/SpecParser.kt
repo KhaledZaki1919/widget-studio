@@ -46,6 +46,7 @@ object SpecParser {
                 layers = v.arr("layers")?.map { layer(it.jsonObject, child = false) } ?: throw SpecException("sizes.$key: missing layers"),
             )
         }?.toMap() ?: emptyMap(),
+        state = o.arr("state")?.map { StateVariable.parse(it.jsonObject) } ?: emptyList(),
     )
 
     private fun card(c: JsonObject) = CardSpec(

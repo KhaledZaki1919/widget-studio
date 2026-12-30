@@ -78,7 +78,7 @@ data class SavedDesign(
     fun renderContext(context: Context, now: Instant, language: String, data: DataSnapshot, image: Bitmap?, defaultClock: ClockFormat) =
         RenderContext(
             now = now, language = language, zone = ZoneId.systemDefault(), fieldValues = fieldValues, data = data, userImage = image,
-            freezesLiveText = true, uses24Hour = (clockFormat ?: defaultClock).uses24Hour(context), theme = theme, tokenOverrides = colors,
+            freezesLiveText = true, uses24Hour = (clockFormat ?: defaultClock).uses24Hour(context), theme = theme, tokenOverrides = colors, stateScope = id,
         )
 
     fun toJson(): JsonObject = buildJsonObject {

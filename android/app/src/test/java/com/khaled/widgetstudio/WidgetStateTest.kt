@@ -1,0 +1,115 @@
+package com.khaled.widgetstudio
+
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import com.khaled.widgetstudio.data.LiveRepository
+import com.khaled.widgetstudio.design.SpecValidator
+import com.khaled.widgetstudio.render.Icons
+import com.khaled.widgetstudio.render.SpecRenderer
+import com.khaled.widgetstudio.spec.BindingResolver
+import com.khaled.widgetstudio.spec.Capabilities
+import com.khaled.widgetstudio.spec.DataSnapshot
+import com.khaled.widgetstudio.spec.RenderContext
+import com.khaled.widgetstudio.spec.SpecParser
+import com.khaled.widgetstudio.spec.SpecWriter
+import com.khaled.widgetstudio.spec.StateProgram
+import com.khaled.widgetstudio.spec.StateTap
+import com.khaled.widgetstudio.spec.WidgetSpec
+import com.khaled.widgetstudio.spec.WidgetStates
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+
+/** ADR-058, with the vectors iOS runs (WidgetStateTests.swift). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class WidgetStateTest {
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val zone = ZoneId.of("Africa/Cairo")
+    private val vectors = Json.parseToJsonElement(File("../../ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/WidgetState/vectors.json").readText()).jsonObject
+
+    @Before
+    fun load() {
+        Icons(app.assets)
+        Capabilities.load(app.assets)
+    }
+
+    private fun spec(state: JsonElement, text: String = "Hi", buttons: List<String> = emptyList()): WidgetSpec {
+        val taps = buttons.mapIndexed { i, run -> """,{"type":"button","action":"state.run","arg":${JsonPrimitive(run)},"frame":{"x":${10 + i * 50},"y":110,"w":44,"h":44}}""" }.joinToString("")
+        return SpecParser.parse(
+            """{"schemaVersion":1,"id":"t","name":{"en":"T","ar":"ت"},"family":"small","background":{"type":"solid","color":"#000000"},"state":$state,
+            "layers":[{"type":"text","value":${JsonPrimitive(text)},"font":{"family":"system","size":20},"color":"#FFFFFF","frame":{"x":10,"y":10,"w":150,"h":40}}$taps]}""",
+        )
+    }
+
+    @Test
+    fun tapsChangeTheValues() {
+        for (entry in vectors.getValue("runs").jsonArray) {
+            val run = entry.jsonObject
+            val spec = spec(run.getValue("state"))
+            var states = WidgetStates()
+            for (tap in run.getValue("taps").jsonArray) {
+                val payload = StateTap("mine", spec.state, tap.jsonObject.getValue("run").jsonPrimitive.content).payload
+                states = states.run(StateTap.parse(payload)!!, Instant.parse(tap.jsonObject.getValue("at").jsonPrimitive.content), zone)
+            }
+            // As stored and read back.
+            val data = DataSnapshot(states = WidgetStates.parse(states.toJson()))
+            val resolver = BindingResolver(spec, RenderContext(now = Instant.parse(run.getValue("at").jsonPrimitive.content), language = "en", zone = zone, data = data, stateScope = "mine"))
+            for ((text, expected) in run.getValue("shows").jsonObject) assertEquals("${run["name"]}: $text", expected.jsonPrimitive.content, resolver.render(text))
+        }
+    }
+
+    @Test
+    fun brokenCommandsAreRefused() {
+        for (text in vectors.getValue("invalidCommands").jsonArray) assertNull("$text", StateProgram.parse(text.jsonPrimitive.content))
+    }
+
+    @Test
+    fun theValidatorPressesEveryButton() {
+        for (entry in vectors.getValue("layouts").jsonArray) {
+            val layout = entry.jsonObject
+            fun strings(key: String) = (layout.getValue(key) as JsonArray).map { it.jsonPrimitive.content }
+            val issues = SpecValidator(ai = false).validate(spec(layout.getValue("state"), layout.getValue("text").jsonPrimitive.content, strings("buttons")))
+            for (path in strings("problems")) assertTrue("${layout["name"]}: no problem at $path, got $issues", issues.any { it.startsWith("$path:") })
+            if (strings("problems").isEmpty()) assertEquals("${layout["name"]}", emptyList<String>(), issues)
+        }
+    }
+
+    /** The whole way of a real tap: the drawn button's area, its payload, the store, the next drawing. */
+    @Test
+    fun aDrawnButtonCountsInTheStore() {
+        val spec = spec(Json.parseToJsonElement("""[{"key":"water","min":0,"max":8}]"""), "{{state.water}}", listOf("water += 1", "water -= 1"))
+        val live = LiveRepository(app)
+        val renderer = SpecRenderer(app)
+        fun context() = RenderContext(now = Instant.now(), language = "en", data = DataSnapshot(states = live.states), stateScope = "design")
+        for (expected in listOf("1", "2")) {
+            val plus = renderer.render(spec, context(), 340, 340).buttons.first()
+            assertEquals("state.run", plus.action)
+            live.runState(StateTap.parse(plus.arg!!)!!)
+            assertEquals(expected, BindingResolver(spec, context()).render("{{state.water}}"))
+        }
+        live.runState(StateTap.parse(renderer.render(spec, context(), 340, 340).buttons[1].arg!!)!!)
+        assertEquals("1", BindingResolver(spec, context()).render("{{state.water}}"))
+    }
+
+    @Test
+    fun savedSpecsKeepTheirVariables() {
+        val spec = spec(Json.parseToJsonElement("""[{"key":"water","initial":1,"min":0,"max":8,"reset":"daily"}]"""))
+        assertEquals(spec, SpecParser.spec(SpecWriter.write(spec)))
+    }
+}

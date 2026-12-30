@@ -200,6 +200,8 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 
 | Id | What | iOS | Android | iOS needs | Android needs | Notes |
 |---|---|---|---|---|---|---|
+| `{{state.<key>}}` | Widget value | Yes | Yes |  |  |  |
+| `{{state.<key>.progress}}` | Widget value progress | Yes | Yes |  |  |  |
 | `{{counter.value}}` | Counter | Yes | Yes |  |  |  |
 | `{{counter.progress}}` | Counter progress | Yes | Yes |  |  |  |
 | `{{counter.dhikr}}` | Current dhikr | Yes | Yes |  |  |  |
@@ -218,6 +220,7 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 | `timer.toggle` | Start/pause timer | Yes | Yes |  |  |  |
 | `timer.add` | Add time to timer | Yes | Yes |  |  |  |
 | `timer.reset` | Reset timer | Yes | Yes |  |  |  |
+| `state.run` | Change a value | Yes | Yes |  |  |  |
 
 ## Calendar
 

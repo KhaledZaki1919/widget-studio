@@ -63,6 +63,7 @@ public struct SavedDesign: Codable, Sendable, Equatable, Identifiable {
         var context = RenderContext(date: date, language: language, fieldValues: fieldValues, data: data, userImage: image)
         // An image layer asks for `app.<field key>.icon`.
         for (key, data) in logos ?? [:] { context.images["app.\(key).icon"] = Self.picture(data) }
+        context.stateScope = id
         context.theme = theme
         context.tokenOverrides = colors
         context.uses24Hour = (clockFormat ?? defaultClock).uses24Hour()

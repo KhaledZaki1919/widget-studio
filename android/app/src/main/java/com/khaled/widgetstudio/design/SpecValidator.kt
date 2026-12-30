@@ -11,6 +11,9 @@ import com.khaled.widgetstudio.spec.LayerEffects
 import com.khaled.widgetstudio.spec.LText
 import com.khaled.widgetstudio.spec.SpecCondition
 import com.khaled.widgetstudio.spec.SpecTokens
+import com.khaled.widgetstudio.spec.StateCheck
+import com.khaled.widgetstudio.spec.StateProgram
+import com.khaled.widgetstudio.spec.StateVariable
 import com.khaled.widgetstudio.spec.WidgetSpec
 import java.time.ZoneId
 
@@ -54,6 +57,8 @@ object BindingCatalog {
         data class Stock(val key: String, val part: String) : Name()
         /** feed.<urlFieldKey>.<value|title|title2|title3> (ADR-034). */
         data class Feed(val key: String, val part: String) : Name()
+        /** state.<key> or state.<key>.progress (ADR-058). */
+        data class State(val key: String, val progress: Boolean) : Name()
     }
 
     val stockParts = listOf("price", "change", "changePct", "series")
@@ -70,6 +75,7 @@ object BindingCatalog {
                 name.drop(4).dropLast(5).takeIf(::isValidKey)?.let { Name.AppIcon(it) }
             name.startsWith("stock.") -> name.split(".").takeIf { it.size == 3 && isValidKey(it[1]) && it[2] in stockParts }?.let { Name.Stock(it[1], it[2]) }
             name.startsWith("feed.") -> name.split(".").takeIf { it.size == 3 && isValidKey(it[1]) && it[2] in feedParts }?.let { Name.Feed(it[1], it[2]) }
+            name.startsWith("state.") -> name.split(".").takeIf { (it.size == 2 || (it.size == 3 && it[2] == "progress")) && isValidKey(it[1]) }?.let { Name.State(it[1], it.size == 3) }
             catalog.containsKey(name) -> Name.Builtin(name)
             else -> null
         }
@@ -82,6 +88,7 @@ object BindingCatalog {
         is Name.AppIcon -> Capabilities.binding("app.<appField>.icon")?.ai ?: false
         is Name.Stock -> Capabilities.binding("stock.<tickerField>.price")?.ai ?: false
         is Name.Feed -> Capabilities.binding("feed.<urlField>.value")?.ai ?: false
+        is Name.State -> Capabilities.binding("state.<key>")?.ai ?: false
     }
 }
 
@@ -208,6 +215,7 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
         spec.name.allValues.forEach { text("name", it, allowBindings = false) }
         checkBackground()
         checkFields()
+        checkState()
         if (spec.layers.isEmpty()) fail("layers", "needs at least one layer")
         // Tap areas don't count: every control needs one (ADR-027).
         if (spec.layers.count { it.content !is LayerContent.Button } > MAX_LAYERS) fail("layers", "at most $MAX_LAYERS layers")
@@ -294,6 +302,11 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                 val field = spec.field(name.key) ?: return fail(path, "{{$raw}} refers to a missing field")
                 if (field.type != "url") fail(path, "{{$raw}} needs a field of type url")
                 BindingCatalog.Kind.TEXT
+            }
+            is BindingCatalog.Name.State -> {
+                val variable = spec.state.firstOrNull { it.key == name.key } ?: return fail(path, "{{$raw}} refers to a variable missing from \"state\"")
+                if (name.progress && variable.progress(0.0) == null) fail(path, "{{$raw}} needs a \"max\" on the variable")
+                BindingCatalog.Kind.NUMBER
             }
             is BindingCatalog.Name.Field -> {
                 val field = spec.field(name.key) ?: return fail(path, "{{$raw}} refers to a missing field")
@@ -608,6 +621,7 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
             is LayerContent.Button -> {
                 val capability = Capabilities.action(c.action) ?: return fail("$path.action", "unknown action \"${c.action}\"; use an id from the allowed list")
                 if (ai && !capability.ai) return fail("$path.action", "${capability.id} is not allowed in AI output")
+                if (c.action == "state.run") return checkStateRun(c.arg ?: "", "$path.arg")
                 val required = capability.argFieldType
                 if (required == null) {
                     c.arg?.takeIf { it.isNotEmpty() }?.let { text("$path.arg", it) }
@@ -624,6 +638,31 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                 number("$path.minLength", c.minLength, 0.0..200.0)
             }
         }
+    }
+
+    /** ADR-058: the widget's variables, and buttons that can never do anything. */
+    private fun checkState() {
+        if (spec.state.size > StateCheck.MAX_VARIABLES) fail("state", "at most ${StateCheck.MAX_VARIABLES} variables")
+        val keys = mutableSetOf<String>()
+        val range = -StateProgram.LIMIT..StateProgram.LIMIT
+        spec.state.forEachIndexed { index, variable ->
+            val path = "state[$index]"
+            if (!StateProgram.isKey(variable.key)) fail("$path.key", "letters, digits and underscores, starting with a letter")
+            if (!keys.add(variable.key)) fail("$path.key", "duplicate key \"${variable.key}\"")
+            number("$path.initial", variable.initial, range)
+            number("$path.min", variable.min, range)
+            number("$path.max", variable.max, range)
+            if (variable.min != null && variable.max != null && variable.min >= variable.max) fail("$path.max", "must be above min")
+            if (variable.clamped(variable.initial) != variable.initial) fail("$path.initial", "must be between min and max")
+            if (variable.reset !in StateVariable.resets) fail("$path.reset", "unknown value")
+        }
+        for (index in StateCheck.deadButtons(spec)) fail("layers[$index].arg", "a tap changes nothing this layout shows; show the variable with {{state.<key>}} or change the command")
+    }
+
+    private fun checkStateRun(arg: String, path: String) {
+        val program = StateProgram.parse(arg)
+            ?: return fail(path, "use commands like \"water += 1\", \"water = 0\" or \"done = !done\", joined by ; (at most ${StateProgram.MAX_COMMANDS})")
+        for (key in (program.keys - spec.state.map { it.key }.toSet()).sorted()) fail(path, "variable \"$key\" is missing from \"state\"")
     }
 
     private fun checkStack(stack: LayerContent.Stack, path: String, depth: Int) {
