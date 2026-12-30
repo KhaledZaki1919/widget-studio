@@ -4,6 +4,9 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.khaled.widgetstudio.data.LiveRepository
 import com.khaled.widgetstudio.design.SpecValidator
+import com.khaled.widgetstudio.design.DesignStore
+import com.khaled.widgetstudio.design.DesignSharing
+import com.khaled.widgetstudio.design.SavedDesign
 import com.khaled.widgetstudio.render.Icons
 import com.khaled.widgetstudio.render.SpecRenderer
 import com.khaled.widgetstudio.spec.BindingResolver
@@ -126,6 +129,29 @@ class WidgetStateTest {
             val broken = water.replace(source, replacement)
             assertTrue(broken != water)
             assertTrue(runCatching { importer.importWidget(broken) }.isFailure)
+        }
+    }
+
+    @Test
+    fun linkedCopiesSurviveReloadAndAreNeverExportedAsLinks() {
+        val root = java.nio.file.Files.createTempDirectory("linked-designs").toFile()
+        try {
+            val store = DesignStore.at(root)
+            val spec = spec(Json.parseToJsonElement("""[{"key":"water","min":0,"max":8}]"""), "{{state.water}}", listOf("water += 1"))
+            val original = store.save(SavedDesign.new(spec, "en"))
+            val linked = store.duplicate(original, " linked", linked = true)
+            val independent = store.duplicate(linked, " independent")
+            val third = store.duplicate(linked, " third", linked = true)
+            assertEquals(original.id, DesignStore.at(root).design(linked.id)!!.stateScope)
+            assertEquals(original.id, third.stateScope)
+            assertEquals(independent.id, independent.stateScope)
+            val bytes = DesignSharing.encode(linked, null)
+            assertTrue(!bytes.decodeToString().contains(original.id))
+            val received = DesignSharing.decode(bytes).first
+            assertEquals(received.id, received.stateScope)
+            assertTrue(received.id != original.id)
+        } finally {
+            root.deleteRecursively()
         }
     }
 }

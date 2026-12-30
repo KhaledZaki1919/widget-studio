@@ -1,6 +1,13 @@
 package com.khaled.widgetstudio
 
 import android.app.Application
+import com.khaled.widgetstudio.ai.ExternalAI
+import com.khaled.widgetstudio.render.Icons
+import com.khaled.widgetstudio.spec.Capabilities
+import com.khaled.widgetstudio.spec.Frame
+import com.khaled.widgetstudio.spec.StateTap
+import com.khaled.widgetstudio.spec.Theme
+import com.khaled.widgetstudio.spec.WidgetStates
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -120,4 +127,56 @@ class TemplateRenderTest {
     private fun write(bitmap: Bitmap, file: File) {
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    @Test
+    fun everyTrackerReadingChangesAndUndoRestoresPixels() {
+        Icons(app.assets)
+        Capabilities.load(app.assets)
+        val renderer = SpecRenderer(app)
+        val folder = File("../../ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/WidgetState")
+        val dir = File(out, "interactive").apply { mkdirs() }
+        val zone = ZoneId.of("Africa/Cairo")
+        val now = Instant.ofEpochSecond(1_792_580_700)
+        for (name in listOf("water", "daily-habits")) {
+            val imported = ExternalAI.importWidget(File(folder, "$name.json").readText())
+            val water = name == "water"
+            for (language in listOf("en", "ar")) for (theme in Theme.values()) {
+                val spec = imported.spec.copy(theme = theme)
+                var states = WidgetStates()
+                fun snapshot(step: String): com.khaled.widgetstudio.render.RenderResult {
+                    val context = RenderContext(now, language, zone, data = DataSnapshot(states = states),
+                        stateScope = "check", tokenOverrides = imported.colors)
+                    val result = renderer.render(spec, context, (spec.family.width * 2).toInt(), (spec.family.height * 2).toInt())
+                    write(result.bitmap, File(dir, "$name.$language.${theme.name.lowercase()}.$step.png"))
+                    return result
+                }
+                val start = snapshot("initial")
+                val actions = start.buttons.filter { it.action == "state.run" }.map {
+                    assertTrue("minimum touch size", it.rect.width() >= 88f && it.rect.height() >= 88f)
+                    requireNotNull(StateTap.parse(requireNotNull(it.arg)))
+                }
+                assertEquals(if (water) 2 else 4, actions.size)
+                val taps = if (water) listOf(actions.single { it.run == "cups += 1" }) else actions
+                for ((index, tap) in taps.withIndex()) {
+                    states = states.run(tap, now, zone)
+                    val after = snapshot("tap-$index")
+                    val regions = if (water) listOf(0, 1, 2) else listOf(0, 3 + index * 5, 4 + index * 5)
+                    for (region in regions) {
+                        val box = spec.layers[region].frame
+                        assertTrue("$name $language ${tap.run} frozen layer $region",
+                            !crop(start.bitmap, box).sameAs(crop(after.bitmap, box)))
+                    }
+                    val inverse = if (water) actions.single { it.run == "cups -= 1" } else tap
+                    states = states.run(inverse, now, zone)
+                    assertTrue("undo $name $language $index", start.bitmap.sameAs(snapshot("undo-$index").bitmap))
+                }
+                val all = if (water) List(8) { taps.single() } else taps
+                for (tap in all) states = states.run(tap, now, zone)
+                assertTrue(!start.bitmap.sameAs(snapshot("complete").bitmap))
+            }
+        }
+    }
+
+    private fun crop(bitmap: Bitmap, box: Frame): Bitmap =
+        Bitmap.createBitmap(bitmap, (box.x * 2).toInt(), (box.y * 2).toInt(), (box.w * 2).toInt(), (box.h * 2).toInt())
 }
