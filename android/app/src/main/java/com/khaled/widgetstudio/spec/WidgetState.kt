@@ -25,13 +25,14 @@ data class StateVariable(
     val max: Double? = null,
     /** `never`, or `daily`: back to [initial] when the day changes. */
     val reset: String = "never",
+    val goal: Double? = null,
 ) {
     fun clamped(value: Double): Double = minOf(maxOf(value, min ?: -StateProgram.LIMIT), max ?: StateProgram.LIMIT)
 
     /** The share of the way from [min] (0) to [max]; null without a [max]. */
     fun progress(value: Double): Double? {
         val low = min ?: 0.0
-        val high = max?.takeIf { it > low } ?: return null
+        val high = (goal ?: max)?.takeIf { it > low } ?: return null
         return ((value - low) / (high - low)).coerceIn(0.0, 1.0)
     }
 
@@ -40,17 +41,23 @@ data class StateVariable(
         put("initial", initial)
         min?.let { put("min", it) }
         max?.let { put("max", it) }
+        goal?.let { put("goal", it) }
         put("reset", reset)
     }
 
     companion object {
-        val resets = listOf("never", "daily")
+        val resets = listOf("never", "daily", "weekly", "monthly")
 
         fun parse(value: JsonObject): StateVariable {
-            fun number(key: String) = (value[key] as? JsonPrimitive)?.doubleOrNull
+            fun number(key: String): Double? {
+                val item = value[key] ?: return null
+                if (item == kotlinx.serialization.json.JsonNull) return null
+                require(item is JsonPrimitive && !item.isString) { "state.$key must be numeric" }
+                return requireNotNull(item.doubleOrNull?.takeIf { it.isFinite() }) { "state.$key must be finite" }
+            }
             return StateVariable(
                 key = (value["key"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw IllegalArgumentException("state: missing key"),
-                initial = number("initial") ?: 0.0, min = number("min"), max = number("max"),
+                initial = number("initial") ?: 0.0, min = number("min"), max = number("max"), goal = number("goal"),
                 reset = (value["reset"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "never",
             )
         }
@@ -69,8 +76,9 @@ class StateProgram private constructor(private val commands: List<Command>) {
     /** Every variable the commands name. */
     val keys: Set<String> get() = commands.flatMap { listOfNotNull(it.key, (it.operand as? Operand.Variable)?.key) }.toSet()
 
-    /** The values after the commands, in order. A command on an unknown variable does nothing. */
+    /** The values after the commands, in order. A missing operand invalidates the transaction. */
     fun run(start: Map<String, Double>, variables: List<StateVariable>): Map<String, Double> {
+        if (!start.keys.containsAll(keys) || !variables.map { it.key }.containsAll(keys)) return start
         val values = start.toMutableMap()
         for (command in commands) {
             val variable = variables.firstOrNull { it.key == command.key } ?: continue
@@ -114,7 +122,7 @@ class StateProgram private constructor(private val commands: List<Command>) {
             }
             val target = left.trim().takeIf(::isKey) ?: return null
             val right = text.substring(equals + 1).trim()
-            if (number.matches(right)) return Command(target, symbol, Operand.Number(right.toDouble()))
+            if (number.matches(right)) return Command(target, symbol, Operand.Number(right.toDouble().takeIf { it in -LIMIT..LIMIT } ?: return null))
             val negated = right.startsWith("!")
             val other = (if (negated) right.drop(1).trim() else right).takeIf(::isKey) ?: return null
             return Command(target, symbol, Operand.Variable(other, negated))
@@ -142,24 +150,75 @@ data class StateTap(val scope: String, val variables: List<StateVariable>, val r
 /** The saved values of every widget by scope: the saved design's id, or the template's. */
 data class WidgetStates(val scopes: Map<String, Map<String, Stored>> = emptyMap()) {
     /** [day]: `yyyy-MM-dd` of the tap that wrote it. */
-    data class Stored(val value: Double, val day: String)
+    data class Stored(val value: Double, val day: String, val history: Map<String, Double> = emptyMap())
 
     fun value(variable: StateVariable, scope: String, now: Instant, zone: ZoneId): Double {
-        val stored = scopes[scope]?.get(variable.key)
-        if (stored == null || (variable.reset == "daily" && stored.day != day(now, zone))) return variable.clamped(variable.initial)
-        return variable.clamped(stored.value)
+        val fresh = variable.clamped(variable.initial)
+        val stored = scopes[scope]?.get(variable.key) ?: return fresh
+        val today = now.atZone(zone).toLocalDate()
+        val monday = today.minusDays(today.dayOfWeek.value - 1L)
+        return variable.clamped(when {
+            stored.day == today.toString() || variable.reset == "never" -> stored.value
+            variable.reset == "daily" -> stored.history[today.toString()] ?: fresh
+            variable.reset == "monthly" && stored.day.take(7) == today.toString().take(7) -> stored.value
+            variable.reset == "weekly" && stored.day >= monday.toString() && stored.day < monday.plusWeeks(1).toString() -> stored.value
+            else -> fresh
+        })
+    }
+
+    fun metric(part: String, variable: StateVariable, scope: String, now: Instant, zone: ZoneId): Double? {
+        val current = value(variable, scope, now, zone)
+        val target = variable.goal ?: variable.max
+        when (part) {
+            "" -> return current
+            "goal" -> return target
+            "remaining" -> return target?.let { maxOf(0.0, it - current) }
+            "progress" -> return variable.progress(current)
+        }
+        if (variable.reset != "daily") return null
+        val today = now.atZone(zone).toLocalDate()
+        val stored = scopes[scope]?.get(variable.key) ?: return 0.0
+        fun completed(offset: Int): Boolean {
+            val date = today.minusDays(offset.toLong()).toString()
+            val amount = if (stored.day == date) stored.value else stored.history[date] ?: 0.0
+            return amount >= (variable.goal ?: 1.0)
+        }
+        if (part == "streak") {
+            val first = if (completed(0)) 0 else 1
+            var offset = first
+            while (offset <= 3660 && completed(offset)) offset++
+            return (offset - first).toDouble()
+        }
+        return part.removePrefix("day").toIntOrNull()?.takeIf { it in 0..5 }?.let { if (completed(it)) 1.0 else 0.0 }
     }
 
     fun run(tap: StateTap, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): WidgetStates {
         val program = StateProgram.parse(tap.run) ?: return this
         val before = tap.variables.associate { it.key to value(it, tap.scope, now, zone) }
+        if (before.size != tap.variables.size || before.size > 24 || !before.keys.containsAll(program.keys)) return this
         val day = day(now, zone)
-        return WidgetStates(scopes + (tap.scope to program.run(before, tap.variables).mapValues { Stored(it.value, day) }))
+        val after = program.run(before, tap.variables)
+        val records = scopes[tap.scope].orEmpty().toMutableMap()
+        for (variable in tap.variables) {
+            val key = variable.key
+            val value = after.getValue(key)
+            if (before[key] == value) continue
+            val old = records[key]
+            val history = old?.history.orEmpty().toMutableMap()
+            if (variable.reset == "daily") {
+                if (old != null) history[old.day] = old.value
+                history[day] = value
+                if (history.size > 3660) history.keys.sorted().dropLast(3660).forEach { history.remove(it) }
+            }
+            records[key] = Stored(value, day, history)
+        }
+        return WidgetStates(scopes + (tap.scope to records))
     }
 
     fun toJson(): String = JsonObject(
         scopes.mapValues { (_, values) ->
-            JsonObject(values.mapValues { (_, stored) -> buildJsonObject { put("value", stored.value); put("day", stored.day) } })
+            JsonObject(values.mapValues { (_, stored) -> buildJsonObject { put("value", stored.value); put("day", stored.day)
+                if (stored.history.isNotEmpty()) put("history", JsonObject(stored.history.mapValues { JsonPrimitive(it.value) })) } })
         },
     ).toString()
 
@@ -170,42 +229,11 @@ data class WidgetStates(val scopes: Map<String, Map<String, Stored>> = emptyMap(
             WidgetStates(
                 Json.parseToJsonElement(text ?: return WidgetStates()).jsonObject.mapValues { (_, values) ->
                     values.jsonObject.mapValues { (_, stored) ->
-                        Stored(stored.jsonObject.getValue("value").jsonPrimitive.content.toDouble(), stored.jsonObject.getValue("day").jsonPrimitive.content)
+                        Stored(stored.jsonObject.getValue("value").jsonPrimitive.content.toDouble(), stored.jsonObject.getValue("day").jsonPrimitive.content,
+                            stored.jsonObject["history"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content.toDouble() }.orEmpty())
                     }
                 },
             )
         }.getOrDefault(WidgetStates())
     }
-}
-
-/** Presses every `state.run` button of one layout before anyone does (StateCheck in WidgetState.swift). */
-object StateCheck {
-    const val MAX_VARIABLES = 24
-    private const val MAX_STATES = 400
-
-    /** Layer indices of buttons that can never change something the layout shows. */
-    fun deadButtons(spec: WidgetSpec): List<Int> {
-        val buttons = spec.layers.mapIndexedNotNull { index, layer ->
-            (layer.content as? LayerContent.Button)?.takeIf { it.action == "state.run" }?.arg?.let(StateProgram::parse)?.let { index to it }
-        }
-        if (buttons.isEmpty()) return emptyList()
-        val shown = shownKeys(spec)
-        val start = spec.state.associate { it.key to it.clamped(it.initial) }
-        val alive = mutableSetOf<Int>()
-        val seen = mutableSetOf(start)
-        val queue = ArrayDeque(listOf(start))
-        while (queue.isNotEmpty() && alive.size < buttons.size) {
-            val values = queue.removeFirst()
-            for ((index, program) in buttons) {
-                val after = program.run(values, spec.state)
-                if (shown.any { after[it] != values[it] }) alive += index
-                if (seen.size < MAX_STATES && seen.add(after)) queue.addLast(after)
-            }
-        }
-        return buttons.map { it.first }.filter { it !in alive }
-    }
-
-    private fun shownKeys(spec: WidgetSpec): Set<String> =
-        BindingNames.names(spec.copy(layers = spec.layers.filter { it.content !is LayerContent.Button }))
-            .filter { it.startsWith("state.") }.map { it.split(".")[1] }.toSet()
 }

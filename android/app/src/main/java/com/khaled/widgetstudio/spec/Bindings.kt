@@ -415,12 +415,9 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
             name.startsWith("state.") -> {
                 val parts = name.split(".")
                 val variable = spec.state.firstOrNull { it.key == parts[1] } ?: return null
-                val value = context.data.states.value(variable, stateScope, context.now, context.zone)
-                return when {
-                    parts.size == 2 -> Value.Number(value, stateText(value))
-                    parts.size == 3 && parts[2] == "progress" -> variable.progress(value)?.let { Value.Number(it, Math.round(it * 100).toString()) }
-                    else -> null
-                }
+                val metric = parts.getOrNull(2).orEmpty()
+                val value = context.data.states.metric(metric, variable, stateScope, context.now, context.zone) ?: return null
+                return Value.Number(value, if (metric == "progress") Math.round(value * 100).toString() else stateText(value))
             }
             name.startsWith("tz.") && name.endsWith(".time") -> {
                 val zone = fieldValue(name.drop(3).dropLast(5))?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: return null
