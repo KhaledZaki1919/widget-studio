@@ -90,6 +90,8 @@ object WeatherKind {
 }
 
 object Capabilities {
+    @Volatile internal var trackerMigration: String? = null
+        private set
     private class Catalog(val bindings: List<Capability>, val actions: List<Capability>, val groups: List<Named>, val permissions: List<Named>, val stateSets: List<StateSet>)
 
     @Volatile private var catalog = Catalog(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
@@ -106,6 +108,7 @@ object Capabilities {
 
     /** Reads the catalog once (the Application, or a test's setup). */
     fun load(assets: AssetManager) {
+        if (trackerMigration == null) trackerMigration = assets.open("spec/tracker-migration.json").bufferedReader().use { it.readText() }
         if (catalog.bindings.isEmpty()) install(assets.open("spec/capabilities.json").bufferedReader().readText())
     }
 
