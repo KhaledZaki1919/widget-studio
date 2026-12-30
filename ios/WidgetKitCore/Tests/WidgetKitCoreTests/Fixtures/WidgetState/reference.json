@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "name": "Water and habits",
+  "theme": {
+    "ground": { "light": "#0F3D2E", "dark": "#0B2C21" },
+    "ink": { "light": "#F2F7EC", "dark": "#F2F7EC" },
+    "muted": { "light": "#B9CDBE", "dark": "#A9BFAF" },
+    "accent": { "light": "#C8F169", "dark": "#C8F169" }
+  },
+  "settings": {
+    "goal": { "title": "هدف الأكواب", "type": "number", "default": 8 },
+    "habits": { "title": "العادات", "type": "list", "default": ["مشي", "قراية", "نوم بدري"] }
+  },
+  "state": {
+    "cups": { "type": "counter", "default": 0, "min": 0, "max": 20, "reset": "daily" },
+    "log": { "type": "dayLog" }
+  },
+  "computed": {
+    "cupsLeft": { "op": "max", "args": [0, { "op": "sub", "args": ["$settings.goal", "$state.cups"] }] },
+    "cupsRatio": { "op": "min", "args": [1, { "op": "div", "args": ["$state.cups", "$settings.goal"] }] },
+    "goalMet": { "op": "gte", "args": ["$state.cups", "$settings.goal"] },
+    "habitsLeft": { "op": "leftToday", "args": ["$state.log", "$settings.habits"] }
+  },
+  "actions": {
+    "addCup": { "do": "increment", "target": "cups", "by": 1 },
+    "removeCup": { "do": "increment", "target": "cups", "by": -1 },
+    "toggleHabit": { "do": "toggleDay", "target": "log" }
+  },
+  "layouts": {
+    "small": {
+      "type": "VStack", "padding": 12, "spacing": 4, "background": "$theme.ground",
+      "children": [
+        { "type": "Text", "value": "المياه", "size": 15, "color": "$theme.muted" },
+        { "type": "Text", "size": 34, "weight": "bold", "color": "$theme.ink",
+          "value": { "op": "concat", "args": ["$state.cups", " من ", "$settings.goal"] } },
+        { "type": "Text", "size": 13, "color": "$theme.accent",
+          "value": { "op": "if", "args": ["$computed.goalMet", "كملت هدفك", { "op": "concat", "args": ["فاضل ", "$computed.cupsLeft"] }] } },
+        { "type": "HStack", "spacing": 8, "children": [
+          { "type": "Button", "label": "نقّص كوب", "width": 60, "height": 44, "tap": { "action": "removeCup" },
+            "children": [{ "type": "Icon", "name": "minus", "color": "$theme.ink" }] },
+          { "type": "Button", "label": "زوّد كوب", "width": 60, "height": 44, "tap": { "action": "addCup" },
+            "children": [{ "type": "Icon", "name": "plus", "color": "$theme.accent" }] }
+        ] }
+      ]
+    },
+    "medium": {
+      "type": "HStack", "padding": 12, "spacing": 16, "background": "$theme.ground",
+      "children": [
+        { "type": "VStack", "width": 128, "spacing": 4, "children": [
+          { "type": "Text", "value": "المياه", "size": 15, "color": "$theme.muted" },
+          { "type": "Text", "size": 28, "weight": "bold", "color": "$theme.ink",
+            "value": { "op": "concat", "args": ["$state.cups", " من ", "$settings.goal"] } },
+          { "type": "Progress", "value": "$computed.cupsRatio", "height": 8, "color": "$theme.accent" },
+          { "type": "HStack", "spacing": 8, "children": [
+            { "type": "Button", "label": "نقّص كوب", "width": 60, "height": 44, "tap": { "action": "removeCup" },
+              "children": [{ "type": "Icon", "name": "minus", "color": "$theme.ink" }] },
+            { "type": "Button", "label": "زوّد كوب", "width": 60, "height": 44, "tap": { "action": "addCup" },
+              "children": [{ "type": "Icon", "name": "plus", "color": "$theme.accent" }] }
+          ] }
+        ] },
+        { "type": "List", "items": "$settings.habits", "limit": 3, "width": "fill", "child": {
+          "type": "Button", "label": "$item.name", "width": "fill", "height": 44,
+          "tap": { "action": "toggleHabit", "args": { "key": "$item.key" } },
+          "children": [{ "type": "HStack", "spacing": 8, "children": [
+            { "type": "Text", "value": "$item.name", "size": 15, "color": "$theme.ink" },
+            { "type": "Spacer" },
+            { "type": "Text", "size": 13, "color": "$theme.muted",
+              "value": { "op": "streak", "args": ["$state.log", "$item.key"] } },
+            { "type": "Icon", "color": "$theme.accent",
+              "name": { "op": "if", "args": [{ "op": "doneToday", "args": ["$state.log", "$item.key"] }, "check-circle", "circle"] } }
+          ] }]
+        } }
+      ]
+    },
+    "lockInline": {
+      "type": "Text",
+      "value": { "op": "concat", "args": ["العادات الباقية: ", "$computed.habitsLeft"] }
+    }
+  },
+  "refresh": ["midnight"]
+}
