@@ -371,6 +371,10 @@ fun MyWidgetsScreen(onEdit: (SavedDesign) -> Unit, onBrowse: () -> Unit, onCreat
                                         DropdownMenuItem(text = { Text(tr("Edit", "تعديل")) }, onClick = { menu = false; onEdit(design) })
                                         DropdownMenuItem(text = { Text(tr("Rename", "إعادة التسمية")) }, onClick = { menu = false; renaming = design })
                                         DropdownMenuItem(text = { Text(tr("Duplicate", "تكرار")) }, onClick = { menu = false; store.duplicate(design, copySuffix) })
+                                        if (design.spec.state.isNotEmpty()) {
+                                            DropdownMenuItem(text = { Text(tr("Duplicate with shared history", "نسخة مرتبطة بنفس السجل")) },
+                                                onClick = { menu = false; store.duplicate(design, copySuffix, linked = true) })
+                                        }
                                         DropdownMenuItem(text = { Text(tr("Share", "مشاركة")) }, onClick = { menu = false; sharing = design })
                                         DropdownMenuItem(text = { Text(tr("Delete", "حذف"), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; deleting = listOf(design) })
                                     }
