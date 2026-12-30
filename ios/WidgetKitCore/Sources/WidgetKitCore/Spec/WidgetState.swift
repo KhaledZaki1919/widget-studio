@@ -335,33 +335,41 @@ public enum StateMath {
                 guard let value = read(token) else { return nil }
                 args.append(value)
             }
-            let a = args[0], b = args.count > 1 ? args[1] : 0
-            let value: Double
-            switch parts[0] {
-            case "add", "sum": value = args.reduce(0, +)
-            case "avg": value = args.reduce(0, +) / Double(args.count)
-            case "sub": value = a - b
-            case "mul": value = a * b
-            case "div": value = b == 0 ? 0 : a / b
-            case "min": value = args.min() ?? 0
-            case "max": value = args.max() ?? 0
-            case "round": value = floor(a + 0.5)
-            case "gt": value = a > b ? 1 : 0
-            case "gte": value = a >= b ? 1 : 0
-            case "lt": value = a < b ? 1 : 0
-            case "eq": value = a == b ? 1 : 0
-            case "and": value = a != 0 && b != 0 ? 1 : 0
-            case "or": value = a != 0 || b != 0 ? 1 : 0
-            case "not": value = a == 0 ? 1 : 0
-            case "if": value = a != 0 ? b : args[2]
-            case "left": value = Double(args.filter { $0 == 0 }.count)
-            default: return nil
-            }
-            guard value.isFinite, abs(value) <= StateProgram.limit else { return nil }
+            guard let value = calculate(parts[0], args), value.isFinite, abs(value) <= StateProgram.limit else { return nil }
             result[key] = value
             return value
         }
         for key in nodes.keys where read(key) == nil { return nil }
         return result
+    }
+
+    private static func calculate(_ op: String, _ args: [Double]) -> Double? {
+        let a = args[0]
+        switch op {
+        case "add", "sum": return args.reduce(0, +)
+        case "avg": return args.reduce(0, +) / Double(args.count)
+        case "min": return args.min()
+        case "max": return args.max()
+        case "left": return Double(args.filter { $0 == 0 }.count)
+        case "round": return floor(a + 0.5)
+        case "not": return a == 0 ? 1 : 0
+        case "if": return a != 0 ? args[1] : args[2]
+        default: return binary(op, a, args[1])
+        }
+    }
+
+    private static func binary(_ op: String, _ a: Double, _ b: Double) -> Double? {
+        switch op {
+        case "sub": return a - b
+        case "mul": return a * b
+        case "div": return b == 0 ? 0 : a / b
+        case "gt": return a > b ? 1 : 0
+        case "gte": return a >= b ? 1 : 0
+        case "lt": return a < b ? 1 : 0
+        case "eq": return a == b ? 1 : 0
+        case "and": return a != 0 && b != 0 ? 1 : 0
+        case "or": return a != 0 || b != 0 ? 1 : 0
+        default: return nil
+        }
     }
 }

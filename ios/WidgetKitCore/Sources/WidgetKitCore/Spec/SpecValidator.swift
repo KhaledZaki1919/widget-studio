@@ -341,40 +341,14 @@ private struct Check {
         let kind: Bindings.Kind
         switch name {
         case .field(let key), .timezoneTime(let key), .daysUntil(let key):
-            guard let field = spec.field(key) else {
-                fail(path, "{{\(raw)}} refers to a missing field")
-                return
-            }
-            switch name {
-            case .timezoneTime:
-                if field.type != .timezone { fail(path, "{{\(raw)}} needs a timezone field") }
-                kind = .text
-            case .daysUntil:
-                if field.type != .date { fail(path, "{{\(raw)}} needs a date field") }
-                kind = .number
-            default:
-                if mode == .ai, field.type == .image || !SpecValidator.aiFieldTypes.contains(field.type) { fail(path, "AI output may cannot bind this field type") }
-                kind = Self.kind(of: field)
-            }
+            guard let field = fieldKind(name, key, raw, path) else { return }
+            kind = field
         case .appIcon(let key), .stock(let key, _), .feed(let key, _):
-            guard let field = spec.field(key) else {
-                fail(path, "{{\(raw)}} refers to a missing field")
-                return
-            }
-            if case .appIcon = name, field.type != .app { fail(path, "{{\(raw)}} needs a field of type app") }
-            if case .stock = name, field.type != .ticker { fail(path, "{{\(raw)}} needs a field of type ticker") }
-            if case .feed = name, field.type != .url { fail(path, "{{\(raw)}} needs a field of type url") }
-            kind = name.builtinKind ?? .text
+            guard let value = sourceKind(name, key, raw, path) else { return }
+            kind = value
         case .state(let key, let metric):
-            guard let variable = (spec.state ?? []).first(where: { $0.key == key }) else {
-                fail(path, "{{\(raw)}} refers to a variable missing from \"state\"")
-                return
-            }
-            if metric == "streak" || metric.hasPrefix("day"), variable.reset != .daily {
-                fail(path, "history requires daily reset")
-            }
-            if ["goal", "remaining", "progress"].contains(metric), variable.progress(0) == nil { fail(path, "{{\(raw)}} needs a \"max\" on the variable") }
-            kind = .number
+            guard let value = stateKind(key, metric, raw, path) else { return }
+            kind = value
         case .builtin:
             if raw.trimmingCharacters(in: .whitespaces) == "counter.progress",
                spec.field("target")?.type != .number {
@@ -384,6 +358,47 @@ private struct Check {
         }
         guard let kinds, !kinds.contains(kind) else { return }
         fail(path, "{{\(raw)}} doesn't give the right kind of value here")
+    }
+
+    private mutating func fieldKind(_ name: Bindings.Name, _ key: String, _ raw: String, _ path: String) -> Bindings.Kind? {
+        guard let field = spec.field(key) else {
+            fail(path, "{{\(raw)}} refers to a missing field")
+            return nil
+        }
+        switch name {
+        case .timezoneTime:
+            if field.type != .timezone { fail(path, "{{\(raw)}} needs a timezone field") }
+            return .text
+        case .daysUntil:
+            if field.type != .date { fail(path, "{{\(raw)}} needs a date field") }
+            return .number
+        default:
+            if mode == .ai, field.type == .image || !SpecValidator.aiFieldTypes.contains(field.type) { fail(path, "AI output cannot bind this field type") }
+            return Self.kind(of: field)
+        }
+    }
+
+    private mutating func sourceKind(_ name: Bindings.Name, _ key: String, _ raw: String, _ path: String) -> Bindings.Kind? {
+        guard let field = spec.field(key) else {
+            fail(path, "{{\(raw)}} refers to a missing field")
+            return nil
+        }
+        if case .appIcon = name, field.type != .app { fail(path, "{{\(raw)}} needs a field of type app") }
+        if case .stock = name, field.type != .ticker { fail(path, "{{\(raw)}} needs a field of type ticker") }
+        if case .feed = name, field.type != .url { fail(path, "{{\(raw)}} needs a field of type url") }
+        return name.builtinKind ?? .text
+    }
+
+    private mutating func stateKind(_ key: String, _ metric: String, _ raw: String, _ path: String) -> Bindings.Kind? {
+        guard let variable = (spec.state ?? []).first(where: { $0.key == key }) else {
+            fail(path, "{{\(raw)}} refers to a variable missing from \"state\"")
+            return nil
+        }
+        if metric == "streak" || metric.hasPrefix("day"), variable.reset != .daily {
+            fail(path, "history requires daily reset")
+        }
+        if ["goal", "remaining", "progress"].contains(metric), variable.progress(0) == nil { fail(path, "{{\(raw)}} needs a \"max\" on the variable") }
+        return .number
     }
 
     static func kind(of field: FieldSpec) -> Bindings.Kind {

@@ -55,8 +55,10 @@ enum StateCheck {
                 if seen.count < maxStates, seen.insert(after).inserted { queue.append(after) }
             }
         }
-        return buttons.filter { !alive.contains($0.index) }
-            .map { ($0.index, seen.count >= maxStates ? "incomplete coverage after 400 states" : "a tap changes nothing this layout shows; show the variable with {{state.<key>}} or change the command") }
+        let message = seen.count >= maxStates
+            ? "incomplete coverage after 400 states"
+            : "a tap changes nothing this layout shows; show the variable with {{state.<key>}} or change the command"
+        return buttons.filter { !alive.contains($0.index) }.map { ($0.index, message) }
     }
 
     /// Variables a layer other than a button reads.
