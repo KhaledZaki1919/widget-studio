@@ -8,6 +8,9 @@ import ImageIO
 public struct SavedDesign: Codable, Sendable, Equatable, Identifiable {
     public var id: String
     public var name: String
+    /// Only set by an explicit linked copy. The local group survives deletion of its first design.
+    public internal(set) var linkedStateID: String?
+    public var stateScope: String { linkedStateID ?? id }
     public var templateID: String
     public var spec: WidgetSpec
     /// Field key → value; text, city and similar fields may hold `{en, ar}`.
@@ -63,7 +66,7 @@ public struct SavedDesign: Codable, Sendable, Equatable, Identifiable {
         var context = RenderContext(date: date, language: language, fieldValues: fieldValues, data: data, userImage: image)
         // An image layer asks for `app.<field key>.icon`.
         for (key, data) in logos ?? [:] { context.images["app.\(key).icon"] = Self.picture(data) }
-        context.stateScope = id
+        context.stateScope = stateScope
         context.theme = theme
         context.tokenOverrides = colors
         context.uses24Hour = (clockFormat ?? defaultClock).uses24Hour()

@@ -97,6 +97,7 @@ public struct SharedStore: Sendable {
         do {
             for item in items {
                 var design = item.design
+                design.linkedStateID = nil
                 // Never lands on a design that is already here.
                 if (saved + added).contains(where: { $0.id == design.id }) { design.id = UUID().uuidString }
                 design.updated = now
@@ -125,13 +126,14 @@ public struct SharedStore: Sendable {
 
     /// A copy with a new id and name, including a copy of the photo.
     @discardableResult
-    public func duplicate(id: String, name: String, limit: Int? = nil, now: Date = .now) throws -> SavedDesign? {
+    public func duplicate(id: String, name: String, linked: Bool = false, limit: Int? = nil, now: Date = .now) throws -> SavedDesign? {
         Self.lock.lock()
         defer { Self.lock.unlock() }
         guard let original = design(id: id) else { return nil }
         if let limit, try editableDesigns().count >= limit { throw LimitError.designLimit }
         var copy = original
         copy.id = UUID().uuidString
+        copy.linkedStateID = linked && original.spec.state?.isEmpty == false ? original.stateScope : nil
         copy.name = name
         copy.created = now
         if let file = original.imageFile, let data = try? Data(contentsOf: imagesFolder.appendingPathComponent(file)) {
