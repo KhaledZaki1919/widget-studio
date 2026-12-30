@@ -43,7 +43,8 @@ public enum Bindings {
         /// `feed.<urlFieldKey>.<part>`: a value or title read from a URL the user gives (ADR-034).
         case feed(String, String)
         /// `state.<key>` or `state.<key>.progress`: a variable of the widget itself (ADR-058).
-        case state(String, progress: Bool)
+        case state(String, metric: String)
+        static let metrics = ["progress", "goal", "remaining", "streak", "day0", "day1", "day2", "day3", "day4", "day5"]
 
         public static let stockParts = ["price", "change", "changePct", "series"]
         public static let feedParts = ["value", "title", "title2", "title3"]
@@ -73,8 +74,8 @@ public enum Bindings {
                       Bindings.isValidKey(parts[1]), Name.feedParts.contains(parts[2]) {
                 self = .feed(parts[1], parts[2])
             } else if name.hasPrefix("state."), case let parts = name.split(separator: ".", omittingEmptySubsequences: false).map(String.init),
-                      parts.count == 2 || (parts.count == 3 && parts[2] == "progress"), Bindings.isValidKey(parts[1]) {
-                self = .state(parts[1], progress: parts.count == 3)
+                      parts.count == 2 || (parts.count == 3 && Self.metrics.contains(parts[2])), Bindings.isValidKey(parts[1]) {
+                self = .state(parts[1], metric: parts.count == 3 ? parts[2] : "")
             } else if Bindings.catalog[name] != nil {
                 self = .builtin(name)
             } else {
@@ -107,10 +108,7 @@ public enum Bindings {
     }
 
     /// Field keys: letters, digits and underscores, starting with a letter.
-    public static func isValidKey(_ key: String) -> Bool {
-        guard let first = key.unicodeScalars.first, CharacterSet.letters.contains(first) else { return false }
-        return key.unicodeScalars.allSatisfy { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "_") }
-    }
+    public static func isValidKey(_ key: String) -> Bool { StateProgram.isValidKey(key) }
 
     /// One piece of a template string.
     public enum Token: Equatable, Sendable {

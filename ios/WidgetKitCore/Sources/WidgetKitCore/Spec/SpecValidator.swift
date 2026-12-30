@@ -126,7 +126,7 @@ public struct SpecValidator: Sendable {
     }
 
     /// Field types AI output may declare.
-    public static let aiFieldTypes: Set<FieldSpec.Kind> = [.text, .date, .image, .url, .shortcut, .timezone, .app, .ticker]
+    public static let aiFieldTypes: Set<FieldSpec.Kind> = [.text, .date, .image, .url, .shortcut, .timezone, .app, .ticker, .number]
 
     /// Readable text for the AI retry ("Your previous reply was not valid: …").
     /// ADR-029: every issue, so one reply can fix them all (capped for very broken replies).
@@ -353,7 +353,7 @@ private struct Check {
                 if field.type != .date { fail(path, "{{\(raw)}} needs a date field") }
                 kind = .number
             default:
-                if mode == .ai, field.type == .image || !SpecValidator.aiFieldTypes.contains(field.type) { fail(path, "AI output may only bind text, date, link and Shortcut fields") }
+                if mode == .ai, field.type == .image || !SpecValidator.aiFieldTypes.contains(field.type) { fail(path, "AI output may cannot bind this field type") }
                 kind = Self.kind(of: field)
             }
         case .appIcon(let key), .stock(let key, _), .feed(let key, _):
@@ -365,12 +365,15 @@ private struct Check {
             if case .stock = name, field.type != .ticker { fail(path, "{{\(raw)}} needs a field of type ticker") }
             if case .feed = name, field.type != .url { fail(path, "{{\(raw)}} needs a field of type url") }
             kind = name.builtinKind ?? .text
-        case .state(let key, let progress):
+        case .state(let key, let metric):
             guard let variable = (spec.state ?? []).first(where: { $0.key == key }) else {
                 fail(path, "{{\(raw)}} refers to a variable missing from \"state\"")
                 return
             }
-            if progress, variable.progress(0) == nil { fail(path, "{{\(raw)}} needs a \"max\" on the variable") }
+            if metric == "streak" || metric.hasPrefix("day"), variable.reset != .daily {
+                fail(path, "history requires daily reset")
+            }
+            if ["goal", "remaining", "progress"].contains(metric), variable.progress(0) == nil { fail(path, "{{\(raw)}} needs a \"max\" on the variable") }
             kind = .number
         case .builtin:
             if raw.trimmingCharacters(in: .whitespaces) == "counter.progress",
@@ -504,7 +507,7 @@ private struct Check {
             if !Bindings.isValidKey(field.key) { fail("\(path).key", "letters, digits and underscores, starting with a letter") }
             if !keys.insert(field.key).inserted { fail("\(path).key", "duplicate key \"\(field.key)\"") }
             if mode == .ai, !SpecValidator.aiFieldTypes.contains(field.type) {
-                fail("\(path).type", "AI output may only use text, date, url, shortcut, timezone, app, ticker and image fields")
+                fail("\(path).type", "AI output may only use number, text, date, url, shortcut, timezone, app, ticker and image fields")
             }
             for value in field.label.allValues { text(path: "\(path).label", value, allowBindings: false) }
             for value in field.default?.allValues ?? [] {
@@ -518,7 +521,7 @@ private struct Check {
         if value.count > SpecValidator.maxTextLength { fail(path, "at most \(SpecValidator.maxTextLength) characters") }
         switch field.type {
         case .date: if FieldValues.date(value) == nil { fail(path, "must be an ISO 8601 date") }
-        case .number: if Double(value) == nil { fail(path, "must be a number") }
+        case .number: if Double(value)?.isFinite != true { fail(path, "must be a number") }
         case .color: color(path, value)
         // Empty means "not set" (e.g. Day & Zone shows the device zone until the user picks one).
         case .timezone: if !value.isEmpty && TimeZone(identifier: value) == nil { fail(path, "unknown time zone") }
@@ -630,6 +633,9 @@ private struct Check {
             color("\(path).highlightColor", bars.highlightColor)
             for labels in bars.labels?.allValues ?? [] { text(path: "\(path).labels", labels, expecting: [.text]) }
         case .ring(let ring):
+            if mode == .ai, (spec.state ?? []).contains(where: { $0.goal != nil }), Double(ring.progress) != nil {
+                fail("\(path).progress", "frozen progress, bind the tracker to state.<key>.progress")
+            }
             bindingOrLiteral(path: "\(path).progress", ring.progress, kinds: [.number]) { value in
                 Double(value).map { (0...1).contains($0) } ?? false
             }
@@ -676,6 +682,9 @@ private struct Check {
                 if let done = item.done { condition(path: "\(itemPath).done", done) }
             }
         case .progressBar(let bar):
+            if mode == .ai, (spec.state ?? []).contains(where: { $0.goal != nil }), Double(bar.progress) != nil {
+                fail("\(path).progress", "frozen progress, bind the tracker to state.<key>.progress")
+            }
             bindingOrLiteral(path: "\(path).progress", bar.progress, kinds: [.number]) { value in
                 Double(value).map { (0...1).contains($0) } ?? false
             }
@@ -705,6 +714,10 @@ private struct Check {
 
     mutating func checkText(_ text: TextLayer, path: String) {
         for value in text.value.allValues {
+            if mode == .ai, (spec.state ?? []).contains(where: { $0.goal != nil }),
+               value.range(of: #"[0-9٠-٩]+[ ]*(/|من|of)[ ]*[0-9٠-٩]+"#, options: .regularExpression) != nil {
+                fail("\(path).value", "frozen count and goal, bind both to state")
+            }
             self.text(path: "\(path).value", value)
         }
         number("\(path).minScale", text.minScale, in: 0.3...1)
@@ -788,11 +801,18 @@ private struct Check {
             let path = "state[\(index)]"
             if !Bindings.isValidKey(variable.key) { fail("\(path).key", "letters, digits and underscores, starting with a letter") }
             if !keys.insert(variable.key).inserted { fail("\(path).key", "duplicate key \"\(variable.key)\"") }
+            if let goal = variable.goal, !goal.isFinite || goal <= max(0, variable.min ?? 0) || goal > (variable.max ?? StateProgram.limit) {
+                fail("\(path).goal", "goal must be positive, above min and within max")
+            }
             number("\(path).initial", variable.initial, in: range)
             number("\(path).min", variable.min, in: range)
             number("\(path).max", variable.max, in: range)
             if let low = variable.min, let high = variable.max, low >= high { fail("\(path).max", "must be above min") }
             if variable.clamped(variable.initial) != variable.initial { fail("\(path).initial", "must be between min and max") }
+        }
+        let initial = Dictionary(variables.map { ($0.key, $0.initial) }, uniquingKeysWith: { first, _ in first })
+        if StateMath.resolve(variables, initial) == nil {
+            fail("state.formula", "invalid operation, missing operand, cycle or out-of-range result")
         }
         for dead in StateCheck.deadButtons(in: spec) { fail("layers[\(dead.index)].arg", dead.message) }
     }
@@ -803,6 +823,9 @@ private struct Check {
             return
         }
         let known = Set((spec.state ?? []).map(\.key))
+        for variable in spec.state ?? [] where variable.formula != nil && program.targets.contains(variable.key) {
+            fail(path, "calculated variables are read-only")
+        }
         for key in program.keys.subtracting(known).sorted() { fail(path, "variable \"\(key)\" is missing from \"state\"") }
     }
 
