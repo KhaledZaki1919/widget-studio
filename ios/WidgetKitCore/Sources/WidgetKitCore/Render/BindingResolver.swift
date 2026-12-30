@@ -96,6 +96,10 @@ public struct BindingResolver {
 
     public func value(of raw: String) -> Value? {
         guard let name = Bindings.Name(raw) else { return nil }
+        if case .state(_, let metric) = name, let forced = context.overrides[raw], let n = Double(forced),
+           n.isFinite, abs(n) <= StateProgram.limit {
+            return .number(n, display: metric == "progress" ? String(Int((n * 100).rounded())) : Self.stateText(n))
+        }
         if !context.overrides.isEmpty, let forced = overridden(raw.trimmingCharacters(in: .whitespaces)) { return forced }
         switch name {
         case .field(let key):
@@ -128,11 +132,11 @@ public struct BindingResolver {
             let sample = context.data.live["feed.<urlField>.\(part)"]
             guard let url = fieldValue(key)?.trimmingCharacters(in: .whitespaces), !url.isEmpty else { return sample }
             return context.data.live["feed.\(url).\(part)"] ?? sample
-        case .state(let key, let progress):
-            guard let variable = (spec.state ?? []).first(where: { $0.key == key }) else { return nil }
-            let value = context.data.states.value(of: variable, scope: stateScope, on: context.date, zone: context.timeZone)
-            guard progress else { return .number(value, display: Self.stateText(value)) }
-            return variable.progress(value).map { .number($0, display: String(Int(($0 * 100).rounded()))) }
+        case .state(let key, let metric):
+            guard let variable = (spec.state ?? []).first(where: { $0.key == key }),
+                  let value = context.data.states.metric(metric, variable: variable, scope: stateScope,
+                                                         date: context.date, zone: context.timeZone, variables: spec.state ?? []) else { return nil }
+            return .number(value, display: metric == "progress" ? String(Int((value * 100).rounded())) : Self.stateText(value))
         }
     }
 
