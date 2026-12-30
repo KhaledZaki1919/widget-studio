@@ -440,6 +440,13 @@ extension SavedDesign {
            let tap = WidgetTap.button(in: spec)?.button, !NativeActions.widgetExtension.contains(tap.action.rawValue) {
             WidgetTap.insert(tap, in: &next)
         }
+        // A parked layout may predate a goal or reset edit. Keep its own keys and
+        // take the current definition of each shared key, including formula inputs.
+        if let current = spec.state, !current.isEmpty {
+            let active = Set(current.map(\.key))
+            let additional = (next.state ?? []).filter { !active.contains($0.key) }
+            next.state = current + additional
+        }
         // Fields added since then keep their values.
         next.fields += spec.fields.filter { next.field($0.key) == nil }
         var copy = self
