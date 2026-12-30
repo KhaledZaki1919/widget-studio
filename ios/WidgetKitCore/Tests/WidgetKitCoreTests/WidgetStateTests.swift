@@ -99,3 +99,19 @@ struct WidgetStateTests {
         #expect(try JSONDecoder().decode(WidgetSpec.self, from: JSONEncoder().encode(original)) == original)
     }
 }
+
+extension WidgetStateTests {
+    @Test func importTrackersAndRejectFrozenOutputs() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/WidgetState")
+        let water = try String(contentsOf: folder.appendingPathComponent("water.json"), encoding: .utf8)
+        let habits = try String(contentsOf: folder.appendingPathComponent("daily-habits.json"), encoding: .utf8)
+        #expect(try ExternalAI.importWidget(water).spec.state?.first?.goal == 8)
+        #expect(try ExternalAI.importWidget(habits).spec.state?.count == 5)
+        for (source, replacement) in [("{{state.cups}} / {{state.cups.goal}}", "0 / 8"), ("{{state.cups.progress}}", "0.5"),
+                                      ("cups += 1", "missing += 1"), ("cups += 1", "alert(1)"), ("\"goal\": 8", "\"goal\": 0")] {
+            let broken = water.replacingOccurrences(of: source, with: replacement)
+            #expect(broken != water)
+            #expect(throws: Error.self) { try ExternalAI.importWidget(broken) }
+        }
+    }
+}
