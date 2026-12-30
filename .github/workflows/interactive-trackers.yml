@@ -51,10 +51,23 @@ jobs:
         with:
           gradle-version: "8.14.3"
           cache-disabled: true
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-${{ runner.os }}-${{ hashFiles('android/app/build.gradle.kts') }}
+      - name: Configure the Robolectric test JVM to use Maven Central
+        run: |
+          cat > "$RUNNER_TEMP/robolectric.gradle" <<'GRADLE'
+          allprojects {
+              tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+                  systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+              }
+          }
+          GRADLE
       - name: Verify tracker conversions and render all Android fixtures
         env:
           RENDER_OUT: ${{ github.workspace }}/renders
-        run: gradle -p android testDebugUnitTest --stacktrace --refresh-dependencies
+        run: gradle -I "$RUNNER_TEMP/robolectric.gradle" -p android testDebugUnitTest --stacktrace --refresh-dependencies
       - uses: actions/upload-artifact@v4
         if: always()
         with:
