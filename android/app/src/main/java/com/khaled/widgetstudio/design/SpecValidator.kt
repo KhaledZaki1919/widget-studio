@@ -58,7 +58,7 @@ object BindingCatalog {
         /** feed.<urlFieldKey>.<value|title|title2|title3> (ADR-034). */
         data class Feed(val key: String, val part: String) : Name()
         /** state.<key> or state.<key>.progress (ADR-058). */
-        data class State(val key: String, val progress: Boolean) : Name()
+        data class State(val key: String, val metric: String) : Name()
     }
 
     val stockParts = listOf("price", "change", "changePct", "series")
@@ -75,7 +75,7 @@ object BindingCatalog {
                 name.drop(4).dropLast(5).takeIf(::isValidKey)?.let { Name.AppIcon(it) }
             name.startsWith("stock.") -> name.split(".").takeIf { it.size == 3 && isValidKey(it[1]) && it[2] in stockParts }?.let { Name.Stock(it[1], it[2]) }
             name.startsWith("feed.") -> name.split(".").takeIf { it.size == 3 && isValidKey(it[1]) && it[2] in feedParts }?.let { Name.Feed(it[1], it[2]) }
-            name.startsWith("state.") -> name.split(".").takeIf { (it.size == 2 || (it.size == 3 && it[2] == "progress")) && isValidKey(it[1]) }?.let { Name.State(it[1], it.size == 3) }
+            name.startsWith("state.") -> name.split(".").takeIf { (it.size == 2 || (it.size == 3 && it[2] in setOf("progress", "goal", "remaining", "streak", "day0", "day1", "day2", "day3", "day4", "day5"))) && isValidKey(it[1]) }?.let { Name.State(it[1], it.getOrNull(2).orEmpty()) }
             catalog.containsKey(name) -> Name.Builtin(name)
             else -> null
         }
@@ -174,7 +174,7 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
         val FONT_SIZES = 6.0..200.0
         const val MIN_AI_FONT_SIZE = 11.0
         val families = listOf("system", "system-rounded", "system-serif", "system-mono", "dot", "arabic", "hand", "serif-display", "condensed")
-        val aiFieldTypes = setOf("text", "date", "image", "url", "shortcut", "timezone", "app", "ticker")
+        val aiFieldTypes = setOf("number", "text", "date", "image", "url", "shortcut", "timezone", "app", "ticker")
 
         /** Digits row by row: 0/1 on and off, or levels 0…9 when any digit is above 1 (SpecLiterals.dotPattern). */
         fun dotPattern(value: String): List<Double>? {
@@ -305,12 +305,13 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
             }
             is BindingCatalog.Name.State -> {
                 val variable = spec.state.firstOrNull { it.key == name.key } ?: return fail(path, "{{$raw}} refers to a variable missing from \"state\"")
-                if (name.progress && variable.progress(0.0) == null) fail(path, "{{$raw}} needs a \"max\" on the variable")
+                if ((name.metric == "streak" || name.metric.startsWith("day")) && variable.reset != "daily") fail(path, "history requires daily reset")
+                if (name.metric in setOf("progress","goal","remaining") && variable.progress(0.0) == null) fail(path, "{{$raw}} needs a \"max\" on the variable")
                 BindingCatalog.Kind.NUMBER
             }
             is BindingCatalog.Name.Field -> {
                 val field = spec.field(name.key) ?: return fail(path, "{{$raw}} refers to a missing field")
-                if (ai && (field.type == "image" || field.type !in aiFieldTypes)) fail(path, "AI output may only bind text, date, link and Shortcut fields")
+                if (ai && (field.type == "image" || field.type !in aiFieldTypes)) fail(path, "AI output may cannot bind this field type")
                 when (field.type) {
                     "date" -> BindingCatalog.Kind.DATE
                     "number" -> BindingCatalog.Kind.NUMBER
@@ -374,14 +375,14 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
             val path = "fields[$index]"
             if (!BindingCatalog.isValidKey(field.key)) fail("$path.key", "letters, digits and underscores, starting with a letter")
             if (!keys.add(field.key)) fail("$path.key", "duplicate key \"${field.key}\"")
-            if (ai && field.type !in aiFieldTypes) fail("$path.type", "AI output may only use text, date, url, shortcut, timezone, app, ticker and image fields")
+            if (ai && field.type !in aiFieldTypes) fail("$path.type", "AI output may only use number, text, date, url, shortcut, timezone, app, ticker and image fields")
             field.label.allValues.forEach { text("$path.label", it, allowBindings = false) }
             field.default?.allValues?.forEach { value ->
                 val p = "$path.default"
                 if (value.length > MAX_TEXT_LENGTH) fail(p, "at most $MAX_TEXT_LENGTH characters")
                 when (field.type) {
                     "date" -> if (parseDate(value) == null) fail(p, "must be an ISO 8601 date")
-                    "number" -> if (value.toDoubleOrNull() == null) fail(p, "must be a number")
+                    "number" -> if (value.toDoubleOrNull()?.isFinite() != true) fail(p, "must be a number")
                     "color" -> color(p, value)
                     "timezone" -> if (value.isNotEmpty() && runCatching { ZoneId.of(value) }.isFailure) fail(p, "unknown time zone")
                     "url" -> if (value.isNotEmpty()) fail(p, "URL fields can't have a default")
@@ -478,7 +479,11 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
         when (val c = layer.content) {
             is LayerContent.Unknown -> fail("$path.type", "unknown layer type \"${c.type}\"")
             is LayerContent.Text -> {
-                c.value.allValues.forEach { text("$path.value", it) }
+                c.value.allValues.forEach {
+                    text("$path.value", it)
+                    if (ai && spec.state.any { v -> v.goal != null } && Regex("[0-9٠-٩]+[ ]*(/|من|of)[ ]*[0-9٠-٩]+").containsMatchIn(it))
+                        fail("$path.value", "frozen count and goal, bind both to state")
+                }
                 font(c.font, "$path.font")
                 number("$path.minScale", c.minScale, 0.3..1.0)
                 c.spans?.let { spans ->
@@ -564,6 +569,8 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                 c.labels?.allValues?.forEach { text("$path.labels", it, kinds = setOf(BindingCatalog.Kind.TEXT)) }
             }
             is LayerContent.Ring -> {
+                if (ai && spec.state.any { it.goal != null } && c.progress.toDoubleOrNull() != null)
+                    fail("$path.progress", "frozen progress, bind the tracker to state.<key>.progress")
                 bindingOrLiteral("$path.progress", c.progress, number1, fraction)
                 color("$path.color", c.color); color("$path.trackColor", c.trackColor)
                 number("$path.lineWidth", c.lineWidth, 0.5..60.0)
@@ -610,6 +617,8 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                 }
             }
             is LayerContent.ProgressBar -> {
+                if (ai && spec.state.any { it.goal != null } && c.progress.toDoubleOrNull() != null)
+                    fail("$path.progress", "frozen progress, bind the tracker to state.<key>.progress")
                 bindingOrLiteral("$path.progress", c.progress, number1, fraction)
                 color("$path.color", c.color); color("$path.trackColor", c.trackColor)
                 c.segments?.let { count("$path.segments", it, 1..60) }
@@ -649,6 +658,10 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
             val path = "state[$index]"
             if (!StateProgram.isKey(variable.key)) fail("$path.key", "letters, digits and underscores, starting with a letter")
             if (!keys.add(variable.key)) fail("$path.key", "duplicate key \"${variable.key}\"")
+            variable.goal?.let {
+                if (!it.isFinite() || it <= maxOf(0.0, variable.min ?: 0.0) || it > (variable.max ?: StateProgram.LIMIT))
+                    fail("$path.goal", "goal must be positive, above min and within max")
+            }
             number("$path.initial", variable.initial, range)
             number("$path.min", variable.min, range)
             number("$path.max", variable.max, range)
@@ -656,12 +669,15 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
             if (variable.clamped(variable.initial) != variable.initial) fail("$path.initial", "must be between min and max")
             if (variable.reset !in StateVariable.resets) fail("$path.reset", "unknown value")
         }
+        if (com.khaled.widgetstudio.spec.StateMath.resolve(spec.state, spec.state.associate { it.key to it.initial }) == null)
+            fail("state.formula", "invalid operation, missing operand, cycle or out-of-range result")
         for (index in StateCheck.deadButtons(spec)) fail("layers[$index].arg", "a tap changes nothing this layout shows; show the variable with {{state.<key>}} or change the command")
     }
 
     private fun checkStateRun(arg: String, path: String) {
         val program = StateProgram.parse(arg)
             ?: return fail(path, "use commands like \"water += 1\", \"water = 0\" or \"done = !done\", joined by ; (at most ${StateProgram.MAX_COMMANDS})")
+        if (spec.state.any { it.formula != null && it.key in program.targets }) fail(path, "calculated variables are read-only")
         for (key in (program.keys - spec.state.map { it.key }.toSet()).sorted()) fail(path, "variable \"$key\" is missing from \"state\"")
     }
 
