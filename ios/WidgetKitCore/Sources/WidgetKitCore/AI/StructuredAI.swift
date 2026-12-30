@@ -100,7 +100,8 @@ public struct StructuredAI: Sendable {
         var lastProblem = "invalid reply"
         var attempt = 0
 
-        while attempt < 2 {
+        var limit = 2
+        while attempt < limit {
             attempt += 1
             state.calls += 1
             state.failure = nil
@@ -129,6 +130,8 @@ public struct StructuredAI: Sendable {
                 return StructuredResult(value: value, usage: response.usage, model: response.model, attempts: attempt)
             } catch {
                 lastProblem = Self.describe(error)
+                // Interactive designs can need a sequence of independent binding repairs.
+                if response.text.contains("\"state\"") || response.text.contains("state.run") { limit = 4 }
                 let step: AIDiagnostic.Step = error is DecodingError || Self.extractJSON(response.text) == nil ? .json : .validation
                 state.failure = Failure(step: step, message: lastProblem, reply: response.text)
                 current = request.withRetryNote(lastProblem)

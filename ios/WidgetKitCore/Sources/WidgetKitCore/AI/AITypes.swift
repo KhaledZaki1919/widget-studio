@@ -186,7 +186,7 @@ public struct AIRequest: Sendable, Equatable {
     public func withRetryNote(_ problem: String) -> AIRequest {
         var copy = self
         copy.userText += "\n\n<validation_error>Your previous reply was not valid: \(problem). "
-            + "Reply again with only the corrected JSON object.</validation_error>"
+            + "Preserve working layers and stable state keys. Reply again with only the corrected JSON object.</validation_error>"
         return copy
     }
 }
