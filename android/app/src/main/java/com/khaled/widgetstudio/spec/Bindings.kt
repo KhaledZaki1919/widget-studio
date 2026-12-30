@@ -368,6 +368,8 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
         val raw = context.overrides[name] ?: return null
         val capability = Capabilities.binding(name)
         val number = raw.toDoubleOrNull()
+        if (name.startsWith("state.") && number != null && number.isFinite() && kotlin.math.abs(number) <= StateProgram.LIMIT)
+            return Value.Number(number, if (name.endsWith(".progress")) Math.round(number * 100).toString() else stateText(number))
         if (capability?.type != "number" || number == null) return Value.Text(raw)
         return Value.Number(number, if (capability.isShare) Math.round(number * 100).toString() else raw)
     }
@@ -416,7 +418,7 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
                 val parts = name.split(".")
                 val variable = spec.state.firstOrNull { it.key == parts[1] } ?: return null
                 val metric = parts.getOrNull(2).orEmpty()
-                val value = context.data.states.metric(metric, variable, stateScope, context.now, context.zone) ?: return null
+                val value = context.data.states.metric(metric, variable, stateScope, context.now, context.zone, spec.state) ?: return null
                 return Value.Number(value, if (metric == "progress") Math.round(value * 100).toString() else stateText(value))
             }
             name.startsWith("tz.") && name.endsWith(".time") -> {

@@ -26,6 +26,7 @@ data class StateVariable(
     /** `never`, or `daily`: back to [initial] when the day changes. */
     val reset: String = "never",
     val goal: Double? = null,
+    val formula: String? = null,
 ) {
     fun clamped(value: Double): Double = minOf(maxOf(value, min ?: -StateProgram.LIMIT), max ?: StateProgram.LIMIT)
 
@@ -42,6 +43,7 @@ data class StateVariable(
         min?.let { put("min", it) }
         max?.let { put("max", it) }
         goal?.let { put("goal", it) }
+        formula?.let { put("formula", it) }
         put("reset", reset)
     }
 
@@ -57,6 +59,10 @@ data class StateVariable(
             }
             return StateVariable(
                 key = (value["key"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw IllegalArgumentException("state: missing key"),
+                formula = value["formula"]?.takeUnless { it == kotlinx.serialization.json.JsonNull }?.let {
+                    require(it is JsonPrimitive && it.isString) { "state.formula must be text" }
+                    it.content
+                },
                 initial = number("initial") ?: 0.0, min = number("min"), max = number("max"), goal = number("goal"),
                 reset = (value["reset"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "never",
             )
@@ -74,11 +80,13 @@ class StateProgram private constructor(private val commands: List<Command>) {
     private data class Command(val key: String, val symbol: String, val operand: Operand)
 
     /** Every variable the commands name. */
+    val targets: Set<String> get() = commands.map { it.key }.toSet()
     val keys: Set<String> get() = commands.flatMap { listOfNotNull(it.key, (it.operand as? Operand.Variable)?.key) }.toSet()
 
     /** The values after the commands, in order. A missing operand invalidates the transaction. */
     fun run(start: Map<String, Double>, variables: List<StateVariable>): Map<String, Double> {
         if (!start.keys.containsAll(keys) || !variables.map { it.key }.containsAll(keys)) return start
+        if (variables.any { it.formula != null && it.key in targets }) return start
         val values = start.toMutableMap()
         for (command in commands) {
             val variable = variables.firstOrNull { it.key == command.key } ?: continue
@@ -95,7 +103,7 @@ class StateProgram private constructor(private val commands: List<Command>) {
                 },
             )
         }
-        return values
+        return StateMath.resolve(variables, values) ?: start
     }
 
     companion object {
@@ -166,8 +174,9 @@ data class WidgetStates(val scopes: Map<String, Map<String, Stored>> = emptyMap(
         })
     }
 
-    fun metric(part: String, variable: StateVariable, scope: String, now: Instant, zone: ZoneId): Double? {
-        val current = value(variable, scope, now, zone)
+    fun metric(part: String, variable: StateVariable, scope: String, now: Instant, zone: ZoneId, variables: List<StateVariable> = emptyList()): Double? {
+        val current = if (variable.formula == null) value(variable, scope, now, zone)
+            else StateMath.resolve(variables, variables.associate { it.key to value(it, scope, now, zone) })?.get(variable.key) ?: return null
         val target = variable.goal ?: variable.max
         when (part) {
             "" -> return current
@@ -192,14 +201,25 @@ data class WidgetStates(val scopes: Map<String, Map<String, Stored>> = emptyMap(
         return part.removePrefix("day").toIntOrNull()?.takeIf { it in 0..5 }?.let { if (completed(it)) 1.0 else 0.0 }
     }
 
+    fun preview(variables: List<StateVariable>, scope: String, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): Map<String, String> =
+        buildMap {
+            for (variable in variables) {
+                for (part in listOf("", "progress", "remaining", "goal", "streak", "day0", "day1", "day2", "day3", "day4", "day5")) {
+                    val value = metric(part, variable, scope, now, zone, variables) ?: continue
+                    put("state." + variable.key + (if (part.isEmpty()) "" else ".$part"), value.toString())
+                }
+            }
+        }
+
     fun run(tap: StateTap, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): WidgetStates {
         val program = StateProgram.parse(tap.run) ?: return this
-        val before = tap.variables.associate { it.key to value(it, tap.scope, now, zone) }
+        val before = StateMath.resolve(tap.variables, tap.variables.associate { it.key to value(it, tap.scope, now, zone) }) ?: return this
         if (before.size != tap.variables.size || before.size > 24 || !before.keys.containsAll(program.keys)) return this
         val day = day(now, zone)
         val after = program.run(before, tap.variables)
         val records = scopes[tap.scope].orEmpty().toMutableMap()
         for (variable in tap.variables) {
+            if (variable.formula != null) continue
             val key = variable.key
             val value = after.getValue(key)
             if (before[key] == value) continue
@@ -235,5 +255,64 @@ data class WidgetStates(val scopes: Map<String, Map<String, Stored>> = emptyMap(
                 },
             )
         }.getOrDefault(WidgetStates())
+    }
+}
+
+object StateMath {
+    fun resolve(variables: List<StateVariable>, raw: Map<String, Double>): Map<String, Double>? {
+        if (variables.size > 24) return null
+        val result = raw.toMutableMap()
+        val nodes = mutableMapOf<String, List<String>>()
+        for (v in variables) {
+            val formula = v.formula ?: continue
+            if (formula.toByteArray().size > 256) return null
+            val parts = formula.split(" ").filter { it.isNotEmpty() }
+            if (parts.size !in 2..25) return null
+            when (parts.first()) {
+                "sum", "avg", "min", "max", "left" -> Unit
+                "round", "not" -> if (parts.size != 2) return null
+                "if" -> if (parts.size != 4) return null
+                "add", "sub", "mul", "div", "gt", "gte", "lt", "eq", "and", "or" -> if (parts.size != 3) return null
+                else -> return null
+            }
+            nodes[v.key] = parts
+            result.remove(v.key)
+        }
+        val active = mutableSetOf<String>()
+        fun read(key: String): Double? {
+            result[key]?.let { return it.takeIf { n -> n.isFinite() } }
+            key.toDoubleOrNull()?.let { return it.takeIf { n -> kotlin.math.abs(n) <= StateProgram.LIMIT } }
+            val parts = nodes[key] ?: return null
+            if (!active.add(key)) return null
+            val args = parts.drop(1).map { read(it) ?: return null }
+            active.remove(key)
+            val a = args[0]
+            val b = args.getOrNull(1) ?: 0.0
+            val value = when (parts[0]) {
+                "add", "sum" -> args.sum()
+                "avg" -> args.average()
+                "sub" -> a - b
+                "mul" -> a * b
+                "div" -> if (b == 0.0) 0.0 else a / b
+                "min" -> args.min()
+                "max" -> args.max()
+                "round" -> kotlin.math.floor(a + 0.5)
+                "gt" -> if (a > b) 1.0 else 0.0
+                "gte" -> if (a >= b) 1.0 else 0.0
+                "lt" -> if (a < b) 1.0 else 0.0
+                "eq" -> if (a == b) 1.0 else 0.0
+                "and" -> if (a != 0.0 && b != 0.0) 1.0 else 0.0
+                "or" -> if (a != 0.0 || b != 0.0) 1.0 else 0.0
+                "not" -> if (a == 0.0) 1.0 else 0.0
+                "if" -> if (a != 0.0) b else args[2]
+                "left" -> args.count { it == 0.0 }.toDouble()
+                else -> return null
+            }
+            if (!value.isFinite() || kotlin.math.abs(value) > StateProgram.LIMIT) return null
+            result[key] = value
+            return value
+        }
+        for (key in nodes.keys) if (read(key) == null) return null
+        return result
     }
 }

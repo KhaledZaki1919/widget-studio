@@ -12,13 +12,17 @@ object StateCheck {
         }
         if (buttons.isEmpty()) return emptyList()
         val shown = shownKeys(spec)
-        val start = spec.state.associate { it.key to it.clamped(it.initial) }
+        val start = StateMath.resolve(spec.state, spec.state.associate { it.key to it.clamped(it.initial) }) ?: return emptyList()
         val alive = mutableSetOf<Int>()
         val seen = mutableSetOf(start)
         val queue = ArrayDeque(listOf(start))
         while (queue.isNotEmpty() && alive.size < buttons.size) {
             val values = queue.removeFirst()
+            val resolver = BindingResolver(spec, RenderContext(java.time.Instant.EPOCH, language = "en",
+                overrides = values.mapKeys { "state." + it.key }.mapValues { it.value.toString().removeSuffix(".0") }))
             for ((index, program) in buttons) {
+                val condition = spec.layers[index].condition
+                if (condition != null && "state." in condition && !resolver.isSatisfied(condition)) continue
                 val after = program.run(values, spec.state)
                 if (shown.any { after[it] != values[it] }) alive += index
                 if (seen.size < MAX_STATES && seen.add(after)) queue.addLast(after)
