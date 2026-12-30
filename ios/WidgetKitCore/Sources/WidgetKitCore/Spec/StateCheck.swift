@@ -32,7 +32,21 @@ enum StateCheck {
             let values = queue[next]
             next += 1
             var context = RenderContext(language: "en")
-            context.overrides = Dictionary(uniqueKeysWithValues: values.map { ("state." + $0.key, BindingResolver.stateText($0.value)) })
+            for variable in variables {
+                guard let value = values[variable.key] else { continue }
+                let key = "state." + variable.key
+                context.overrides[key] = String(value)
+                if let goal = variable.goal ?? variable.max {
+                    context.overrides[key + ".goal"] = String(goal)
+                    context.overrides[key + ".remaining"] = String(max(0, goal - value))
+                    if let ratio = variable.progress(value) { context.overrides[key + ".progress"] = String(ratio) }
+                }
+                if variable.reset == .daily {
+                    let done = value >= (variable.goal ?? 1) ? "1" : "0"
+                    context.overrides[key + ".day0"] = done
+                    context.overrides[key + ".streak"] = done
+                }
+            }
             let resolver = BindingResolver(spec: spec, context: context)
             for button in buttons {
                 if let condition = spec.layers[button.index].when, condition.contains("state."), !resolver.isSatisfied(condition) { continue }

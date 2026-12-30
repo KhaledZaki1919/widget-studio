@@ -149,8 +149,12 @@ public struct StateProgram: Sendable, Equatable {
             case "-=": values[command.key] = variable.clamped(current - operand)
             default: values[command.key] = variable.clamped(operand)
             }
+            if !derived.isEmpty {
+                guard let next = StateMath.resolve(variables, values) else { return start }
+                values = next
+            }
         }
-        return StateMath.resolve(variables, values) ?? start
+        return values
     }
 }
 
