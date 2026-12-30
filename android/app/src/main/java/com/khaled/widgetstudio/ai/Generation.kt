@@ -145,7 +145,7 @@ class WidgetPrompt(assets: AssetManager) {
         }
 
         fun retry(request: AIRequest, problem: String) = request.copy(
-            userText = request.userText + "\n\n<validation_error>Your previous reply was not valid: $problem. Reply again with only the corrected JSON object.</validation_error>",
+            userText = request.userText + "\n\n<validation_error>Your previous reply was not valid: $problem. Preserve working layers and stable state keys. Reply again with only the corrected JSON object.</validation_error>",
         )
     }
 }
@@ -669,18 +669,28 @@ class WidgetGenerator(private val prompt: WidgetPrompt, private val settings: Ge
                     if (error !is AIError.BadRequest && error !is AIError.TimedOut && error !is AIError.Truncated) throw error
                     gemini.complete(request.withSchemaInstructions(), model)
                 }
-                try {
-                    val parsed = AIWidgetParser.parseWidget(first, options, id, enforceLayout = true)
-                    GeneratedWidget(parsed.spec, parsed.colors, model, 1, parsed.layout)
+                var reply = first
+                var attempts = 1
+                var limit = 2
+                val parsed = try {
+                    AIWidgetParser.parseWidget(reply, options, id, enforceLayout = true)
                 } catch (problem: AIValidationError) {
-                    val second = gemini.complete(WidgetPrompt.retry(request, problem.message ?: "invalid reply"), model)
-                    val parsed = try {
-                        AIWidgetParser.parseWidget(second, options, id, enforceLayout = false)
-                    } catch (again: AIValidationError) {
-                        throw AIError.InvalidOutput(again.message ?: "")
+                    var reason = problem.message ?: "invalid reply"
+                    var repaired: AIWidgetParser.Parsed? = null
+                    while (repaired == null) {
+                        if ("\"state\"" in reply || "state.run" in reply) limit = 4
+                        if (attempts >= limit) throw AIError.InvalidOutput(reason)
+                        reply = gemini.complete(WidgetPrompt.retry(request, reason), model)
+                        attempts++
+                        try {
+                            repaired = AIWidgetParser.parseWidget(reply, options, id, enforceLayout = false)
+                        } catch (again: AIValidationError) {
+                            reason = again.message ?: "invalid reply"
+                        }
                     }
-                    GeneratedWidget(parsed.spec, parsed.colors, model, 2, parsed.layout)
+                    repaired
                 }
+                GeneratedWidget(parsed.spec, parsed.colors, model, attempts, parsed.layout)
             }
         } catch (timeout: TimeoutCancellationException) {
             throw AIError.TimedOut
