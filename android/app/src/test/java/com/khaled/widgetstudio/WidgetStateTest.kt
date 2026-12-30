@@ -122,13 +122,18 @@ class WidgetStateTest {
         val water = File(folder, "water.json").readText()
         val habits = File(folder, "daily-habits.json").readText()
         val importer = com.khaled.widgetstudio.ai.ExternalAI
-        for (name in listOf("converted.json", "paged-habits.json")) {
+        for (name in listOf("reference.json", "converted.json", "paged-habits.json")) {
             val result = importer.importWidget(File(folder, name).readText()).spec
             assertTrue(result.state.isNotEmpty())
             assertEquals(result, SpecParser.spec(SpecWriter.write(result)))
         }
         assertEquals(8.0, importer.importWidget(water).spec.state.single().goal)
         assertEquals(5, importer.importWidget(habits).spec.state.size)
+        val importedHabits = importer.importWidget(habits).spec
+        for (key in listOf("waterName", "walkName", "readName", "sleepName")) {
+            assertEquals("text", importedHabits.field(key)?.type)
+            assertTrue("missing editable $key", "field.$key" in com.khaled.widgetstudio.spec.BindingNames.names(importedHabits))
+        }
         for ((source, replacement) in listOf("{{state.cups}} / {{state.cups.goal}}" to "0 / 8", "{{state.cups.progress}}" to "0.5",
             "cups += 1" to "missing += 1", "cups += 1" to "alert(1)", "\"goal\": 8" to "\"goal\": 0")) {
             val broken = water.replace(source, replacement)
