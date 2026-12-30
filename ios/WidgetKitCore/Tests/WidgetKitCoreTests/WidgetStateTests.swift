@@ -105,7 +105,7 @@ extension WidgetStateTests {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/WidgetState")
         let water = try String(contentsOf: folder.appendingPathComponent("water.json"), encoding: .utf8)
         let habits = try String(contentsOf: folder.appendingPathComponent("daily-habits.json"), encoding: .utf8)
-        for file in ["converted.json", "paged-habits.json"] {
+        for file in ["reference.json", "converted.json", "paged-habits.json"] {
             let text = try String(contentsOf: folder.appendingPathComponent(file), encoding: .utf8)
             let imported = try ExternalAI.importWidget(text)
             #expect(imported.spec.state?.isEmpty == false)
@@ -113,6 +113,11 @@ extension WidgetStateTests {
         }
         #expect(try ExternalAI.importWidget(water).spec.state?.first?.goal == 8)
         #expect(try ExternalAI.importWidget(habits).spec.state?.count == 5)
+        let importedHabits = try ExternalAI.importWidget(habits).spec
+        for key in ["waterName", "walkName", "readName", "sleepName"] {
+            #expect(importedHabits.field(key)?.type == .text)
+            #expect(importedHabits.allLayers.contains { DataRequirements.bindingNames(in: $0).contains("field." + key) })
+        }
         for (source, replacement) in [("{{state.cups}} / {{state.cups.goal}}", "0 / 8"), ("{{state.cups.progress}}", "0.5"),
                                       ("cups += 1", "missing += 1"), ("cups += 1", "alert(1)"), ("\"goal\": 8", "\"goal\": 0")] {
             let broken = water.replacingOccurrences(of: source, with: replacement)
