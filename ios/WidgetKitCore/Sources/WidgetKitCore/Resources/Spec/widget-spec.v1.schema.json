@@ -179,7 +179,9 @@
           "initial": { "type": "number" },
           "min": { "type": "number" },
           "max": { "type": "number" },
-          "reset": { "type": "string", "enum": ["never", "daily"] }
+          "formula": { "type": "string", "maxLength": 256 },
+          "goal": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000000 },
+          "reset": { "type": "string", "enum": ["never", "daily", "weekly", "monthly"] }
         }
       }
     },
