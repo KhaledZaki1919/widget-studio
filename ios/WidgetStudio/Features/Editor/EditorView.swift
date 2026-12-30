@@ -208,6 +208,9 @@ struct EditorView: View {
                         TextField(ar ? "المعادلة" : "Formula", text: Binding(get: { formula }, set: { model.design.spec.state?[index].formula = $0 }))
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     } else {
+                        TextField(ar ? "القيمة الأولية" : "Initial value", value: Binding(
+                            get: { item.initial }, set: { model.design.spec.state?[index].initial = $0 }), format: .number)
+                            .keyboardType(.numbersAndPunctuation)
                         if let goal = item.goal ?? item.max, goal > 0 {
                             TextField(ar ? "الهدف" : "Goal", value: Binding(get: { goal }, set: { model.design.spec.state?[index].goal = $0 }), format: .number)
                                 .keyboardType(.decimalPad)
@@ -227,16 +230,38 @@ struct EditorView: View {
             ForEach(model.design.spec.layers.indices, id: \.self) { index in
                 if case .button(let button) = model.design.spec.layers[index].content,
                    button.action.rawValue == "state.run", let command = button.arg {
-                    Button(command) {
-                        trial.run(StateTap(scope: "preview", variables: variables, run: command))
-                        testingState = true
-                    }
+                    actionControl(index: index, command: command, variables: variables, ar: ar)
                 }
             }
             Button(ar ? "إنهاء التجربة" : "End preview") {
                 trial = WidgetStates()
                 testingState = false
             }
+        }
+    }
+
+    private func actionControl(index: Int, command: String, variables: [StateVariable], ar: Bool) -> some View {
+        let spec = model.design.spec
+        let condition = spec.layers[index].when
+        var context = RenderContext(language: model.previewLanguage, fieldValues: model.design.fieldValues)
+        context.overrides = trial.preview(variables, scope: "preview")
+        let resolver = BindingResolver(spec: spec, context: context)
+        let enabled = condition.map { SpecExpression($0) != nil && resolver.isSatisfied($0) } ?? true
+        return DisclosureGroup((ar ? "زر " : "Button ") + String(index + 1) + " · " + command) {
+            TextField(ar ? "الأمر" : "Action", text: Binding(get: { command }, set: { text in
+                guard model.design.spec.layers.indices.contains(index),
+                      case .button(var button) = model.design.spec.layers[index].content else { return }
+                button.arg = text
+                model.design.spec.layers[index].content = .button(button)
+            })).textInputAutocapitalization(.never).autocorrectionDisabled()
+            TextField(ar ? "شرط الظهور" : "Show when", text: Binding(get: { condition ?? "" }, set: { text in
+                guard model.design.spec.layers.indices.contains(index) else { return }
+                model.design.spec.layers[index].when = text.isEmpty ? nil : text
+            })).textInputAutocapitalization(.never).autocorrectionDisabled()
+            Button(ar ? "جرّب الزر" : "Try button") {
+                trial.run(StateTap(scope: "preview", variables: variables, run: command))
+                testingState = true
+            }.disabled(!enabled || StateProgram(command) == nil)
         }
     }
 
