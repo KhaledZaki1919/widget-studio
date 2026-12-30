@@ -7,7 +7,7 @@ enum TrackerMigration {
     static func convert(_ input: [String: JSONValue], rules: Data) throws -> [String: JSONValue] {
         let table = try JSONDecoder().decode([[String: JSONValue]].self, from: rules)
         guard case .array(let habits)? = input["settings"]?["habits"]?["default"],
-              (1...table.count).contains(habits.count) else { throw Problem(path: "settings.habits.default") }
+              (1...table.count).contains(habits.count) else { throw Problem(path: "$.settings.habits.default") }
         let rule = table[habits.count - 1]
         guard let pattern = rule["input"], let output = rule["output"] else { throw Problem(path: "migration") }
         var slots: [String: JSONValue] = [:]
