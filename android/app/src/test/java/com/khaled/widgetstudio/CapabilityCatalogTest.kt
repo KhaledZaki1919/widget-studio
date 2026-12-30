@@ -136,6 +136,26 @@ class CapabilityCatalogTest {
     }
 
     @Test
+    fun mixedTrackersRetainActionsAndReportInvalidSiblings() {
+        val file = File("../../ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/WidgetState/mixed-trackers.zip")
+        val batch = BulkImport.readZip(file.readBytes())
+        val result = BulkImport.run(batch.sources, emptyList(), "ar")
+        assertEquals(listOf("broken.json", "frozen.json"), result.failed.map { it.name }.sorted())
+        val designs = result.added.map { it.design }
+        assertEquals(6, designs.map { it.id }.distinct().size)
+        for (design in designs) {
+            assertTrue(design.spec.state.isNotEmpty())
+            assertTrue(design.spec.layers.any { (it.content as? com.khaled.widgetstudio.spec.LayerContent.Button)?.action == "state.run" })
+        }
+        val variables = designs.flatMap { it.spec.state }
+        assertTrue(variables.any { it.key == "coffee" && it.goal == 3.0 && it.reset == "daily" })
+        assertTrue(variables.any { it.key == "sessions" && it.goal == 5.0 && it.reset == "weekly" })
+        val again = BulkImport.run(batch.sources, designs, "ar")
+        assertTrue(again.added.isEmpty())
+        assertEquals(6, again.duplicates.size)
+    }
+
+    @Test
     fun bulkImportSplitsAndReadsZips() {
         val folder = File("../../ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/Bulk")
         val names = BulkImport.readZip(File(folder, "nested.zip").readBytes()).sources.map { it.name }.sorted()
