@@ -237,3 +237,83 @@ struct RenderSnapshotTests {
         try text.write(to: url, atomically: true, encoding: .utf8)
     }
 }
+
+extension RenderSnapshotTests {
+    /// Render each reading independently so a changing caption cannot hide a frozen primary.
+    @Test @MainActor func interactiveTrackerReadings() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/WidgetState")
+        let date = Date(timeIntervalSince1970: 1_792_580_700)
+        let zone = try #require(TimeZone(identifier: "Africa/Cairo"))
+        for name in ["water", "daily-habits"] {
+            let source = try String(contentsOf: folder.appendingPathComponent(name + ".json"), encoding: .utf8)
+            let imported = try ExternalAI.importWidget(source)
+            var spec = imported.spec
+            let variables = try #require(spec.state)
+            let commands = spec.layers.compactMap { layer -> String? in
+                guard case .button(let button) = layer.content, button.action.rawValue == "state.run" else { return nil }
+                return button.arg
+            }
+            let water = name == "water"
+            #expect(commands.count == (water ? 2 : 4))
+            for language in ["en", "ar"] {
+                for theme in SpecTheme.allCases {
+                    spec.theme = theme
+                    var states = WidgetStates()
+                    func snapshot(_ step: String) throws -> CGImage {
+                        let overrides = states.preview(variables, scope: "check", date: date, zone: zone)
+                        let image = try #require(SpecSnapshot.render(spec, colors: imported.colors, language: language,
+                                                                    date: date, scale: 2, overrides: overrides))
+                        if let out = ProcessInfo.processInfo.environment["RENDER_OUT"] {
+                            let dir = URL(fileURLWithPath: out).appendingPathComponent("interactive")
+                            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                            try writePNG(image, to: dir.appendingPathComponent("\(name).\(language).\(theme.rawValue).\(step).png"))
+                        }
+                        return image
+                    }
+                    func tap(_ command: String) throws {
+                        try #require(commands.contains(command))
+                        let event = StateTap(scope: "check", variables: variables, run: command)
+                        states.run(event, at: date, zone: zone)
+                    }
+                    let start = try snapshot("initial")
+                    let actions = water ? ["cups += 1"] : commands
+                    for (index, command) in actions.enumerated() {
+                        try tap(command)
+                        let after = try snapshot("tap-\(index)")
+                        let regions = water ? [0, 1, 2] : [0, 3 + index * 5, 4 + index * 5]
+                        for region in regions {
+                            try #require(spec.layers.indices.contains(region))
+                            let box = spec.layers[region].frame
+                            let beforePixels = try pixels(start, box)
+                            let afterPixels = try pixels(after, box)
+                            #expect(beforePixels != afterPixels, "\(name) \(language) \(command) frozen layer \(region)")
+                        }
+                        try tap(water ? "cups -= 1" : command)
+                        let undone = try snapshot("undo-\(index)")
+                        #expect(try pixels(start) == pixels(undone))
+                    }
+                    for command in water ? Array(repeating: "cups += 1", count: 8) : commands { try tap(command) }
+                    let complete = try snapshot("complete")
+                    #expect(try pixels(complete) != pixels(start))
+                }
+            }
+        }
+    }
+
+    private func pixels(_ image: CGImage, _ frame: Frame? = nil) throws -> Data {
+        let crop: CGImage
+        if let box = frame {
+            let rect = CGRect(x: box.x * 2, y: box.y * 2, width: box.w * 2, height: box.h * 2)
+            crop = try #require(image.cropping(to: rect.integral))
+        } else {
+            crop = image
+        }
+        let width = crop.width, height = crop.height
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                             bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(crop, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let address = try #require(context.data)
+        return Data(bytes: address, count: width * height * 4)
+    }
+}

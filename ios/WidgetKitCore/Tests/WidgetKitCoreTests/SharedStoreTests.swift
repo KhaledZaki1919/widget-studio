@@ -187,3 +187,28 @@ struct SharedStoreTests {
         #expect(json.contains("#FFFFFF"))  // light @bg
     }
 }
+
+extension SharedStoreTests {
+    @Test func sharedCopiesKeepScopeLocallyAndNeverExportIt() throws {
+        let location = try tempLocation(shared: true)
+        let store = SharedStore(location: location)
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/WidgetState")
+        let source = try String(contentsOf: folder.appendingPathComponent("water.json"), encoding: .utf8)
+        let spec = try ExternalAI.importWidget(source).spec
+        let original = try store.save(SavedDesign.new(from: spec, language: "en"))
+        let linked = try #require(try store.duplicate(id: original.id, name: "Linked", linked: true))
+        let other = try #require(try store.duplicate(id: linked.id, name: "Independent"))
+        let third = try #require(try store.duplicate(id: linked.id, name: "Third", linked: true))
+        try store.delete(id: original.id)
+        let reopened = try #require(SharedStore(location: location).design(id: linked.id))
+        #expect(reopened.renderContext(language: "en", data: DataSnapshot()).stateScope == original.id)
+        #expect(third.stateScope == original.id)
+        #expect(other.stateScope == other.id)
+        #expect(other.id != linked.id)
+        let bytes = DesignSharing.encode(linked, image: nil)
+        #expect(!String(decoding: bytes, as: UTF8.self).contains(original.id))
+        let (received, _) = try DesignSharing.decode(bytes)
+        #expect(received.stateScope == received.id)
+        #expect(received.stateScope != original.id)
+    }
+}
