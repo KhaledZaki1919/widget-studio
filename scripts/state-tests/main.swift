@@ -102,3 +102,25 @@ for index in [1, 2, 0, 3, 4, 0, 5, 6, 0] {
 let wrapped = saved.preview(paged.state, scope: "six", date: instant, zone: zone)
 precondition(Double(wrapped["state.page"]!) == 1 && Double(wrapped["state.pending"]!) == 0)
 print("Swift: six habits, three pages and wraparound passed")
+
+let rules = try Data(contentsOf: URL(fileURLWithPath: "ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/tracker-migration.json"))
+let input = try String(contentsOf: directory.appendingPathComponent("reference.json"), encoding: .utf8)
+func migrate(_ text: String) throws -> JSONValue {
+    let root = try decoder.decode([String: JSONValue].self, from: Data(text.utf8))
+    return .object(try TrackerMigration.convert(root, rules: rules))
+}
+let expectedConversion = try decoder.decode(JSONValue.self, from: Data(contentsOf: directory.appendingPathComponent("converted.json")))
+let converted = try migrate(input)
+precondition(converted == expectedConversion)
+for (from, to) in [("increment", "execute"), ("gte", "unknown"), ("مشي", "{{state.bad}}")] {
+    let broken = input.replacingOccurrences(of: from, with: to)
+    precondition((try? migrate(broken)) == nil)
+}
+for list in ["[\"مشي\"]", "[\"مشي\", \"مشي\"]", "[\"مشي\", \"مشي\", \"مشي\"]"] {
+    let edited = input.replacingOccurrences(of: "[\"مشي\", \"قراية\", \"نوم بدري\"]", with: list)
+        .replacingOccurrences(of: "\"default\": 8", with: "\"default\": 10")
+    let result = try migrate(edited)
+    guard case .array(let fields)? = result["fields"], case .array(let state)? = result["state"] else { fatalError("migration lost state") }
+    precondition(fields.count == list.components(separatedBy: ",").count && state.first?["goal"] == .int(10))
+}
+print("Swift: native migration and three invalid inputs passed")

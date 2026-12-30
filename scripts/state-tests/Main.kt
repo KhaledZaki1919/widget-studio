@@ -87,4 +87,20 @@ fun main(args: Array<String>) {
     val wrapped = saved.preview(pagedVars, "six", instant, zone)
     check(wrapped.getValue("state.page").toDouble() == 1.0 && wrapped.getValue("state.pending").toDouble() == 0.0)
     println("Kotlin: six habits, three pages and wraparound passed")
+    val folder = File(args[0]).parentFile
+    val rules = File("ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/tracker-migration.json").readText()
+    fun migrate(text: String) = com.khaled.widgetstudio.ai.TrackerMigration.convert(Json.parseToJsonElement(text).jsonObject, rules)
+    val input = File(folder, "reference.json").readText()
+    check(migrate(input) == Json.parseToJsonElement(File(folder, "converted.json").readText()))
+    for ((from,to) in listOf("increment" to "execute", "gte" to "unknown", "مشي" to "{{state.bad}}")) {
+        check(runCatching { migrate(input.replace(from,to)) }.isFailure)
+    }
+    for (count in 1..3) {
+        val names = JsonArray(List(count) { JsonPrimitive("مشي") })
+        val result = migrate(input.replace("""["مشي", "قراية", "نوم بدري"]""", names.toString())
+            .replace("\"default\": 8", "\"default\": 10"))
+        check(result.getValue("fields").jsonArray.size == count)
+        check(result.getValue("state").jsonArray.first().jsonObject.getValue("goal").jsonPrimitive.int == 10)
+    }
+    println("Kotlin: native migration and three invalid inputs passed")
 }
