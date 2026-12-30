@@ -1,0 +1,182 @@
+{
+  "specVersion": 2,
+  "inventory": [
+    "Water"
+  ],
+  "wiring": [
+    {
+      "element": "Water",
+      "shows": "{{state.cups}}",
+      "tap": "state.run",
+      "states": null,
+      "decorative": null
+    }
+  ],
+  "name": {
+    "en": "Water",
+    "ar": "المياه"
+  },
+  "family": "small",
+  "theme": "dark",
+  "card": {
+    "shape": "roundedRect",
+    "cornerRadius": 28
+  },
+  "palette": {
+    "bg": "#10241F",
+    "fg": "#F6FBF9",
+    "accent": "#B3F177"
+  },
+  "background": {
+    "type": "solid",
+    "color": "@bg"
+  },
+  "fields": [],
+  "layers": [
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 12,
+        "y": 9,
+        "w": 146,
+        "h": 42
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{state.cups}} / {{state.cups.goal}}",
+          "font": {
+            "family": "system",
+            "size": 32,
+            "weight": "semibold"
+          },
+          "color": "@fg",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 12,
+        "y": 53,
+        "w": 146,
+        "h": 25
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": {
+            "ar": "فاضل {{state.cups.remaining}}",
+            "en": "{{state.cups.remaining}} left"
+          },
+          "font": {
+            "family": "system",
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "@accent",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "progressBar",
+      "progress": "{{state.cups.progress}}",
+      "color": "@accent",
+      "trackColor": "#354E48",
+      "frame": {
+        "x": 16,
+        "y": 86,
+        "w": 138,
+        "h": 8
+      }
+    },
+    {
+      "type": "shape",
+      "kind": "capsule",
+      "fill": "#315147",
+      "frame": {
+        "x": 15,
+        "y": 105,
+        "w": 65,
+        "h": 50
+      }
+    },
+    {
+      "type": "icon",
+      "symbol": "minus",
+      "size": 21,
+      "color": "@fg",
+      "frame": {
+        "x": 15,
+        "y": 105,
+        "w": 65,
+        "h": 50
+      }
+    },
+    {
+      "type": "button",
+      "action": "state.run",
+      "arg": "cups -= 1",
+      "frame": {
+        "x": 15,
+        "y": 105,
+        "w": 65,
+        "h": 50
+      }
+    },
+    {
+      "type": "shape",
+      "kind": "capsule",
+      "fill": "#315147",
+      "frame": {
+        "x": 90,
+        "y": 105,
+        "w": 65,
+        "h": 50
+      }
+    },
+    {
+      "type": "icon",
+      "symbol": "plus",
+      "size": 21,
+      "color": "@fg",
+      "frame": {
+        "x": 90,
+        "y": 105,
+        "w": 65,
+        "h": 50
+      }
+    },
+    {
+      "type": "button",
+      "action": "state.run",
+      "arg": "cups += 1",
+      "frame": {
+        "x": 90,
+        "y": 105,
+        "w": 65,
+        "h": 50
+      }
+    }
+  ],
+  "state": [
+    {
+      "key": "cups",
+      "min": 0,
+      "initial": 0,
+      "goal": 8,
+      "max": 20,
+      "reset": "daily"
+    }
+  ]
+}

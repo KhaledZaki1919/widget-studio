@@ -1,0 +1,549 @@
+{
+  "specVersion": 2,
+  "inventory": [
+    "Daily habits"
+  ],
+  "wiring": [
+    {
+      "element": "Daily habits",
+      "shows": "{{state.pending}}",
+      "tap": "state.run",
+      "states": null,
+      "decorative": null
+    }
+  ],
+  "name": {
+    "en": "Daily habits",
+    "ar": "عادات يومية"
+  },
+  "family": "large",
+  "theme": "dark",
+  "card": {
+    "shape": "roundedRect",
+    "cornerRadius": 28
+  },
+  "palette": {
+    "bg": "#10241F",
+    "fg": "#F6FBF9",
+    "accent": "#B3F177"
+  },
+  "background": {
+    "type": "solid",
+    "color": "@bg"
+  },
+  "fields": [
+    {
+      "key": "waterName",
+      "type": "text",
+      "label": {
+        "en": "Water",
+        "ar": "المياه"
+      },
+      "default": {
+        "en": "Water",
+        "ar": "المياه"
+      }
+    },
+    {
+      "key": "walkName",
+      "type": "text",
+      "label": {
+        "en": "Walk",
+        "ar": "المشي"
+      },
+      "default": {
+        "en": "Walk",
+        "ar": "المشي"
+      }
+    },
+    {
+      "key": "readName",
+      "type": "text",
+      "label": {
+        "en": "Read",
+        "ar": "القراية"
+      },
+      "default": {
+        "en": "Read",
+        "ar": "القراية"
+      }
+    },
+    {
+      "key": "sleepName",
+      "type": "text",
+      "label": {
+        "en": "Sleep early",
+        "ar": "النوم بدري"
+      },
+      "default": {
+        "en": "Sleep early",
+        "ar": "النوم بدري"
+      }
+    }
+  ],
+  "layers": [
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 16,
+        "y": 10,
+        "w": 326,
+        "h": 42
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": {
+            "ar": "فاضل {{state.pending}}",
+            "en": "{{state.pending}} left"
+          },
+          "font": {
+            "family": "system",
+            "size": 25,
+            "weight": "semibold"
+          },
+          "color": "@accent",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "shape",
+      "kind": "capsule",
+      "fill": "#203D34",
+      "frame": {
+        "x": 14,
+        "y": 58,
+        "w": 330,
+        "h": 62
+      }
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 24,
+        "y": 66,
+        "w": 119,
+        "h": 46
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{field.waterName}}",
+          "font": {
+            "family": "system",
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "@fg",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 146,
+        "y": 66,
+        "w": 120,
+        "h": 46
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{state.water.day5}} {{state.water.day4}} {{state.water.day3}} {{state.water.day2}} {{state.water.day1}} {{state.water.day0}}",
+          "font": {
+            "family": "system",
+            "size": 15,
+            "weight": "semibold"
+          },
+          "color": "@accent",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 268,
+        "y": 66,
+        "w": 62,
+        "h": 46
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "×{{state.water.streak}}",
+          "font": {
+            "family": "system",
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "@fg",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "button",
+      "action": "state.run",
+      "arg": "water = !water",
+      "frame": {
+        "x": 14,
+        "y": 58,
+        "w": 330,
+        "h": 62
+      }
+    },
+    {
+      "type": "shape",
+      "kind": "capsule",
+      "fill": "#203D34",
+      "frame": {
+        "x": 14,
+        "y": 128,
+        "w": 330,
+        "h": 62
+      }
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 24,
+        "y": 136,
+        "w": 119,
+        "h": 46
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{field.walkName}}",
+          "font": {
+            "family": "system",
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "@fg",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 146,
+        "y": 136,
+        "w": 120,
+        "h": 46
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{state.walk.day5}} {{state.walk.day4}} {{state.walk.day3}} {{state.walk.day2}} {{state.walk.day1}} {{state.walk.day0}}",
+          "font": {
+            "family": "system",
+            "size": 15,
+            "weight": "semibold"
+          },
+          "color": "@accent",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 268,
+        "y": 136,
+        "w": 62,
+        "h": 46
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "×{{state.walk.streak}}",
+          "font": {
+            "family": "system",
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "@fg",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "button",
+      "action": "state.run",
+      "arg": "walk = !walk",
+      "frame": {
+        "x": 14,
+        "y": 128,
+        "w": 330,
+        "h": 62
+      }
+    },
+    {
+      "type": "shape",
+      "kind": "capsule",
+      "fill": "#203D34",
+      "frame": {
+        "x": 14,
+        "y": 198,
+        "w": 330,
+        "h": 62
+      }
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 24,
+        "y": 206,
+        "w": 119,
+        "h": 46
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{field.readName}}",
+          "font": {
+            "family": "system",
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "@fg",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 146,
+        "y": 206,
+        "w": 120,
+        "h": 46
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{state.read.day5}} {{state.read.day4}} {{state.read.day3}} {{state.read.day2}} {{state.read.day1}} {{state.read.day0}}",
+          "font": {
+            "family": "system",
+            "size": 15,
+            "weight": "semibold"
+          },
+          "color": "@accent",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 268,
+        "y": 206,
+        "w": 62,
+        "h": 46
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "×{{state.read.streak}}",
+          "font": {
+            "family": "system",
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "@fg",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "button",
+      "action": "state.run",
+      "arg": "read = !read",
+      "frame": {
+        "x": 14,
+        "y": 198,
+        "w": 330,
+        "h": 62
+      }
+    },
+    {
+      "type": "shape",
+      "kind": "capsule",
+      "fill": "#203D34",
+      "frame": {
+        "x": 14,
+        "y": 268,
+        "w": 330,
+        "h": 62
+      }
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 24,
+        "y": 276,
+        "w": 119,
+        "h": 46
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{field.sleepName}}",
+          "font": {
+            "family": "system",
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "@fg",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 146,
+        "y": 276,
+        "w": 120,
+        "h": 46
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{state.sleep.day5}} {{state.sleep.day4}} {{state.sleep.day3}} {{state.sleep.day2}} {{state.sleep.day1}} {{state.sleep.day0}}",
+          "font": {
+            "family": "system",
+            "size": 15,
+            "weight": "semibold"
+          },
+          "color": "@accent",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "stack",
+      "axis": "vertical",
+      "alignItems": "center",
+      "justify": "center",
+      "frame": {
+        "x": 268,
+        "y": 276,
+        "w": 62,
+        "h": 46
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "×{{state.sleep.streak}}",
+          "font": {
+            "family": "system",
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "@fg",
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "button",
+      "action": "state.run",
+      "arg": "sleep = !sleep",
+      "frame": {
+        "x": 14,
+        "y": 268,
+        "w": 330,
+        "h": 62
+      }
+    }
+  ],
+  "state": [
+    {
+      "key": "pending",
+      "formula": "left water walk read sleep"
+    },
+    {
+      "key": "water",
+      "min": 0,
+      "max": 1,
+      "initial": 0,
+      "reset": "daily"
+    },
+    {
+      "key": "walk",
+      "min": 0,
+      "max": 1,
+      "initial": 0,
+      "reset": "daily"
+    },
+    {
+      "key": "read",
+      "min": 0,
+      "max": 1,
+      "initial": 0,
+      "reset": "daily"
+    },
+    {
+      "key": "sleep",
+      "min": 0,
+      "max": 1,
+      "initial": 0,
+      "reset": "daily"
+    }
+  ]
+}
