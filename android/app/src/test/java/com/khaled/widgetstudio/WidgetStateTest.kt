@@ -122,6 +122,11 @@ class WidgetStateTest {
         val water = File(folder, "water.json").readText()
         val habits = File(folder, "daily-habits.json").readText()
         val importer = com.khaled.widgetstudio.ai.ExternalAI
+        for (name in listOf("converted.json", "paged-habits.json")) {
+            val result = importer.importWidget(File(folder, name).readText()).spec
+            assertTrue(result.state.isNotEmpty())
+            assertEquals(result, SpecParser.spec(SpecWriter.write(result)))
+        }
         assertEquals(8.0, importer.importWidget(water).spec.state.single().goal)
         assertEquals(5, importer.importWidget(habits).spec.state.size)
         for ((source, replacement) in listOf("{{state.cups}} / {{state.cups.goal}}" to "0 / 8", "{{state.cups.progress}}" to "0.5",
@@ -152,6 +157,42 @@ class WidgetStateTest {
             assertTrue(received.id != original.id)
         } finally {
             root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun conditionalTapNeedsTwoSteps() {
+        fun example(command: String, threshold: String): WidgetSpec {
+            val vars = Json.parseToJsonElement("""[{"key":"cups","min":0,"max":8,"goal":8}]""")
+            val base = spec(vars, "{{state.cups}}", listOf("cups += 1", command))
+            return base.copy(layers = base.layers.mapIndexed { i, layer ->
+                if (i == 2) layer.copy(condition = "{{state.cups.progress}} >= $threshold") else layer
+            })
+        }
+        val issues = SpecValidator(ai = false).validate(example("missing = 1", "0.25"))
+        assertTrue(issues.any { it.startsWith("layers[2].arg:") })
+        val checker = com.khaled.widgetstudio.spec.StateCheck
+        assertEquals(listOf(2), checker.deadButtons(example("cups = 0", "1.1")))
+        assertTrue(checker.deadButtons(example("cups = 0", "0.25")).isEmpty())
+    }
+
+    @Test
+    fun simultaneousWritersUseTheSameCache() {
+        val scope = java.util.UUID.randomUUID().toString()
+        val variable = com.khaled.widgetstudio.spec.StateVariable("cups", min = 0.0, max = 100.0)
+        val tap = StateTap(scope, listOf(variable), "cups += 1")
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            val results = List(2) {
+                pool.submit {
+                    val live = LiveRepository(app)
+                    repeat(25) { live.runState(tap) }
+                }
+            }
+            results.forEach { it.get(30, java.util.concurrent.TimeUnit.SECONDS) }
+            assertEquals(50.0, LiveRepository(app).states.value(variable, scope, Instant.now(), zone), 0.0)
+        } finally {
+            pool.shutdownNow()
         }
     }
 }
