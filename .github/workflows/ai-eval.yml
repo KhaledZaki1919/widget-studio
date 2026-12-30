@@ -68,7 +68,7 @@ jobs:
 
       - name: Check the secret
         env:
-          AI_EVAL_KEY: ${{ inputs.provider == 'nvidia' && secrets.NVIDIA_API_KEY || inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'groq' && secrets.GROQ_API_KEY || secrets.GEMINI_API_KEY }}
+          AI_EVAL_KEY: ${{ inputs.provider == 'nvidia' && secrets.NVIDIA_API_KEY || inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'groq' && secrets.GROQ_API_KEY || inputs.provider == 'gemini' && secrets.GEMINI_API_KEY || '' }}
         run: |
           if [ -z "$AI_EVAL_KEY" ]; then
             echo "::error::Add the repository secret for ${{ inputs.provider }} (GEMINI_API_KEY, NVIDIA_API_KEY, OPENROUTER_API_KEY or GROQ_API_KEY)."
@@ -100,7 +100,7 @@ jobs:
           AI_EVAL_SET_V5: ${{ inputs.set_v5 && '1' || '0' }}
           AI_EVAL_GATE: ${{ inputs.gate && '1' || '0' }}
           AI_EVAL_PROVIDER: ${{ inputs.provider }}
-          AI_EVAL_KEY: ${{ inputs.provider == 'nvidia' && secrets.NVIDIA_API_KEY || inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'groq' && secrets.GROQ_API_KEY || secrets.GEMINI_API_KEY }}
+          AI_EVAL_KEY: ${{ inputs.provider == 'nvidia' && secrets.NVIDIA_API_KEY || inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'groq' && secrets.GROQ_API_KEY || inputs.provider == 'gemini' && secrets.GEMINI_API_KEY || '' }}
           AI_EVAL_DIR: ${{ github.workspace }}/docs/ai-eval
           AI_EVAL_OUT: ${{ github.workspace }}/ai-eval-out
           AI_EVAL_FONTS: ${{ github.workspace }}/ios/Fonts
