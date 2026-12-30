@@ -84,3 +84,21 @@ for file in ["water", "daily-habits", "converted"] {
     }
     print("Swift: fixture actions passed for " + file)
 }
+
+let paged = try decoder.decode(TrackerFixture.self, from: Data(contentsOf: directory.appendingPathComponent("paged-habits.json")))
+let pager = paged.layers.compactMap(\.arg)
+precondition(pager.count == 7)
+let instant = iso.date(from: "2027-01-01T10:00:00Z")!
+var saved = WidgetStates()
+for index in [1, 2, 0, 3, 4, 0, 5, 6, 0] {
+    saved.run(StateTap(scope: "six", variables: paged.state, run: pager[index]), at: instant, zone: zone)
+    saved = try decoder.decode(WidgetStates.self, from: JSONEncoder().encode(saved))
+    let preview = saved.preview(paged.state, scope: "six", date: instant, zone: zone)
+    if index != 0 {
+        precondition(Double(preview["state.page"]!) == Double((index + 1) / 2))
+        precondition(Double(preview["state.pending"]!) == Double(6 - index))
+    }
+}
+let wrapped = saved.preview(paged.state, scope: "six", date: instant, zone: zone)
+precondition(Double(wrapped["state.page"]!) == 1 && Double(wrapped["state.pending"]!) == 0)
+print("Swift: six habits, three pages and wraparound passed")

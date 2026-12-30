@@ -70,4 +70,21 @@ fun main(args: Array<String>) {
         }
         println("Kotlin: fixture actions passed for $file")
     }
+    val paged = Json.parseToJsonElement(File(File(args[0]).parentFile,"paged-habits.json").readText()).jsonObject
+    val pager = paged.getValue("layers").jsonArray.mapNotNull { it.jsonObject["arg"]?.jsonPrimitive?.content }
+    check(pager.size == 7)
+    val pagedVars = paged.getValue("state").jsonArray.map { StateVariable.parse(it.jsonObject) }
+    val instant = Instant.parse("2027-01-01T10:00:00Z")
+    var saved = WidgetStates()
+    for (index in listOf(1, 2, 0, 3, 4, 0, 5, 6, 0)) {
+        saved = WidgetStates.parse(saved.run(StateTap("six", pagedVars, pager[index]), instant, zone).toJson())
+        val preview = saved.preview(pagedVars, "six", instant, zone)
+        if (index != 0) {
+            check(preview.getValue("state.page").toDouble() == ((index + 1) / 2).toDouble())
+            check(preview.getValue("state.pending").toDouble() == (6 - index).toDouble())
+        }
+    }
+    val wrapped = saved.preview(pagedVars, "six", instant, zone)
+    check(wrapped.getValue("state.page").toDouble() == 1.0 && wrapped.getValue("state.pending").toDouble() == 0.0)
+    println("Kotlin: six habits, three pages and wraparound passed")
 }

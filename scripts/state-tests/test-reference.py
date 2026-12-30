@@ -38,7 +38,7 @@ class ReferenceTest(unittest.TestCase):
         self.src = json.loads((fixtures / 'reference.json').read_text())
 
     def test_examples(self):
-        for name in ('daily-habits', 'water'):
+        for name in ('daily-habits', 'water', 'paged-habits'):
             validate(json.loads((fixtures / (name+'.json')).read_text()))
 
     def test_roundtrip(self):
