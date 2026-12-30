@@ -1,0 +1,568 @@
+{
+  "specVersion": 2,
+  "inventory": [
+    "Daily habits"
+  ],
+  "wiring": [
+    {
+      "element": "Daily habits",
+      "shows": "{{state.pending}}",
+      "tap": "state.run",
+      "states": null,
+      "decorative": null
+    }
+  ],
+  "name": {
+    "en": "Six daily habits",
+    "ar": "ست عادات يومية"
+  },
+  "family": "small",
+  "theme": "dark",
+  "card": {
+    "shape": "roundedRect",
+    "cornerRadius": 28
+  },
+  "palette": {
+    "bg": "#10241F",
+    "fg": "#F6FBF9",
+    "accent": "#B3F177"
+  },
+  "background": {
+    "type": "solid",
+    "color": "@bg"
+  },
+  "fields": [
+    {
+      "key": "waterName",
+      "type": "text",
+      "label": {
+        "en": "Water",
+        "ar": "المياه"
+      },
+      "default": {
+        "en": "Water",
+        "ar": "المياه"
+      }
+    },
+    {
+      "key": "walkName",
+      "type": "text",
+      "label": {
+        "en": "Walk",
+        "ar": "المشي"
+      },
+      "default": {
+        "en": "Walk",
+        "ar": "المشي"
+      }
+    },
+    {
+      "key": "readName",
+      "type": "text",
+      "label": {
+        "en": "Read",
+        "ar": "القراية"
+      },
+      "default": {
+        "en": "Read",
+        "ar": "القراية"
+      }
+    },
+    {
+      "key": "sleepName",
+      "type": "text",
+      "label": {
+        "en": "Sleep early",
+        "ar": "النوم بدري"
+      },
+      "default": {
+        "en": "Sleep early",
+        "ar": "النوم بدري"
+      }
+    },
+    {
+      "key": "focusName",
+      "type": "text",
+      "label": {
+        "en": "Study",
+        "ar": "مذاكرة اللغة الإنجليزية"
+      },
+      "default": {
+        "en": "Study",
+        "ar": "مذاكرة اللغة الإنجليزية"
+      }
+    },
+    {
+      "key": "restName",
+      "type": "text",
+      "label": {
+        "en": "Rest",
+        "ar": "استراحة"
+      },
+      "default": {
+        "en": "Rest",
+        "ar": "استراحة"
+      }
+    }
+  ],
+  "layers": [
+    {
+      "type": "text",
+      "frame": {
+        "x": 8,
+        "y": 6,
+        "w": 85,
+        "h": 44
+      },
+      "value": {
+        "en": "{{state.pending}} left",
+        "ar": "فاضل {{state.pending}}"
+      },
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 17,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 1,
+      "minScale": 0.6
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 94,
+        "y": 6,
+        "w": 68,
+        "h": 44
+      },
+      "value": "{{state.page}} / 3  ›",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 15,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 1,
+      "minScale": 0.6
+    },
+    {
+      "type": "button",
+      "frame": {
+        "x": 94,
+        "y": 6,
+        "w": 68,
+        "h": 44
+      },
+      "action": "state.run",
+      "arg": "page = nextPage"
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 8,
+        "y": 54,
+        "w": 89,
+        "h": 49
+      },
+      "value": "{{field.waterName}}",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 14,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 2,
+      "minScale": 0.6,
+      "when": "{{state.page}} == 1"
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 100,
+        "y": 54,
+        "w": 62,
+        "h": 49
+      },
+      "value": "{{state.water.day0}} / 1",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 16,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 1,
+      "minScale": 0.6,
+      "when": "{{state.page}} == 1"
+    },
+    {
+      "type": "button",
+      "frame": {
+        "x": 8,
+        "y": 54,
+        "w": 154,
+        "h": 49
+      },
+      "action": "state.run",
+      "arg": "water = !water",
+      "when": "{{state.page}} == 1"
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 8,
+        "y": 108,
+        "w": 89,
+        "h": 49
+      },
+      "value": "{{field.walkName}}",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 14,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 2,
+      "minScale": 0.6,
+      "when": "{{state.page}} == 1"
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 100,
+        "y": 108,
+        "w": 62,
+        "h": 49
+      },
+      "value": "{{state.walk.day0}} / 1",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 16,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 1,
+      "minScale": 0.6,
+      "when": "{{state.page}} == 1"
+    },
+    {
+      "type": "button",
+      "frame": {
+        "x": 8,
+        "y": 108,
+        "w": 154,
+        "h": 49
+      },
+      "action": "state.run",
+      "arg": "walk = !walk",
+      "when": "{{state.page}} == 1"
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 8,
+        "y": 54,
+        "w": 89,
+        "h": 49
+      },
+      "value": "{{field.readName}}",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 14,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 2,
+      "minScale": 0.6,
+      "when": "{{state.page}} == 2"
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 100,
+        "y": 54,
+        "w": 62,
+        "h": 49
+      },
+      "value": "{{state.read.day0}} / 1",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 16,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 1,
+      "minScale": 0.6,
+      "when": "{{state.page}} == 2"
+    },
+    {
+      "type": "button",
+      "frame": {
+        "x": 8,
+        "y": 54,
+        "w": 154,
+        "h": 49
+      },
+      "action": "state.run",
+      "arg": "read = !read",
+      "when": "{{state.page}} == 2"
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 8,
+        "y": 108,
+        "w": 89,
+        "h": 49
+      },
+      "value": "{{field.sleepName}}",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 14,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 2,
+      "minScale": 0.6,
+      "when": "{{state.page}} == 2"
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 100,
+        "y": 108,
+        "w": 62,
+        "h": 49
+      },
+      "value": "{{state.sleep.day0}} / 1",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 16,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 1,
+      "minScale": 0.6,
+      "when": "{{state.page}} == 2"
+    },
+    {
+      "type": "button",
+      "frame": {
+        "x": 8,
+        "y": 108,
+        "w": 154,
+        "h": 49
+      },
+      "action": "state.run",
+      "arg": "sleep = !sleep",
+      "when": "{{state.page}} == 2"
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 8,
+        "y": 54,
+        "w": 89,
+        "h": 49
+      },
+      "value": "{{field.focusName}}",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 14,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 2,
+      "minScale": 0.6,
+      "when": "{{state.page}} == 3"
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 100,
+        "y": 54,
+        "w": 62,
+        "h": 49
+      },
+      "value": "{{state.focus.day0}} / 1",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 16,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 1,
+      "minScale": 0.6,
+      "when": "{{state.page}} == 3"
+    },
+    {
+      "type": "button",
+      "frame": {
+        "x": 8,
+        "y": 54,
+        "w": 154,
+        "h": 49
+      },
+      "action": "state.run",
+      "arg": "focus = !focus",
+      "when": "{{state.page}} == 3"
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 8,
+        "y": 108,
+        "w": 89,
+        "h": 49
+      },
+      "value": "{{field.restName}}",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 14,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 2,
+      "minScale": 0.6,
+      "when": "{{state.page}} == 3"
+    },
+    {
+      "type": "text",
+      "frame": {
+        "x": 100,
+        "y": 108,
+        "w": 62,
+        "h": 49
+      },
+      "value": "{{state.rest.day0}} / 1",
+      "color": "@fg",
+      "font": {
+        "family": "system",
+        "size": 16,
+        "weight": "semibold"
+      },
+      "align": "center",
+      "maxLines": 1,
+      "minScale": 0.6,
+      "when": "{{state.page}} == 3"
+    },
+    {
+      "type": "button",
+      "frame": {
+        "x": 8,
+        "y": 108,
+        "w": 154,
+        "h": 49
+      },
+      "action": "state.run",
+      "arg": "rest = !rest",
+      "when": "{{state.page}} == 3"
+    }
+  ],
+  "state": [
+    {
+      "key": "pending",
+      "formula": "left water walk read sleep focus rest"
+    },
+    {
+      "key": "water",
+      "min": 0,
+      "max": 1,
+      "initial": 0,
+      "reset": "daily"
+    },
+    {
+      "key": "walk",
+      "min": 0,
+      "max": 1,
+      "initial": 0,
+      "reset": "daily"
+    },
+    {
+      "key": "read",
+      "min": 0,
+      "max": 1,
+      "initial": 0,
+      "reset": "daily"
+    },
+    {
+      "key": "sleep",
+      "min": 0,
+      "max": 1,
+      "initial": 0,
+      "reset": "daily"
+    },
+    {
+      "key": "focus",
+      "min": 0,
+      "max": 1,
+      "initial": 0,
+      "reset": "daily"
+    },
+    {
+      "key": "rest",
+      "min": 0,
+      "max": 1,
+      "initial": 0,
+      "reset": "daily"
+    },
+    {
+      "key": "page",
+      "min": 1,
+      "max": 3,
+      "initial": 1,
+      "reset": "never"
+    },
+    {
+      "key": "lastPage",
+      "formula": "eq page 3"
+    },
+    {
+      "key": "advanced",
+      "formula": "add page 1"
+    },
+    {
+      "key": "nextPage",
+      "formula": "if lastPage 1 advanced"
+    }
+  ],
+  "sizes": {
+    "inline": {
+      "layers": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "w": 240,
+            "h": 24
+          },
+          "value": {
+            "ar": "فاضل {{state.pending}}",
+            "en": "{{state.pending}} habits left"
+          },
+          "color": "#FFFFFF",
+          "font": {
+            "family": "system",
+            "size": 14,
+            "weight": "regular"
+          },
+          "align": "center",
+          "maxLines": 1
+        }
+      ]
+    }
+  }
+}
