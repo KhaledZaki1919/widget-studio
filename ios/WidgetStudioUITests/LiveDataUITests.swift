@@ -59,8 +59,12 @@ final class LiveDataUITests: XCTestCase {
         // The switch itself; a tap on the middle of a row does nothing.
         let knob = toggle.switches.firstMatch
         (knob.exists ? knob : toggle).tap()
+        // One look at the screen can take ten seconds on GitHub's machines.
         let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
-        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 5), .completed, "\(identifier) didn't switch on")
+        guard XCTWaiter().wait(for: [on], timeout: 40) != .completed else { return }
+        let notes = app.staticTexts.allElementsBoundByIndex.map { $0.label }.filter { $0.count > 30 }
+        XCTFail("\(identifier) didn't switch on: value \(toggle.value ?? "-"), row \(toggle.frame), switch \(knob.exists ? "\(knob.frame)" : "-"), "
+            + "screen \(app.windows.firstMatch.frame), notes \(notes)")
     }
 
     @MainActor
