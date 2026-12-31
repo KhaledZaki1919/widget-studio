@@ -521,5 +521,334 @@
    ]
   },
   "findings": []
+ },
+ {
+  "name": "hours left written as fixed words",
+  "spec": {
+   "schemaVersion": 1,
+   "id": "v.battery.left",
+   "name": {
+    "en": "Battery",
+    "ar": "البطارية"
+   },
+   "family": "medium",
+   "background": {
+    "type": "solid",
+    "color": "#111111"
+   },
+   "layers": [
+    {
+     "type": "ring",
+     "progress": "{{battery.level}}",
+     "color": "#30D158",
+     "lineWidth": 8,
+     "frame": {
+      "x": 36,
+      "y": 38,
+      "w": 94,
+      "h": 94
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "{{battery.level}}%",
+      "ar": "{{battery.level}}%"
+     },
+     "font": {
+      "family": "system",
+      "size": 40
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 140,
+      "y": 55,
+      "w": 90,
+      "h": 60
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "Battery",
+      "ar": "البطارية"
+     },
+     "font": {
+      "family": "system",
+      "size": 16
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 240,
+      "y": 60,
+      "w": 110,
+      "h": 22
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "about 9 h left",
+      "ar": "متبقي 9 ساعات تقريباً"
+     },
+     "font": {
+      "family": "system",
+      "size": 16
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 240,
+      "y": 88,
+      "w": 110,
+      "h": 22
+     }
+    }
+   ]
+  },
+  "findings": [
+   "live"
+  ]
+ },
+ {
+  "name": "fixed days in Arabic words only",
+  "spec": {
+   "schemaVersion": 1,
+   "id": "v.feast",
+   "name": {
+    "en": "Feast",
+    "ar": "العيد"
+   },
+   "family": "small",
+   "background": {
+    "type": "solid",
+    "color": "#111111"
+   },
+   "layers": [
+    {
+     "type": "text",
+     "value": {
+      "en": "متبقي 12 يومًا",
+      "ar": "متبقي 12 يومًا"
+     },
+     "font": {
+      "family": "system",
+      "size": 16
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 15,
+      "y": 60,
+      "w": 140,
+      "h": 30
+     }
+    }
+   ]
+  },
+  "findings": [
+   "live"
+  ]
+ },
+ {
+  "name": "words with a length of time that count nothing",
+  "spec": {
+   "schemaVersion": 1,
+   "id": "v.habit",
+   "name": {
+    "en": "Habit",
+    "ar": "عادة"
+   },
+   "family": "small",
+   "background": {
+    "type": "solid",
+    "color": "#111111"
+   },
+   "layers": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Read 20 minutes",
+      "ar": "اقرأ 20 دقيقة"
+     },
+     "font": {
+      "family": "system",
+      "size": 16
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 15,
+      "y": 20,
+      "w": 140,
+      "h": 30
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "Turn left",
+      "ar": "انعطف يسارًا"
+     },
+     "font": {
+      "family": "system",
+      "size": 16
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 15,
+      "y": 60,
+      "w": 140,
+      "h": 30
+     }
+    }
+   ]
+  },
+  "findings": []
+ },
+ {
+  "name": "a watch's battery that shows the timer",
+  "spec": {
+   "schemaVersion": 1,
+   "id": "v.devices.timer",
+   "name": {
+    "en": "Batteries",
+    "ar": "البطاريات"
+   },
+   "family": "medium",
+   "background": {
+    "type": "solid",
+    "color": "#111111"
+   },
+   "layers": [
+    {
+     "type": "ring",
+     "progress": "{{battery.level}}",
+     "color": "#30D158",
+     "lineWidth": 8,
+     "frame": {
+      "x": 30,
+      "y": 20,
+      "w": 90,
+      "h": 90
+     }
+    },
+    {
+     "type": "icon",
+     "symbol": "phone.fill",
+     "size": 20,
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 63,
+      "y": 53,
+      "w": 24,
+      "h": 24
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "{{battery.level}}%",
+      "ar": "{{battery.level}}%"
+     },
+     "font": {
+      "family": "system",
+      "size": 16
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 15,
+      "y": 120,
+      "w": 120,
+      "h": 30
+     }
+    },
+    {
+     "type": "ring",
+     "progress": "{{earbuds.level}}",
+     "color": "#30D158",
+     "lineWidth": 8,
+     "frame": {
+      "x": 137,
+      "y": 20,
+      "w": 90,
+      "h": 90
+     }
+    },
+    {
+     "type": "icon",
+     "symbol": "headphones",
+     "size": 20,
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 170,
+      "y": 53,
+      "w": 24,
+      "h": 24
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "{{earbuds.level}}%",
+      "ar": "{{earbuds.level}}%"
+     },
+     "font": {
+      "family": "system",
+      "size": 16
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 122,
+      "y": 120,
+      "w": 120,
+      "h": 30
+     }
+    },
+    {
+     "type": "ring",
+     "progress": "{{timer.progress}}",
+     "color": "#30D158",
+     "lineWidth": 8,
+     "frame": {
+      "x": 244,
+      "y": 20,
+      "w": 90,
+      "h": 90
+     }
+    },
+    {
+     "type": "icon",
+     "symbol": "stopwatch",
+     "size": 20,
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 277,
+      "y": 53,
+      "w": 24,
+      "h": 24
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "{{timer.progress}}%",
+      "ar": "{{timer.progress}}%"
+     },
+     "font": {
+      "family": "system",
+      "size": 16
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 229,
+      "y": 120,
+      "w": 120,
+      "h": 30
+     }
+    }
+   ]
+  },
+  "findings": [
+   "correct",
+   "correct"
+  ]
  }
 ]

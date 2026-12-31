@@ -80,10 +80,17 @@ internal val AutoWire.Run.isDeviceCard: Boolean
         return items.count { it.layer.content is LayerContent.Ring || it.layer.content is LayerContent.ProgressBar } >= devices.size
     }
 
+/** A timer is shown, named or drawn. "Remaining" alone is said of a battery and of a holiday too: a live run gave a battery card
+ *  with "9 hours left" a tap that started the timer. */
+internal val AutoWire.Run.isTimerCard: Boolean get() = showsTopic("timer") || topics.value("timer") > 2
+
 /** The battery of the device whose sign is closest; null for one no app can read, like a watch. */
-private fun AutoWire.Run.deviceShare(item: AutoWire.Found): String? = AutoWire.walk(spec.layers).filter { device(it) != null }.minByOrNull {
+private fun AutoWire.Run.deviceShare(item: AutoWire.Found): String? = nearestDevice(item)?.takeIf { it.isNotEmpty() }
+
+/** The same, and "" for a device whose battery no app can read. */
+internal fun AutoWire.Run.nearestDevice(item: AutoWire.Found): String? = AutoWire.walk(spec.layers).filter { device(it) != null }.minByOrNull {
     kotlin.math.hypot(it.frame.x + it.frame.w / 2 - item.frame.x - item.frame.w / 2, it.frame.y + it.frame.h / 2 - item.frame.y - item.frame.h / 2)
-}?.let(::device)?.takeIf { it.isNotEmpty() }
+}?.let(::device)
 
 /** What the nearest label names: the layer's own words first, then its neighbors in order. */
 internal fun AutoWire.Run.namedShare(item: AutoWire.Found, kind: String, own: String = ""): String? {

@@ -105,13 +105,22 @@ extension AutoWire.Run {
         return shares.count >= devices.count
     }
 
+    /// A timer is shown, named or drawn. "Remaining" alone is said of a battery and of a holiday too: a live run gave a battery
+    /// card with "9 hours left" a tap that started the timer.
+    var isTimerCard: Bool { showsTopic("timer") || topics.value("timer") > 2 }
+
     /// The battery of the device whose sign is closest; nil for one no app can read, like a watch.
     private func deviceShare(for item: AutoWire.Found) -> String? {
+        nearestDevice(to: item).flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// The same, and "" for a device whose battery no app can read.
+    func nearestDevice(to item: AutoWire.Found) -> String? {
         func away(_ other: AutoWire.Found) -> Double {
             hypot(other.frame.x + other.frame.w / 2 - item.frame.x - item.frame.w / 2, other.frame.y + other.frame.h / 2 - item.frame.y - item.frame.h / 2)
         }
         let nearest = AutoWire.walk(spec.layers).filter { device($0) != nil }.min { away($0) < away($1) }
-        return nearest.flatMap(device).flatMap { $0.isEmpty ? nil : $0 }
+        return nearest.flatMap(device)
     }
 
     /// What the nearest label names: the layer's own words first, then its neighbors in order.

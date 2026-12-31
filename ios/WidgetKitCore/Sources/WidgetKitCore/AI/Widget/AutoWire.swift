@@ -131,6 +131,12 @@ public enum AutoWire {
                 || matches(text, "^[0-9]{1,3}\\s*(min|mins|m|د)$")
         }
 
+        /// "about 9 h left", "remaining: 25 min", "متبقي 9 ساعات", "3 days ago": a length of time that something is counting.
+        public static func isTimeLeft(_ text: String) -> Bool {
+            matches(text, "(?i)[0-9٠-٩]\\s*((h|hr|hrs|hours?|m|min|mins|minutes?|d|days?)\\b|ساع|دقي|يوم|أيام|ايام)")
+                && matches(text, "(?i)(\\b(left|remaining|to go|ago)\\b|متبقي|باقي|فاضل|منذ)")
+        }
+
         public static func isStepCount(_ text: String) -> Bool { matches(text, "^[0-9]{1,3}(,[0-9]{3})+$") }
 
         /// `Thursday 22` → `{{date.EEEE}} {{date.d}}`; nil unless every word is a date part and
@@ -980,7 +986,8 @@ public enum AutoWire {
                        "calendar": "calendar.open", "reminders": "reminders.open", "timer": "timer.toggle", "stopwatch": "stopwatch.toggle"]
             guard !isDeviceCard, !buttons.contains(where: { $0.action != "open.app" }),
                   // The card is about what it shows most: a sleep card's temperature doesn't open the weather.
-                  let prefix = topics.best(of: ["compass", "qibla", "timer", "stopwatch", "media", "calendar", "reminders", "sleep", "steps", "focus", "weather"]),
+                  let prefix = topics.best(of: ["compass", "qibla", isTimerCard ? "timer" : nil, "stopwatch", "media", "calendar", "reminders", "sleep", "steps",
+                                                "focus", "weather"].compactMap { $0 }),
                   let id = map[prefix], let action = Capabilities.action(id) else { return }
             let whole = Frame(x: 0, y: 0, w: canvas.width, h: canvas.height)
             spec.layers.removeAll { if case .button(let button) = $0.content { button.action == .openApp } else { false } }

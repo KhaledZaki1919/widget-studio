@@ -154,6 +154,11 @@ object AutoWire {
         fun isPercent(text: String) = percent.containsMatchIn(text)
         fun isTemperature(text: String) = temperature.containsMatchIn(text)
         fun isDuration(text: String) = hours.containsMatchIn(text) || minutes.containsMatchIn(text)
+        /** "about 9 h left", "remaining: 25 min", "متبقي 9 ساعات", "3 days ago": a length of time that something is counting. */
+        fun isTimeLeft(text: String) =
+            Regex("(?i)[0-9٠-٩]\\s*((h|hr|hrs|hours?|m|min|mins|minutes?|d|days?)\\b|ساع|دقي|يوم|أيام|ايام)").containsMatchIn(text) &&
+                Regex("(?i)(\\b(left|remaining|to go|ago)\\b|متبقي|باقي|فاضل|منذ)").containsMatchIn(text)
+
         fun isStepCount(text: String) = stepCount.containsMatchIn(text)
 
         fun dateTemplate(text: String): String? {
@@ -1054,7 +1059,8 @@ object AutoWire {
             )
             if (isDeviceCard || buttons.any { it.second != "open.app" }) return
             // The card is about what it shows most: a sleep card's temperature doesn't open the weather.
-            val prefix = topics.best("compass", "qibla", "timer", "stopwatch", "media", "calendar", "reminders", "sleep", "steps", "focus", "weather") ?: return
+            val about = listOf("compass", "qibla", "timer", "stopwatch", "media", "calendar", "reminders", "sleep", "steps", "focus", "weather")
+            val prefix = topics.best(*about.filter { it != "timer" || isTimerCard }.toTypedArray()) ?: return
             val action = map[prefix]?.let(Capabilities::action) ?: return
             val kept = spec.layers.filter { (it.content as? LayerContent.Button)?.action != "open.app" }
             spec = spec.copy(layers = kept + Layer(Frame(0.0, 0.0, width, height), null, null, null, null, LayerContent.Button(action.id, null)))

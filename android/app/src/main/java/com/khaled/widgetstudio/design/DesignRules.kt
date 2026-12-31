@@ -32,6 +32,11 @@ object DesignRules {
     }
 
     private val frozen = LText.Localized("A fixed value that should change. Nothing near it says what it shows.", "قيمة ثابتة يفترض أن تتغير، ولا شيء بجوارها يوضح ما تعرضه.")
+    private val timeLeft = LText.Localized(
+        "A length of time written as fixed words. Bind it to a date or a timer, or delete it: apps can't read how long a battery will last.",
+        "مدة مكتوبة بكلمات ثابتة. اربطها بتاريخ أو مؤقت أو احذفها: لا يمكن للتطبيقات معرفة كم ستدوم البطارية.",
+    )
+    private val unreadable = LText.Localized("No app can read this device's battery, so this shows something else.", "لا يمكن لأي تطبيق قراءة بطارية هذا الجهاز، فما يظهر هنا قيمة أخرى.")
     private val frozenLevel = LText.Localized("A level drawn at a fixed value.", "مستوى مرسوم بقيمة ثابتة.")
     private val noAction = LText.Localized("Looks like a control but does nothing.", "يبدو كزر لكنه لا يفعل شيئًا.")
     private val oneLook = LText.Localized("Shows one look only, though it should change with the state.", "يعرض شكلًا واحدًا رغم أنه يجب أن يتغير مع الحالة.")
@@ -101,7 +106,7 @@ object DesignRules {
         val names = AutoWire.names(english)
         if (run.frozenCharging(item) != null) tally.fail(Rule.ALIVE, item, english, oneLook)
         if (names.isEmpty()) {
-            if (looksChanging(english)) tally.fail(Rule.LIVE, item, english, frozen)
+            if (looksChanging(english)) tally.fail(Rule.LIVE, item, english, frozen) else if (AutoWire.TextShape.isTimeLeft(english)) tally.fail(Rule.LIVE, item, english, timeLeft)
             return
         }
         if (names.any { !it.startsWith("field.") }) tally.pass(Rule.LIVE)
@@ -114,6 +119,8 @@ object DesignRules {
         val own = run.words(item.layer)
         val named = run.namedShare(item, kind, own)
         when {
+            // Beside a watch's sign on a card of batteries, whatever is bound isn't the watch's battery.
+            run.isDeviceCard && run.nearestDevice(item) == "" -> tally.fail(Rule.CORRECT, item, element, unreadable)
             named != null && named != current.id && !run.isNamed(current, item, own) -> tally.fail(Rule.CORRECT, item, element, labelSays)
             current.id == "battery.level" && !run.isNamed(current, item, own) && !run.topics.has("battery") && !run.uses("battery.symbol") -> tally.fail(Rule.CORRECT, item, element, batteryUnsaid)
             else -> tally.pass(Rule.CORRECT)

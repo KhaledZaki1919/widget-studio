@@ -36,6 +36,10 @@ public enum DesignRules {
     private enum Say {
         static let frozen: LocalizedText = .localized(en: "A fixed value that should change. Nothing near it says what it shows.",
                                                       ar: "قيمة ثابتة يفترض أن تتغير، ولا شيء بجوارها يوضح ما تعرضه.")
+        static let timeLeft: LocalizedText = .localized(en: "A length of time written as fixed words. Bind it to a date or a timer, or delete it: apps can't read how long a battery will last.",
+                                                        ar: "مدة مكتوبة بكلمات ثابتة. اربطها بتاريخ أو مؤقت أو احذفها: لا يمكن للتطبيقات معرفة كم ستدوم البطارية.")
+        static let device: LocalizedText = .localized(en: "No app can read this device's battery, so this shows something else.",
+                                                      ar: "لا يمكن لأي تطبيق قراءة بطارية هذا الجهاز، فما يظهر هنا قيمة أخرى.")
         static let frozenLevel: LocalizedText = .localized(en: "A level drawn at a fixed value.", ar: "مستوى مرسوم بقيمة ثابتة.")
         static let noAction: LocalizedText = .localized(en: "Looks like a control but does nothing.", ar: "يبدو كزر لكنه لا يفعل شيئًا.")
         static let oneLook: LocalizedText = .localized(en: "Shows one look only, though it should change with the state.",
@@ -118,7 +122,11 @@ public enum DesignRules {
         let names = Bindings.names(in: english)
         if run.frozenCharging(item) != nil { tally.fail(.alive, item, english, Say.oneLook) }
         if names.isEmpty {
-            if looksChanging(english) { tally.fail(.live, item, english, Say.frozen) }
+            if looksChanging(english) {
+                tally.fail(.live, item, english, Say.frozen)
+            } else if AutoWire.TextShape.isTimeLeft(english) {
+                tally.fail(.live, item, english, Say.timeLeft)
+            }
             return
         }
         if names.contains(where: { !$0.hasPrefix("field.") }) { tally.pass(.live) }
@@ -129,7 +137,10 @@ public enum DesignRules {
     private static func checkBound(_ item: AutoWire.Found, _ run: AutoWire.Run, _ tally: inout Tally, element: String) {
         guard let (current, kind) = run.boundShare(of: item.layer) else { return }
         let own = run.words(of: item.layer)
-        if let named = run.namedShare(for: item, kind: kind, own: own), named != current.id, !run.isNamed(current, near: item, own: own) {
+        if run.isDeviceCard, run.nearestDevice(to: item) == "" {
+            // Beside a watch's sign on a card of batteries, whatever is bound isn't the watch's battery.
+            tally.fail(.correct, item, element, Say.device)
+        } else if let named = run.namedShare(for: item, kind: kind, own: own), named != current.id, !run.isNamed(current, near: item, own: own) {
             tally.fail(.correct, item, element, Say.label)
         } else if current.id == "battery.level", !run.isNamed(current, near: item, own: own), !run.topics.has("battery"), !run.uses("battery.symbol") {
             tally.fail(.correct, item, element, Say.battery)
