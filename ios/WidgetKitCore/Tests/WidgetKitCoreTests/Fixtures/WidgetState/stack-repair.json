@@ -1222,6 +1222,164 @@
      }
     ]
    }
+  },
+  {
+   "name": "a count and what it is out of become a share",
+   "in": {
+    "state": [
+     {
+      "key": "cups",
+      "goal": 8
+     },
+     {
+      "key": "done",
+      "formula": "count walk read"
+     },
+     {
+      "key": "n"
+     },
+     {
+      "key": "walk",
+      "type": "flag"
+     },
+     {
+      "key": "read",
+      "type": "flag"
+     }
+    ],
+    "layers": [
+     {
+      "type": "progressBar",
+      "progress": "{{state.done}} / 2"
+     },
+     {
+      "type": "ring",
+      "progress": "{{state.cups}}/{{state.cups.goal}}"
+     },
+     {
+      "type": "ring",
+      "progress": "{{state.n}} / 0"
+     },
+     {
+      "type": "text",
+      "value": "{{state.done}} / 2"
+     }
+    ]
+   },
+   "out": {
+    "state": [
+     {
+      "key": "cups",
+      "goal": 8
+     },
+     {
+      "key": "done",
+      "formula": "count walk read"
+     },
+     {
+      "key": "n"
+     },
+     {
+      "key": "walk",
+      "type": "flag"
+     },
+     {
+      "key": "read",
+      "type": "flag"
+     },
+     {
+      "key": "calc1",
+      "formula": "div (count walk read) 2"
+     }
+    ],
+    "layers": [
+     {
+      "type": "progressBar",
+      "progress": "{{state.calc1}}"
+     },
+     {
+      "type": "ring",
+      "progress": "{{state.cups.progress}}"
+     },
+     {
+      "type": "ring",
+      "progress": "{{state.n}} / 0"
+     },
+     {
+      "type": "text",
+      "value": "{{state.done}} / 2"
+     }
+    ]
+   }
+  },
+  {
+   "name": "undone days in the color of the widget can be seen",
+   "in": {
+    "palette": {
+     "bg": "#0A1D37"
+    },
+    "state": [
+     {
+      "key": "cups",
+      "goal": 8
+     }
+    ],
+    "layers": [
+     {
+      "type": "dotGrid",
+      "values": "{{state.cups.history}}",
+      "offColor": "#1E293B"
+     },
+     {
+      "type": "dotGrid",
+      "values": "1100",
+      "offColor": "#1E293B"
+     },
+     {
+      "type": "dotGrid",
+      "values": "{{state.cups.history}}",
+      "offColor": "#FFFFFF1A"
+     },
+     {
+      "type": "dotGrid",
+      "values": "{{state.cups.history}}",
+      "offColor": "#64748B"
+     }
+    ]
+   },
+   "out": {
+    "palette": {
+     "bg": "#0A1D37"
+    },
+    "state": [
+     {
+      "key": "cups",
+      "goal": 8
+     }
+    ],
+    "layers": [
+     {
+      "type": "dotGrid",
+      "values": "{{state.cups.history}}",
+      "offColor": "@dim"
+     },
+     {
+      "type": "dotGrid",
+      "values": "1100",
+      "offColor": "#1E293B"
+     },
+     {
+      "type": "dotGrid",
+      "values": "{{state.cups.history}}",
+      "offColor": "#FFFFFF1A"
+     },
+     {
+      "type": "dotGrid",
+      "values": "{{state.cups.history}}",
+      "offColor": "#64748B"
+     }
+    ]
+   }
   }
  ],
  "words": [
@@ -1321,6 +1479,158 @@
       "y"
      ]
     }
+   ]
+  }
+ ],
+ "frames": [
+  {
+   "name": "x, y, width and height beside the layer's fields are its frame",
+   "in": [
+    {
+     "type": "shape",
+     "kind": "rect",
+     "x": 14,
+     "y": 16,
+     "width": 336,
+     "height": 70
+    },
+    {
+     "type": "progressBar",
+     "frame": null,
+     "x": 14,
+     "y": 96,
+     "w": 336,
+     "h": 6
+    }
+   ],
+   "out": [
+    {
+     "type": "shape",
+     "kind": "rect",
+     "frame": {
+      "x": 14,
+      "y": 16,
+      "w": 336,
+      "h": 70
+     }
+    },
+    {
+     "type": "progressBar",
+     "frame": {
+      "x": 14,
+      "y": 96,
+      "w": 336,
+      "h": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "a stack's children keep their sizes",
+   "in": [
+    {
+     "type": "stack",
+     "frame": {
+      "x": 1,
+      "y": 2,
+      "w": 30,
+      "h": 40
+     },
+     "children": [
+      {
+       "type": "shape",
+       "kind": "rect",
+       "width": 32,
+       "height": 32
+      }
+     ]
+    }
+   ],
+   "out": [
+    {
+     "type": "stack",
+     "frame": {
+      "x": 1,
+      "y": 2,
+      "w": 30,
+      "h": 40
+     },
+     "children": [
+      {
+       "type": "shape",
+       "kind": "rect",
+       "width": 32,
+       "height": 32
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "one layer without a place stays as it was",
+   "in": [
+    {
+     "type": "shape",
+     "kind": "rect",
+     "width": 170,
+     "height": 170
+    },
+    {
+     "type": "spacer",
+     "frame": {
+      "x": 1,
+      "y": 2,
+      "w": 3,
+      "h": 4
+     }
+    }
+   ],
+   "out": [
+    {
+     "type": "shape",
+     "kind": "rect",
+     "width": 170,
+     "height": 170
+    },
+    {
+     "type": "spacer",
+     "frame": {
+      "x": 1,
+      "y": 2,
+      "w": 3,
+      "h": 4
+     }
+    }
+   ]
+  },
+  {
+   "name": "two layers without a place go back",
+   "in": [
+    {
+     "type": "shape",
+     "kind": "rect",
+     "width": 70,
+     "height": 70
+    },
+    {
+     "type": "spacer",
+     "frame": {
+      "x": 1,
+      "y": 2,
+      "w": 3,
+      "h": 4
+     }
+    },
+    {
+     "type": "icon",
+     "symbol": "plus",
+     "width": 20,
+     "height": 20
+    }
+   ],
+   "error": [
+    "layers[0].frame",
+    "layers[2].frame"
    ]
   }
  ]

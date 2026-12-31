@@ -15,7 +15,7 @@ enum AIReplyRepair {
     /// every size reads the same variables.
     static func calculations(_ root: [String: JSONValue]) -> [String: JSONValue] {
         guard case .array(let entries)? = root["state"], !entries.isEmpty else { return root }
-        var made = Calculations(entries)
+        var made = Calculations(entries, background: root["palette"]?["bg"]?.stringValue.flatMap(HexColor.parse))
         var result = root
         result["layers"] = root["layers"].map { made.read($0) }
         if case .object(let sizes)? = root["sizes"] {
@@ -35,13 +35,15 @@ enum AIReplyRepair {
         private let keys: Set<String>
         private var known: [String: String] = [:]
         private(set) var added: [JSONValue] = []
+        private let background: HexColor?
 
         private var formulas: [String: String] = [:]
         private var goals: Set<String> = []
         private var flags: Set<String> = []
         private var daily: Set<String> = []
 
-        init(_ entries: [JSONValue]) {
+        init(_ entries: [JSONValue], background: HexColor?) {
+            self.background = background
             keys = Set(entries.compactMap { $0["key"]?.stringValue })
             for entry in entries {
                 guard let key = entry["key"]?.stringValue else { continue }
@@ -80,6 +82,9 @@ enum AIReplyRepair {
                         fields[key] = read(old)
                     }
                 }
+                if fields["type"] == "dotGrid", let off = fields["offColor"]?.stringValue, isLost(off), fields["values"]?.stringValue?.contains("{{state.") == true {
+                    fields["offColor"] = "@dim"
+                }
                 return .object(fields)
             default:
                 return value
@@ -100,15 +105,32 @@ enum AIReplyRepair {
             })
         }
 
+        /// The days that weren't done, almost in the color of the widget: a row of days nobody can count (twice in the live runs).
+        private func isLost(_ color: String) -> Bool {
+            guard let background, let color = HexColor.parse(color), color.alpha == 1 else { return false }
+            return AIWidgetParser.contrast(background, color) < 1.35
+        }
+
         /// The 0 or 1 of a habit written beside its own check mark says nothing.
         private func isBareFlag(_ layer: JSONValue) -> Bool {
             guard layer["type"] == "text", let text = layer["value"]?.stringValue ?? layer["value"]?["en"]?.stringValue else { return false }
             return flags.contains { text.trimmingCharacters(in: .whitespaces) == "{{state.\($0)}}" }
         }
 
+        /// `"{{state.done}} / 4"`: the count and what it is out of, written as people read it.
+        private mutating func ratio(_ text: String) -> String? {
+            let sides = text.components(separatedBy: "/").map { $0.trimmingCharacters(in: .whitespaces) }
+            guard sides.count == 2, let left = Bindings.soleBinding(sides[0]), left.hasPrefix("state."), !left.dropFirst(6).contains(".") else { return nil }
+            let key = String(left.dropFirst(6))
+            if goals.contains(key), Bindings.soleBinding(sides[1]) == "state.\(key).goal" { return "{{state.\(key).progress}}" }
+            guard let whole = StateMath.number(sides[1]), whole > 0 else { return nil }
+            return variable(for: "div \(formulas[key].map { "(\($0))" } ?? key) \(sides[1])").map { "{{state.\($0)}}" }
+        }
+
         /// A ring takes a share, so a count bound to it is full from the first one: 3 cups of 8 are `cups.progress`, and "2 of 4 left" is
         /// two of four done.
         private mutating func share(of text: String) -> String? {
+            if let ratio = ratio(text) { return ratio }
             guard let raw = Bindings.soleBinding(text), raw.hasPrefix("state.") else { return nil }
             let key = String(raw.dropFirst(6))
             if goals.contains(key) { return "{{state.\(key).progress}}" }

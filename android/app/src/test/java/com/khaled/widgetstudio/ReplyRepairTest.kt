@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.khaled.widgetstudio.ai.AIReplyRepair
 import com.khaled.widgetstudio.ai.AIStackRepair
+import com.khaled.widgetstudio.ai.AIValidationError
 import com.khaled.widgetstudio.ai.AIWidgetParser
 import com.khaled.widgetstudio.ai.ExternalAI
 import com.khaled.widgetstudio.ai.GenerationMode
@@ -52,6 +53,19 @@ class ReplyRepairTest {
     }
 
     @Test
+    fun aLayersOwnFieldsAreItsFrame() {
+        val cases = file("stack-repair.json").jsonObject.getValue("frames").jsonArray.map { it.jsonObject }
+        assertTrue(cases.size >= 4)
+        for (item in cases) {
+            val name = item.getValue("name").jsonPrimitive.content
+            val expected = item["error"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+            val read = runCatching { AIWidgetParser.placed(AIWidgetParser.cleanedLayers(item.getValue("in"))) }
+            if (expected.isEmpty()) assertEquals(name, item.getValue("out"), read.getOrThrow())
+            else assertTrue("$name: $read", read.exceptionOrNull() is AIValidationError && expected.all { it in read.exceptionOrNull()?.message.orEmpty() })
+        }
+    }
+
+    @Test
     fun namesBelongToAChoice() {
         for (item in file("stack-repair.json").jsonObject.getValue("variables").jsonArray.map { it.jsonObject })
             assertEquals(item.getValue("name").jsonPrimitive.content, item.getValue("out"), AIStackRepair.variables(item.getValue("in")))
@@ -87,12 +101,15 @@ class ReplyRepairTest {
     fun realFirstAnswersWork() {
         val cases = listOf(Triple("image-ar-1", GenerationMode.RECREATE, "large"), Triple("image-ar-2", GenerationMode.RECREATE, "large"),
             Triple("image-ar-3", GenerationMode.RECREATE, "large"), Triple("image-ar-4", GenerationMode.RECREATE, "large"), Triple("words-ar-2", GenerationMode.DESCRIBE, "large"),
-            Triple("image-ar-5", GenerationMode.RECREATE, "large"), Triple("words-ar-3", GenerationMode.DESCRIBE, "large"), Triple("words-en-2", GenerationMode.DESCRIBE, "medium"),
+            Triple("image-ar-5", GenerationMode.RECREATE, "large"), Triple("words-ar-3", GenerationMode.DESCRIBE, "large"), Triple("words-ar-4", GenerationMode.DESCRIBE, "large"), Triple("words-en-2", GenerationMode.DESCRIBE, "medium"), Triple("words-en-3", GenerationMode.DESCRIBE, "medium"),
             Triple("words-ar", GenerationMode.DESCRIBE, "large"), Triple("words-en", GenerationMode.DESCRIBE, "medium"))
         for ((name, mode, size) in cases) {
             val spec = AIWidgetParser.parseWidget(File(folder, "replies/$name.json").readText(), GenerationOptions(mode = mode, size = size), "t", enforceLayout = false).spec
             assertEquals(name, emptyList<Any>(), StateCheck.deadButtons(spec))
             assertTrue(name, TrackerRequest.problems(spec, demo).none { "how many are left" in it || "last days" in it })
+            if (name == "words-ar-4" || name == "words-en-3") assertTrue(name, TrackerRequest.problems(spec, demo).none { "nothing drawn" in it })
+            // Layers without a place of their own stood on each other in the corner of a live answer.
+            assertTrue(name, spec.layers.filter { it.content !is LayerContent.Button }.groupBy { it.frame.x to it.frame.y }.values.all { it.size <= 3 })
             for (layer in spec.layers.flatMap { it.flattened }) {
                 val text = layer.content as? LayerContent.Text ?: continue
                 assertNull(name, text.path)

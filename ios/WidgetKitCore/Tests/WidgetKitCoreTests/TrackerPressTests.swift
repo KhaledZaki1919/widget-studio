@@ -47,6 +47,11 @@ enum TrackerPress {
                 if morning["state.\(key)"].flatMap(Double.init) != variable.initial { problems.append("\(key) doesn't start again the next day") }
             }
         }
+        // Pressing worked in a live answer whose layers all stood on each other in the corner.
+        for layout in spec.allLayouts {
+            let corners = Dictionary(grouping: layout.layers.filter { $0.content.typeName != "button" }) { "\($0.frame.x),\($0.frame.y)" }
+            if let pile = corners.values.map(\.count).max(), pile > 3 { problems.append("\(pile) layers begin at the same point") }
+        }
         if history {
             let names = Set(spec.allLayouts.flatMap { DataRequirements.bindingNames(in: $0) })
             if !names.contains(where: { $0.hasPrefix("state.") && ($0.contains(".history") || $0.contains(".day") || $0.contains(".week")) }) {

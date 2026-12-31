@@ -1,5 +1,7 @@
 package com.khaled.widgetstudio.ai
 
+import android.graphics.Color
+import com.khaled.widgetstudio.render.Drawing
 import com.khaled.widgetstudio.spec.Bindings
 import com.khaled.widgetstudio.spec.StateMath
 import kotlinx.serialization.json.JsonArray
@@ -32,7 +34,7 @@ internal object AIReplyRepair {
      */
     fun calculations(root: JsonObject): JsonObject {
         val entries = (root["state"] as? JsonArray)?.takeIf { it.isNotEmpty() } ?: return root
-        val made = Calculations(entries)
+        val made = Calculations(entries, text((root["palette"] as? JsonObject)?.get("bg"))?.let(Drawing::parseHex))
         val result = root.toMutableMap()
         root["layers"]?.let { result["layers"] = made.read(it) }
         (root["sizes"] as? JsonObject)?.let { sizes ->
@@ -48,7 +50,7 @@ internal object AIReplyRepair {
         return JsonObject(result)
     }
 
-    private class Calculations(entries: JsonArray) {
+    private class Calculations(entries: JsonArray, private val background: Int?) {
         private val keys = entries.mapNotNull { text((it as? JsonObject)?.get("key")) }.toSet()
         private val known = mutableMapOf<String, String>()
         val added = mutableListOf<JsonElement>()
@@ -90,6 +92,7 @@ internal object AIReplyRepair {
                     else if (share != null) fields[key] = JsonPrimitive(share)
                     else if ("{{" in written) fields[key] = JsonPrimitive(inline(written))
                 }
+                if (text(fields["type"]) == "dotGrid" && text(fields["offColor"])?.let(::isLost) == true && "{{state." in text(fields["values"]).orEmpty()) fields["offColor"] = JsonPrimitive("@dim")
                 JsonObject(fields)
             }
             else -> value
@@ -108,6 +111,12 @@ internal object AIReplyRepair {
             })
         }
 
+        /** The days that weren't done, almost in the color of the widget: a row of days nobody can count (twice in the live runs). */
+        private fun isLost(color: String): Boolean {
+            val off = Drawing.parseHex(color) ?: return false
+            return background != null && Color.alpha(off) == 255 && AIWidgetParser.contrast(background, off) < 1.35
+        }
+
         /** The 0 or 1 of a habit written beside its own check mark says nothing. */
         private fun isBareFlag(layer: JsonElement): Boolean {
             val fields = layer as? JsonObject ?: return false
@@ -116,11 +125,22 @@ internal object AIReplyRepair {
             return flags.any { written.trim() == "{{state.$it}}" }
         }
 
+        /** `"{{state.done}} / 4"`: the count and what it is out of, written as people read it. */
+        private fun ratio(text: String): String? {
+            val sides = text.split('/').map { it.trim() }
+            if (sides.size != 2) return null
+            val key = Bindings.soleBinding(sides[0])?.takeIf { it.startsWith("state.") }?.drop(6)?.takeIf { '.' !in it } ?: return null
+            if (key in goals && Bindings.soleBinding(sides[1]) == "state.$key.goal") return "{{state.$key.progress}}"
+            if ((StateMath.number(sides[1]) ?: return null) <= 0) return null
+            return variable("div ${formulas[key]?.let { "($it)" } ?: key} ${sides[1]}")?.let { "{{state.$it}}" }
+        }
+
         /**
          * A ring takes a share, so a count bound to it is full from the first one: 3 cups of 8 are `cups.progress`, and "2 of 4 left" is
          * two of four done.
          */
         private fun share(text: String): String? {
+            ratio(text)?.let { return it }
             val raw = Bindings.soleBinding(text)?.takeIf { it.startsWith("state.") } ?: return null
             val key = raw.drop(6)
             if (key in goals) return "{{state.$key.progress}}"

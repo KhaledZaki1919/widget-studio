@@ -343,7 +343,7 @@ object AIWidgetParser {
         val inventory = (obj["inventory"] as? JsonArray)?.mapNotNull { it.str() } ?: emptyList()
         val wiring = (obj["wiring"] as? JsonArray)?.mapNotNull { item -> item["element"].str()?.let { AutoWire.WiringEntry(it, item["shows"].str()) } } ?: emptyList()
         listOf("card", "palette", "category", "inventory", "wiring", "differences", "sizes", "imageDirection").forEach { obj.remove(it) }
-        obj["layers"]?.let { obj["layers"] = withKnownColors(withKnownShapeKinds(withoutUnknownIcons(AIReplyRepair.words(AIStackRepair.layers(cleanedLayers(it)))))) }
+        obj["layers"]?.let { obj["layers"] = withKnownColors(withKnownShapeKinds(withoutUnknownIcons(AIReplyRepair.words(AIStackRepair.layers(placed(cleanedLayers(it))))))) }
         obj["state"]?.let { obj["state"] = AIStackRepair.variables(it) }
         obj["fields"]?.let { obj["fields"] = withCleanFieldLabels(it) }
         obj.remove("specVersion")
@@ -509,6 +509,7 @@ object AIWidgetParser {
         fun JsonElement?.isNone() = this == null || this is JsonNull
         return JsonArray(items.map { layer ->
             val fields = (layer as? JsonObject)?.toMutableMap() ?: return@map layer
+            if (!child) ownFrame(fields)
             (fields["frame"] as? JsonObject)?.let { frame ->
                 if (child && (frame["x"].isNone() || frame["y"].isNone())) {
                     for ((side, key) in listOf("w" to "width", "h" to "height")) if (fields[key].isNone()) frame[side]?.takeIf { it !is JsonNull }?.let { fields[key] = it }
@@ -535,6 +536,27 @@ object AIWidgetParser {
             fields["children"]?.let { fields["children"] = cleanedLayers(it, child = true) }
             JsonObject(fields)
         })
+    }
+
+    /** One layer without a place stands in the corner, as it always did. Two would stand on each other, and only the model knows where they belong. */
+    internal fun placed(layers: JsonElement): JsonElement {
+        val read = layers as? JsonArray ?: return layers
+        val lost = read.indices.filter { i -> (read[i] as? JsonObject)?.let { it["frame"] == null || it["frame"] is JsonNull } == true }
+        if (lost.size > 1) throw AIValidationError(lost.joinToString("\n") { "layers[$it].frame: missing. Give every layer of the widget \"frame\": {x, y, w, h}" })
+        return read
+    }
+
+    /**
+     * `"x": 14, "y": 16, "width": 336, "height": 70` beside the layer's own fields is its frame. Read as a stack child's size, eleven of
+     * sixteen layers of a live answer stood on each other in the corner (eval 2026-12-31).
+     */
+    private fun ownFrame(fields: MutableMap<String, JsonElement>) {
+        if (fields["frame"] != null && fields["frame"] !is JsonNull) return
+        val frame = listOf("x" to "x", "y" to "y", "w" to "width", "h" to "height").associate { (key, other) ->
+            key to (listOf(fields[key], fields[other]).firstOrNull { it != null && it !is JsonNull } ?: return)
+        }
+        for (key in listOf("x", "y", "w", "h", "width", "height")) fields.remove(key)
+        fields["frame"] = JsonObject(frame)
     }
 
     /** Invented icon symbols take the closest allowed one (ADR-059); with none they are dropped instead of failing the widget (eval run 5). */

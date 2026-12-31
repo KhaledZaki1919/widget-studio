@@ -476,7 +476,7 @@ public enum AIWidgetParser {
             throw AIValidationError("Unsupported specVersion. Use version 1 or 2.")
         }
         if let layers = object["layers"] {
-            object["layers"] = AIReplyRepair.words(AIStackRepair.layers(try AIFrameRepair.normalize(layers)))
+            object["layers"] = AIReplyRepair.words(AIStackRepair.layers(try AIFrameRepair.placed(AIFrameRepair.normalize(layers))))
         }
         object["state"] = object["state"].map(AIStackRepair.variables)
         AIFrameRepair.background(&object)

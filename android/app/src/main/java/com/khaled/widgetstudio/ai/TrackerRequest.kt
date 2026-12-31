@@ -72,9 +72,31 @@ internal object TrackerRequest {
         "layers[$index]: nothing drawn says that this is a button: put a small shape and a `$icon` icon inside its frame, in free space beside the texts and dots"
     }
 
+    /** The empty squares of a row under its plus and minus are where the model wanted the signs: they become them. */
+    private fun inRows(spec: WidgetSpec): WidgetSpec {
+        val missing = bare(spec)
+        return spec.copy(layers = spec.layers.map { layer ->
+            val stack = (layer.content as? LayerContent.Stack)?.takeIf { it.axis == "horizontal" } ?: return@map layer
+            val over = missing.filter { (index, _) -> SpecLayout.collide(spec.layers[index].frame, layer.frame) && (spec.layers[index].mirror == true) == (layer.mirror == true) }
+                .sortedBy { (index, _) -> spec.layers[index].frame.x }
+            val squares = stack.children.indices.filter { index ->
+                val frame = stack.children[index].frame
+                stack.children[index].content is LayerContent.Shape && minOf(frame.w, frame.h) >= 16 && maxOf(frame.w, frame.h) <= 70
+            }
+            if (over.isEmpty() || over.size != squares.size) return@map layer
+            val children = stack.children.toMutableList()
+            for ((square, button) in squares.zip(over)) {
+                val side = minOf(children[square].frame.w, children[square].frame.h)
+                children[square] = children[square].copy(content = LayerContent.Icon("${button.second}.circle.fill", Math.round(side * 0.85).toDouble(), "@fg"))
+            }
+            layer.copy(content = stack.copy(children = children))
+        })
+    }
+
     /** Draws the missing signs where the button stands on nothing but a card, so the answer needn't go back. */
-    fun signed(spec: WidgetSpec): WidgetSpec {
-        if (spec.state.isEmpty() || spec.family.isLockScreen) return spec
+    fun signed(written: WidgetSpec): WidgetSpec {
+        if (written.state.isEmpty() || written.family.isLockScreen) return written
+        val spec = inRows(written)
         val layers = spec.layers.toMutableList()
         for ((index, icon) in bare(spec).reversed()) {
             if (layers.count { it.content !is LayerContent.Button } + 2 > SpecValidator.MAX_LAYERS) break

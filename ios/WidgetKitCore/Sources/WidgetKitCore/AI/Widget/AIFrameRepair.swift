@@ -48,6 +48,31 @@ enum AIFrameRepair {
         (1...7).reduce(text) { $0.replacingOccurrences(of: "{{week.d\($1).EE}}", with: "{{week.d\($1).EEE}}") }
     }
 
+    /// `"x": 14, "y": 16, "width": 336, "height": 70` beside the layer's own fields is its frame. Read as a stack child's size, eleven of
+    /// sixteen layers of a live answer stood on each other in the corner (eval 2026-12-31).
+    private static func ownFrame(_ fields: inout [String: JSONValue]) {
+        guard (fields["frame"] ?? .null) == .null else { return }
+        var frame: [String: JSONValue] = [:]
+        for (key, other) in [("x", "x"), ("y", "y"), ("w", "width"), ("h", "height")] {
+            guard let value = [fields[key], fields[other]].compactMap({ $0 }).first(where: { $0 != .null }) else { return }
+            frame[key] = value
+        }
+        for key in ["x", "y", "w", "h", "width", "height"] { fields[key] = nil }
+        fields["frame"] = .object(frame)
+    }
+
+    /// One layer without a place stands in the corner, as it always did. Two would stand on each other, and only the model knows where
+    /// they belong.
+    static func placed(_ layers: JSONValue) throws -> JSONValue {
+        guard case .array(let layers) = layers else { return layers }
+        let lost = layers.indices.filter { index in
+            guard case .object(let fields) = layers[index] else { return false }
+            return (fields["frame"] ?? .null) == .null
+        }
+        guard lost.count > 1 else { return .array(layers) }
+        throw AIValidationError(lost.map { "layers[\($0)].frame: missing. Give every layer of the widget \"frame\": {x, y, w, h}" }.joined(separator: "\n"))
+    }
+
     /// A stack child has no position: a frame without one gives only its size.
     private static func childFrame(_ frame: [String: JSONValue], in fields: inout [String: JSONValue]) {
         guard (frame["x"] ?? .null) == .null || (frame["y"] ?? .null) == .null else { return }
@@ -87,6 +112,7 @@ enum AIFrameRepair {
         guard case .array(let entries) = layers else { return layers }
         return .array(try entries.map { layer in
             guard case .object(var fields) = layer else { return layer }
+            if depth == 0 { ownFrame(&fields) }
             if fields["type"] == "icon", let symbol = fields["symbol"]?.stringValue {
                 fields["symbol"] = .string(Self.symbol(symbol))
             }

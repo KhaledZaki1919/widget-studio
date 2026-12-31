@@ -77,9 +77,32 @@ enum TrackerRequest {
         }
     }
 
+    /// The empty squares of a row under its plus and minus are where the model wanted the signs: they become them.
+    private static func inRows(_ spec: WidgetSpec) -> WidgetSpec {
+        var result = spec
+        let missing = bare(spec)
+        for (place, layer) in spec.layers.enumerated() {
+            guard case .stack(var stack) = layer.content, stack.axis == .horizontal else { continue }
+            let over = missing.filter { SpecLayout.collide(spec.layers[$0.index].frame, layer.frame) && (spec.layers[$0.index].mirror == true) == (layer.mirror == true) }
+                .sorted { spec.layers[$0.index].frame.x < spec.layers[$1.index].frame.x }
+            let squares = stack.children.indices.filter { index in
+                guard case .shape = stack.children[index].content else { return false }
+                return min(stack.children[index].frame.w, stack.children[index].frame.h) >= 16 && max(stack.children[index].frame.w, stack.children[index].frame.h) <= 70
+            }
+            guard !over.isEmpty, over.count == squares.count else { continue }
+            for (square, button) in zip(squares, over) {
+                let side = min(stack.children[square].frame.w, stack.children[square].frame.h)
+                stack.children[square].content = .icon(IconLayer(symbol: "\(button.icon).circle.fill", size: (side * 0.85).rounded(), color: "@fg"))
+            }
+            result.layers[place].content = .stack(stack)
+        }
+        return result
+    }
+
     /// Draws the missing signs where the button stands on nothing but a card, so the answer needn't go back.
     static func signed(_ spec: WidgetSpec) -> WidgetSpec {
         guard spec.state?.isEmpty == false, !spec.family.isLockScreen else { return spec }
+        let spec = inRows(spec)
         var result = spec
         for (index, icon) in bare(spec).reversed() where result.layers.filter({ $0.content.typeName != "button" }).count + 2 <= SpecValidator.maxLayers {
             let button = spec.layers[index]

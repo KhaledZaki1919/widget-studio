@@ -25,6 +25,20 @@ struct ReplyRepairTests {
         }
     }
 
+    @Test func aLayersOwnFieldsAreItsFrame() throws {
+        let cases = Self.list(try Self.file("stack-repair.json")["frames"])
+        #expect(cases.count >= 4)
+        for item in cases {
+            let name = item["name"]?.stringValue ?? "", layers = item["in"] ?? .null, expected = Self.list(item["error"]).compactMap(\.stringValue)
+            do {
+                let read = try AIFrameRepair.placed(AIFrameRepair.normalize(layers))
+                #expect(expected.isEmpty && read == item["out"], "\(name): \(read)")
+            } catch let error as AIValidationError {
+                #expect(!expected.isEmpty && expected.allSatisfy { error.description.contains($0) }, "\(name): \(error.description)")
+            }
+        }
+    }
+
     @Test func namesBelongToAChoice() throws {
         for item in Self.list(try Self.file("stack-repair.json")["variables"]) {
             #expect(item["in"].map(AIStackRepair.variables) == item["out"], "\(item["name"]?.stringValue ?? "")")
@@ -62,13 +76,14 @@ struct ReplyRepairTests {
     @Test func realFirstAnswersWork() throws {
         for (name, mode, size, language, taps) in [("image-ar-1", GenerationMode.recreate, SizeChoice.large, "ar", 4), ("image-ar-2", .recreate, .large, "ar", 4),
                                                    ("image-ar-3", .recreate, .large, "ar", 4), ("image-ar-4", .recreate, .large, "ar", 4), ("words-ar-2", .describe, .large, "ar", 5),
-                                                   ("image-ar-5", .recreate, .large, "ar", 4), ("words-ar-3", .describe, .large, "ar", 5), ("words-en-2", .describe, .medium, "en", 2),
+                                                   ("image-ar-5", .recreate, .large, "ar", 4), ("words-ar-3", .describe, .large, "ar", 5), ("words-ar-4", .describe, .large, "ar", 5), ("words-en-2", .describe, .medium, "en", 2), ("words-en-3", .describe, .medium, "en", 2),
                                                    ("words-ar", .describe, .large, "ar", 5), ("words-en", .describe, .medium, "en", 2)] {
             let reply = try String(contentsOf: Self.folder.appendingPathComponent("replies/\(name).json"), encoding: .utf8)
             let widget = try AIWidgetParser.parseWidget(reply, options: GenerationOptions(mode: mode, size: size), id: "t", enforceLayout: false)
             let result = TrackerPress.pressed(widget.spec, language: language, taps: taps, history: true)
             #expect(result.problems.isEmpty, "\(name): \(result.problems)")
             #expect(!TrackerRequest.problems(widget.spec, instructions: Self.demo).contains { $0.contains("how many are left") || $0.contains("last days") }, "\(name)")
+            if name == "words-ar-4" || name == "words-en-3" { #expect(!TrackerRequest.problems(widget.spec, instructions: Self.demo).contains { $0.contains("nothing drawn") }, "\(name)") }
             // No word bent by an arc without a size, none left in English in the Arabic widget.
             for layer in widget.spec.allLayers {
                 guard case .text(let text) = layer.content else { continue }
