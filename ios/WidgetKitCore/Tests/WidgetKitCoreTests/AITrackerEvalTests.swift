@@ -1,0 +1,97 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import WidgetKitCore
+
+/// Trackers made by a real model (ADR-059, ADR-061): from an image, from Arabic and English words, and by changing a saved one.
+/// Part of the manual **AI eval** workflow only (`cases` = `trackers`, or names from the list). Every widget is pressed
+/// afterwards, button by button. The replies go to the log as well, because that is all some machines can download.
+extension AIEvalTests {
+    struct TrackerCase {
+        enum Source { case image, words, edit }
+        let name: String
+        let source: Source
+        let size: SizeChoice
+        let language: String
+        let words: String
+        /// Rows or counters the words ask for: at least this many different taps.
+        let taps: Int
+        /// The words ask for the days before today.
+        var history = true
+    }
+
+    static let trackerCases = [
+        // The owner's demo: an image and this sentence.
+        TrackerCase(name: "tracker-image-ar", source: .image, size: .large, language: "ar",
+                    words: "عايز أتابع شرب المياه والمشي والقراية والنوم بدري، وكل يوم أعرف فاضلي كام وآخر ست أيام", taps: 4),
+        TrackerCase(name: "tracker-words-ar", source: .words, size: .large, language: "ar",
+                    words: "عايز أتابع شرب المياه والمشي والقراية والنوم بدري، وكل يوم أعرف فاضلي كام وآخر ست أيام", taps: 4),
+        TrackerCase(name: "tracker-words-en", source: .words, size: .medium, language: "en",
+                    words: "Count my water: 8 cups a day, a button to add one and one to take one back, how many are left, and the last seven days.", taps: 2),
+        TrackerCase(name: "tracker-edit-ar", source: .edit, size: .auto, language: "ar",
+                    words: "خلي الهدف ١٠ أكواب بدل ٨، وغيّر اللون للأخضر", taps: 2, history: false),
+    ]
+
+    @MainActor
+    func trackers(_ cases: [TrackerCase], kind: AIProviderKind, key: String, models: [String], output: URL) async throws {
+        let model = try #require(models.first)
+        // Free models only: this never spends the owner's money.
+        let free = kind == .gemini ? model.contains("flash-lite") : kind == .openrouter && (model.hasSuffix(":free") || model == "openrouter/free")
+        try #require(free && models.count == 1, "\(model) isn't on the list of free models")
+        let keys = AIKeyStore(storage: MemoryKeyStorage())
+        try keys.save(key, for: kind)
+        let defaults = testDefaults()
+        AISettings(provider: kind, models: [kind.rawValue: model]).save(to: defaults)
+        let service = AIService(keyStore: keys, defaults: defaults)
+        service.structuredFirst = false
+        let generator = WidgetGenerator(service: service)
+        let water = try WidgetScenarioTests.design("water")
+        var lines = ["# Trackers", "", "`\(model)` · prompt `\(WidgetPrompt.version)`", "", "| Case | Replies | Buttons | Result |", "|---|---|---|---|"]
+        var failed: [String] = []
+        for item in cases {
+            print("=== \(item.name): \(item.words)")
+            do {
+                let widget: (spec: WidgetSpec, colors: [String: String], attempts: Int, parked: [String: WidgetSpec])
+                switch item.source {
+                case .edit:
+                    let saved = SavedDesign(name: "Water", template: water.spec, colors: water.colors)
+                    let revision = try await generator.revise(saved, wish: item.words)
+                    #expect(revision.design.id == saved.id)
+                    #expect(revision.lost.isEmpty, "\(item.name): the record of \(revision.lost) would be lost")
+                    print("changes: \(revision.changes)")
+                    widget = (revision.design.spec, revision.design.colors, 0, revision.design.parked ?? [:])
+                case .image, .words:
+                    var image: PreparedImage?
+                    if item.source == .image {
+                        let reference = try WidgetScenarioTests.design("daily-habits")
+                        let drawn = try #require(SpecSnapshot.render(reference.spec, colors: reference.colors, language: item.language))
+                        image = try #require(AIImage.prepare(image: drawn))
+                    }
+                    let mode: GenerationMode = item.source == .image ? .recreate : .describe
+                    let made = try await generator.generate(image: image, options: GenerationOptions(mode: mode, size: item.size, instructions: item.words))
+                    widget = (made.spec, made.colors, made.attempts, made.parked)
+                }
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+                let spec = try encoder.encode(widget.spec)
+                try spec.write(to: output.appendingPathComponent("\(item.name).json"))
+                print("SPEC \(item.name) " + String(decoding: spec, as: UTF8.self))
+                print("COLORS \(item.name) " + String(decoding: try encoder.encode(widget.colors), as: UTF8.self))
+                if let picture = SpecSnapshot.render(widget.spec, colors: widget.colors, language: item.language) {
+                    try png(picture).write(to: output.appendingPathComponent("\(item.name).png"))
+                }
+                let (buttons, problems) = TrackerPress.pressed(widget.spec, language: item.language, taps: item.taps, history: item.history)
+                lines.append("| \(item.name) | \(widget.attempts) | \(buttons) | \(problems.isEmpty ? "works" : problems.joined(separator: "; ")) |")
+                if !problems.isEmpty { failed.append("\(item.name): \(problems.joined(separator: "; "))") }
+            } catch {
+                lines.append("| \(item.name) | | | failed: \(error) |")
+                failed.append("\(item.name): \(error)")
+                if let diagnostic = AIDiagnosticsStore.load(from: defaults) { print(diagnostic.report()) }
+            }
+            try await Task.sleep(nanoseconds: UInt64((Double(environment["AI_EVAL_PAUSE"] ?? "") ?? 8) * 1_000_000_000))
+        }
+        print(lines.joined(separator: "\n"))
+        try lines.joined(separator: "\n").write(to: output.appendingPathComponent("summary.md"), atomically: true, encoding: .utf8)
+        #expect(failed.isEmpty, "\(failed.joined(separator: "\n"))")
+    }
+}
