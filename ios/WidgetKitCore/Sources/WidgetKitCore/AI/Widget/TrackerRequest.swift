@@ -105,22 +105,37 @@ enum TrackerRequest {
         return .icon(IconLayer(symbol: "\(kind).circle.fill", size: (min(square.frame.w, square.frame.h) * 0.85).rounded(), color: isAccent ? "@accent" : "@fg"))
     }
 
-    /// The empty squares of a row under its plus and minus are where the model wanted the signs: they become them.
+    /// The empty squares of a row under its plus and minus are where the model wanted the signs: they become them. Signs it drew over the
+    /// row, where it guessed the squares to be, go (eighth live run).
     private static func inRows(_ spec: WidgetSpec) -> WidgetSpec {
         var result = spec
-        let missing = bare(spec)
+        let missing = Set(bare(spec).map(\.index)), steps = AISignFix.steps(spec)
+        var drawn: Set<Int> = []
         for (place, layer) in spec.layers.enumerated() {
-            guard case .stack(var stack) = layer.content, stack.axis == .horizontal else { continue }
-            let over = missing.filter { SpecLayout.collide(spec.layers[$0.index].frame, layer.frame) && (spec.layers[$0.index].mirror == true) == (layer.mirror == true) }
+            guard case .stack(var stack) = layer.content, stack.axis == .horizontal, !stack.children.contains(where: { AISignFix.kind($0.content) != nil }) else { continue }
+            let over = steps.filter { SpecLayout.collide(spec.layers[$0.index].frame, layer.frame) && (spec.layers[$0.index].mirror == true) == (layer.mirror == true) }
                 .sorted { spec.layers[$0.index].frame.x < spec.layers[$1.index].frame.x }
             let squares = stack.children.indices.filter { isSquare(stack.children[$0]) }
             guard !over.isEmpty, over.count == squares.count else { continue }
+            let loose = spec.layers.indices.filter { isLoose($0, over: layer, in: spec) }.sorted { spec.layers[$0].frame.x < spec.layers[$1].frame.x }
+            guard over.allSatisfy({ missing.contains($0.index) }) || loose.map({ AISignFix.kind(spec.layers[$0].content) }) == over.map(\.kind) else { continue }
             for (square, button) in zip(squares, over) {
-                stack.children[square].content = sign(button.icon, on: stack.children[square])
+                stack.children[square].content = sign(button.kind, on: stack.children[square])
             }
+            drawn.formUnion(loose)
             result.layers[place].content = .stack(stack)
         }
+        result.layers = result.layers.enumerated().filter { !drawn.contains($0.offset) }.map(\.element)
         return result
+    }
+
+    /// A sign of the widget itself that stands over a row and on no square of its own.
+    private static func isLoose(_ index: Int, over row: Layer, in spec: WidgetSpec) -> Bool {
+        let layer = spec.layers[index]
+        guard AISignFix.kind(layer.content) != nil, layer.when == row.when else { return false }
+        let (x, y) = (layer.frame.x + layer.frame.w / 2, layer.frame.y + layer.frame.h / 2)
+        func holds(_ frame: Frame) -> Bool { x >= frame.x && x <= frame.x + frame.w && y >= frame.y && y <= frame.y + frame.h }
+        return holds(row.frame) && !spec.layers.contains { isSquare($0) && holds($0.frame) }
     }
 
     /// Draws the missing signs where the button stands on nothing but a card, so the answer needn't go back.

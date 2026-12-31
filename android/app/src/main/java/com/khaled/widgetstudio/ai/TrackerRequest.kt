@@ -91,19 +91,38 @@ internal object TrackerRequest {
     private fun sign(kind: String, square: Layer) =
         LayerContent.Icon("$kind.circle.fill", Math.round(minOf(square.frame.w, square.frame.h) * 0.85).toDouble(), if ((square.content as? LayerContent.Shape)?.fill == "@accent") "@accent" else "@fg")
 
-    /** The empty squares of a row under its plus and minus are where the model wanted the signs: they become them. */
+    /**
+     * The empty squares of a row under its plus and minus are where the model wanted the signs: they become them. Signs it drew over the
+     * row, where it guessed the squares to be, go (eighth live run).
+     */
     private fun inRows(spec: WidgetSpec): WidgetSpec {
-        val missing = bare(spec)
-        return spec.copy(layers = spec.layers.map { layer ->
-            val stack = (layer.content as? LayerContent.Stack)?.takeIf { it.axis == "horizontal" } ?: return@map layer
-            val over = missing.filter { (index, _) -> SpecLayout.collide(spec.layers[index].frame, layer.frame) && (spec.layers[index].mirror == true) == (layer.mirror == true) }
+        val missing = bare(spec).map { it.first }.toSet()
+        val steps = AISignFix.steps(spec)
+        val drawn = mutableSetOf<Int>()
+        val layers = spec.layers.map { layer ->
+            val stack = (layer.content as? LayerContent.Stack)?.takeIf { row -> row.axis == "horizontal" && row.children.none { AISignFix.kind(it.content) != null } } ?: return@map layer
+            val over = steps.filter { (index, _) -> SpecLayout.collide(spec.layers[index].frame, layer.frame) && (spec.layers[index].mirror == true) == (layer.mirror == true) }
                 .sortedBy { (index, _) -> spec.layers[index].frame.x }
             val squares = stack.children.indices.filter { isSquare(stack.children[it]) }
             if (over.isEmpty() || over.size != squares.size) return@map layer
+            val loose = spec.layers.indices.filter { isLoose(it, layer, spec) }.sortedBy { spec.layers[it].frame.x }
+            if (!over.all { it.index in missing } && loose.map { AISignFix.kind(spec.layers[it].content) } != over.map { it.kind }) return@map layer
             val children = stack.children.toMutableList()
-            for ((square, button) in squares.zip(over)) children[square] = children[square].copy(content = sign(button.second, children[square]))
+            for ((square, button) in squares.zip(over)) children[square] = children[square].copy(content = sign(button.kind, children[square]))
+            drawn += loose
             layer.copy(content = stack.copy(children = children))
-        })
+        }
+        return spec.copy(layers = layers.filterIndexed { index, _ -> index !in drawn })
+    }
+
+    /** A sign of the widget itself that stands over a row and on no square of its own. */
+    private fun isLoose(index: Int, row: Layer, spec: WidgetSpec): Boolean {
+        val layer = spec.layers[index]
+        if (AISignFix.kind(layer.content) == null || layer.condition != row.condition) return false
+        val x = layer.frame.x + layer.frame.w / 2
+        val y = layer.frame.y + layer.frame.h / 2
+        fun holds(frame: Frame) = x >= frame.x && x <= frame.x + frame.w && y >= frame.y && y <= frame.y + frame.h
+        return holds(row.frame) && spec.layers.none { isSquare(it) && holds(it.frame) }
     }
 
     /** Draws the missing signs where the button stands on nothing but a card, so the answer needn't go back. */
