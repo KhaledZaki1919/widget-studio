@@ -96,21 +96,29 @@ struct ReplyRepairTests {
         }
     }
 
+    private struct Answer {
+        let name: String, mode: GenerationMode, size: SizeChoice, language: String, taps: Int
+        init(_ name: String, _ mode: GenerationMode, _ size: SizeChoice, _ language: String, taps: Int) {
+            (self.name, self.mode, self.size, self.language, self.taps) = (name, mode, size, language, taps)
+        }
+    }
+
     /// First answers of `gemini-3.5-flash-lite` to the owner's words. The two made from the image were refused before; now they come in as
     /// they are, every button works, and what is left is counted.
     @Test func realFirstAnswersWork() throws {
-        let answers: [(String, GenerationMode, SizeChoice, String, Int)] = [
-            ("image-ar-1", .recreate, .large, "ar", 4), ("image-ar-2", .recreate, .large, "ar", 4), ("image-ar-3", .recreate, .large, "ar", 4),
-            ("image-ar-4", .recreate, .large, "ar", 4), ("words-ar-2", .describe, .large, "ar", 5), ("image-ar-5", .recreate, .large, "ar", 4),
-            ("words-ar-3", .describe, .large, "ar", 5), ("words-ar-4", .describe, .large, "ar", 5), ("words-ar-5", .describe, .large, "ar", 5),
-            ("words-ar-6", .describe, .large, "ar", 5), ("words-ar-7", .describe, .large, "ar", 5), ("words-en-2", .describe, .medium, "en", 2),
-            ("words-en-3", .describe, .medium, "en", 2), ("words-en-4", .describe, .medium, "en", 2), ("image-ar-6", .recreate, .large, "ar", 4),
-            ("words-ar", .describe, .large, "ar", 5), ("words-en", .describe, .medium, "en", 2),
+        let answers = [
+            Answer("image-ar-1", .recreate, .large, "ar", taps: 4), Answer("image-ar-2", .recreate, .large, "ar", taps: 4), Answer("image-ar-3", .recreate, .large, "ar", taps: 4),
+            Answer("image-ar-4", .recreate, .large, "ar", taps: 4), Answer("words-ar-2", .describe, .large, "ar", taps: 5), Answer("image-ar-5", .recreate, .large, "ar", taps: 4),
+            Answer("words-ar-3", .describe, .large, "ar", taps: 5), Answer("words-ar-4", .describe, .large, "ar", taps: 5), Answer("words-ar-5", .describe, .large, "ar", taps: 5),
+            Answer("words-ar-6", .describe, .large, "ar", taps: 5), Answer("words-ar-7", .describe, .large, "ar", taps: 5), Answer("words-en-2", .describe, .medium, "en", taps: 2),
+            Answer("words-en-3", .describe, .medium, "en", taps: 2), Answer("words-en-4", .describe, .medium, "en", taps: 2), Answer("image-ar-6", .recreate, .large, "ar", taps: 4),
+            Answer("words-ar", .describe, .large, "ar", taps: 5), Answer("words-en", .describe, .medium, "en", taps: 2),
         ]
-        for (name, mode, size, language, taps) in answers {
+        for answer in answers {
+            let name = answer.name, mode = answer.mode
             let reply = try String(contentsOf: Self.folder.appendingPathComponent("replies/\(name).json"), encoding: .utf8)
-            let widget = try AIWidgetParser.parseWidget(reply, options: GenerationOptions(mode: mode, size: size), id: "t", enforceLayout: false)
-            let result = TrackerPress.pressed(widget.spec, language: language, taps: taps, history: true)
+            let widget = try AIWidgetParser.parseWidget(reply, options: GenerationOptions(mode: mode, size: answer.size), id: "t", enforceLayout: false)
+            let result = TrackerPress.pressed(widget.spec, language: answer.language, taps: answer.taps, history: true)
             #expect(result.problems.isEmpty, "\(name): \(result.problems)")
             #expect(!TrackerRequest.problems(widget.spec, instructions: Self.demo).contains { $0.contains("how many are left") || $0.contains("last days") }, "\(name)")
             if name == "words-ar-4" || name == "words-en-3" { #expect(!TrackerRequest.problems(widget.spec, instructions: Self.demo).contains { $0.contains("nothing drawn") }, "\(name)") }
