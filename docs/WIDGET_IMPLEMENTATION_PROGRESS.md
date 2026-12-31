@@ -1,118 +1,81 @@
-# Widget Studio interactive engine
+# Interactive widget engine: progress
 
-Development branch [feature/advanced-interactive-widget-engine](https://github.com/KhaledZaki1919/widget-studio/tree/feature/advanced-interactive-widget-engine). Release decision **hold**. No merge, TestFlight, store upload, signing change, ad activation, paid service, or subscription change.
+Branch [`feature/advanced-interactive-widget-engine`](https://github.com/KhaledZaki1919/widget-studio/tree/feature/advanced-interactive-widget-engine), started from `main` at [c906ff8](https://github.com/KhaledZaki1919/widget-studio/commit/c906ff89694ebe62396867a57755ff1038a54969). [All changes](https://github.com/KhaledZaki1919/widget-studio/compare/main...feature/advanced-interactive-widget-engine). Release decision: **hold**. No merge, TestFlight, store upload, signing change, ad activation, paid service or subscription change was made.
 
-Start [c906ff8](https://github.com/KhaledZaki1919/widget-studio/commit/c906ff89694ebe62396867a57755ff1038a54969) on main. Verified implementation checkpoint [9d76aa8afd43d96c178814a74a9d064147ce2f8d](https://github.com/KhaledZaki1919/widget-studio/commit/9d76aa8afd43d96c178814a74a9d064147ce2f8d). Run `git rev-parse HEAD` for the tip including this report. [All changes](https://github.com/KhaledZaki1919/widget-studio/compare/main...feature/advanced-interactive-widget-engine).
+- What it is and how to write one: [the format](interactive/spec.md) · [short guide in Arabic](interactive/guide-ar.md)
+- Why it is built this way: ADR-058 to ADR-066 in [decisions.md](decisions.md)
+- Live AI runs, with failures: [trackers-2026-12-31.md](ai-eval/results/trackers-2026-12-31.md)
+- Prompt: `ios/WidgetKitCore/Sources/WidgetKitCore/Prompts/generate_v12.md`, `describe_v1.md`, `edit_v1.md`; exported for other AIs in `Resources/Spec/ai/`
 
-## Evidence by revision
+Status words: **VERIFIED** passed an automated check that reads the result · **IMPLEMENTED** built and compiled, no check of the result · **NOT TESTED** needs a device · **UNSUPPORTED** the system doesn't offer it.
 
-- The baseline iOS run 52758507045 compiled both simulator modes and the unsigned device target and passed package tests. Non-blocking lint failed. App/UI, gate, IPA and upload were skipped.
-- First feature runs 52805524211 and 52805642670 were cancelled. No test credit.
-- [iOS 280](https://github.com/KhaledZaki1919/widget-studio/actions/runs/52807569347) at f18f2d0 passed 499 package tests in 73 suites including importTrackersAndRejectFrozenOutputs. Lint failed on both pre-existing files and new tracker code. Split the long message and factored operations and validation in 8c7fe7e. Both simulator builds passed. The gate was skipped.
-- [Android 62](https://github.com/KhaledZaki1919/widget-studio/actions/runs/52807551580) at f18f2d0 passed testDebugUnitTest and assembleDebug, then built APK and AAB. No store upload. The log did not report a test count.
-- [Android 63](https://github.com/KhaledZaki1919/widget-studio/actions/runs/52850651313) targets the new tracker and regression work. Workflow restored to its prior manually disabled state after dispatch.
-- Local Swift 6.1.2 and Kotlin 2.2.0 on Java 21 each ran 28 shared scenarios, 12 invalid command cases, two invalid formula graphs, and the four JSON fixture sequences. The runners execute production state code with tap and storage serialization. Python passed 8 tests for tracker conversion and schema projection. Swift syntax parsing and the secret scan passed. Local full package compilation requires Apple frameworks. Android SDK and Google plugin resolution were unavailable locally.
+## Checklist
 
-## Acceptance checklist
-
-Checked items cover the indicated level only. A device verdict requires device evidence.
-
-| ID | Evidence | Remaining work |
+| Part | iPhone | Android |
 |---|---|---|
-| W01 | Engine +1 gives 1, remaining 7, raw ratio 0.125. Undo restores zero | Confirm each visual reading. Percentage text uses whole percent display |
-| W02 | Engine 0, 7, 8, 9, 20, underflow and 25 repeated increments | Rapid native taps on device |
-| W03 | Swift importer rejected frozen primary and fill independently | Run pixel assertions on both platforms and generalize beyond ratio patterns |
-| W04 | Added two-step goal gate, missing target and unreachable branch tests | Verify native test runs and explore history-dependent conditions |
-| H01 | All four real fixture actions and inverses passed in both engines, pending 4→3→4 | Lock Screen refresh and device install |
-| H02 | Yesterday, consecutive completion, missed day and leap-day cases passed | Observe actual midnight timeline |
-| H03 | Separate keys for duplicate names, local serialization tested | Reorder and rename across app restart, stable IDs across list regeneration |
-| H04 | Six habits in three pages wrap back to page one in both cores | Inspect Arabic long text, six-day history, accessibility and clipping |
-| S01 | Independent scope tests passed. Linked copies use one scope and ordinary copies start fresh. Imports omit local linkage | Confirm native round trips, resizing and linked layouts on devices |
-| S02 | Cairo and New York same-instant reads, history, weekly and monthly boundaries tested | Offline closed-app travel and clock reversal, record visible refresh time |
-| S03 | Missing second target rolls back. Added two writers with 25 taps each | Run native cache tests and check process termination and duplicate delivery |
-| I01 | Swift and Kotlin native converters matched the offline output. Both tested 1–3 labels including duplicates, goal edits and 3 invalid inputs | Full importer verification for v1, general lists, accessible labels, end-to-end export |
-| I02 | Existing import paths retained | Mixed valid and corrupt ZIP, backup and legacy device migrations |
-| I03 | Zero goal, cycle, missing operand, unauthorized command and oversized reference rejected by relevant tests | Broader malformed input and migration tests |
-| A01 | Prompt v12, schemas, repair limits and fixture imports | Live image plus Arabic request, review, edit goal, save, install, tap and compare |
-| A02 | Existing permission and source handling retained | Network disconnect, denied and revoked access on devices |
-| R01 | Parity runners cover water, habits, independent counters, formulas and reset periods | Same importer/editor suite for coffee, dedicated weekly tracker, countdown, timer and network templates |
+| State engine: types, limits, resets, history, undo, timers, choices, moments | VERIFIED | VERIFIED |
+| Calculations | VERIFIED | VERIFIED |
+| Commands: whole or not at all, taps from two places | VERIFIED | VERIFIED |
+| Import: JSON, several, ZIP, the reference format of section 11 | VERIFIED | VERIFIED |
+| Checks: dead buttons, frozen readings, paths in errors, repairs | VERIFIED | VERIFIED |
+| Widget from an image or from words, change by words | VERIFIED with recorded and live replies | VERIFIED with recorded replies |
+| Editor: variables, goals, resets, rows, taps, trial with "next day" | VERIFIED (UI test) for the main path | IMPLEMENTED |
+| Home Screen drawing, small to large, ar/en, light/dark | VERIFIED on the renderer; device NOT TESTED | VERIFIED on the renderer; device NOT TESTED |
+| Lock Screen layouts of trackers | VERIFIED on the renderer; device NOT TESTED | UNSUPPORTED in this app |
+| Control Center, Action Button, Shortcuts / Quick Settings tile | IMPLEMENTED, logic VERIFIED; device NOT TESTED | IMPLEMENTED, logic VERIFIED; device NOT TESTED |
+| Two widgets of one design apart | by duplicating | VERIFIED (store), choice screen IMPLEMENTED |
+| Offline, refused and withdrawn permission | VERIFIED (data layer) | VERIFIED (data layer) |
 
-## Contract and constraints
+## Acceptance
 
-- [Schema](../ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/widget-spec.v1.schema.json), [AI prompt](../ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/ai/system_prompt.md), [catalog](capabilities.md) and [example files](../ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/WidgetState).
-- Use specVersion 2 for AI import. Numeric state entries accept key, initial, min, max, goal, reset and formula. Goal and maximum are separate. Resets are never, daily, ISO weekly and monthly. Bind state.KEY, progress, goal, remaining, day0 through day5 and streak. The state.run action accepts bounded assignments. Calculated targets are read-only. No executable AI code.
-- Limit 24 variables, 256 UTF-8 bytes per formula, 8 assignments per tap, at most 400 simulated states and 3660 recorded local days per key. Formulas resolve eagerly, including both branches. Division by zero returns zero. Streak can truncate at retention. A linked copy shares values and history, not subsequent independent edits to layout or configuration. Repeated installs of the same saved design still share its scope.
-- The editor offers goal, reset and existing formula controls with an isolated trial. Full action/list/condition/source authoring, arbitrary typed state, custom reset policies, general undo and explicit migration tooling remain incomplete.
-- Interactive replies containing state allow up to three extra attempts on the configured provider. No provider was invoked for these fixtures. No Claude parity claim. Conversational installation, connected data, control surfaces and full visual self-repair remain unverified. Widget refresh timing belongs to the OS. No promise of immediate background execution.
-- Tests added for native region comparison, undo and completion in Arabic and English in both themes. They write interactive PNGs under RENDER_OUT. These checks need real runner results and inspection. No approved reference-image match or accessibility certification.
+Shared cases are in `ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/WidgetState/`; the same files run in Swift and Kotlin. "Picture" is a pixel comparison on the platform's own renderer.
 
-## Reproduction and next steps
+| ID | iPhone | Android | Evidence | Open |
+|---|---|---|---|---|
+| W01 | VERIFIED | VERIFIED | `scenarios.json` "one cup and back", values and picture; `WidgetScenarioTests`, `ScenarioPictureTests`, `WidgetScenarioTest.kt` | press on a device |
+| W02 | VERIFIED | VERIFIED | "limits": 0, 7, 8, 9, 20 and repeated taps | fast taps on a device |
+| W03 | VERIFIED | VERIFIED | the main number and the bar frozen one at a time are refused with the layer's path; `importTrackersAndRejectFrozenOutputs`, `frozenReadingsAreFound` | |
+| W04 | VERIFIED | VERIFIED | `conditionalTapNeedsTwoSteps`: refused with `layers[2].arg`, reached after two steps once repaired | |
+| H01 | VERIFIED | VERIFIED, no Lock Screen | "mark and unmark": 4 → 3 → 4, check, today's dot, streak and the inline text together | Lock Screen on a device |
+| H02 | VERIFIED | VERIFIED | "streak over days": 2, 3, then 0 after a missed day | |
+| H03 | VERIFIED | VERIFIED | `renamingAndReorderingKeepEachHabitsDays` | |
+| H04 | VERIFIED | VERIFIED | "six habits by pages", long Arabic names drawn and looked at | |
+| S01 | VERIFIED | VERIFIED | linked and separate copies after a reload; `QuickActionTest.aWidgetThatCountsAloneLeavesTheOthersAlone` | two real widgets |
+| S02 | VERIFIED for the calendar | VERIFIED for the calendar | `clock.json`: midnight while closed, clock set forward and back, both summer-time changes, the date line, week and month | **the time of the visible change at midnight is NOT TESTED** (needs a phone) |
+| S03 | VERIFIED | VERIFIED | `aTapHappensWholeOrNotAtAll`, two writers with 25 taps each | |
+| I01 | VERIFIED | VERIFIED | `reference-cases.json`, 27 cases; what can't be kept is refused with its path | |
+| I02 | VERIFIED | VERIFIED | `mixed-trackers.zip`, damaged files named, older fixtures unchanged | the owner's own old designs on a device |
+| I03 | VERIFIED | VERIFIED | `refused.json` (12), five oversized inputs | |
+| A01 | see the live runs | recorded replies VERIFIED, no live run | image and words → import → every button pressed; goal and color changed by words without losing the record | Home Screen, next day |
+| A02 | VERIFIED (data layer) | VERIFIED (data layer) | `aCounterWorksWithoutTheWeatherBesideIt`, `gapsNameWhatIsMissing`, `OfflineTest.kt` | switching the network and permissions on a device |
+| R01 | VERIFIED | VERIFIED | water, habits, water and coffee, focus timer, weekly, countdown, weather, mood: same importer, checks and expected values | |
 
-1. Run `SERIALIZATION_LIB=/path/to/jars bash scripts/state-tests/run.sh` with Swift, Kotlin and kotlinx-serialization-core-jvm and json-jvm 1.9.0. Run `python scripts/state-tests/test-reference.py` with jsonschema 4. Convert using `python scripts/state-tests/convert-reference.py input.json > output.json`.
-2. Verify current revision with iOS manual mode full only and Android tests. Inspect failed, skipped, cancelled and optional jobs separately. Download package-renders and android-renders and compare each reading, RTL, touch area and undo. Keep Android workflow disabled after use.
-3. Complete the open matrix rows above. Prioritize native v1 round trips, stable list identity and permissions. Test small, medium, large, inline, circular, rectangular, Android resize, Control Center, Action Button, App Intents, offline cache, device reboot and concurrent taps.
-4. Run a live authorized image plus Arabic Daily Habits request and record model output, before/after and next-day device evidence before any release decision.
+## Runs
 
-## Reference import
+RUNS_PLACEHOLDER
 
-The bundled tracker-migration.json is generated by scripts/state-tests/build-migration.py. The native format matcher checks all keys, layout branches, command definitions and operands against the supported section 11 shape. It accepts a title, 1–3 editable habit names, cup default, limit and goal. A changed action, theme or layout outside that contract fails with a path. The converted dark layout enters normal AI validation. The Python converter can also select the light theme. Full arbitrary v1 layouts are outside this subset.
+SwiftLint is not blocking and fails on `main` too (`BulkImport.swift`); the errors in new files were fixed.
 
-## File inventory
+## Known limits
 
-- android/app/src/main/java/com/khaled/widgetstudio/ai/Generation.kt
-- android/app/src/main/java/com/khaled/widgetstudio/ai/TrackerMigration.kt
-- android/app/src/main/java/com/khaled/widgetstudio/design/Designs.kt
-- android/app/src/main/java/com/khaled/widgetstudio/design/SpecValidator.kt
-- android/app/src/main/java/com/khaled/widgetstudio/spec/Bindings.kt
-- android/app/src/main/java/com/khaled/widgetstudio/spec/Capabilities.kt
-- android/app/src/main/java/com/khaled/widgetstudio/spec/StateCheck.kt
-- android/app/src/main/java/com/khaled/widgetstudio/spec/WidgetState.kt
-- android/app/src/main/java/com/khaled/widgetstudio/ui/Editor.kt
-- android/app/src/main/java/com/khaled/widgetstudio/ui/Library.kt
-- android/app/src/test/java/com/khaled/widgetstudio/TemplateRenderTest.kt
-- android/app/src/test/java/com/khaled/widgetstudio/WidgetStateTest.kt
-- docs/WIDGET_IMPLEMENTATION_PROGRESS.md
-- docs/capabilities.md
-- ios/WidgetKitCore/Sources/WidgetKitCore/AI/AITypes.swift
-- ios/WidgetKitCore/Sources/WidgetKitCore/AI/StructuredAI.swift
-- ios/WidgetKitCore/Sources/WidgetKitCore/AI/Widget/AIWidgetSchema.swift
-- ios/WidgetKitCore/Sources/WidgetKitCore/AI/Widget/TrackerMigration.swift
-- ios/WidgetKitCore/Sources/WidgetKitCore/AI/Widget/WidgetGeneration.swift
-- ios/WidgetKitCore/Sources/WidgetKitCore/Designs/LockScreenLayout.swift
-- ios/WidgetKitCore/Sources/WidgetKitCore/Designs/SavedDesign.swift
-- ios/WidgetKitCore/Sources/WidgetKitCore/Designs/SharedStore.swift
-- ios/WidgetKitCore/Sources/WidgetKitCore/Prompts/generate_v12.md
-- ios/WidgetKitCore/Sources/WidgetKitCore/Render/BindingResolver.swift
-- ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/ai/external_rules.md
-- ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/ai/schema.many.json
-- ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/ai/schema.photo.json
-- ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/ai/schema.recreate.json
-- ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/ai/schema_reference.md
-- ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/ai/system_prompt.md
-- ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/ai/version.txt
-- ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/capabilities.json
-- ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/tracker-migration.json
-- ios/WidgetKitCore/Sources/WidgetKitCore/Resources/Spec/widget-spec.v1.schema.json
-- ios/WidgetKitCore/Sources/WidgetKitCore/Spec/Bindings.swift
-- ios/WidgetKitCore/Sources/WidgetKitCore/Spec/SpecValidator.swift
-- ios/WidgetKitCore/Sources/WidgetKitCore/Spec/StateCheck.swift
-- ios/WidgetKitCore/Sources/WidgetKitCore/Spec/WidgetState.swift
-- ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/WidgetState/converted.json
-- ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/WidgetState/daily-habits.json
-- ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/WidgetState/paged-habits.json
-- ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/WidgetState/reference.json
-- ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/WidgetState/vectors.json
-- ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/WidgetState/water.json
-- ios/WidgetKitCore/Tests/WidgetKitCoreTests/RenderSnapshotTests.swift
-- ios/WidgetKitCore/Tests/WidgetKitCoreTests/ReviewRoundTests.swift
-- ios/WidgetKitCore/Tests/WidgetKitCoreTests/SharedStoreTests.swift
-- ios/WidgetKitCore/Tests/WidgetKitCoreTests/WidgetStateTests.swift
-- ios/WidgetStudio/Features/Editor/EditorView.swift
-- ios/WidgetStudio/Features/MyWidgets/DesignsModel.swift
-- ios/WidgetStudio/Features/MyWidgets/MyWidgetsView.swift
-- scripts/state-tests/Main.kt
-- scripts/state-tests/build-migration.py
-- scripts/state-tests/convert-reference.py
-- scripts/state-tests/main.swift
-- scripts/state-tests/run.sh
-- scripts/state-tests/test-reference.py
+- iOS decides when a widget or a control redraws. Midnight and a timer's end are planned in the timeline; the first reading and the first tap after midnight use the new day whatever is on the screen.
+- On the owner's Fast Store install there is no App Group: a saved design doesn't reach the Home Screen's "My widget" and the control can't see the choice (ADR-014, ADR-063). The Shortcuts action runs in the app and works.
+- A backup holds designs, not counts.
+- There are no pictures from CI in this file: the host of GitHub's artifacts isn't reachable from the machine that did this work. Pictures were made with the Android renderer locally and looked at; the iPhone ones were compared by the tests, not by eye.
+- VoiceOver and TalkBack: every button has a spoken label in both languages. Nobody has listened to it yet.
+
+## Where to go on
+
+1. Install from a build of this branch on an iPhone (developer build, for the App Group) and an Android phone, and walk through the "Open" column.
+2. Look at `package-renders` (`interactive/designs`, `interactive/lock`) and `android-renders` once.
+3. A free Gemini key allows about 20 requests a day for each model. Run **AI eval** with `cases` = `trackers` after a change to the prompt.
+4. Then decide about merging. Nothing on `main` changes before that.
+
+## Commands
+
+```
+swift test --package-path ios/WidgetKitCore
+bash scripts/android-local.sh :app:testDebugUnitTest
+cd ios && python3 scripts/check-strings.py && xcodegen generate
+bash scripts/secret-scan.sh
+```

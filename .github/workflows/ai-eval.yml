@@ -61,7 +61,8 @@ permissions:
 jobs:
   eval:
     name: Generate and render
-    runs-on: macos-15
+    # Intel, like the other workflows: arm64 machines were not to be had for 18 minutes (2026-12-31).
+    runs-on: macos-26-intel
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
@@ -79,7 +80,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ios/WidgetKitCore/.build
-          key: spm-${{ runner.os }}-${{ hashFiles('ios/WidgetKitCore/Package.swift') }}
+          key: spm-xcode26-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ios/WidgetKitCore/Package.swift') }}
 
       - name: Unpack the set
         id: set
