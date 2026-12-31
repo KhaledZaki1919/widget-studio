@@ -108,6 +108,19 @@ public struct BatteryReading: Codable, Equatable, Sendable {
         return (BatteryReading(level: stored.level, state: state, measured: stored.measured, exact: stored.exact, sampled: stored.sampled), true)
     }
 
+    /// `battery.state` as a person reads it; conditions compare the name itself.
+    static func words(_ state: String, language: String) -> String? {
+        let text: LocalizedText
+        switch State(rawValue: state) {
+        case .charging: text = .localized(en: "Charging", ar: "بيشحن")
+        case .full: text = .localized(en: "Fully charged", ar: "البطارية ممتلئة")
+        case .unplugged: text = .localized(en: "On battery", ar: "على البطارية")
+        case .notCharging: text = .localized(en: "Connected, not charging", ar: "متوصل من غير شحن")
+        case nil: return nil
+        }
+        return text.resolved(language: language)
+    }
+
     /// The last reading kept, whatever its age: for Diagnostics only.
     static func stored(_ cache: DataCache) -> BatteryReading? { cache.read(BatteryReading.self, cacheName) }
 

@@ -34,6 +34,8 @@ public struct BindingResolver {
         Bindings.tokenize(template).map { token in
             switch token {
             case .literal(let text): text
+            case .binding("battery.state"):
+                value(of: "battery.state").flatMap { BatteryReading.words($0.display, language: context.language) } ?? Self.missing
             case .binding(let name): value(of: name).map(display) ?? Self.missing
             }
         }.joined()

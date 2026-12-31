@@ -39,6 +39,7 @@ object AutoWire {
         run.symbols()
         run.stateSets()
         run.progress()
+        run.flags()
         run.charging()
         run.correctShares()
         run.toggles()
@@ -498,6 +499,22 @@ object AutoWire {
                 insertDrawn(listOf(Layer(item.frame, null, item.mirror, null, null, states)))
             }
             log("frozen $topic", id)
+        }
+
+        /** A yes or no written as a text would read "1" on the widget (ADR-068): it becomes its words, shown while it is true. */
+        fun flags() {
+            for (item in walk(spec.layers)) {
+                val text = item.layer.content as? LayerContent.Text ?: continue
+                val raw = Bindings.soleBinding(text.value.resolved("en")) ?: continue
+                val flag = Capabilities.binding(raw.trim())?.takeIf { it.type == "bool" && text.liveKind == null } ?: continue
+                val condition = item.layer.condition
+                if (condition != null && "||" in condition && raw !in condition) continue
+                val own = "{{$raw}}"
+                update(item.path) { layer ->
+                    layer.copy(content = text.copy(value = flag.title, spans = null), condition = if (condition == null) own else if (raw in condition) condition else "$condition && $own")
+                }
+                log("$own in words", flag.id)
+            }
         }
 
         /** A sign of charging on a battery card shows only while it is true (ADR-068). */

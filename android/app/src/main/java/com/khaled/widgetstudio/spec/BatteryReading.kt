@@ -30,6 +30,18 @@ data class BatteryReading(val level: Double, val state: State?, val measured: In
     }
 
     companion object {
+        /** `battery.state` as a person reads it; conditions compare the name itself (BatteryReading.swift). */
+        fun words(state: String, language: String): String? {
+            val (en, ar) = when (State.entries.firstOrNull { it.id == state }) {
+                State.CHARGING -> "Charging" to "بيشحن"
+                State.FULL -> "Fully charged" to "البطارية ممتلئة"
+                State.UNPLUGGED -> "On battery" to "على البطارية"
+                State.NOT_CHARGING -> "Connected, not charging" to "متوصل من غير شحن"
+                null -> return null
+            }
+            return if (language == "ar") ar else en
+        }
+
         /** Seconds; the same as on iPhone. */
         const val STALE_AFTER = 1800L
 

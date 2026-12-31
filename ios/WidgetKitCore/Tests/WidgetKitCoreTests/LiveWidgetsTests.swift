@@ -21,6 +21,8 @@ struct LiveWidgetsTests {
             if !shown.contains(where: { $0.split(whereSeparator: { !$0.isNumber && $0 != "." }).contains { $0 == "\(Int(percent))" } }) { problems.append("\(Int(percent))% isn't shown: \(shown)") }
             let signs = shown.filter { ["bolt.fill", "bolt", "bolt.circle.fill", "Charging", "Charging now", "يشحن", "بيشحن", "جاري الشحن", "جارٍ الشحن", "قيد الشحن"].contains($0) }
             if state != .charging, !signs.isEmpty { problems.append("says charging while \(state.rawValue): \(signs)") }
+            // A yes or no written as a text.
+            for flag in shown where flag == "1" || flag == "0" || flag == state.rawValue { problems.append("shows \"\(flag)\" to a person") }
             icons.append(Set(shown.filter { $0.hasPrefix("battery.") }))
         }
         if icons.contains(where: { !$0.isEmpty }), Set(icons).count == 1 { problems.append("the battery icon never changes: \(icons[0])") }
@@ -93,6 +95,30 @@ struct LiveWidgetsTests {
             #expect(copy.spec == design.spec && copy.refresh == .saver, "\(design.name)")
             let (scanned, _) = try DesignSharing.decodeQR(DesignSharing.qrText(design))
             for family in scanned.spec.layoutFamilies { #expect(Self.problems(scanned.spec.layout(for: family), language: "ar") == [], "\(design.name) \(family)") }
+        }
+    }
+
+    /// AI-02, AI-05: what a real model answered to "a big level with a ring around it, a sign only while charging, when it was updated,
+    /// and a refresh button" in Arabic (run 53013921184). Its charging sign was the value itself: "1".
+    @Test func aRealAnswerToArabicWords() throws {
+        let url = try #require(Bundle.module.url(forResource: "live-charging-ar-2", withExtension: "json", subdirectory: "Fixtures/Refresh/replies"))
+        let widget = try AIWidgetParser.parseWidget(String(contentsOf: url, encoding: .utf8), options: GenerationOptions(mode: .describe, size: .small), id: "t")
+        for language in ["en", "ar"] { #expect(Self.problems(widget.spec, language: language) == [], "\(language)") }
+        #expect(Self.refreshButtons(widget.spec).count == 1)
+        #expect(DataRequirements.names(in: widget.spec).contains("data.lastUpdated"))
+    }
+
+    /// The same run: a list that names four things and one empty panel. It passed every check and came out as an empty widget.
+    @Test func anAnswerThatDrawsNothingIsAskedForAgain() throws {
+        let url = try #require(Bundle.module.url(forResource: "live-battery-en-1", withExtension: "json", subdirectory: "Fixtures/Refresh/replies"))
+        let reply = try String(contentsOf: url, encoding: .utf8)
+        for enforceLayout in [true, false] {
+            do {
+                _ = try AIWidgetParser.parseWidget(reply, options: GenerationOptions(mode: .describe, size: .medium), id: "t", enforceLayout: enforceLayout)
+                Issue.record("an empty widget was accepted")
+            } catch let error as AIValidationError {
+                #expect("\(error)".contains("nothing the wiring list names is drawn"), "\(error)")
+            }
         }
     }
 

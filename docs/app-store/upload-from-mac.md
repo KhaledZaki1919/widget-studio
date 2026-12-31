@@ -8,7 +8,7 @@ bash ~/Documents/widget/ios/scripts/testflight-status.sh    # وصلت TestFligh
 - **التوقيع:** بشهادة Apple Distribution الموجودة في Keychain الماك، من غير كلمة سر.
 - **ملفات التوقيع:** في `~/Documents/WidgetStudio-signing` (خارج المشروع). ممنوع تدخل git أو تتطبع أو تتبعت لحد، وكلمات السر ماتتحفظش في أي ملف.
 - **السجلات:** `ios/build/archive.log` و `ios/build/export.log`.
-- **التجديد:** الشهادة والـ profiles تنتهي 2027-12-20. ومن أبريل 2027 Apple تطلب Xcode 27.
+- **التجديد:** الشهادة والـ profiles تنتهي 2027-12-20. ومن أبريل 2027 ترفض Apple أي رفع مبني بـ SDK أقدم من iOS 27 (تحذير ITMS-90725). السكربتين بيقفوا من نفسهم لو Xcode أقدم من 27 أو نسخة Beta، وبيراجعوا الـ archive نفسه قبل الرفع (ADR-067).
 
 ---
 

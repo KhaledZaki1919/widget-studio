@@ -428,6 +428,7 @@ public enum AIWidgetParser {
                 problems.append("family: must be \"\(asked.rawValue)\"; compose the layout again for its \(Int(asked.canvas.width)) x \(Int(asked.canvas.height)) canvas")
             }
             if enforceLayout { problems += overlappingTexts(spec) + TrackerRequest.problems(spec, instructions: options.instructions) }
+            if let empty = emptyAnswer(spec, wiring: wiring) { problems.append(empty) }
             guard problems.isEmpty else { throw AIValidationError(problems.joined(separator: "; ")) }
             var layout = LayoutRepair.clean
             if !enforceLayout { (spec, layout) = repaired(spec) }
@@ -447,6 +448,20 @@ public enum AIWidgetParser {
             spec.refresh = refresh(for: spec)
             return Parsed(spec: spec, colors: colors, layout: layout, autoWired: autoWired, reply: text)
         }
+    }
+
+    /// A reply can end after the card: its list names what the widget shows and no layer shows anything (ADR-068).
+    static func emptyAnswer(_ spec: WidgetSpec, wiring: [AutoWire.WiringEntry]) -> String? {
+        let live = wiring.filter { $0.shows.map { !Bindings.names(in: $0).isEmpty } ?? false }
+        let shows = spec.allLayers.contains { layer in
+            switch layer.content {
+            case .shape(let shape): shape.progress != nil
+            case .button, .spacer, .stack, .unknown: false
+            default: true
+            }
+        }
+        guard !live.isEmpty, !shows else { return nil }
+        return "layers: nothing the wiring list names is drawn (" + live.prefix(6).map(\.element).joined(separator: ", ") + "). Return every layer of the widget, not only its card"
     }
 
     private static func palette(_ object: inout [String: JSONValue], problems: inout [String]) -> [String: String] {

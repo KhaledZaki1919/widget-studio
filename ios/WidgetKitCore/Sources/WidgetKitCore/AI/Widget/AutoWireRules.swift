@@ -276,6 +276,24 @@ extension AutoWire.Run {
         log("frozen \(set.topic ?? "")", set.id)
     }
 
+    /// A yes or no written as a text would read "1" on the widget (ADR-068): it becomes its words, shown while it is true.
+    mutating func flags() {
+        for item in AutoWire.walk(spec.layers) {
+            guard case .text(let text) = item.layer.content, text.live == nil, let raw = Bindings.soleBinding(text.value.resolved(language: "en")),
+                  let flag = Capabilities.binding(raw.trimmingCharacters(in: .whitespaces)), flag.type == "bool" else { continue }
+            let own = "{{\(raw)}}", when = item.layer.when
+            guard when?.contains("||") != true || when?.contains(raw) == true else { continue }
+            update(item.path) { layer in
+                guard case .text(var changed) = layer.content else { return }
+                changed.value = flag.title
+                changed.spans = nil
+                layer.content = .text(changed)
+                layer.when = when.map { $0.contains(raw) ? $0 : "\($0) && \(own)" } ?? own
+            }
+            log("\(own) in words", flag.id)
+        }
+    }
+
     /// A sign of charging on a battery card shows only while it is true (ADR-068).
     mutating func charging() {
         for item in AutoWire.walk(spec.layers) {

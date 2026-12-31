@@ -371,6 +371,7 @@ object AIWidgetParser {
         if (enforceLayout && asked != null && asked != spec.family) {
             problems += "family: must be \"${asked.raw}\"; compose the layout again for its ${asked.width.toInt()} x ${asked.height.toInt()} canvas"
         }
+        emptyAnswer(spec, wiring)?.let { problems += it }
         if (problems.isNotEmpty()) throw AIValidationError(problems.joinToString("; "))
         var result = spec
         var layout: LayoutRepair = LayoutRepair.Clean
@@ -387,6 +388,20 @@ object AIWidgetParser {
             autoWired = wired.changes
         }
         return Parsed(result.copy(refresh = refresh(result)), colors, layout, autoWired)
+    }
+
+    /** A reply can end after the card: its list names what the widget shows and no layer shows anything (ADR-068). */
+    fun emptyAnswer(spec: WidgetSpec, wiring: List<AutoWire.WiringEntry>): String? {
+        val live = wiring.filter { entry -> entry.shows?.let { AutoWire.names(it).isNotEmpty() } ?: false }
+        val shows = spec.layers.flatMap { it.flattened }.any { layer ->
+            when (val c = layer.content) {
+                is LayerContent.Shape -> c.progress != null
+                is LayerContent.Button, is LayerContent.Spacer, is LayerContent.Stack, is LayerContent.Unknown -> false
+                else -> true
+            }
+        }
+        if (live.isEmpty() || shows) return null
+        return "layers: nothing the wiring list names is drawn (" + live.take(6).joinToString(", ") { it.element } + "). Return every layer of the widget, not only its card"
     }
 
     /** `specVersion` (or `schemaVersion`) of a reply; 1 without one (ADR-029). */

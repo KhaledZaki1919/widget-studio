@@ -2,7 +2,11 @@ package com.khaled.widgetstudio
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.khaled.widgetstudio.ai.AIValidationError
+import com.khaled.widgetstudio.ai.AIWidgetParser
 import com.khaled.widgetstudio.ai.BulkImport
+import com.khaled.widgetstudio.ai.GenerationMode
+import com.khaled.widgetstudio.ai.GenerationOptions
 import com.khaled.widgetstudio.design.AutoWire
 import com.khaled.widgetstudio.design.DesignRules
 import com.khaled.widgetstudio.design.DesignSharing
@@ -20,6 +24,7 @@ import com.khaled.widgetstudio.spec.RefreshMode
 import com.khaled.widgetstudio.spec.RenderContext
 import com.khaled.widgetstudio.spec.WidgetSpec
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -72,6 +77,7 @@ class LiveWidgetsTest {
             // The number itself: the 7 in "76%" is not 7%.
             if (texts.none { "$percent" in it.split(Regex("[^0-9.]+")) }) problems += "$percent% isn't shown: $texts"
             if (state != BatteryReading.State.CHARGING && texts.any { it in signs }) problems += "says charging while ${state.id}"
+            for (flag in texts.filter { it == "1" || it == "0" || it == state.id }) problems += "shows \"$flag\" to a person"
             icons += texts.filter { it.startsWith("battery.") }.toSet()
         }
         if (icons.any { it.isNotEmpty() } && icons.toSet().size == 1) problems += "the battery icon never changes"
@@ -94,6 +100,25 @@ class LiveWidgetsTest {
         val designs = imported()
         for (design in designs.take(2)) for (layout in design.spec.allLayouts) assertEquals("${design.name} ${layout.family}", 1, buttons(layout))
         assertEquals(0, buttons(designs[2].spec))
+    }
+
+    private fun reply(name: String) = File("../../ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/Refresh/replies/$name.json").readText()
+
+    /** A real answer to Arabic words; its charging sign was the value itself, "1". */
+    @Test fun aRealAnswerToArabicWords() {
+        val spec = AIWidgetParser.parseWidget(reply("live-charging-ar-2"), GenerationOptions(mode = GenerationMode.DESCRIBE, size = "small"), "t").spec
+        for (language in listOf("en", "ar")) assertEquals(language, emptyList<String>(), problems(spec, language))
+        assertEquals(1, spec.layers.count { (it.content as? LayerContent.Button)?.action == "widget.refresh" })
+    }
+
+    /** A list that names four things and one empty panel is asked for again, never an empty widget. */
+    @Test fun anAnswerThatDrawsNothingIsAskedForAgain() {
+        for (enforceLayout in listOf(true, false)) {
+            val error = assertThrows(AIValidationError::class.java) {
+                AIWidgetParser.parseWidget(reply("live-battery-en-1"), GenerationOptions(mode = GenerationMode.DESCRIBE, size = "medium"), "t", enforceLayout = enforceLayout)
+            }
+            assertTrue(error.toString(), "nothing the wiring list names is drawn" in error.toString())
+        }
     }
 
     @Test fun sharingKeepsWhatIsLive() {

@@ -282,7 +282,9 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
     fun render(template: String): String = Bindings.tokenize(template).joinToString("") { token ->
         when (token) {
             is Bindings.Token.Literal -> token.text
-            is Bindings.Token.Binding -> value(token.name)?.let(::display) ?: MISSING
+            is Bindings.Token.Binding -> value(token.name)?.let { value ->
+                if (token.name == "battery.state") BatteryReading.words(display(value), context.language) else display(value)
+            } ?: MISSING
         }
     }
 
