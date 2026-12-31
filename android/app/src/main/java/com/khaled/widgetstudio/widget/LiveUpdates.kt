@@ -11,11 +11,14 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import com.khaled.widgetstudio.data.DataRequirements
@@ -39,7 +42,7 @@ object LiveUpdates {
     enum class Source(val prefixes: List<String>) {
         BATTERY(listOf("battery.")), VOLUME(listOf("volume.", "system.silent")), TIME(listOf("time.", "date.", "day.", "week.", "month.", "year.", "timer.", "stopwatch.", "hourly.", "prayer.next", "calendar.next", "tasks.")),
         SCREEN(emptyList()), WIFI(listOf("system.wifi")), BLUETOOTH(listOf("system.bluetooth", "earbuds.")), AIRPLANE(listOf("system.airplane")),
-        DND(listOf("system.dnd", "system.silent")), MEDIA(listOf("media.")), APP(emptyList()), ACTION(emptyList()), WORKER(emptyList());
+        DND(listOf("system.dnd", "system.silent")), POWER_SAVER(listOf("system.lowPower")), NETWORK(listOf("system.wifi", "system.mobileData")), MEDIA(listOf("media.")), APP(emptyList()), ACTION(emptyList()), WORKER(emptyList());
 
         /** Empty prefixes: every widget redraws (the screen came on, the app opened, a refresh ran). */
         fun affects(names: Set<String>): Boolean = prefixes.isEmpty() || names.any { name -> prefixes.any { name.startsWith(it) } }
@@ -51,6 +54,20 @@ object LiveUpdates {
     private var receiver: BroadcastReceiver? = null
     private var owners = 0
     const val MIN_INTERVAL_MS = 1_000L
+
+    /**
+     * As long as Android keeps the app in memory it hears these events for free, so it listens from its start on when a widget is
+     * placed (ADR-068). Nothing is started for it and nothing keeps the app alive; without the app, the minute alarm looks.
+     */
+    fun listenWhileRunning(context: Context) {
+        synchronized(this) {
+            if (listens || !MinuteTicker.hasWidgets(context)) return
+            listens = true
+        }
+        start(context)
+    }
+
+    private var listens = false
 
     /** Starts listening (idempotent; each caller balances it with [stop]). */
     @Synchronized
@@ -65,23 +82,24 @@ object LiveUpdates {
             addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT)
             addAction(WifiManager.WIFI_STATE_CHANGED_ACTION); addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
             addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED); addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
+            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
         }
         val created = object : BroadcastReceiver() {
-            private var lastBattery = -1
-            private var lastCharging: Boolean? = null
             override fun onReceive(context: Context, intent: Intent) {
                 val source = when (intent.action) {
                     Intent.ACTION_BATTERY_CHANGED -> {
-                        // Sent for temperature and voltage too: only a level or charging change counts.
-                        val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
-                        val charging = intent.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0
-                        if (level == lastBattery && charging == lastCharging) return
-                        lastBattery = level; lastCharging = charging
+                        // Sent for temperature and voltage too: only a level or charger change counts.
+                        if (!Ticks.batteryChanged(context)) return
                         Source.BATTERY
                     }
                     Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED -> Source.BATTERY
                     "android.media.VOLUME_CHANGED_ACTION", AudioManager.RINGER_MODE_CHANGED_ACTION -> Source.VOLUME
-                    Intent.ACTION_TIME_TICK, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> Source.TIME
+                    Intent.ACTION_TIME_TICK -> {
+                        CoroutineScope(Dispatchers.Default).launch { Ticks.run(context.applicationContext) }
+                        return
+                    }
+                    Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> Source.TIME
+                    PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> Source.POWER_SAVER
                     Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> Source.SCREEN
                     WifiManager.WIFI_STATE_CHANGED_ACTION -> Source.WIFI
                     BluetoothAdapter.ACTION_STATE_CHANGED -> Source.BLUETOOTH
@@ -94,6 +112,30 @@ object LiveUpdates {
         }
         if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(created, filter, Context.RECEIVER_EXPORTED) else app.registerReceiver(created, filter)
         receiver = created
+        watchNetwork(app)
+    }
+
+    private var network: ConnectivityManager.NetworkCallback? = null
+
+    /** Back online, what is old is fetched again; on and off redraw the widgets that show it. */
+    private fun watchNetwork(context: Context) {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            // Android starts by telling about the network there is.
+            private var knows = false
+            override fun onAvailable(network: Network) {
+                if (knows) {
+                    changed(context, Source.NETWORK)
+                    CoroutineScope(Dispatchers.Default).launch { Widgets.refreshPlaced(context) }
+                }
+                knows = true
+            }
+            override fun onLost(network: Network) {
+                knows = true
+                changed(context, Source.NETWORK)
+            }
+        }
+        if (runCatching { manager.registerDefaultNetworkCallback(callback) }.isSuccess) network = callback
     }
 
     @Synchronized
@@ -102,6 +144,8 @@ object LiveUpdates {
         if (owners > 0) return
         receiver?.let { runCatching { context.applicationContext.unregisterReceiver(it) } }
         receiver = null
+        network?.let { runCatching { context.applicationContext.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(it) } }
+        network = null
     }
 
     val isListening: Boolean get() = receiver != null
@@ -116,7 +160,7 @@ object LiveUpdates {
         }
     }
 
-    private fun schedule(context: Context, appWidgetId: Int) {
+    fun schedule(context: Context, appWidgetId: Int) {
         synchronized(this) {
             if (!pending.add(appWidgetId)) return
         }

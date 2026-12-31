@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -28,6 +30,7 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.khaled.widgetstudio.spec.BatteryReading
 import com.khaled.widgetstudio.spec.BindingResolver.Value
 import com.khaled.widgetstudio.spec.MediaPlayback
 import com.khaled.widgetstudio.widget.Widgets
@@ -45,7 +48,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 object DeviceState {
     /** Filled here; the rest come from `LiveRepository` or the resolver. */
     val provided = setOf(
-        "battery.charging", "battery.symbol", "volume.level", "volume.ring", "volume.muted", "volume.symbol", "brightness.level",
+        "battery.charging", "battery.symbol", "battery.state", "battery.plugged", "battery.lastUpdated", "battery.isStale", "battery.isExact",
+        // `Measurements`, for each widget (ADR-068).
+        "data.lastUpdated", "data.isStale", "data.status",
+        "volume.level", "volume.ring", "volume.muted", "volume.symbol", "brightness.level",
         "system.wifi", "system.bluetooth", "system.airplane", "system.mobileData", "system.darkMode", "system.lowPower", "system.silent",
         "system.rotationLock", "system.dnd", "system.torch", "compass.heading", "compass.north",
         "calendar.next.title", "calendar.next.time", "calendar.next.location", "calendar.count", "calendar.1.title", "calendar.1.time",
@@ -63,14 +69,7 @@ object DeviceState {
     private fun bool(value: Boolean) = Value.Text(if (value) "1" else "0")
     private fun share(value: Double) = Value.Number(value, Math.round(value.coerceIn(0.0, 1.0) * 100).toString())
 
-    fun batterySymbol(level: Double) = when {
-        // The same steps as iOS (DeviceFormat.batterySymbol): the nearest drawing, so 51% is half full.
-        level < 0.125 -> "battery.0"
-        level < 0.375 -> "battery.25"
-        level < 0.625 -> "battery.50"
-        level < 0.875 -> "battery.75"
-        else -> "battery.100"
-    }
+    fun batterySymbol(level: Double) = BatteryReading.symbol(level)
 
     fun volumeSymbol(level: Double) = when {
         level < 0.01 -> "speaker.slash.fill"
@@ -78,24 +77,51 @@ object DeviceState {
         else -> "speaker.wave.3.fill"
     }
 
-    /** Only values Android gives without asking; calendar and media need their own permission. */
-    fun read(context: Context, now: Instant, language: String): Map<String, Value> {
+    /**
+     * The battery as the status bar has it (ADR-068): the sticky broadcast, where level and charger belong together. The
+     * battery service's own `isCharging` waits before it says so after plugging in, which kept the bolt away or on too long.
+     */
+    fun battery(context: Context, now: Instant = Instant.now()): BatteryReading? {
+        val intent = runCatching { context.applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) }.getOrNull()
+        if (intent != null) battery(intent, now)?.let { return it }
+        val percent = context.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: return null
+        return BatteryReading.of(percent, 100, -1, -1, now)
+    }
+
+    fun battery(intent: Intent, now: Instant = Instant.now()): BatteryReading? = BatteryReading.of(
+        intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1),
+        intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1), intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1), now,
+    )
+
+    /**
+     * Only values Android gives without asking; calendar and media need their own permission. `groups`: the catalog groups the
+     * widget reads (null: all), so a tap on a counter doesn't query the calendar.
+     */
+    fun read(context: Context, now: Instant, language: String, groups: Set<String>? = null): Map<String, Value> {
         val live = mutableMapOf<String, Value>()
+        fun wants(vararg names: String) = groups == null || names.any { it in groups }
+        if (wants("audio", "system")) {
+            context.getSystemService(AudioManager::class.java)?.let { audio ->
+                val media = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toDouble() / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                live["volume.level"] = share(media)
+                live["volume.muted"] = bool(media < 0.01 || audio.isStreamMute(AudioManager.STREAM_MUSIC))
+                live["volume.symbol"] = Value.Text(volumeSymbol(media))
+                live["volume.ring"] = share(audio.getStreamVolume(AudioManager.STREAM_RING).toDouble() / audio.getStreamMaxVolume(AudioManager.STREAM_RING).coerceAtLeast(1))
+                live["system.silent"] = bool(audio.ringerMode != AudioManager.RINGER_MODE_NORMAL)
+            }
+            runCatching { live["brightness.level"] = share(Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS) / 255.0) }
+        }
+        if (wants("system")) system(context, live)
+        if (wants("calendar")) live += calendar(context, now)
+        if (wants("tasks", "reminders")) live += TaskStore.get(context).values(now, ZoneId.systemDefault(), language)
+        if (wants("media")) live += MediaHub.values(context, language)
+        if (wants("usage")) live += Extras.usage(context, now)
+        if (wants("market")) live += Markets.values(context, now) + Feeds.values(context, now)
+        return live
+    }
+
+    private fun system(context: Context, live: MutableMap<String, Value>) {
         val resolver = context.contentResolver
-        context.getSystemService(BatteryManager::class.java)?.let { battery ->
-            live["battery.charging"] = bool(battery.isCharging)
-            val percent = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-            if (percent in 0..100) live["battery.symbol"] = Value.Text(batterySymbol(percent / 100.0))
-        }
-        context.getSystemService(AudioManager::class.java)?.let { audio ->
-            val media = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toDouble() / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-            live["volume.level"] = share(media)
-            live["volume.muted"] = bool(media < 0.01 || audio.isStreamMute(AudioManager.STREAM_MUSIC))
-            live["volume.symbol"] = Value.Text(volumeSymbol(media))
-            live["volume.ring"] = share(audio.getStreamVolume(AudioManager.STREAM_RING).toDouble() / audio.getStreamMaxVolume(AudioManager.STREAM_RING).coerceAtLeast(1))
-            live["system.silent"] = bool(audio.ringerMode != AudioManager.RINGER_MODE_NORMAL)
-        }
-        runCatching { live["brightness.level"] = share(Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS) / 255.0) }
         context.applicationContext.getSystemService(WifiManager::class.java)?.let { live["system.wifi"] = bool(it.isWifiEnabled) }
         live["system.bluetooth"] = bool(Settings.Global.getInt(resolver, Settings.Global.BLUETOOTH_ON, 0) != 0)
         live["system.airplane"] = bool(Settings.Global.getInt(resolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0)
@@ -111,11 +137,6 @@ object DeviceState {
             live["compass.heading"] = Value.Number(heading, Math.round(heading).toString())
             live["compass.north"] = Value.Number(360 - heading, Math.round(360 - heading).toString())
         }
-        live += calendar(context, now)
-        live += TaskStore.get(context).values(now, ZoneId.systemDefault(), language)
-        live += MediaHub.values(context, language)
-        live += Extras.read(context, now)
-        return live
     }
 
     private fun calendar(context: Context, now: Instant): Map<String, Value> {

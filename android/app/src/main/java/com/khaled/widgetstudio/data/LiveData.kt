@@ -8,7 +8,8 @@ import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
-import android.os.BatteryManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.health.connect.client.HealthConnectClient
@@ -30,18 +31,26 @@ import com.batoulapps.adhan.PrayerTimes
 import com.batoulapps.adhan.Qibla
 import com.batoulapps.adhan.data.DateComponents
 import com.khaled.widgetstudio.design.ClockFormat
+import com.khaled.widgetstudio.spec.BatteryReading
 import com.khaled.widgetstudio.spec.Bindings
 import com.khaled.widgetstudio.spec.BindingResolver
 import com.khaled.widgetstudio.spec.DataSnapshot
 import com.khaled.widgetstudio.spec.LText
 import com.khaled.widgetstudio.spec.LayerContent
+import com.khaled.widgetstudio.spec.Measurements
 import com.khaled.widgetstudio.spec.MonthGrid
+import com.khaled.widgetstudio.spec.RefreshOutcome
+import com.khaled.widgetstudio.spec.SourcePolicy
+import com.khaled.widgetstudio.spec.StateStore
 import com.khaled.widgetstudio.spec.StateTap
 import com.khaled.widgetstudio.spec.TimerValues
+import com.khaled.widgetstudio.spec.WidgetReads
 import com.khaled.widgetstudio.spec.WidgetSpec
 import com.khaled.widgetstudio.spec.WidgetStates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
@@ -165,53 +174,70 @@ class LiveRepository(private val context: Context) {
             }).apply()
         }
 
-    var counter: CounterState
-        get() = prefs.getString("counter", null)?.let { raw ->
+    /** Small and written with every tap, so apart from the weather and the health data, which would be written along each time. */
+    private val activity: SharedPreferences = context.getSharedPreferences("activity", Context.MODE_PRIVATE).also { small ->
+        // Counted before ADR-068: moved once.
+        if (!small.contains("moved")) synchronized(activityLock) {
+            val edit = small.edit().putBoolean("moved", true)
+            prefs.getString("counter", null)?.let { edit.putString("counter", it) }
+            prefs.getString("timer", null)?.let { edit.putString("timer", it) }
+            edit.putLong("stopwatch", prefs.getLong("stopwatch", 0L)).commit()
+        }
+    }
+
+    val counter: CounterState
+        get() = activity.getString("counter", null)?.let { raw ->
             runCatching {
                 val o = JSONObject(raw)
                 val counts = o.getJSONObject("counts").let { c -> c.keys().asSequence().associateWith { c.getInt(it) } }
                 CounterState(counts, o.getInt("index"))
             }.getOrNull()
         } ?: CounterState()
-        set(value) {
-            prefs.edit().putString("counter", JSONObject().put("counts", JSONObject(value.counts)).put("index", value.index).toString()).apply()
-        }
 
     /** When the stopwatch started (epoch ms), or null when stopped. */
-    var stopwatchStart: Long?
-        get() = prefs.getLong("stopwatch", 0L).takeIf { it > 0 }
-        set(value) = prefs.edit().putLong("stopwatch", value ?: 0L).apply()
+    val stopwatchStart: Long? get() = activity.getLong("stopwatch", 0L).takeIf { it > 0 }
 
-    var timer: TimerState
-        get() = prefs.getString("timer", null)?.let { raw ->
+    val timer: TimerState
+        get() = activity.getString("timer", null)?.let { raw ->
             runCatching { JSONObject(raw).let { TimerState(it.getLong("end"), it.getDouble("left"), it.getDouble("total")) } }.getOrNull()
         } ?: TimerState()
-        set(value) {
-            prefs.edit().putString("timer", JSONObject().put("end", value.endMillis).put("left", value.left).put("total", value.total).toString()).apply()
-        }
-
-    /** ADR-058: the widgets' own variables. */
-    var states: WidgetStates
-        get() = WidgetStates.parse(prefs.getString("widget-state", null))
-        set(value) = prefs.edit().putString("widget-state", value.toJson()).apply()
 
     /**
-     * One tap; taps from two widgets never lose each other's change. Values this version can't read are set aside
-     * before the first write (`widget-state-unreadable`), never overwritten.
+     * One change of a counter, the stopwatch or the timer (ADR-068). Read, changed and on disk as one step: two fast taps used to
+     * read the same number, and one of them was lost. True when something changed.
      */
-    fun runState(tap: StateTap) = synchronized(stateLock) {
-        val saved = prefs.getString("widget-state", null)
-        if (WidgetStates.parseOrNull(saved) == null && !prefs.contains("widget-state-unreadable")) prefs.edit().putString("widget-state-unreadable", saved).apply()
-        // Written before the tap is over: a process killed right after it loses nothing.
-        prefs.edit().putString("widget-state", states.run(tap).toJson()).commit()
+    fun changeCounter(change: (CounterState) -> CounterState): Boolean = synchronized(activityLock) {
+        val before = counter
+        val after = change(before)
+        if (after != before) save("counter", JSONObject().put("counts", JSONObject(after.counts)).put("index", after.index).toString())
+        after != before
     }
 
-    /** The records of a removed widget that counted on its own; values this version can't read stay as they are. */
-    fun forgetStates(prefix: String) = synchronized(stateLock) {
-        val saved = WidgetStates.parseOrNull(prefs.getString("widget-state", null)) ?: return@synchronized
-        val kept = saved.forgetting(prefix)
-        if (kept != saved) prefs.edit().putString("widget-state", kept.toJson()).apply()
+    fun toggleStopwatch(now: Long = System.currentTimeMillis()): Boolean = synchronized(activityLock) {
+        activity.edit().putLong("stopwatch", if (stopwatchStart == null) now else 0L).commit()
     }
+
+    fun changeTimer(change: (TimerState) -> TimerState): Boolean = synchronized(activityLock) {
+        val before = timer
+        val after = change(before)
+        if (after != before) save("timer", JSONObject().put("end", after.endMillis).put("left", after.left).put("total", after.total).toString())
+        after != before
+    }
+
+    // Written before the tap is over: a process killed right after it loses nothing.
+    private fun save(key: String, value: String) = activity.edit().putString(key, value).commit()
+
+    /** ADR-058, ADR-068: the widgets' own variables, one file for each record. */
+    val stateStore = StateStore(java.io.File(context.filesDir, "states")) { prefs.getString("widget-state", null) }
+
+    /** Every record: lists and previews in the app. */
+    val states: WidgetStates get() = stateStore.load()
+
+    /** One tap; taps from two widgets, the app and Quick Settings never lose each other's change. */
+    fun runState(tap: StateTap): StateStore.Result = stateStore.run(tap)
+
+    /** The records of a removed widget that counted on its own. */
+    fun forgetStates(prefix: String) = stateStore.forget(prefix)
 
     private var weatherJson: String?
         get() = prefs.getString("weather", null)
@@ -227,16 +253,22 @@ class LiveRepository(private val context: Context) {
 
     // MARK: Snapshots
 
-    /** Only real values; missing parts stay null (widgets). */
-    fun snapshot(now: Instant = Instant.now(), language: String = "ar"): DataSnapshot {
+    /**
+     * Only real values; missing parts stay null (widgets). `reads`: what the widget shows (null: everything, for the app), so
+     * redrawing a counter doesn't work out prayer times or open the calendar (ADR-068).
+     */
+    fun snapshot(now: Instant = Instant.now(), language: String = "ar", reads: WidgetReads? = null): DataSnapshot {
         val zone = ZoneId.systemDefault()
-        val location = location
-        val prayer = location?.let { prayerDay(it, now.atZone(zone).toLocalDate(), zone) }
+        fun wants(vararg groups: String) = reads == null || groups.any { it in reads.groups }
+        val location = if (wants("location", "prayer", "weather")) location else null
+        val prayer = location?.takeIf { wants("prayer") }?.let { prayerDay(it, now.atZone(zone).toLocalDate(), zone) }
         val counter = counter
         val list = settings.dhikrs
-        val health = healthJson?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val health = if (wants("health")) healthJson?.let { runCatching { JSONObject(it) }.getOrNull() } else null
+        val battery = if (wants("device")) DeviceState.battery(context, now) else null
+        val weather = if (wants("weather")) weather() else null
         return DataSnapshot(
-            weather = weather(),
+            weather = weather,
             stepsToday = health?.let { steps(it, now, zone)[now.atZone(zone).toLocalDate()] ?: 0.0 },
             stepsStreak = health?.let { streak(steps(it, now, zone), now, zone).toDouble() },
             stepsMonth = health?.let { h -> val s = steps(h, now, zone); s.filterKeys { it.month == now.atZone(zone).month && it.year == now.atZone(zone).year }.values.sum() },
@@ -251,14 +283,39 @@ class LiveRepository(private val context: Context) {
             latitude = location?.latitude,
             longitude = location?.longitude,
             altitude = location?.altitude,
-            batteryLevel = battery(),
+            batteryLevel = battery?.level,
             place = location?.city?.let { LText.Plain(it) },
-            media = MediaHub.playback(context, now),
+            media = if (wants("media")) MediaHub.playback(context, now) else null,
             timer = timer,
-            live = DeviceState.read(context, now, language) + weatherExtras(now, zone) + healthExtras(health, now, zone),
-            states = states,
+            // Level, icon, charger and age come from one reading, so they can't disagree.
+            live = DeviceState.read(context, now, language, reads?.groups) + (battery?.live(now) ?: emptyMap()) + (if (weather != null) weatherExtras(now, zone) else emptyMap()) +
+                healthExtras(health, now, zone) + measured(reads?.groups, battery, health, weather != null, now).live(now, language),
+            states = if (reads == null) states else stateStore.load(listOf(reads.scope)),
         )
     }
+
+    /** When the values of `groups` were measured (ADR-068). */
+    private fun measured(groups: Set<String>?, battery: BatteryReading?, health: JSONObject?, hasWeather: Boolean, now: Instant): Measurements {
+        val dates = mutableMapOf<String, Instant>()
+        fun wants(group: String) = groups != null && group in groups
+        if (wants("device")) battery?.let { dates["device"] = it.measured }
+        if (wants("weather") && hasWeather) weatherFetched?.let { dates["weather"] = it }
+        if (wants("health")) health?.optLong("fetched")?.takeIf { it > 0 }?.let { dates["health"] = Instant.ofEpochMilli(it) }
+        if (wants("location")) location?.let { dates["location"] = Instant.ofEpochMilli(it.time) }
+        if (wants("market")) {
+            val quotes = Downloads.oldest(context.getSharedPreferences("markets", Context.MODE_PRIVATE), Markets.tickers(context), now.toEpochMilli())
+            val feeds = Downloads.oldest(context.getSharedPreferences("feeds", Context.MODE_PRIVATE), Feeds.urls(context), now.toEpochMilli())
+            listOfNotNull(quotes, feeds).minOrNull()?.let { dates["market"] = Instant.ofEpochMilli(it) }
+        }
+        for (group in listOf("calendar", "reminders", "tasks", "media", "audio", "system", "usage")) if (wants(group)) dates[group] = now
+        return Measurements(dates, lastRefresh?.takeIf { now.toEpochMilli() - it.first in 0 until 60_000 }?.second)
+    }
+
+    /** The user's last refresh and what it brought; said for a minute. */
+    @Volatile private var lastRefresh: Pair<Long, RefreshOutcome>? = null
+
+    private val weatherFetched: Instant?
+        get() = weatherJson?.let { runCatching { JSONObject(it) }.getOrNull() }?.optLong("fetched")?.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it) }
 
     /** Humidity, wind, felt temperature, sunrise and sunset as catalog bindings (ADR-027). */
     private fun weatherExtras(now: Instant, zone: ZoneId): Map<String, BindingResolver.Value> {
@@ -323,14 +380,59 @@ class LiveRepository(private val context: Context) {
 
     // MARK: Refresh
 
-    /** Location, weather and health, each best effort; returns when done. */
-    suspend fun refresh() = withContext(Dispatchers.IO) {
-        refreshLocation()
-        // ADR-064: after the permission is taken away, the place stays on the phone (prayer times are worked out here) and is never sent.
-        if (hasLocationPermission()) location?.let { runCatching { fetchWeather(it) } }
-        runCatching { refreshHealth() }
-        runCatching { Markets.refresh(context) }
-        runCatching { Feeds.refresh(context) }
+    /**
+     * Location, weather, health, prices and custom data, each best effort (ADR-068). `groups`: only what the placed widgets
+     * read; null: everything, for the app. `asked`: the user pressed refresh, so fresh values are asked for again too, though
+     * never the same address twice within a minute (weather: ten). Returns what became of it.
+     */
+    suspend fun refresh(groups: Set<String>? = null, asked: Boolean = false): RefreshOutcome = withContext(Dispatchers.IO) {
+        val wanted = groups?.let { SourcePolicy.withNeeds(it) }
+        fun wants(group: String) = wanted == null || group in wanted
+        var problem: RefreshOutcome? = null
+        refreshing.withLock {
+            if (wants("location")) {
+                refreshLocation()
+                if (!hasLocationPermission()) problem = RefreshOutcome.PERMISSION else if (location == null) problem = RefreshOutcome.UNAVAILABLE
+            }
+            // ADR-064: after the permission is taken away, the place stays on the phone (prayer times are worked out here) and is never sent.
+            if (wants("weather") && hasLocationPermission()) location?.let { if (!refreshWeather(it, asked)) problem = RefreshOutcome.UNAVAILABLE }
+            if (wants("health")) {
+                val done = runCatching { refreshHealth() }.isSuccess
+                if (healthIssue == "permission") problem = RefreshOutcome.PERMISSION else if (!done || healthIssue != null) problem = RefreshOutcome.UNAVAILABLE
+            }
+        }
+        if (wants("market")) {
+            val quotes = runCatching { Markets.refresh(context, asked) }.getOrDefault(false)
+            val feeds = runCatching { Feeds.refresh(context, asked) }.getOrDefault(false)
+            if (!quotes || !feeds) problem = RefreshOutcome.UNAVAILABLE
+        }
+        val usesNetwork = wants("weather") || wants("market")
+        val outcome = if (problem != null && usesNetwork && !isOnline()) RefreshOutcome.OFFLINE else problem ?: RefreshOutcome.UPDATED
+        if (asked) lastRefresh = System.currentTimeMillis() to outcome
+        outcome
+    }
+
+    /** One at a time: a worker and the app asking together would fetch the same things twice. */
+    private val refreshing = Mutex()
+
+    private fun refreshWeather(at: StoredLocation, asked: Boolean): Boolean {
+        val now = System.currentTimeMillis()
+        val stored = weatherJson?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val age = stored?.let { now - it.optLong("fetched") }
+        // The unit is part of the answer: a changed one is fetched at once.
+        val fits = stored?.optString("unit") == (if (settings.fahrenheit) "fahrenheit" else "celsius")
+        val fresh = if (asked) 600_000L else SourcePolicy.fresh("weather", 3_300) * 1000L
+        if (fits && age != null && age in 0 until fresh) return true
+        if (!asked && fits && Downloads.isPaused(context, "weather", now)) return false
+        val done = runCatching { fetchWeather(at) }.getOrDefault(false)
+        Downloads.finished(context, "weather", done, now)
+        return done
+    }
+
+    fun isOnline(): Boolean {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return true
+        val network = manager.activeNetwork ?: return false
+        return manager.getNetworkCapabilities(network)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ?: false
     }
 
     fun hasLocationPermission() =
@@ -362,7 +464,8 @@ class LiveRepository(private val context: Context) {
 
     // MARK: Weather (Open-Meteo, no key; coordinates rounded to two decimals ≈ 1 km)
 
-    fun fetchWeather(at: StoredLocation) {
+    /** True when a new forecast was stored. */
+    private fun fetchWeather(at: StoredLocation): Boolean {
         val unit = if (settings.fahrenheit) "fahrenheit" else "celsius"
         val url = URL(
             "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f".format(Locale.US, at.latitude, at.longitude) +
@@ -375,11 +478,12 @@ class LiveRepository(private val context: Context) {
             readTimeout = 15_000
         }
         try {
-            if (connection.responseCode !in 200..299) return
+            if (connection.responseCode !in 200..299) return false
             val body = connection.inputStream.bufferedReader().readText()
             JSONObject(body).getJSONObject("current")
             val aqi = runCatching { Extras.airQuality(at.latitude, at.longitude) }.getOrNull()
-            weatherJson = JSONObject().put("body", JSONObject(body)).put("city", at.city ?: "").put("fetched", System.currentTimeMillis()).put("aqi", aqi ?: Double.NaN).toString()
+            weatherJson = JSONObject().put("body", JSONObject(body)).put("city", at.city ?: "").put("fetched", System.currentTimeMillis()).put("aqi", aqi ?: Double.NaN).put("unit", unit).toString()
+            return true
         } finally {
             connection.disconnect()
         }
@@ -530,19 +634,11 @@ class LiveRepository(private val context: Context) {
         return (1..7).map { day -> if (day > weekday) 0.0 else minOf((sleep[today.plusDays((day - weekday).toLong())] ?: 0.0) / (9 * 60), 1.0) }
     }
 
-    // MARK: Battery
-
-    fun battery(): Double? {
-        val manager = context.getSystemService(BatteryManager::class.java) ?: return null
-        val percent = manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        return if (percent in 0..100) percent / 100.0 else null
-    }
-
     companion object {
         /** How old the weather may be and still be shown, as on iPhone. */
-        const val USABLE_WEATHER_MS = 6 * 3_600_000L
+        val USABLE_WEATHER_MS: Long get() = SourcePolicy.keep("weather", 21_600) * 1000L
 
-        private val stateLock = Any()
+        private val activityLock = Any()
         val prayerNames = listOf(
             "fajr" to LText.Localized("Fajr", "الفجر"), "dhuhr" to LText.Localized("Dhuhr", "الظهر"), "asr" to LText.Localized("Asr", "العصر"),
             "maghrib" to LText.Localized("Maghrib", "المغرب"), "isha" to LText.Localized("Isha", "العشاء"),
@@ -606,12 +702,10 @@ object DataRequirements {
     }
 }
 
-/** Every 30 minutes: location, weather and health, then every widget is redrawn. */
+/** Every 15 minutes: what the placed widgets read, and nothing when none is placed; then those widgets are redrawn (ADR-068). */
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        com.khaled.widgetstudio.widget.WidgetEnvironment.live(applicationContext).refresh()
-        com.khaled.widgetstudio.widget.UpdateLatency.changed(applicationContext, com.khaled.widgetstudio.widget.LiveUpdates.Source.WORKER)
-        com.khaled.widgetstudio.widget.Widgets.updateAll(applicationContext)
+        com.khaled.widgetstudio.widget.Widgets.refreshPlaced(applicationContext)
         return Result.success()
     }
 

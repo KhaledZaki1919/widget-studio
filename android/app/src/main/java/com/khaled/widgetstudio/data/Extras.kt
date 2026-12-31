@@ -151,14 +151,12 @@ object Extras {
 
     // MARK: Device values
 
-    fun read(context: Context, now: Instant): Map<String, Value> {
+    fun usage(context: Context, now: Instant): Map<String, Value> {
         val live = mutableMapOf<String, Value>()
         screenTime(context, now)?.let { minutes ->
             live["screenTime.today"] = Value.Text(if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m")
         }
         earbuds(context)?.let { live["earbuds.level"] = Value.Number(it, (it * 100).roundToInt().toString()) }
-        live += Markets.values(context)
-        live += Feeds.values(context)
         return live
     }
 
@@ -245,27 +243,25 @@ object Markets {
         }
     }.toSet()
 
-    fun refresh(context: Context) {
+    /** True when nothing is missing or old afterwards. */
+    suspend fun refresh(context: Context, asked: Boolean = false): Boolean {
         val prefs = context.getSharedPreferences("markets", Context.MODE_PRIVATE)
-        for (ticker in tickers(context)) {
-            val body = runCatching { Extras.get("https://query1.finance.yahoo.com/v8/finance/chart/${Extras.encode(symbol(ticker))}?range=1mo&interval=1d") }.getOrNull() ?: continue
-            val result = runCatching { JSONObject(body).getJSONObject("chart").getJSONArray("result").getJSONObject(0) }.getOrNull() ?: continue
+        return Downloads.refresh(context, prefs, tickers(context), asked) { ticker ->
+            val body = Extras.get("https://query1.finance.yahoo.com/v8/finance/chart/${Extras.encode(symbol(ticker))}?range=1mo&interval=1d")
+            val result = JSONObject(body).getJSONObject("chart").getJSONArray("result").getJSONObject(0)
             val meta = result.getJSONObject("meta")
             val closes = result.optJSONObject("indicators")?.optJSONArray("quote")?.optJSONObject(0)?.optJSONArray("close")
             val series = closes?.let { list -> (0 until list.length()).mapNotNull { i -> list.optDouble(i, Double.NaN).takeIf { !it.isNaN() } } } ?: emptyList()
             val price = meta.optDouble("regularMarketPrice", series.lastOrNull() ?: Double.NaN)
             val previous = meta.optDouble("chartPreviousClose", Double.NaN).let { if (series.size >= 2) series[series.size - 2] else it }
-            if (price.isNaN()) continue
-            prefs.edit().putString(ticker, JSONObject().put("price", price).put("previous", previous).put("series", JSONArray(series)).put("fetched", System.currentTimeMillis()).toString()).apply()
+            if (price.isNaN()) null else JSONObject().put("price", price).put("previous", previous).put("series", JSONArray(series))
         }
     }
 
     /** `stock.<ticker>.<part>` for every cached ticker. */
-    fun values(context: Context): Map<String, Value> {
-        val prefs = context.getSharedPreferences("markets", Context.MODE_PRIVATE)
+    fun values(context: Context, now: Instant = Instant.now()): Map<String, Value> {
         val live = mutableMapOf<String, Value>()
-        for ((ticker, raw) in prefs.all) {
-            val o = runCatching { JSONObject(raw as String) }.getOrNull() ?: continue
+        for ((ticker, o) in Downloads.stored(context.getSharedPreferences("markets", Context.MODE_PRIVATE), now.toEpochMilli())) {
             val price = o.optDouble("price", Double.NaN).takeIf { !it.isNaN() } ?: continue
             live["stock.$ticker.price"] = Value.Number(price, "%.2f".format(Locale.US, price))
             o.optDouble("previous", Double.NaN).takeIf { !it.isNaN() && it != 0.0 }?.let { previous ->

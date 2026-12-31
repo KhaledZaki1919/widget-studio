@@ -90,9 +90,10 @@ object WeatherKind {
 }
 
 object Capabilities {
-    private class Catalog(val bindings: List<Capability>, val actions: List<Capability>, val groups: List<Named>, val permissions: List<Named>, val stateSets: List<StateSet>)
+    private class Catalog(val bindings: List<Capability>, val actions: List<Capability>, val groups: List<Named>, val permissions: List<Named>, val stateSets: List<StateSet>,
+        val policies: Map<String, SourcePolicy>)
 
-    @Volatile private var catalog = Catalog(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+    @Volatile private var catalog = Catalog(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyMap())
 
     val bindings: List<Capability> get() = catalog.bindings
     val actions: List<Capability> get() = catalog.actions
@@ -101,6 +102,9 @@ object Capabilities {
 
     /** Built-in state sets (ADR-028): the AI, the post-pass and the editor reuse them. */
     val stateSets: List<StateSet> get() = catalog.stateSets
+
+    /** How each group stays current (ADR-068). */
+    val policies: Map<String, SourcePolicy> get() = catalog.policies
 
     fun stateSet(id: String): StateSet? = catalog.stateSets.firstOrNull { it.id == id }
 
@@ -124,7 +128,14 @@ object Capabilities {
                 o.str("value"), o.str("topic"), o.list("needs"), o.list("keywords"), o.list("glyphs"), o["variants"].toString(),
             )
         } ?: emptyList()
-        catalog = Catalog(capabilities("bindings"), capabilities("actions"), named("groups"), named("permissions"), sets)
+        val policies = (root["groups"] as? JsonArray)?.mapNotNull { item ->
+            val group = item.jsonObject
+            val o = group["refresh"] as? JsonObject ?: return@mapNotNull null
+            fun seconds(key: String) = o[key]?.jsonPrimitive?.content?.toDoubleOrNull()?.toLong()
+            (group.str("id") ?: "") to SourcePolicy(o.str("strategy") ?: "", seconds("fresh") ?: 0, seconds("stale"), seconds("keep"),
+                o["network"]?.jsonPrimitive?.content == "true", o.list("needs"), o.list("android"))
+        }?.toMap() ?: emptyMap()
+        catalog = Catalog(capabilities("bindings"), capabilities("actions"), named("groups"), named("permissions"), sets, policies)
     }
 
     private fun capability(o: JsonObject) = Capability(

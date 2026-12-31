@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.provider.Settings
 import android.widget.Toast
@@ -27,6 +28,7 @@ import com.khaled.widgetstudio.spec.Capabilities
 import com.khaled.widgetstudio.spec.Capability
 import com.khaled.widgetstudio.spec.StateTap
 import com.khaled.widgetstudio.ui.MainActivity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 /**
@@ -46,7 +48,12 @@ object ActionRouter {
         "brightness.up", "brightness.down", "system.toggle.torch", "system.toggle.silent", "system.toggle.rotation", "system.toggle.dnd", "task.toggle",
         // ADR-058
         "state.run",
+        // ADR-068
+        "widget.refresh",
     )
+
+    /** The phone reports these a moment later: the redraw waits for it. What we keep ourselves is on disk already. */
+    private val slow = listOf("volume.", "brightness.", "system.")
 
     /** Start an activity ([activity]). */
     val opens = setOf(
@@ -162,40 +169,63 @@ object ActionRouter {
         Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, (current + delta).coerceIn(5, 255))
     }
 
-    /** Runs an in-place action, logs it and redraws every widget at once; returns what happened. */
+    /** The variables a tap changes; null for everything else. */
+    private fun scope(id: String, arg: String): String? = if (id == "state.run") StateTap.parse(arg)?.scope else null
+
+    /**
+     * Runs an in-place action, redraws the tapped widget and the ones that show the same thing, and writes down what happened
+     * and how long it took (ADR-068). It used to wait 150 ms after every tap and then redraw every placed widget, the tapped
+     * one in no particular order.
+     */
     suspend fun perform(context: Context, id: String, arg: String, widget: Int = 0): String {
+        val start = SystemClock.elapsedRealtime()
+        UpdateLatency.changed(context, LiveUpdates.Source.ACTION)
+        var error: String? = null
         val result = try {
-            run(context, id, arg).also { TapLog.add(context, id, arg, widget, it) }
-        } catch (error: Exception) {
-            TapLog.add(context, id, arg, widget, "failed", error.javaClass.simpleName + ": " + error.message)
+            run(context, id, arg, widget)
+        } catch (problem: CancellationException) {
+            throw problem
+        } catch (problem: Exception) {
+            error = problem.javaClass.simpleName + ": " + problem.message
             "failed"
         }
-        settle()
-        UpdateLatency.changed(context, LiveUpdates.Source.ACTION)
-        Widgets.updateAll(context)
+        val ran = SystemClock.elapsedRealtime() - start
+        if (slow.any { id.startsWith(it) }) settle()
+        Widgets.afterTap(context, widget, id, scope(id, arg))
+        if (id == "state.run") QuickActionTile.refresh(context)
+        if (id == "widget.refresh") Widgets.updateReading(context, (Widgets.reads(context, widget)?.groups ?: emptySet()) - setOf("field", "open", "refresh", "app", "time"))
+        // What a state button carries is the design's own text and commands; the log keeps the command alone.
+        val shown = if (id == "state.run") StateTap.parse(arg)?.run.orEmpty() else if (id == "widget.refresh") "" else arg
+        TapLog.add(context, id, shown, widget, result, error, ran, SystemClock.elapsedRealtime() - start)
         // A player reports its new state a moment after the command.
         if (id.startsWith("media.")) {
             delay(700)
-            Widgets.updateAll(context)
+            Widgets.updateReading(context, setOf("media"))
         }
         return result
     }
 
-    private fun run(context: Context, id: String, arg: String): String {
+    private fun done(changed: Boolean) = if (changed) "done" else "nothing to change"
+
+    private suspend fun run(context: Context, id: String, arg: String, widget: Int): String {
         val live = WidgetEnvironment.live(context)
         return when (id) {
-            "counter.increment" -> { live.counter = live.counter.increment(live.settings.dhikrs); "done" }
-            "counter.reset" -> { live.counter = live.counter.reset(live.settings.dhikrs); "done" }
-            "counter.next" -> { live.counter = live.counter.next(live.settings.dhikrs); "done" }
+            "counter.increment" -> live.settings.dhikrs.let { list ->
+                val target = arg.toIntOrNull() ?: com.khaled.widgetstudio.data.CounterState.TARGET
+                done(live.changeCounter { it.increment(list, target) })
+            }
+            "counter.reset" -> live.settings.dhikrs.let { list -> done(live.changeCounter { it.reset(list) }) }
+            "counter.next" -> live.settings.dhikrs.let { list -> done(live.changeCounter { it.next(list) }) }
             "stopwatch.toggle" -> {
-                live.stopwatchStart = if (live.stopwatchStart == null) System.currentTimeMillis() else null
+                live.toggleStopwatch()
                 MinuteTicker.schedule(context)
                 "done"
             }
-            "timer.toggle" -> { live.timer = live.timer.toggle(arg.toIntOrNull()); "done" }
-            "timer.add" -> { live.timer = live.timer.add(arg.toIntOrNull() ?: 5); "done" }
-            "timer.reset" -> { live.timer = live.timer.reset(); "done" }
-            "state.run" -> StateTap.parse(arg)?.let { live.runState(it); QuickActionTile.refresh(context); "done" } ?: "unreadable tap"
+            "timer.toggle" -> done(live.changeTimer { it.toggle(arg.toIntOrNull()) })
+            "timer.add" -> done(live.changeTimer { it.add(arg.toIntOrNull() ?: 5) })
+            "timer.reset" -> done(live.changeTimer { it.reset() })
+            "state.run" -> StateTap.parse(arg)?.let { done(live.runState(it).changed) } ?: "unreadable tap"
+            "widget.refresh" -> live.refresh(Widgets.reads(context, widget)?.groups ?: emptySet(), asked = true).name.lowercase()
             "task.toggle" -> com.khaled.widgetstudio.data.TaskStore.get(context).toggle(arg)
             "media.playPause", "media.next", "media.previous" -> MediaHub.perform(context, id) ?: "no session: media key sent".also { MediaHub.mediaKey(context, id) }
             "volume.up" -> adjust(context, AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE)

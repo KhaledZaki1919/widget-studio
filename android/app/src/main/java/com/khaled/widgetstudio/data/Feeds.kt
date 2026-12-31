@@ -6,6 +6,7 @@ import com.khaled.widgetstudio.spec.BindingResolver.Value
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
+import java.time.Instant
 
 /**
  * ADR-034: custom data from the links in url fields (FeedData.swift, same cases in the tests):
@@ -26,28 +27,18 @@ object Feeds {
         }
     }.toSet()
 
-    fun refresh(context: Context) {
-        val prefs = context.getSharedPreferences("feeds", Context.MODE_PRIVATE)
-        val now = System.currentTimeMillis()
-        for (url in urls(context)) {
-            val cached = prefs.getString(url, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
-            if (cached != null && now - cached.optLong("fetched") < 15 * 60_000L) continue
+    /** True when nothing is missing or old afterwards. */
+    suspend fun refresh(context: Context, asked: Boolean = false): Boolean =
+        Downloads.refresh(context, context.getSharedPreferences("feeds", Context.MODE_PRIVATE), urls(context), asked) { url ->
             val parts = url.split("#", limit = 2)
-            val body = runCatching { Extras.get(parts[0]) }.getOrNull() ?: continue
-            val feed = parse(body, parts.getOrNull(1)) ?: continue
-            prefs.edit().putString(url, JSONObject().put("value", feed.value).put("titles", JSONArray(feed.titles)).put("fetched", now).toString()).apply()
+            parse(Extras.get(parts[0]), parts.getOrNull(1))?.let { feed -> JSONObject().put("value", feed.value).put("titles", JSONArray(feed.titles)) }
         }
-    }
 
-    fun values(context: Context): Map<String, Value> {
-        val prefs = context.getSharedPreferences("feeds", Context.MODE_PRIVATE)
-        val feeds = prefs.all.mapNotNull { (url, raw) ->
-            val o = runCatching { JSONObject(raw as String) }.getOrNull() ?: return@mapNotNull null
+    fun values(context: Context, now: Instant = Instant.now()): Map<String, Value> =
+        values(Downloads.stored(context.getSharedPreferences("feeds", Context.MODE_PRIVATE), now.toEpochMilli()).mapValues { (_, o) ->
             val titles = o.optJSONArray("titles")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
-            url to Feed(o.optString("value").takeIf { o.has("value") && !o.isNull("value") }, titles)
-        }.toMap()
-        return values(feeds)
-    }
+            Feed(o.optString("value").takeIf { o.has("value") && !o.isNull("value") }, titles)
+        })
 
     fun values(feeds: Map<String, Feed>): Map<String, Value> {
         val live = mutableMapOf<String, Value>()

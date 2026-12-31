@@ -12,6 +12,7 @@ import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.unit.dp
@@ -30,7 +31,6 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -54,13 +54,18 @@ import com.khaled.widgetstudio.render.SpecRenderer
 import com.khaled.widgetstudio.spec.RenderContext
 import com.khaled.widgetstudio.spec.TemplateLibrary
 import com.khaled.widgetstudio.spec.Theme
+import com.khaled.widgetstudio.spec.WidgetReads
 import com.khaled.widgetstudio.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import com.khaled.widgetstudio.spec.BindingNames
 import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /** The app-wide renderer, template library and live data (created once per process). */
 object WidgetEnvironment {
@@ -107,34 +112,93 @@ object Widgets {
     /**
      * Read while composing. A Glance session stays alive for 45 s after each update, and updating a
      * live session only recomposes what reads state; without this a tap (or the minute tick) inside
-     * that window changed the value and left the old picture on screen (ADR-028).
+     * that window changed the value and left the old picture on screen (ADR-028). One for each widget
+     * (ADR-068): one number for all of them redrew every widget of a live session with each tap.
      */
-    internal val revision = mutableIntStateOf(0)
+    private val revisions = ConcurrentHashMap<Int, MutableIntState>()
+    internal fun revision(appWidgetId: Int): MutableIntState = revisions.getOrPut(appWidgetId) { mutableIntStateOf(0) }
 
-    /** Redraws every placed widget at once (after a tap, saving a design, a data refresh). */
-    suspend fun updateAll(context: Context) {
-        Snapshot.withMutableSnapshot { revision.intValue += 1 }
-        SpecGlanceWidget().updateAll(context)
-    }
+    /** Redraws every placed widget (after saving a design or a change of the settings). */
+    suspend fun updateAll(context: Context) = updateEach(context, placedIds(context))
 
     fun updateAllAsync(context: Context) {
         CoroutineScope(Dispatchers.Default).launch { updateAll(context.applicationContext) }
     }
 
+    /** Redraws the widgets that read one of the catalog's `groups`. */
+    suspend fun updateReading(context: Context, groups: Set<String>) =
+        updateEach(context, placedIds(context).filter { id -> reads(context, id)?.groups?.any { it in groups } ?: true })
+
+    private suspend fun updateEach(context: Context, ids: List<Int>) = ids.forEach { runCatching { update(context, it) } }
+
+    /**
+     * After a tap in the widget `tapped` (0: Quick Settings or the app): that one first and at once, then the others that show
+     * what changed. Every tap is already on disk here; only redraws are put together.
+     */
+    suspend fun afterTap(context: Context, tapped: Int, action: String, scope: String?) {
+        if (tapped != 0) update(context, tapped)
+        for (id in placedIds(context)) if (id != tapped && reads(context, id)?.isChangedBy(action, scope) != false) LiveUpdates.schedule(context, id)
+    }
+
+    /** What the placed widgets read is refreshed, by the worker or on request, and then they are redrawn. */
+    suspend fun refreshPlaced(context: Context) {
+        val groups = placedIds(context).mapNotNull { reads(context, it)?.groups }.flatten().toSet()
+        if (groups.isEmpty()) return
+        WidgetEnvironment.live(context).refresh(groups)
+        UpdateLatency.changed(context, LiveUpdates.Source.WORKER)
+        updateReading(context, groups - setOf("field", "open", "refresh", "app"))
+    }
+
     private val receivers = listOf(SpecWidgetReceiver::class.java, SmallWidgetReceiver::class.java, MediumWidgetReceiver::class.java, LargeWidgetReceiver::class.java,
         ExtraLargeWidgetReceiver::class.java)
 
-    /** Redraws one placed widget (ADR-030: event-driven updates touch only the widgets that read the change). */
+    private class Redraw {
+        val lock = Mutex()
+        val wanted = AtomicInteger()
+        var drawn = 0
+    }
+
+    private val redraws = ConcurrentHashMap<Int, Redraw>()
+
+    /**
+     * Redraws one placed widget. Requests that come while one is waiting are answered together by the next drawing, which
+     * reads the newest values: ten fast taps are ten changes and a few pictures.
+     */
     suspend fun update(context: Context, appWidgetId: Int) {
-        Snapshot.withMutableSnapshot { revision.intValue += 1 }
-        val id = runCatching { androidx.glance.appwidget.GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId) }.getOrNull() ?: return
-        SpecGlanceWidget().update(context, id)
+        val redraw = redraws.getOrPut(appWidgetId) { Redraw() }
+        val ticket = redraw.wanted.incrementAndGet()
+        redraw.lock.withLock {
+            if (redraw.drawn >= ticket) return
+            val upTo = redraw.wanted.get()
+            Snapshot.withMutableSnapshot { revision(appWidgetId).intValue += 1 }
+            val id = runCatching { GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId) }.getOrNull() ?: return
+            SpecGlanceWidget().update(context, id)
+            redraw.drawn = upTo
+        }
+    }
+
+    private val known = ConcurrentHashMap<Int, Pair<Any, WidgetReads>>()
+
+    /** What a placed widget reads, or null when unknown (then every change redraws it). Kept until its choice or its design changes. */
+    fun reads(context: Context, appWidgetId: Int): WidgetReads? {
+        val store = WidgetStore(context)
+        val choice = store.choice(appWidgetId) ?: return null
+        val design = if (choice.startsWith("design:")) DesignStore.get(context).design(choice.removePrefix("design:")) ?: return null else null
+        val spec = design?.spec ?: WidgetEnvironment.library(context).template(choice.removePrefix("template:")) ?: return null
+        val scope = store.scope(appWidgetId) ?: design?.stateScope ?: spec.id
+        val key = listOf(choice, scope, design?.updated)
+        known[appWidgetId]?.let { (saved, reads) -> if (saved == key) return reads }
+        return WidgetReads.of(spec, scope).also { known[appWidgetId] = key to it }
+    }
+
+    fun forget(appWidgetId: Int) {
+        known.remove(appWidgetId)
+        redraws.remove(appWidgetId)
+        revisions.remove(appWidgetId)
     }
 
     /** The binding and action ids a placed widget's spec uses, or null when unknown (then every change redraws it). */
-    fun names(context: Context, appWidgetId: Int): Set<String>? = spec(context, appWidgetId)?.let { spec ->
-        BindingNames.names(spec).toSet() + spec.layers.mapNotNull { (it.content as? com.khaled.widgetstudio.spec.LayerContent.Button)?.action }
-    }
+    fun names(context: Context, appWidgetId: Int): Set<String>? = reads(context, appWidgetId)?.names
 
     /** Every placed widget, of any size. */
     fun placedIds(context: Context): List<Int> {
@@ -164,17 +228,7 @@ object Widgets {
         }
     }
 
-    private fun spec(context: Context, appWidgetId: Int): com.khaled.widgetstudio.spec.WidgetSpec? {
-        val choice = WidgetStore(context).choice(appWidgetId) ?: return null
-        val spec = if (choice.startsWith("design:")) DesignStore.get(context).design(choice.removePrefix("design:"))?.spec
-        else WidgetEnvironment.library(context).template(choice.removePrefix("template:"))
-        // Every size's bindings and actions, so a change redraws whichever layout is shown.
-        return spec?.let { s -> s.copy(layers = s.allLayouts.flatMap { it.layers }, sizes = emptyMap()) }
-    }
-
-    fun showsCompass(context: Context): Boolean = placedIds(context).any { id ->
-        spec(context, id)?.let { "system" in DataRequirements.bindingGroups(it) && com.khaled.widgetstudio.spec.BindingNames.names(it).any { name -> name.startsWith("compass.") } } ?: false
-    }
+    fun showsCompass(context: Context): Boolean = placedIds(context).any { id -> names(context, id)?.any { it.startsWith("compass.") } ?: false }
 }
 
 /**
@@ -193,14 +247,13 @@ class SpecGlanceWidget : GlanceAppWidget() {
     @Composable
     private fun Content(context: Context, appWidgetId: Int) {
         // Both make a running session redraw on update (see Widgets.revision).
-        Widgets.revision.intValue
+        Widgets.revision(appWidgetId).intValue
         LocalState.current
         val store = WidgetStore(context)
         val choice = store.choice(appWidgetId)
         val live = WidgetEnvironment.live(context)
         val language = WidgetEnvironment.language(context)
         val now = Instant.now()
-        val data = live.snapshot(now, language)
         val design = choice?.takeIf { it.startsWith("design:") }?.let { DesignStore.get(context).design(it.removePrefix("design:")) }
         val template = choice?.takeIf { it.startsWith("template:") }?.let { WidgetEnvironment.library(context).template(it.removePrefix("template:")) }
         // ADR-037: the layout for this widget's size (its receiver, else its shape on the home screen).
@@ -213,6 +266,8 @@ class SpecGlanceWidget : GlanceAppWidget() {
             Message(context, appWidgetId, if (language == "ar") "اسمح بالوصول إلى الإشعارات لعرض الموسيقى والتحكم بها" else "Allow access to show and control music", Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         }
+        val reads = WidgetReads.of(spec, store.scope(appWidgetId) ?: design?.stateScope ?: spec.id)
+        val data = live.snapshot(now, language, reads)
         val gap = DataRequirements.gap(spec, live, data)
         if (gap != null) {
             Message(context, appWidgetId, gapText(language, gap), MainActivity.intent(context, MainActivity.OPEN_SETTINGS))
@@ -360,6 +415,7 @@ open class SpecWidgetReceiver : GlanceAppWidgetReceiver() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         MinuteTicker.schedule(context)
+        LiveUpdates.listenWhileRunning(context)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -367,6 +423,7 @@ open class SpecWidgetReceiver : GlanceAppWidgetReceiver() {
         val store = WidgetStore(context)
         for (id in appWidgetIds) {
             store.remove(id)
+            Widgets.forget(id)
             WidgetEnvironment.live(context).forgetStates(WidgetStore.recordPrefix(id))
         }
     }
@@ -409,12 +466,70 @@ class TickReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                if (Widgets.showsCompass(context)) com.khaled.widgetstudio.data.DeviceState.sampleCompass(context)
-                Widgets.updateAll(context)
+                Ticks.run(context.applicationContext)
             } finally {
                 MinuteTicker.schedule(context)
                 pending.finish()
             }
         }
+    }
+}
+
+/**
+ * The minute (ADR-068): redraws the widgets that move by themselves, all of them when the day changed, and the battery widgets
+ * when the battery changed since the last look, because nothing else tells a phone's sleeping app that the charger was pulled out.
+ */
+object Ticks {
+    @Volatile private var day: java.time.LocalDate? = null
+    @Volatile private var battery: Pair<Double, com.khaled.widgetstudio.spec.BatteryReading.State?>? = null
+    @Volatile private var minute = 0L
+
+    suspend fun run(context: Context) {
+        // The alarm and Android's own tick can both come.
+        val now = System.currentTimeMillis() / 60_000
+        synchronized(this) {
+            if (minute == now) return
+            minute = now
+        }
+        if (Widgets.showsCompass(context)) com.khaled.widgetstudio.data.DeviceState.sampleCompass(context)
+        val today = java.time.LocalDate.now()
+        val isNewDay = day != today
+        day = today
+        val changed = batteryChanged(context)
+        for (id in Widgets.placedIds(context)) {
+            val reads = Widgets.reads(context, id)
+            if (isNewDay || reads == null || reads.moves || changed && "device" in reads.groups) Widgets.update(context, id)
+        }
+    }
+
+    /** Whether level or charger differ from the last look, by anyone. */
+    fun batteryChanged(context: Context): Boolean {
+        val reading = com.khaled.widgetstudio.data.DeviceState.battery(context)?.let { it.level to it.state }
+        return synchronized(this) { (reading != battery).also { battery = reading } }
+    }
+}
+
+/**
+ * What Android still tells an app that isn't running (ADR-068): the clock, the time zone or the language was changed, the phone
+ * started, the app was updated. Every picture may be wrong then, and the alarms are gone after a start.
+ */
+class SystemReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action !in ACTIONS || !MinuteTicker.hasWidgets(context)) return
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                MinuteTicker.schedule(context)
+                com.khaled.widgetstudio.data.RefreshWorker.schedule(context)
+                LiveWidgetsService.sync(context)
+                Widgets.updateAll(context.applicationContext)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    companion object {
+        val ACTIONS = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_LOCALE_CHANGED)
     }
 }

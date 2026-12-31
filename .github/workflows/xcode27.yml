@@ -192,8 +192,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # Nobody has to update iOS: the very same build, made with the iOS 27 SDK, on the versions before it. These run on Intel,
-  # where GitHub always has a machine; the test build holds both processors.
+  # Nobody has to update iOS: the very same app, made with the iOS 27 SDK, used on the versions before it. These run on Intel,
+  # where GitHub always has a machine; the test build holds both processors. Only the UI tests: a test bundle that is loaded
+  # into the app needs the Swift Testing library of its own Xcode, which these images don't have.
   older:
     name: The iOS 27 SDK build on iOS ${{ matrix.os }} (${{ matrix.part }})
     needs: build
@@ -204,13 +205,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ["26.5", "17.5"]
-        part: [app, ui-smoke]
-        include:
-          - part: app
-            select: "-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests"
-            require: aLargeDesignTravelsInThePictureAlone
-          - part: ui-smoke
-            select: "-only-testing:WidgetStudioUITests/SmokeUITests"
+        part: [ui-smoke]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -230,10 +225,8 @@ jobs:
       - name: Tests
         env:
           TEST_RUNNER_SNAPSHOT_DIR: ${{ github.workspace }}/ios/build/snapshots
-          SELECT: ${{ matrix.select }}
-          REQUIRED: ${{ matrix.require }}
           SIMULATOR_OS: ${{ matrix.os }}
-        run: bash scripts/simulator-tests.sh "${{ matrix.part }}" 4 "$SELECT" "$REQUIRED"
+        run: bash scripts/simulator-tests.sh "${{ matrix.part }}" 4 "-only-testing:WidgetStudioUITests/SmokeUITests"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

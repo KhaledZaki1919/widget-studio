@@ -13,7 +13,11 @@ import org.json.JSONObject
  * the phone only and shown in Diagnostics. A tap that never appears here never left the launcher.
  */
 object TapLog {
-    data class Entry(val time: Long, val action: String, val arg: String, val widget: Int, val result: String, val error: String?)
+    data class Entry(
+        val time: Long, val action: String, val arg: String, val widget: Int, val result: String, val error: String?,
+        /** Milliseconds until the change was saved, and until the widget's new picture was asked for (ADR-068). */
+        val ran: Long? = null, val answered: Long? = null,
+    )
 
     private const val KEY = "entries"
     private const val LIMIT = 40
@@ -21,12 +25,13 @@ object TapLog {
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("tap_log", Context.MODE_PRIVATE)
 
     @Synchronized
-    fun add(context: Context, action: String, arg: String, widget: Int, result: String, error: String? = null) {
+    fun add(context: Context, action: String, arg: String, widget: Int, result: String, error: String? = null, ran: Long? = null, answered: Long? = null) {
         val list = entries(context).toMutableList()
-        list.add(0, Entry(System.currentTimeMillis(), action, arg, widget, result, error))
+        list.add(0, Entry(System.currentTimeMillis(), action, arg, widget, result, error, ran, answered))
         val array = JSONArray()
         list.take(LIMIT).forEach { entry ->
-            array.put(JSONObject().put("t", entry.time).put("a", entry.action).put("g", entry.arg).put("w", entry.widget).put("r", entry.result).put("e", entry.error ?: ""))
+            array.put(JSONObject().put("t", entry.time).put("a", entry.action).put("g", entry.arg).put("w", entry.widget).put("r", entry.result).put("e", entry.error ?: "")
+                .put("m", entry.ran ?: -1).put("d", entry.answered ?: -1))
         }
         prefs(context).edit().putString(KEY, array.toString()).apply()
     }
@@ -35,7 +40,8 @@ object TapLog {
         val array = runCatching { JSONArray(prefs(context).getString(KEY, "[]") ?: "[]") }.getOrNull() ?: return emptyList()
         return (0 until array.length()).map { index ->
             val item = array.getJSONObject(index)
-            Entry(item.optLong("t"), item.optString("a"), item.optString("g"), item.optInt("w"), item.optString("r"), item.optString("e").ifEmpty { null })
+            Entry(item.optLong("t"), item.optString("a"), item.optString("g"), item.optInt("w"), item.optString("r"), item.optString("e").ifEmpty { null },
+                item.optLong("m", -1).takeIf { it >= 0 }, item.optLong("d", -1).takeIf { it >= 0 })
         }
     }
 

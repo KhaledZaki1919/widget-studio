@@ -8,5 +8,6 @@ class WidgetStudioApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Capabilities.load(assets)
+        com.khaled.widgetstudio.widget.LiveUpdates.listenWhileRunning(this)
     }
 }

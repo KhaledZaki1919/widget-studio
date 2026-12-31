@@ -32,12 +32,13 @@ class QuickActionTile : TileService() {
         }
         WidgetEnvironment.live(this).runState(tap)
         show()
-        Widgets.updateAllAsync(this)
+        val app = applicationContext
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch { Widgets.afterTap(app, 0, "state.run", tap.scope) }
     }
 
     private fun show() {
         val tile = qsTile ?: return
-        val status = chosen(this)?.let { QuickActions.status(it, DesignStore.get(this).designs.value, WidgetEnvironment.live(this).states, WidgetEnvironment.language(this)) }
+        val status = chosen(this)?.let { QuickActions.status(it, DesignStore.get(this).designs.value, WidgetEnvironment.live(this).stateStore.load(DesignStore.get(this).designs.value.filter { d -> d.id == it.designId }.map { d -> d.stateScope }), WidgetEnvironment.language(this)) }
         tile.label = status?.title ?: getString(R.string.tile_name)
         if (Build.VERSION.SDK_INT >= 29) tile.subtitle = status?.value?.ifEmpty { null } ?: if (status == null) getString(R.string.tile_empty) else null
         tile.contentDescription = listOfNotNull(tile.label, status?.value).joinToString(", ")

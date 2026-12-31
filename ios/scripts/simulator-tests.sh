@@ -24,10 +24,10 @@ warm_up() {
   xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
   local cores load
   cores=$(sysctl -n hw.ncpu)
-  for _ in $(seq 1 30); do
+  for _ in $(seq 1 12); do
     load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
     echo "Load $load on $cores cores"
-    [ "$load" -le $((cores * 2)) ] && break
+    [ "$load" -le $((cores * 10)) ] && break
     sleep 20
   done
 }
