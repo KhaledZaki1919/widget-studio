@@ -132,10 +132,11 @@ public enum AutoWire {
         }
 
         /// "about 9 h left", "remaining: 25 min", "متبقي 9 ساعات", "3 days ago": a length of time that something is counting.
-        /// `\p{M}*`: a match that ends before a letter's vowel sign isn't one on Apple's systems.
+        /// Vowel signs are taken off first: Apple's search compares whole characters, so "يوم" isn't found in "يومًا".
         public static func isTimeLeft(_ text: String) -> Bool {
-            matches(text, "(?i)[0-9٠-٩]\\s*((h|hr|hrs|hours?|m|min|mins|minutes?|d|days?)\\b|(ساع|دقي|يوم|أيام|ايام)\\p{M}*)")
-                && matches(text, "(?i)(\\b(left|remaining|to go|ago)\\b|(متبقي|متبقٍ|باقي|باقٍ|فاضل|منذ)\\p{M}*)")
+            let letters = String(String.UnicodeScalarView(text.unicodeScalars.filter { $0.properties.generalCategory != .nonspacingMark }))
+            return matches(letters, "(?i)[0-9٠-٩]\\s*((h|hr|hrs|hours?|m|min|mins|minutes?|d|days?)\\b|ساع|دقي|يوم|أيام|ايام)")
+                && matches(letters, "(?i)(\\b(left|remaining|to go|ago)\\b|متبق|باق[يى]|باق(\\s|$)|فاضل|منذ)")
         }
 
         public static func isStepCount(_ text: String) -> Bool { matches(text, "^[0-9]{1,3}(,[0-9]{3})+$") }

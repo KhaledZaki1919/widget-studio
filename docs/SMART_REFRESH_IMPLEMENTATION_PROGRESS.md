@@ -84,7 +84,25 @@ Not measured, because no tool here can: the time until the picture is on the gla
 
 ## Results
 
-RESULTS_PLACEHOLDER
+Skipped tests are never counted as passed.
+
+| What | Run | Commit | Result |
+|---|---|---|---|
+| Swift package on a Mac | [53022127753](https://github.com/KhaledZaki1919/widget-studio/actions/runs/53022127753) | 7b8e70b | 614 tests passed; the two AI eval tests are skipped without a key and run in their own workflow |
+| Android unit tests | same run | 7b8e70b | passed (151 test methods, none ignored) |
+| Compile, developer mode, App Store build unsigned, package tests | [53025358967](https://github.com/KhaledZaki1919/widget-studio/actions/runs/53025358967) | 4a57cdb | passed |
+| App tests, iOS 26.5 | same run | 4a57cdb | passed, 1 skipped (`testTemplateSnapshots`: templates without a reference picture) |
+| UI smoke tests, iOS 26.5 | same run | 4a57cdb | passed |
+| UI tests of Pro | same run | 4a57cdb | **failed**: the simulator didn't start the app for the first test, the second fell with it, the other six passed. PRO_AGAIN |
+| Other UI tests | same run | 4a57cdb | UI_REST |
+| Live data section in English, performance screen, tracker editor | [53029019897](https://github.com/KhaledZaki1919/widget-studio/actions/runs/53029019897) | 3887ce6 | passed: both switches, sources, battery page, saved, opened again |
+| Live data section in Arabic | same run | 3887ce6 | **failed**: the switch wasn't on 5 seconds after the tap. ARABIC_AGAIN |
+| AI from words, cases `live` | [53018365555](https://github.com/KhaledZaki1919/widget-studio/actions/runs/53018365555) | 30c0338 | 2 of 2 work, after two runs that each showed a fault that was fixed |
+| AI trackers, same prompt | [53022199990](https://github.com/KhaledZaki1919/widget-studio/actions/runs/53022199990) | 7b8e70b | 4 of 4 work |
+| AI from pictures of batteries | [53032920100](https://github.com/KhaledZaki1919/widget-studio/actions/runs/53032920100) | 3887ce6 | 2 of 4 right, 2 with a wrong part; both causes fixed or reported since, not run again |
+| Inventory | `node scripts/live-data-inventory.mjs --check` | FINAL_SHA | 369 entries, 0 problems |
+
+Details of the AI runs: [live-2026-12-31.md](ai-eval/results/live-2026-12-31.md). SwiftLint isn't blocking and still fails on two old errors in `BulkImport.swift`.
 
 ## On your phone
 

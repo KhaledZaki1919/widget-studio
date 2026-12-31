@@ -155,9 +155,12 @@ object AutoWire {
         fun isTemperature(text: String) = temperature.containsMatchIn(text)
         fun isDuration(text: String) = hours.containsMatchIn(text) || minutes.containsMatchIn(text)
         /** "about 9 h left", "remaining: 25 min", "متبقي 9 ساعات", "3 days ago": a length of time that something is counting. */
-        fun isTimeLeft(text: String) =
-            Regex("(?i)[0-9٠-٩]\\s*((h|hr|hrs|hours?|m|min|mins|minutes?|d|days?)\\b|(ساع|دقي|يوم|أيام|ايام)\\p{M}*)").containsMatchIn(text) &&
-                Regex("(?i)(\\b(left|remaining|to go|ago)\\b|(متبقي|متبقٍ|باقي|باقٍ|فاضل|منذ)\\p{M}*)").containsMatchIn(text)
+        fun isTimeLeft(text: String): Boolean {
+            // Without vowel signs, as in Swift: "يوم" is in "يومًا".
+            val letters = text.filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
+            return Regex("(?i)[0-9٠-٩]\\s*((h|hr|hrs|hours?|m|min|mins|minutes?|d|days?)\\b|ساع|دقي|يوم|أيام|ايام)").containsMatchIn(letters) &&
+                Regex("(?i)(\\b(left|remaining|to go|ago)\\b|متبق|باق[يى]|باق(\\s|$)|فاضل|منذ)").containsMatchIn(letters)
+        }
 
         fun isStepCount(text: String) = stepCount.containsMatchIn(text)
 
