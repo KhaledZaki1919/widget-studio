@@ -58,6 +58,23 @@ struct LockScreenLayoutTests {
         }
     }
 
+    /// A button on the Lock Screen always has its number beside it (ADR-065).
+    @Test func countersKeepTheirNumber() throws {
+        for (name, keeps, text) in [("weather-water", ["cups -= 1", "cups += 1"], "cups"), ("water-coffee", nil, nil), ("daily-habits", nil, nil), ("water", ["cups -= 1", "cups += 1"], "cups")] as [(String, [String]?, String?)] {
+            let widget = try WidgetScenarioTests.design(name)
+            let design = SavedDesign(name: name, template: widget.spec, colors: widget.colors)
+            for family in [SpecFamily.circular, .rectangular, .inline] {
+                let lock = LockScreenLayout.make(from: design.spec, family: family)
+                #expect(StateCheck.deadButtons(in: lock).isEmpty, "\(name) \(family)")
+                guard family == .rectangular else { continue }
+                let runs = lock.layers.compactMap { layer -> String? in if case .button(let button) = layer.content { button.arg } else { nil } }
+                #expect(!runs.isEmpty, "\(name) lost its buttons")
+                if let keeps { #expect(runs == keeps, "\(name)") }
+                if let text { #expect(DataRequirements.bindingNames(in: lock).contains("state.\(text)"), "\(name)") }
+            }
+        }
+    }
+
     @Test func contentStaysLive() throws {
         func layers(_ id: String, _ family: SpecFamily) throws -> [Layer] {
             SavedDesign.new(from: try #require(TemplateLibrary.template(id: id)), language: "en").moved(to: family).spec.layers

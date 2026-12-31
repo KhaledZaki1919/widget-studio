@@ -103,6 +103,7 @@ public enum LockScreenLayout {
                     controls.append(Control(icon: icons.remove(at: index), button: button))
                 }
             }
+            keepCounters(spec.state ?? [])
             // Play, previous and next before the rest; three fit.
             let media = controls.filter { MediaControl.isTransport($0.button.action.rawValue) }
             controls = Array((media.isEmpty ? controls : media).prefix(3))
@@ -114,6 +115,31 @@ public enum LockScreenLayout {
             texts = texts.enumerated().sorted { a, b in
                 a.element.score == b.element.score ? a.offset < b.offset : a.element.score > b.element.score
             }.map(\.element)
+        }
+
+        /// A widget's own buttons need their reading beside them (ADR-065): the text that shows what the first one changes leads, and
+        /// a button of something else (the coffee beside the water) stays on the Home Screen, where its number is.
+        private mutating func keepCounters(_ variables: [StateVariable]) {
+            func targets(_ control: Control) -> Set<String>? {
+                guard control.button.action.rawValue == "state.run", let run = control.button.arg else { return nil }
+                return StateProgram(run)?.targets.reduce(into: []) { $0.insert($1) }
+            }
+            guard !variables.isEmpty, let first = controls.lazy.compactMap(targets).first else { return }
+            func read(by slot: Slot) -> Set<String> {
+                var found = Set<String>()
+                var next = slot.layers.flatMap { layer -> [String] in
+                    guard case .text(let text) = layer.content else { return [] }
+                    return text.value.allValues.flatMap { Bindings.names(in: $0) }.filter { $0.hasPrefix("state.") }.map { String($0.dropFirst(6).prefix { $0 != "." }) }
+                }
+                while let key = next.popLast() {
+                    guard found.insert(key).inserted, let formula = variables.first(where: { $0.key == key })?.formula else { continue }
+                    next += formula.split { " ()".contains($0) }.map { String($0.prefix { $0 != "." }) }.filter { name in variables.contains { $0.key == name } }
+                }
+                return found
+            }
+            for index in texts.indices where !read(by: texts[index]).isDisjoint(with: first) { texts[index].score += 200 }
+            let leading = texts.max { $0.score < $1.score }.map(read) ?? []
+            controls.removeAll { control in targets(control).map { $0.isDisjoint(with: leading) } ?? false }
         }
 
         static func showsTemperature(_ layer: Layer) -> Bool {
