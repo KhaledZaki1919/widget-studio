@@ -40,7 +40,11 @@ final class TrackerUITests: XCTestCase {
         scroll(to: trial, in: app)
         trial.tap()
         let preview = app.descendants(matching: .any).matching(identifier: "ax.editor.preview").firstMatch
-        let more = app.buttons["One cup more"], less = app.buttons["One cup less"]
+        // On the picture: the form below lists the same buttons by the same names, to edit them.
+        func onPicture(_ label: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'ax.preview.tap.' AND label == %@", label)).element
+        }
+        let more = onPicture("One cup more"), less = onPicture("One cup less")
         XCTAssertTrue(more.waitForExistence(timeout: 5) && less.exists, "the widget's buttons can't be reached on the preview")
         let empty = preview.screenshot().pngRepresentation
         more.tap()
@@ -59,9 +63,8 @@ final class TrackerUITests: XCTestCase {
         let cups = app.descendants(matching: .any).matching(identifier: "ax.editor.var.cups").firstMatch
         scroll(to: cups, in: app)
         cups.tap()
-        let goal = app.descendants(matching: .any).matching(identifier: "ax.editor.var.goal").firstMatch
-        XCTAssertTrue(goal.waitForExistence(timeout: 10), "no goal to change")
-        let field = goal.elementType == .textField ? goal : goal.textFields.firstMatch
+        let field = app.textFields["ax.editor.var.goal"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "no goal to change")
         // At the end of the number, so that deleting takes it out.
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "10\n")

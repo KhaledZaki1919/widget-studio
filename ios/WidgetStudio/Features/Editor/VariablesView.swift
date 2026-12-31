@@ -226,8 +226,7 @@ struct VariableDetailView: View {
         switch variable.kind {
         case .number:
             Section {
-                number("editor.var.goal", variable.goal) { value in edit(index) { $0.goal = value.flatMap { $0 > 0 ? $0 : nil } } }
-                    .accessibilityIdentifier("ax.editor.var.goal")
+                number("editor.var.goal", variable.goal, id: "ax.editor.var.goal") { value in edit(index) { $0.goal = value.flatMap { $0 > 0 ? $0 : nil } } }
                 number("editor.var.min", variable.min) { value in edit(index) { $0.min = value } }
                 number("editor.var.max", variable.max) { value in edit(index) { $0.max = value } }
                 number("editor.var.initial", variable.initial) { value in edit(index) { $0.initial = value ?? 0 } }
@@ -246,12 +245,13 @@ struct VariableDetailView: View {
         }
     }
 
-    private func number(_ title: LocalizedStringKey, _ value: Double?, _ set: @escaping (Double?) -> Void) -> some View {
+    private func number(_ title: LocalizedStringKey, _ value: Double?, id: String = "", _ set: @escaping (Double?) -> Void) -> some View {
         LabeledContent {
             TextField(title, value: Binding(get: { value }, set: set), format: .number)
                 .keyboardType(.numbersAndPunctuation)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 110)
+                .accessibilityIdentifier(id)
         } label: {
             Text(title)
         }
