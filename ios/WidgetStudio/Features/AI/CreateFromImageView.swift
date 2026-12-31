@@ -85,7 +85,7 @@ struct CreateFromImageView: View {
                     .pausedAlert($pausedFeature)
                     .navigationDestination(isPresented: $showExternal) {
                         FeatureGate(feature: .externalAI, isSheet: false) {
-                            ExternalAIView(size: options.size) { design, layout in
+                            ExternalAIView(size: options.size, words: options.mode.needsImage ? nil : options.instructions) { design, layout in
                                 showExternal = false
                                 phase = .imported(design: design, layout: layout)
                             }
@@ -94,6 +94,10 @@ struct CreateFromImageView: View {
             }
             .onAppear {
                 settings = AISettings.load()
+                if appState.createsFromWords {
+                    appState.createsFromWords = false
+                    options.mode = .describe
+                }
             }
             .onChange(of: photoItem) { _, item in
                 if let item { Task { await load(item) } }
@@ -105,7 +109,7 @@ struct CreateFromImageView: View {
                 }
             }
             .sheet(isPresented: $askConsent) {
-                ConsentSheet(providerName: settings.providerName) {
+                ConsentSheet(providerName: settings.providerName, sendsWords: !options.mode.needsImage) {
                     settings.setConsent(true, for: settings.provider)
                     settings.save()
                     askConsent = false
@@ -141,19 +145,20 @@ struct CreateFromImageView: View {
 
     private var setupForm: some View {
         Form {
-            imageSection
             Section {
-                Picker("create.mode", selection: $options.mode) {
-                    Text("create.mode.recreate").tag(GenerationMode.recreate)
-                    Text("create.mode.photo").tag(GenerationMode.photo)
+                Picker("create.source", selection: Binding(get: { options.mode.needsImage }, set: { options.mode = $0 ? .recreate : .describe })) {
+                    Text("create.source.image").tag(true)
+                    Text("create.source.words").tag(false)
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
-                .accessibilityIdentifier("ax.create.mode")
-            } header: {
-                Text("create.mode")
-            } footer: {
-                Text(options.mode == .recreate ? LocalizedStringKey("create.mode.recreate.footer") : "create.mode.photo.footer")
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("ax.create.source")
+            }
+            .listRowBackground(Color.clear)
+            if options.mode.needsImage {
+                imageSection
+                modeSection
+            } else {
+                wordsSection
             }
             Section("create.size") {
                 Picker("create.size", selection: $options.size) {
@@ -174,17 +179,10 @@ struct CreateFromImageView: View {
                     if let family = appState.creationFamily { options.size = SizeChoice(rawValue: family.rawValue) ?? .auto }
                 }
             }
-            Section {
-                TextField("create.instructions.placeholder", text: $options.instructions, axis: .vertical)
-                    .lineLimit(2...5)
-                    .onChange(of: options.instructions) { _, text in
-                        if text.count > GenerationOptions.maxInstructions {
-                            options.instructions = String(text.prefix(GenerationOptions.maxInstructions))
-                        }
-                    }
-                    .accessibilityIdentifier("ax.create.instructions")
-            } header: {
-                Text("create.instructions")
+            if options.mode.needsImage {
+                Section("create.instructions") {
+                    instructionsField("create.instructions.placeholder", lines: 2...5).accessibilityIdentifier("ax.create.instructions")
+                }
             }
             Section {
                 Button {
@@ -202,7 +200,7 @@ struct CreateFromImageView: View {
                         .frame(maxWidth: .infinity)
                         .font(.headline)
                 }
-                .disabled(picked == nil || isLoadingImage || !network.isOnline)
+                .disabled((options.mode.needsImage ? picked == nil || isLoadingImage : !hasWords) || !network.isOnline)
                 .accessibilityIdentifier("ax.create.generate")
                 if !network.isOnline {
                     NoticeRow(symbol: "wifi.slash", title: "notice.offline.title", message: "notice.offline.body")
@@ -219,6 +217,44 @@ struct CreateFromImageView: View {
                 Text("create.provider \(settings.providerName) \(settings.model)")
             }
         }
+    }
+
+    private var hasWords: Bool { !options.instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private var modeSection: some View {
+        Section {
+            Picker("create.mode", selection: $options.mode) {
+                Text("create.mode.recreate").tag(GenerationMode.recreate)
+                Text("create.mode.photo").tag(GenerationMode.photo)
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            .accessibilityIdentifier("ax.create.mode")
+        } header: {
+            Text("create.mode")
+        } footer: {
+            Text(options.mode == .recreate ? LocalizedStringKey("create.mode.recreate.footer") : "create.mode.photo.footer")
+        }
+    }
+
+    /// No image: the user's words are the request (ADR-061).
+    private var wordsSection: some View {
+        Section {
+            instructionsField("create.words.placeholder", lines: 4...10).accessibilityIdentifier("ax.create.words")
+        } header: {
+            Text("create.words.title")
+        } footer: {
+            Text("create.words.footer")
+        }
+    }
+
+    private func instructionsField(_ placeholder: LocalizedStringKey, lines: ClosedRange<Int>) -> some View {
+        TextField(placeholder, text: $options.instructions, axis: .vertical)
+            .lineLimit(lines)
+            .onChange(of: options.instructions) { _, text in
+                let limit = options.mode.maxInstructions
+                if text.count > limit { options.instructions = String(text.prefix(limit)) }
+            }
     }
 
     private var imageSection: some View {
@@ -287,7 +323,7 @@ struct CreateFromImageView: View {
     private var generatingView: some View {
         VStack(spacing: 18) {
             Spacer()
-            if let picked {
+            if options.mode.needsImage, let picked {
                 Image(decorative: picked, scale: 1)
                     .resizable()
                     .scaledToFit()
@@ -528,21 +564,23 @@ extension CreateFromImageView {
 
     /// Runs (or re-runs, for Regenerate) with the same image and options.
     private func generate() {
-        guard let picked, let prepared = AIImage.prepare(image: cropped ?? picked) else {
+        let source = options.mode.needsImage ? picked : nil
+        let prepared = source.flatMap { AIImage.prepare(image: cropped ?? $0) }
+        guard prepared != nil || !options.mode.needsImage else {
             phase = .setup
             return
         }
         task?.cancel()
         phase = .generating
         var options = options
-        options.detectedCard = cardShape
-        options.cropped = crop != nil
+        options.detectedCard = source == nil ? nil : cardShape
+        options.cropped = source != nil && crop != nil
         // Without a crop, the image's edges give the wallpaper color.
-        options.wallpaperColor = WidgetDetector.wallpaperColor(picked, around: crop ?? .null)
+        options.wallpaperColor = source.flatMap { WidgetDetector.wallpaperColor($0, around: crop ?? .null) }
         let language = language
         step = .generating
         // "High quality (2 requests)": render the result and let the model correct it once (ADR-019).
-        let photo = options.mode == .photo ? picked : nil
+        let photo = options.mode == .photo ? source : nil
         var review: SpecRenderer?
         if settings.usesHighQuality(for: settings.provider) {
             review = { spec, colors in
@@ -559,8 +597,8 @@ extension CreateFromImageView {
                 }
                 let design = generated.design(language: language)
                 var photo: CGImage?
-                if options.mode == .photo, let slot = design.imageLayer {
-                    photo = ImageProcessing.prepare(picked, frame: slot.frame, layer: slot.layer)
+                if options.mode == .photo, let source, let slot = design.imageLayer {
+                    photo = ImageProcessing.prepare(source, frame: slot.frame, layer: slot.layer)
                 }
                 phase = .result(design: design, photo: photo, layout: generated.layout)
             } catch AIError.cancelled {
@@ -590,8 +628,10 @@ extension CreateFromImageView {
 }
 
 /// Asked before the first image goes to a provider (brief §5 step 3); revocable in Settings → AI.
-private struct ConsentSheet: View {
+struct ConsentSheet: View {
     let providerName: String
+    /// Words and a design's layout instead of an image (ADR-061).
+    var sendsWords = false
     let onAllow: () -> Void
     let onCancel: () -> Void
 
@@ -602,16 +642,17 @@ private struct ConsentSheet: View {
                     Image(systemName: "paperplane.circle.fill")
                         .font(.system(size: 44))
                         .foregroundStyle(Color.accentColor)
-                    Text("create.consent.body \(providerName)")
+                    Text(sendsWords ? LocalizedStringKey("create.consent.words.body \(providerName)") : "create.consent.body \(providerName)")
                         .font(.body)
-                    Label("create.consent.points", systemImage: "photo.badge.checkmark")
+                    Label(sendsWords ? LocalizedStringKey("create.consent.words.points") : "create.consent.points",
+                          systemImage: sendsWords ? "lock.doc" : "photo.badge.checkmark")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Label("create.consent.revoke", systemImage: "hand.raised")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Button(action: onAllow) {
-                        Text("create.consent.allow")
+                        Text(sendsWords ? LocalizedStringKey("create.consent.words.allow") : "create.consent.allow")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                     }
@@ -621,7 +662,7 @@ private struct ConsentSheet: View {
                 }
                 .padding(20)
             }
-            .navigationTitle("create.consent.title")
+            .navigationTitle(sendsWords ? LocalizedStringKey("create.consent.words.title") : "create.consent.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

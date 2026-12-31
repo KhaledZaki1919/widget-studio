@@ -97,6 +97,23 @@ struct StateEditingTests {
         #expect(StateEditing.uses(of: "walk", in: design.spec).contains(.formula("pending")))
     }
 
+    @Test func readingsFollowTheVariable() {
+        let cups = StateVariable(key: "cups", min: 0, max: 20, reset: .daily, goal: 8)
+        let all = StateEditing.readings(of: cups).map(\.binding)
+        #expect(all.contains("state.cups") && all.contains("state.cups.remaining") && all.contains("state.cups.streak") && !all.contains("state.cups.label"))
+        #expect(StateEditing.readings(of: cups, for: "dotGrid").map(\.binding).contains("state.cups.history"))
+        #expect(!StateEditing.readings(of: StateVariable(key: "n"), for: "text").map(\.binding).contains("state.n.streak"))
+    }
+
+    @Test func tryItShowsOnlyTheButtonsDrawnNow() throws {
+        let widget = try WidgetScenarioTests.design("six-habits")
+        let english = StateEditing.tapAreas(in: widget.spec, context: WidgetScenarioTests.context(WidgetStates(), .now, "en", widget))
+        #expect(english.map(\.run).sorted() == ["next page", "toggle walk", "toggle water"])
+        let arabic = StateEditing.tapAreas(in: widget.spec, context: WidgetScenarioTests.context(WidgetStates(), .now, "ar", widget))
+        let next = try #require(english.first { $0.run == "next page" }), mirrored = try #require(arabic.first { $0.run == "next page" })
+        #expect(next.frame.x > 85 && mirrored.frame.x < 85 && mirrored.label == "الصفحة التالية")
+    }
+
     @Test func everyOfferedVariableAndCommandIsAccepted() {
         let empty = WidgetSpec(id: "t", name: .plain("T"), family: .small, background: .solid("#000000"), layers: [])
         for kind in StateVariable.Kind.allCases {

@@ -71,6 +71,101 @@ final class EditorModel {
         commitStep()
     }
 
+    // MARK: Variables (ADR-062)
+
+    /// Taps on the preview change a copy that is thrown away, never the saved days.
+    private(set) var isTrying = false
+    private(set) var trial = WidgetStates()
+    /// Days the trial is ahead of today.
+    private(set) var trialDays = 0
+    static let trialScope = "trial"
+
+    func trialDate(from now: Date) -> Date { Calendar.current.date(byAdding: .day, value: trialDays, to: now) ?? now }
+
+    func startTrial() {
+        trial = WidgetStates()
+        trialDays = 0
+        isTrying = true
+    }
+
+    func endTrial() { isTrying = false }
+
+    func tryNextDay() { trialDays += 1 }
+
+    func tryTap(_ run: String) {
+        trial.run(StateTap(scope: Self.trialScope, variables: design.spec.state ?? [], run: run), at: trialDate(from: .now))
+    }
+
+    func variableName(_ key: String) -> String {
+        StateEditing.name(of: key, in: design, language: RenderContext.preferredLanguage)
+    }
+
+    /// The text field that names a variable, when the design has one.
+    func nameField(of key: String) -> FieldSpec? {
+        design.spec.field("\(key)Name").flatMap { $0.type == .text ? $0 : nil }
+    }
+
+    /// A button in the words it says, else its command.
+    func tapTitle(_ index: Int) -> String {
+        guard design.spec.layers.indices.contains(index), case .button(let button) = design.spec.layers[index].content else { return "" }
+        let language = RenderContext.preferredLanguage
+        let resolver = BindingResolver(spec: design.spec, context: RenderContext(language: language, fieldValues: design.fieldValues))
+        return button.label.map { resolver.render($0.resolved(language: language)) } ?? button.arg ?? button.action.rawValue
+    }
+
+    func addVariable(_ kind: StateVariable.Kind) {
+        commitStep()
+        design.spec.state = (design.spec.state ?? []) + [StateEditing.make(kind, in: design.spec)]
+        commitStep()
+    }
+
+    /// One more row like `key`; false when no size has room for it.
+    func addVariable(like key: String, named name: String) -> Bool {
+        guard let addition = StateEditing.adding(like: key, named: .plain(name), to: design.spec) else { return false }
+        commitStep()
+        design.spec = addition.spec
+        commitStep()
+        return true
+    }
+
+    func removeVariable(_ key: String) {
+        commitStep()
+        design = StateEditing.shelving(key, in: design)
+        commitStep()
+    }
+
+    func restore(_ key: String) -> Bool {
+        guard let restored = StateEditing.restoring(key, in: design) else { return false }
+        commitStep()
+        design = restored
+        commitStep()
+        return true
+    }
+
+    func swapVariables(_ first: String, _ second: String) {
+        commitStep()
+        design.spec = StateEditing.swapping(first, second, in: design.spec)
+        commitStep()
+    }
+
+    /// Variables of the saved design whose days would no longer show after saving; asked about first.
+    var lostHistory: [String] {
+        isNew ? [] : StateVariable.lost(from: original.spec.state ?? [], to: design.spec.state ?? [])
+    }
+
+    /// Their names as the user knew them.
+    var lostNames: [String] {
+        lostHistory.map { StateEditing.name(of: $0, in: original, language: RenderContext.preferredLanguage) }
+    }
+
+    /// A change by words, accepted: one step to undo.
+    func apply(_ revision: DesignRevision) {
+        commitStep()
+        endTrial()
+        design = revision.design
+        commitStep()
+    }
+
     // MARK: Logos (ADR-042)
 
     /// The user's picture for an `app` field, or nil to remove it.

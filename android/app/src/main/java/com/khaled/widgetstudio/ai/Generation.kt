@@ -106,9 +106,12 @@ class WidgetPrompt(assets: AssetManager) {
     fun schema(mode: GenerationMode) = schemas[mode] ?: schemas.getValue(GenerationMode.RECREATE)
 
     /** ADR-029: structured output (Gemini's responseJsonSchema); the client falls back to the schema in the prompt. */
+    fun taskText(options: GenerationOptions, width: Int, height: Int, today: LocalDate = LocalDate.now()) =
+        userText(options, width, height, today, tasks[options.mode].orEmpty())
+
     fun request(options: GenerationOptions, image: PreparedImage?) = AIRequest(
         system = system,
-        userText = userText(options, image?.width ?: 0, image?.height ?: 0, task = tasks[options.mode].orEmpty()),
+        userText = taskText(options, image?.width ?: 0, image?.height ?: 0),
         images = listOfNotNull(image?.jpeg),
         schema = if (options.allWidgets && many.isNotEmpty()) many else schema(options.mode),
     )
@@ -804,8 +807,10 @@ object ExternalAI {
     }
 
     fun instructions(prompt: WidgetPrompt, options: GenerationOptions, today: LocalDate = LocalDate.now()): String {
-        val recreate = options.copy(mode = GenerationMode.RECREATE)
-        var task = WidgetPrompt.userText(recreate, 0, 0, today)
+        // Words alone are the request (ADR-061); an image is always recreated here.
+        val described = options.mode == GenerationMode.DESCRIBE && options.instructions.isNotBlank()
+        val recreate = if (described) options else options.copy(mode = GenerationMode.RECREATE)
+        var task = prompt.taskText(recreate, 0, 0, today)
         if (recreate.family == null) {
             task.split("\n\n").firstOrNull { it.startsWith("Size: the image is") }?.let { line ->
                 task = task.replace(line, "Size: pick \"family\" and \"card.aspect\" from the card's shape in the image (see Card and canvas).")
@@ -818,11 +823,12 @@ object ExternalAI {
             "Reply with exactly one JSON object" !in it && "then see \"Several widgets\"" !in it &&
                 !it.startsWith("# Several widgets") && !it.startsWith("When the task asks for every widget")
         }.joinToString("\n")
-        val scope = if (recreate.allWidgets) "Recreate every widget in the image, each in its own file (see Which widgets to make)."
+        val scope = if (described) "Make one widget: the one the user describes." else if (recreate.allWidgets) "Recreate every widget in the image, each in its own file (see Which widgets to make)."
         else "Recreate one widget only: the one in the image, or the biggest one when there are several."
         val wanted = if (recreate.allWidgets) "the widgets they want" else "the widget they want"
+        val source = if (described) "The user describes the widget they want in the task below; there is no image." else "The user attached an image of $wanted."
         return listOf(
-            "You are designing a widget for the app Widget Studio (iPhone and Android). The user attached an image of $wanted. " +
+            "You are designing a widget for the app Widget Studio (iPhone and Android). $source " +
                 "Before you make anything, ask the user about it (see \"First message: ask, don't build\") and wait for the answer. " +
                 "Then follow every rule below and deliver files that the app imports.",
             rules,
@@ -832,6 +838,32 @@ object ExternalAI {
             "# Example of the shape (not of the design)\n\n" + prompt.example +
                 "\n\nThe same file also has `sizes`, each with its own layers. For example, two of them:\n\n" + prompt.sizesExample,
         ).joinToString("\n\n")
+    }
+
+    /** The request that changes a saved design, for an AI outside the app (ADR-061): one object back, no questions and no ZIP. */
+    fun revisionRequest(prompt: WidgetPrompt, design: SavedDesign, wish: String): String {
+        val options = GenerationOptions(mode = GenerationMode.EDIT, size = design.spec.family.raw, instructions = wish)
+        return listOf(
+            "You are changing a widget made with the app Widget Studio (iPhone and Android). Don't ask questions and don't make a file: reply " +
+                "with the whole changed JSON object in one code block. Add `differences` to it: a list of short sentences, one for each change.",
+            prompt.system,
+            "# Task\n\n" + prompt.revisionRequest(design, options).userText,
+            prompt.schemaReference,
+        ).joinToString("\n\n")
+    }
+
+    /** The answer to [revisionRequest], checked like any reply: a proposal to look at, nothing saved. */
+    fun revision(design: SavedDesign, text: String): DesignRevision {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) throw ImportError.Empty
+        if (trimmed.toByteArray().size > MAX_IMPORT_BYTES) throw ImportError.TooLarge
+        if (AIWidgetParser.extractJSON(trimmed) == null) throw ImportError.NoJSON
+        return try {
+            val parsed = AIWidgetParser.parseWidget(trimmed, GenerationOptions(mode = GenerationMode.EDIT, size = design.spec.family.raw), design.spec.id, enforceLayout = false)
+            DesignRevision.of(design, parsed, AIWidgetParser.differences(trimmed), "external")
+        } catch (error: AIValidationError) {
+            throw ImportError.Invalid(error.message ?: "")
+        }
     }
 
     fun importWidget(text: String, size: String = "auto"): GeneratedWidget {

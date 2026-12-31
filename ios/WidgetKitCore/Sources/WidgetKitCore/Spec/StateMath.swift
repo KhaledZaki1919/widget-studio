@@ -92,7 +92,7 @@ public enum StateMath {
     }
 
     /// What is wrong with a widget's formulas before anything runs: (variable index, message).
-    static func problems(_ variables: [StateVariable]) -> [(index: Int, message: String)] {
+    public static func problems(_ variables: [StateVariable]) -> [(index: Int, message: String)] {
         var problems: [(Int, String)] = []
         var edges: [String: [String]] = [:]
         for (index, variable) in variables.enumerated() {

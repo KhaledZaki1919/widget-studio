@@ -97,4 +97,26 @@ class DesignRevisionTest {
         val bare = small.copy(spec = small.spec.copy(state = emptyList()))
         assertEquals(emptyList<Family>(), DesignRevision.of(water, parsed(bare), emptyList(), "m").kept)
     }
+
+    /** Without a key: the same request for another AI, and its answer through the same checks. */
+    @Test
+    fun anotherAICanDoBoth() {
+        val prompt = WidgetPrompt(app.assets)
+        val words = ExternalAI.instructions(prompt, GenerationOptions(mode = GenerationMode.DESCRIBE, instructions = "متابع مياه هدفه ٨"))
+        assertTrue("متابع مياه هدفه ٨" in words && "there is no image" in words && "The user attached an image" !in words)
+        assertTrue("The user attached an image" in ExternalAI.instructions(prompt, GenerationOptions()))
+        val saved = design("water")
+        val request = ExternalAI.revisionRequest(prompt, saved, "خلي الهدف ١٠")
+        assertTrue("خلي الهدف ١٠" in request && "<current_spec>" in request && saved.id !in request)
+        val written = JsonObject(DesignRevision.written(saved) + ("differences" to JsonArray(listOf(JsonPrimitive("الهدف بقى ١٠"))))).toString()
+        val goal = Regex("\"goal\":8(\\.0)?")
+        assertTrue(goal.containsMatchIn(written))
+        val reply = "Here it is:\n```json\n" + written.replace(goal, "\"goal\":10") + "\n```"
+        val revision = ExternalAI.revision(saved, reply)
+        assertEquals(10.0, revision.design.spec.state.first().goal!!, 0.0)
+        assertEquals(listOf("الهدف بقى ١٠"), revision.changes)
+        assertEquals(emptyList<String>(), revision.lost)
+        assertEquals(ExternalAI.ImportError.NoJSON, runCatching { ExternalAI.revision(saved, "no") }.exceptionOrNull())
+        assertTrue(runCatching { ExternalAI.revision(saved, reply.replace("cups += 1", "cups =+ 1")) }.exceptionOrNull() is ExternalAI.ImportError.Invalid)
+    }
 }

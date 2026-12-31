@@ -60,9 +60,23 @@ struct InteractiveSection: View {
 /// Picks a catalog capability, by group, with search. The lists come from the catalog, so a new
 /// capability shows up here by itself.
 struct CapabilityPicker: View {
+    /// The widget's own variables (ADR-062): what each can show, or what a tap can do to it.
+    struct Own: Identifiable {
+        struct Item: Identifiable {
+            /// A binding (`state.cups.goal`) or a command (`cups += 1`).
+            let id: String
+            let title: String
+        }
+        let id: String
+        let title: String
+        let items: [Item]
+    }
+
     @Environment(\.dismiss) private var dismiss
     let capabilities: [Capability]
+    var own: [Own] = []
     let selected: String?
+    var onPickOwn: (String) -> Void = { _ in }
     let onPick: (Capability?) -> Void
     @State private var query = ""
     private let language = RenderContext.preferredLanguage
@@ -84,6 +98,27 @@ struct CapabilityPicker: View {
                     dismiss()
                 }
                 .accessibilityIdentifier("ax.editor.capability.none")
+            }
+            if query.isEmpty {
+                ForEach(own) { variable in
+                    Section {
+                        ForEach(variable.items) { item in
+                            Button {
+                                onPickOwn(item.id)
+                                dismiss()
+                            } label: {
+                                HStack {
+                                    Text(verbatim: item.title).foregroundStyle(.primary)
+                                    Spacer()
+                                    if item.id == selected { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
+                                }
+                            }
+                            .accessibilityIdentifier("ax.editor.own.\(item.id)")
+                        }
+                    } header: {
+                        Text(verbatim: variable.title)
+                    }
+                }
             }
             ForEach(Capabilities.groups) { group in
                 let items = shown.filter { $0.group == group.id }
@@ -160,20 +195,49 @@ struct WiringSections: View {
         }
     }
 
+    private var variables: [StateVariable] { model.design.spec.state ?? [] }
+
+    private func readings(for kind: String) -> [CapabilityPicker.Own] {
+        variables.map { variable in
+            CapabilityPicker.Own(id: variable.key, title: model.variableName(variable.key), items: StateEditing.readings(of: variable, for: kind).map {
+                .init(id: $0.binding, title: $0.title.resolved(language: language))
+            })
+        }.filter { !$0.items.isEmpty }
+    }
+
+    private var commands: [CapabilityPicker.Own] {
+        variables.map { variable in
+            CapabilityPicker.Own(id: variable.key, title: model.variableName(variable.key), items: StateEditing.commands(for: variable).map { .init(id: $0, title: $0) })
+        }.filter { !$0.items.isEmpty }
+    }
+
+    private func show(_ id: String?) {
+        guard let binding = model.layer(path) else { return }
+        var changed = binding.wrappedValue
+        Wiring.setBinding(id, on: &changed)
+        binding.wrappedValue = changed
+    }
+
+    /// `state.cups.goal` in words: the variable's name and the reading's title.
+    private func ownTitle(_ id: String?) -> String? {
+        for variable in variables {
+            if let reading = StateEditing.readings(of: variable).first(where: { $0.binding == id }) {
+                return "\(model.variableName(variable.key)): \(reading.title.resolved(language: language))"
+            }
+        }
+        return nil
+    }
+
     var body: some View {
         if let layer, let kind = Wiring.bindableKind(layer) {
             let current = Wiring.binding(of: layer)
             Section {
                 NavigationLink {
-                    CapabilityPicker(capabilities: Wiring.bindings(for: kind), selected: current) { picked in
-                        guard let binding = model.layer(path) else { return }
-                        var changed = binding.wrappedValue
-                        Wiring.setBinding(picked?.id, on: &changed)
-                        binding.wrappedValue = changed
-                    }
+                    CapabilityPicker(capabilities: Wiring.bindings(for: kind), own: readings(for: kind), selected: current, onPickOwn: { show($0) },
+                                     onPick: { show($0?.id) })
                 } label: {
                     LabeledContent {
-                        title(current.flatMap { Capabilities.binding($0) })
+                        if let own = ownTitle(current) { Text(verbatim: own) } else { title(current.flatMap { Capabilities.binding($0) }) }
                     } label: {
                         Text("editor.layer.liveData")
                     }
@@ -184,9 +248,10 @@ struct WiringSections: View {
         let existing = Wiring.button(over: path, in: model.design.spec)
         Section {
             NavigationLink {
-                CapabilityPicker(capabilities: Capabilities.actions.filter { $0.id != "state.run" }, selected: existing?.button.action.rawValue) { picked in
-                    Wiring.setAction(picked?.id, over: path, in: &model.design.spec)
-                }
+                CapabilityPicker(capabilities: Capabilities.actions.filter { $0.id != "state.run" }, own: commands,
+                                 selected: existing?.button.action.rawValue == "state.run" ? existing?.button.arg : existing?.button.action.rawValue,
+                                 onPickOwn: { Wiring.setAction("state.run", arg: $0, over: path, in: &model.design.spec) },
+                                 onPick: { Wiring.setAction($0?.id, over: path, in: &model.design.spec) })
             } label: {
                 LabeledContent {
                     title(existing.flatMap { Capabilities.action($0.button.action.rawValue) })

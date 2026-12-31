@@ -14,7 +14,7 @@ A tracker is a small program: something it remembers, taps that change it, and r
 
 **Readings**, for a variable `cups`:
 - Any: `{{state.cups}}`. With a goal: `.goal`, `.remaining` (never below 0) and `.progress` (a share for rings and bars, full at the goal and above; as text it is the percentage).
-- Only with `"reset": "daily"`: `.streak` (days in a row), `.best`, `.history` (the last 6 days as levels for a `dotGrid` with 6 columns, today last), `.weekHistory` (this week's 7 days, from `weekStart`), `.chart` (7 shares for bars), `.day0` (today) to `.day6`, `.week`, `.month`, `.total`, `.average`, `.weekDays`, `.monthDays` (days done).
+- Only with `"reset": "daily"`: `.streak` (days in a row), `.best`, `.history` (the last 6 days as levels for a `dotGrid` with 6 columns, today last), `.weekHistory` (this week's 7 days, from `weekStart`), `.chart` (7 shares for bars), `.day0` (today) to `.day6`, `.week`, `.month`, `.total`, `.average` (of the last 7 days), `.weekDays`, `.monthDays` (days done).
 - A choice: `.label`. A timer: `.running`, `.time` (text), `.clock` (the moment it ends, for `live`). A moment: `.days`, `.hours`, `.minutes` since it, `.last`.
 
 **Taps** are `button` layers with `"action": "state.run"` and the command written in `arg`: `cups += 1`, `cups -= 1`, `cups = 0`, `toggle walk`, `next mood`, `previous mood`, `toggle focus` (start and pause), `reset focus`, `watered = now`, `undo` (alone: takes back today's last tap). Up to 8 joined by `;` happen together or not at all. A command may end in a condition: `points += 5 if walk == 1`. Only these commands exist: no scripts, no links.

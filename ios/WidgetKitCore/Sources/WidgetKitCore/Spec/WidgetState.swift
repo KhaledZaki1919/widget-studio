@@ -261,7 +261,7 @@ public struct StateProgram: Sendable, Equatable {
     }
 
     /// What is wrong with these commands for these variables.
-    func problems(_ variables: [StateVariable]) -> [String] {
+    public func problems(_ variables: [StateVariable]) -> [String] {
         var problems: [String] = []
         let known = Dictionary(variables.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         for key in keys.subtracting(known.keys).sorted() { problems.append("variable \"\(key)\" is missing from \"state\"") }

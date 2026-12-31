@@ -63,6 +63,37 @@ public enum StateEditing {
         return key
     }
 
+    /// What a variable can show, as a binding with its title: only readings it has, and only those this kind of layer draws.
+    public static func readings(of variable: StateVariable, for layer: String? = nil) -> [(binding: String, title: LocalizedText)] {
+        Capabilities.bindings.filter { $0.parametric && $0.id.hasPrefix("state.<key>") && (layer == nil || $0.layers.contains(layer ?? "")) }.compactMap { capability in
+            let reading = capability.id == "state.<key>" ? "" : String(capability.id.dropFirst("state.<key>.".count))
+            guard StateReading.problem(reading, of: variable) == nil else { return nil }
+            return ("state.\(variable.key)" + (reading.isEmpty ? "" : ".\(reading)"), capability.title)
+        }
+    }
+
+    /// A `state.run` button as it is drawn now, for the preview's "Try it": where (in the widget's canvas), what it runs and says.
+    public struct TapArea: Sendable, Equatable, Identifiable {
+        /// The layer's index.
+        public let id: Int
+        public let frame: Frame
+        public let run: String
+        public let label: String
+    }
+
+    public static func tapAreas(in spec: WidgetSpec, context: RenderContext) -> [TapArea] {
+        let resolver = BindingResolver(spec: spec, context: context)
+        let card = spec.cardFrame
+        return spec.layers.indices.compactMap { index in
+            let layer = spec.layers[index]
+            guard case .button(let button) = layer.content, button.action.rawValue == "state.run", let run = button.arg,
+                  layer.when.map(resolver.isSatisfied) ?? true else { return nil }
+            let frame = context.isArabic && layer.mirror == true ? layer.frame.mirrored(canvasWidth: spec.canvas.width) : layer.frame
+            return TapArea(id: index, frame: Frame(x: frame.x + card.x, y: frame.y + card.y, w: frame.w, h: frame.h), run: run,
+                           label: button.label.map { resolver.render($0.resolved(language: context.language)) } ?? run)
+        }
+    }
+
     /// Each variable's blocks. A button that changes two variables is nobody's.
     static func blocks(in spec: WidgetSpec) -> [String: [Block]] {
         let layers = spec.layers

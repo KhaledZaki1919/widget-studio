@@ -13,8 +13,9 @@ struct EditorView: View {
     @Environment(AppState.self) private var appState
     @Environment(LiveDataModel.self) private var live
     @Environment(\.dismiss) private var dismiss
-    @State private var trial = WidgetStates()
-    @State private var testingState = false
+    /// Saving would hide saved days: asked about first (ADR-062).
+    @State private var confirmingLoss = false
+    @State private var editingByWords = false
     @State private var showsWallpaper = false
     @State private var confirmingDelete = false
     @State private var model: EditorModel
@@ -120,7 +121,9 @@ struct EditorView: View {
                         .accessibilityIdentifier("ax.editor.share")
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("common.save", action: save)
+                    Button("common.save") {
+                        if model.lostHistory.isEmpty { save() } else { confirmingLoss = true }
+                    }
                         .fontWeight(.semibold)
                         .disabled(!model.canSave || isSaving)
                         .accessibilityIdentifier("ax.editor.save")
@@ -132,7 +135,17 @@ struct EditorView: View {
                     dismiss()
                 }
             }
+            .confirmationDialog("editor.lost.title", isPresented: $confirmingLoss, titleVisibility: .visible) {
+                Button("editor.lost.save", role: .destructive, action: save)
+            } message: {
+                Text("editor.lost.message \(model.lostNames.joined(separator: "، "))")
+            }
             .paywall($upgrade)
+            .sheet(isPresented: $editingByWords) {
+                EditByWordsView(design: model.designForSaving, image: model.newPhoto ?? designs.image(for: model.design), language: model.previewLanguage) { revision in
+                    model.apply(revision)
+                }
+            }
             .sheet(item: $sharing) { draft in
                 FeatureGate(feature: .widgetExport) { ShareDesignView(design: draft.design, photo: draft.photo, language: RenderContext.preferredLanguage) }
             }
@@ -182,9 +195,16 @@ struct EditorView: View {
             TextField("editor.name", text: $model.design.name)
                 .accessibilityIdentifier("ax.editor.name")
         }
-        if let variables = model.design.spec.state, !variables.isEmpty {
-            variableControls(variables)
+        if !model.isLockScreen {
+            Section {
+                Button { editingByWords = true } label: { Label("editor.words.title", systemImage: "text.bubble") }
+                    .accessibilityIdentifier("ax.editor.words")
+            } footer: {
+                Text("editor.words.entry.footer")
+            }
         }
+        VariablesSection(model: model)
+        StateTapsSection(model: model)
         if model.isLockScreen { WidgetTapSection(model: model) }
         if model.hasPhoto { photoSection }
         if !model.editableFields.isEmpty {
@@ -196,73 +216,6 @@ struct EditorView: View {
         }
         InteractiveSection(model: model)
         BatteryAccuracySection(model: model)
-    }
-
-    @ViewBuilder private func variableControls(_ variables: [StateVariable]) -> some View {
-        let ar = model.previewLanguage == "ar"
-        Section(ar ? "المتغيرات" : "Variables") {
-            ForEach(variables.indices, id: \.self) { index in
-                let item = variables[index]
-                DisclosureGroup(item.key) {
-                    if let formula = item.formula {
-                        TextField(ar ? "المعادلة" : "Formula", text: Binding(get: { formula }, set: { model.design.spec.state?[index].formula = $0 }))
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    } else {
-                        TextField(ar ? "القيمة الأولية" : "Initial value", value: Binding(
-                            get: { item.initial }, set: { model.design.spec.state?[index].initial = $0 }), format: .number)
-                            .keyboardType(.numbersAndPunctuation)
-                        if let goal = item.goal ?? item.max, goal > 0 {
-                            TextField(ar ? "الهدف" : "Goal", value: Binding(get: { goal }, set: { model.design.spec.state?[index].goal = $0 }), format: .number)
-                                .keyboardType(.decimalPad)
-                            Text((ar ? "الهدف " : "Goal ") + goal.formatted())
-                        }
-                        Picker(ar ? "التصفير" : "Reset", selection: Binding(get: { item.reset }, set: { model.design.spec.state?[index].reset = $0 })) {
-                            Text(ar ? "أبدًا" : "Never").tag(StateVariable.Reset.never)
-                            Text(ar ? "يومي" : "Daily").tag(StateVariable.Reset.daily)
-                            Text(ar ? "أسبوعي" : "Weekly").tag(StateVariable.Reset.weekly)
-                            Text(ar ? "شهري" : "Monthly").tag(StateVariable.Reset.monthly)
-                        }
-                    }
-                }
-            }
-        }
-        Section(ar ? "تجربة بدون حفظ" : "Try without saving") {
-            ForEach(model.design.spec.layers.indices, id: \.self) { index in
-                if case .button(let button) = model.design.spec.layers[index].content,
-                   button.action.rawValue == "state.run", let command = button.arg {
-                    actionControl(index: index, command: command, variables: variables, ar: ar)
-                }
-            }
-            Button(ar ? "إنهاء التجربة" : "End preview") {
-                trial = WidgetStates()
-                testingState = false
-            }
-        }
-    }
-
-    private func actionControl(index: Int, command: String, variables: [StateVariable], ar: Bool) -> some View {
-        let spec = model.design.spec
-        let condition = spec.layers[index].when
-        var context = RenderContext(language: model.previewLanguage, fieldValues: model.design.fieldValues)
-        context.overrides = trial.preview(variables, scope: "preview")
-        let resolver = BindingResolver(spec: spec, context: context)
-        let enabled = condition.map { SpecExpression($0) != nil && resolver.isSatisfied($0) } ?? true
-        return DisclosureGroup((ar ? "زر " : "Button ") + String(index + 1) + " · " + command) {
-            TextField(ar ? "الأمر" : "Action", text: Binding(get: { command }, set: { text in
-                guard model.design.spec.layers.indices.contains(index),
-                      case .button(var button) = model.design.spec.layers[index].content else { return }
-                button.arg = text
-                model.design.spec.layers[index].content = .button(button)
-            })).textInputAutocapitalization(.never).autocorrectionDisabled()
-            TextField(ar ? "شرط الظهور" : "Show when", text: Binding(get: { condition ?? "" }, set: { text in
-                guard model.design.spec.layers.indices.contains(index) else { return }
-                model.design.spec.layers[index].when = text.isEmpty ? nil : text
-            })).textInputAutocapitalization(.never).autocorrectionDisabled()
-            Button(ar ? "جرّب الزر" : "Try button") {
-                trial.run(StateTap(scope: "preview", variables: variables, run: command))
-                testingState = true
-            }.disabled(!enabled || StateProgram(command) == nil)
-        }
     }
 
     /// Preview requests, this size's layout, delete.
@@ -306,7 +259,7 @@ struct EditorView: View {
         return VStack(spacing: 12) {
             DesignPreview(design: model.design, image: model.newPhoto ?? designs.image(for: model.design),
                           language: model.previewLanguage,
-                          overrides: testingState ? trial.preview(model.design.spec.state ?? [], scope: "preview") : [:])
+                          trial: model.isTrying ? DesignPreview.Trial(states: model.trial, scope: EditorModel.trialScope, date: model.trialDate, tap: model.tryTap) : nil)
                 .frame(maxWidth: canvas.width, maxHeight: min(canvas.height, 220))
                 .frame(maxWidth: .infinity)
                 .id("\(model.previewLanguage).\(model.editingSize.rawValue)")

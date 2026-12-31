@@ -14,8 +14,12 @@ struct ExternalAIView: View {
 
     @State private var size: SizeChoice
 
-    init(size: SizeChoice, onImported: @escaping (SavedDesign, LayoutRepair) -> Void) {
+    /// The user's description when there is no image (ADR-061).
+    private let words: String?
+
+    init(size: SizeChoice, words: String? = nil, onImported: @escaping (SavedDesign, LayoutRepair) -> Void) {
         _size = State(initialValue: size)
+        self.words = words
         self.onImported = onImported
     }
 
@@ -40,7 +44,7 @@ struct ExternalAIView: View {
 
     var body: some View {
         Form {
-            imageSection
+            if words == nil { imageSection }
             Section {
                 Picker("create.size", selection: $size) {
                     Text("create.size.auto").tag(SizeChoice.auto)
@@ -53,11 +57,17 @@ struct ExternalAIView: View {
                     Text("detail.size.inline").tag(SizeChoice.inline)
                 }
                 .pickerStyle(.menu)
-                Toggle("create.external.all", isOn: $allWidgets)
-                    .accessibilityIdentifier("ax.create.external.all")
+                if words == nil {
+                    Toggle("create.external.all", isOn: $allWidgets)
+                        .accessibilityIdentifier("ax.create.external.all")
+                }
                 Button {
                     var options = GenerationOptions(size: size, detectedCard: cardShape, cropped: crop != nil)
-                    options.allWidgets = allWidgets
+                    options.allWidgets = allWidgets && words == nil
+                    if let words {
+                        options.mode = .describe
+                        options.instructions = words
+                    }
                     UIPasteboard.general.string = ExternalAI.instructions(options: options)
                     copied = true
                 } label: {
@@ -68,7 +78,7 @@ struct ExternalAIView: View {
             } header: {
                 Text("create.external.step1")
             } footer: {
-                Text("create.external.step1.footer")
+                Text(words == nil ? LocalizedStringKey("create.external.step1.footer") : "create.external.step1.words.footer")
             }
 
             Section {

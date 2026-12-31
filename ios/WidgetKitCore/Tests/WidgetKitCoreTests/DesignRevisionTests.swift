@@ -109,4 +109,19 @@ struct DesignRevisionTests {
         spec.state = []
         #expect(saved.revised(by: parsed(spec), changes: [], model: "m").kept.isEmpty)
     }
+
+    /// Without a key: the same request for another AI, and its answer through the same checks.
+    @Test func anotherAICanDoBoth() throws {
+        let words = ExternalAI.instructions(options: GenerationOptions(mode: .describe, instructions: "متابع مياه هدفه ٨"))
+        #expect(words.contains("متابع مياه هدفه ٨") && words.contains("there is no image") && !words.contains("The user attached an image"))
+        #expect(ExternalAI.instructions(options: GenerationOptions()).contains("The user attached an image"))
+        let saved = try design("water")
+        let request = ExternalAI.revisionRequest(design: saved, wish: "خلي الهدف ١٠")
+        #expect(request.contains("خلي الهدف ١٠") && request.contains("<current_spec>") && !request.contains(saved.id))
+        let reply = "Here it is:\n```json\n" + (try replacing(sent(saved) { $0["differences"] = ["الهدف بقى ١٠"] }, "\"goal\":8", "\"goal\":10")) + "\n```"
+        let revision = try ExternalAI.revision(of: saved, from: reply)
+        #expect(revision.design.spec.state?.first?.goal == 10 && revision.changes == ["الهدف بقى ١٠"] && revision.lost.isEmpty)
+        #expect(throws: ExternalAI.ImportError.noJSON) { try ExternalAI.revision(of: saved, from: "no") }
+        #expect(throws: ExternalAI.ImportError.self) { try ExternalAI.revision(of: saved, from: reply.replacingOccurrences(of: "cups += 1", with: "cups =+ 1")) }
+    }
 }

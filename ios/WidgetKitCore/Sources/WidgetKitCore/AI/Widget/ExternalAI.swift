@@ -24,7 +24,9 @@ public enum ExternalAI {
     /// task for `options`, the JSON Schema of the answer, a short example and the reply rules.
     public static func instructions(options: GenerationOptions, today: Date = .now) -> String {
         var recreate = options
-        recreate.mode = .recreate
+        // Words alone are the request (ADR-061); an image is always recreated here.
+        let described = options.mode == .describe && !options.instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        recreate.mode = described ? .describe : .recreate
         var task = WidgetPrompt.userText(options: recreate, imageWidth: 0, imageHeight: 0, today: today)
         if recreate.size.family == nil, let line = task.components(separatedBy: "\n\n").first(where: { $0.hasPrefix("Size: the image is") }) {
             task = task.replacingOccurrences(of: line, with: "Size: pick \"family\" and \"card.aspect\" from the card's shape in the image "
@@ -32,7 +34,7 @@ public enum ExternalAI {
         }
         // ADR-029: a readable reference of the schema instead of the 30 000-character JSON Schema on one line,
         // so any chat model (ChatGPT, Claude, Gemini) can follow it.
-        let scope = recreate.allWidgets ? "Recreate every widget in the image, each in its own file (see Which widgets to make)."
+        let scope = described ? "Make one widget: the one the user describes." : recreate.allWidgets ? "Recreate every widget in the image, each in its own file (see Which widgets to make)."
             : "Recreate one widget only: the one in the image, or the biggest one when there are several."
         let rules = WidgetPrompt.system.components(separatedBy: "\n").filter {
             !$0.contains("Reply with exactly one JSON object") && !$0.contains("then see \"Several widgets\"")
@@ -41,9 +43,10 @@ public enum ExternalAI {
         task = task.replacingOccurrences(of: "each in its own object inside \"widgets\"", with: "each in its own independent file")
             // Every Lock Screen layout opens an app (see "Every button works").
             .replacingOccurrences(of: " No buttons.", with: "")
+        let source = described ? "The user describes the widget they want in the task below; there is no image."
+            : "The user attached an image of " + (recreate.allWidgets ? "the widgets they want." : "the widget they want.")
         return [
-            "You are designing a widget for the app Widget Studio (iPhone and Android). The user attached an image of "
-                + (recreate.allWidgets ? "the widgets they want." : "the widget they want.") + " Before you make anything, ask the user about it (see \"First message: ask, don't build\") and wait for the answer. "
+            "You are designing a widget for the app Widget Studio (iPhone and Android). " + source + " Before you make anything, ask the user about it (see \"First message: ask, don't build\") and wait for the answer. "
                 + "Then follow every rule below and deliver files that the app imports.",
             rules,
             "# Task\n\n" + task + "\n" + scope,
@@ -52,6 +55,32 @@ public enum ExternalAI {
             "# Example of the shape (not of the design)\n\n" + example(for: recreate.size)
                 + "\n\nThe same file also has `sizes`, each with its own layers. For example, two of them:\n\n" + sizesExample,
         ].joined(separator: "\n\n")
+    }
+
+    /// The request that changes a saved design, for an AI outside the app (ADR-061): one object back, no questions and no ZIP.
+    public static func revisionRequest(design: SavedDesign, wish: String) -> String {
+        [
+            "You are changing a widget made with the app Widget Studio (iPhone and Android). Don't ask questions and don't make a file: reply "
+                + "with the whole changed JSON object in one code block. Add `differences` to it: a list of short sentences, one for each change.",
+            WidgetPrompt.system,
+            "# Task\n\n" + WidgetPrompt.revisionRequest(design: design, wish: wish).userText,
+            schemaReference,
+        ].joined(separator: "\n\n")
+    }
+
+    /// The answer to `revisionRequest`, checked like any reply: a proposal to look at, nothing saved.
+    public static func revision(of design: SavedDesign, from text: String) throws -> DesignRevision {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw ImportError.empty }
+        guard trimmed.utf8.count <= maxImportBytes else { throw ImportError.tooLarge }
+        guard StructuredAI.extractJSON(trimmed) != nil else { throw ImportError.noJSON }
+        let options = GenerationOptions(mode: .edit, size: SizeChoice(rawValue: design.spec.family.rawValue) ?? .auto)
+        do {
+            let parsed = try AIWidgetParser.parseWidget(trimmed, options: options, id: design.spec.id, enforceLayout: false)
+            return design.revised(by: parsed, changes: AIWidgetParser.differences(in: trimmed), model: "external")
+        } catch let error as AIValidationError {
+            throw ImportError.invalid(error.description)
+        }
     }
 
     /// All sizes in one file, working buttons, the self-test and the ZIP (ADR-043). A file, because Android

@@ -237,6 +237,8 @@ final class AppState {
     var isImportingQR = false
     /// Create from image (M5), opened from the Library and My widgets.
     var isCreatingFromImage = false
+    /// Opens it on "From a description" (ADR-061).
+    var createsFromWords = false
     /// Files opened or shared to the app (Files, WhatsApp, Telegram…): bulk import in My widgets (ADR-027).
     var pendingBulk: BulkRequest?
     /// An import that waits while the user makes room in My widgets (ADR-048).

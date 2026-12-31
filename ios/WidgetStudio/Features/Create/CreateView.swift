@@ -37,6 +37,10 @@ struct CreateView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("ax.create.hub.ai")
+                row("create.hub.words", subtitle: "create.hub.words.subtitle", symbol: "text.bubble.fill", color: .indigo, id: "words") {
+                    appState.createsFromWords = true
+                    appState.isCreatingFromImage = true
+                }
             } footer: {
                 Text("create.hub.ai.footer")
             }

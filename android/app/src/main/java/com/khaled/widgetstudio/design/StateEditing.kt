@@ -2,6 +2,7 @@ package com.khaled.widgetstudio.design
 
 import com.khaled.widgetstudio.spec.BindingNames
 import com.khaled.widgetstudio.spec.BindingResolver
+import com.khaled.widgetstudio.spec.Capabilities
 import com.khaled.widgetstudio.spec.Family
 import com.khaled.widgetstudio.spec.FieldSpec
 import com.khaled.widgetstudio.spec.Frame
@@ -14,6 +15,7 @@ import com.khaled.widgetstudio.spec.SpecWriter
 import com.khaled.widgetstudio.spec.StateCheck
 import com.khaled.widgetstudio.spec.StateMath
 import com.khaled.widgetstudio.spec.StateProgram
+import com.khaled.widgetstudio.spec.StateReading
 import com.khaled.widgetstudio.spec.StateVariable
 import com.khaled.widgetstudio.spec.WidgetSpec
 import kotlinx.serialization.json.Json
@@ -70,6 +72,14 @@ object StateEditing {
         }
         return key
     }
+
+    /** What a variable can show, as a binding with its title: only readings it has, and only those this kind of layer draws. */
+    fun readings(variable: StateVariable, layer: String? = null): List<Pair<String, LText>> =
+        Capabilities.bindings.filter { it.parametric && it.id.startsWith("state.<key>") && (layer == null || layer in it.layers) }.mapNotNull { capability ->
+            val reading = capability.id.removePrefix("state.<key>").removePrefix(".")
+            if (StateReading.problem(reading, variable) != null) return@mapNotNull null
+            "state.${variable.key}" + (if (reading.isEmpty()) "" else ".$reading") to capability.title
+        }
 
     /** Each variable's blocks. A button that changes two variables is nobody's. */
     fun blocks(spec: WidgetSpec): Map<String, List<Block>> {
