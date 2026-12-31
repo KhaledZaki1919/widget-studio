@@ -77,8 +77,46 @@ extension AutoWire.Run {
         }
     }
 
+    /// The batteries of several devices side by side (ADR-068): there a phone, headphones or a watch is the name of a battery,
+    /// not a call, the volume or a stopwatch. A live run turned the phone's battery into the volume.
+    static let deviceBatteries = ["iphone": "battery.level", "phone.fill": "battery.level", "airpods": "earbuds.level", "airpodspro": "earbuds.level",
+                                  "headphones": "earbuds.level", "applewatch": "", "stopwatch": "", "laptopcomputer": "", "desktopcomputer": ""]
+
+    private func device(_ item: AutoWire.Found) -> String? {
+        guard case .icon(let icon) = item.layer.content else { return nil }
+        return Self.deviceBatteries[icon.symbol]
+    }
+
+    /// Two devices or more, and the battery named or a share drawn for each of them.
+    var isDeviceCard: Bool {
+        let items = AutoWire.walk(spec.layers)
+        let devices = Set(items.compactMap { item -> String? in
+            guard device(item) != nil, case .icon(let icon) = item.layer.content else { return nil }
+            return icon.symbol
+        })
+        guard devices.count >= 2 else { return false }
+        if topics.has("battery") || showsTopic("battery") || showsTopic("earbuds") { return true }
+        let shares = items.filter { item in
+            switch item.layer.content {
+            case .ring, .progressBar: true
+            default: false
+            }
+        }
+        return shares.count >= devices.count
+    }
+
+    /// The battery of the device whose sign is closest; nil for one no app can read, like a watch.
+    private func deviceShare(for item: AutoWire.Found) -> String? {
+        func away(_ other: AutoWire.Found) -> Double {
+            hypot(other.frame.x + other.frame.w / 2 - item.frame.x - item.frame.w / 2, other.frame.y + other.frame.h / 2 - item.frame.y - item.frame.h / 2)
+        }
+        let nearest = AutoWire.walk(spec.layers).filter { device($0) != nil }.min { away($0) < away($1) }
+        return nearest.flatMap(device).flatMap { $0.isEmpty ? nil : $0 }
+    }
+
     /// What the nearest label names: the layer's own words first, then its neighbors in order.
     func namedShare(for item: AutoWire.Found, kind: String, own: String = "") -> String? {
+        if isDeviceCard { return deviceShare(for: item) }
         let candidates = shares(kind: kind)
         if let found = match(candidates, words: own.lowercased(), icons: []) { return found.id }
         for other in neighbors(of: item) {
@@ -90,6 +128,7 @@ extension AutoWire.Run {
     /// The binding for a share on this layer, or nil when nothing says what it is: never a default.
     func shareBinding(for item: AutoWire.Found, kind: String, own: String = "") -> String? {
         if let named = namedShare(for: item, kind: kind, own: own) { return named }
+        if isDeviceCard { return nil }
         let topicsToTry = kind == "text" ? Self.shareTopics.filter { $0 != "media" } : Self.shareTopics
         guard let prefix = topics.best(of: topicsToTry) else { return nil }
         return shares(kind: kind).first { AutoWire.Topics.prefix($0.id) == prefix }?.id
@@ -102,6 +141,7 @@ extension AutoWire.Run {
 
     /// Whether anything near the layer speaks of this capability.
     func isNamed(_ capability: Capability, near item: AutoWire.Found, own: String = "") -> Bool {
+        if isDeviceCard, deviceShare(for: item) == capability.id { return true }
         if capability.keywords.contains(where: { AutoWire.Keyword.occurs($0, in: own.lowercased()) }) { return true }
         return neighbors(of: item).contains { other in
             capability.keywords.contains { AutoWire.Keyword.occurs($0, in: words(of: other.layer)) } || !capability.icons.filter(icons(of: other.layer).contains).isEmpty

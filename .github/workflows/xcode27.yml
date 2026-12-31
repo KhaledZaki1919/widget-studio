@@ -16,9 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       parts:
-        description: "all = build and every test; build = only the builds, the SDK check and the package tests"
+        description: "all = build and every test; build = only the builds, the SDK check and the package tests; probe = how the simulator of this image behaves, no tests"
         type: choice
-        options: [all, build]
+        options: [all, build, probe]
         default: all
 
 permissions:
@@ -29,8 +29,37 @@ defaults:
     working-directory: ios
 
 jobs:
+  # Why the simulator of this image needs so long: who uses the machine after the first boot, and what helps.
+  probe:
+    name: Simulator probe (iOS ${{ matrix.os }}, ${{ matrix.name }})
+    if: inputs.parts == 'probe'
+    runs-on: xcode-27
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: "27.0", name: iPhone 17 }
+          - { os: "27.2", name: iPhone 17e }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load after the first boot
+        run: |
+          look() { echo "== $1: $(sysctl -n vm.loadavg), $(ps -A | wc -l) processes"; memory_pressure | tail -1; sysctl vm.swapusage; ps -Ao pcpu,pmem,state,comm -r | head -14 | cut -c1-150; }
+          look "before anything"
+          sudo mdutil -a -i off || true
+          UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "${{ matrix.os }}" "${{ matrix.name }}")
+          xcrun simctl boot "$UDID"; time xcrun simctl bootstatus "$UDID" | tail -3
+          for minute in 0 1 2 3 5 7 9 12 15; do
+            [ "$minute" = 0 ] || sleep 60
+            look "$minute"
+            [ "$minute" = 7 ] && { time xcrun simctl launch "$UDID" com.apple.DocumentsApp; }
+          done
+          xcrun simctl spawn "$UDID" launchctl list | awk '$1 != "-"' | wc -l
+
   build:
     name: iOS 27 SDK build
+    if: inputs.parts != 'probe'
     runs-on: xcode-27
     timeout-minutes: 90
     steps:

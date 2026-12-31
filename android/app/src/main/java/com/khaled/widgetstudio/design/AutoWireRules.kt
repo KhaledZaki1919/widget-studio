@@ -59,8 +59,35 @@ private fun shares(kind: String): List<Capability> {
 private fun match(candidates: List<Capability>, words: String, icons: List<String>): Capability? =
     candidates.firstOrNull { capability -> capability.keywords.any { AutoWire.occurs(it, words) } || capability.icons.any { it in icons } }
 
+/**
+ * The batteries of several devices side by side (ADR-068, AutoWireRules.swift): there a phone, headphones or a watch is the name
+ * of a battery, not a call, the volume or a stopwatch.
+ */
+internal val deviceBatteries = mapOf(
+    "iphone" to "battery.level", "phone.fill" to "battery.level", "airpods" to "earbuds.level", "airpodspro" to "earbuds.level",
+    "headphones" to "earbuds.level", "applewatch" to "", "stopwatch" to "", "laptopcomputer" to "", "desktopcomputer" to "",
+)
+
+private fun device(item: AutoWire.Found): String? = (item.layer.content as? LayerContent.Icon)?.let { deviceBatteries[it.symbol] }
+
+/** Two devices or more, and the battery named or a share drawn for each of them. */
+internal val AutoWire.Run.isDeviceCard: Boolean
+    get() {
+        val items = AutoWire.walk(spec.layers)
+        val devices = items.filter { device(it) != null }.map { (it.layer.content as LayerContent.Icon).symbol }.toSet()
+        if (devices.size < 2) return false
+        if (topics.has("battery") || showsTopic("battery") || showsTopic("earbuds")) return true
+        return items.count { it.layer.content is LayerContent.Ring || it.layer.content is LayerContent.ProgressBar } >= devices.size
+    }
+
+/** The battery of the device whose sign is closest; null for one no app can read, like a watch. */
+private fun AutoWire.Run.deviceShare(item: AutoWire.Found): String? = AutoWire.walk(spec.layers).filter { device(it) != null }.minByOrNull {
+    kotlin.math.hypot(it.frame.x + it.frame.w / 2 - item.frame.x - item.frame.w / 2, it.frame.y + it.frame.h / 2 - item.frame.y - item.frame.h / 2)
+}?.let(::device)?.takeIf { it.isNotEmpty() }
+
 /** What the nearest label names: the layer's own words first, then its neighbors in order. */
 internal fun AutoWire.Run.namedShare(item: AutoWire.Found, kind: String, own: String = ""): String? {
+    if (isDeviceCard) return deviceShare(item)
     val candidates = shares(kind)
     match(candidates, own.lowercase(), emptyList())?.let { return it.id }
     for (other in neighbors(item)) match(candidates, words(other.layer), icons(other.layer))?.let { return it.id }
@@ -70,6 +97,7 @@ internal fun AutoWire.Run.namedShare(item: AutoWire.Found, kind: String, own: St
 /** The binding for a share on this layer, or null when nothing says what it is: never a default. */
 internal fun AutoWire.Run.shareBinding(item: AutoWire.Found, kind: String, own: String = ""): String? {
     namedShare(item, kind, own)?.let { return it }
+    if (isDeviceCard) return null
     val toTry = if (kind == "text") shareTopics.filter { it != "media" } else shareTopics
     val prefix = topics.best(*toTry.toTypedArray()) ?: return null
     return shares(kind).firstOrNull { it.prefix == prefix }?.id
@@ -81,6 +109,7 @@ internal fun AutoWire.Run.showsTopic(prefix: String): Boolean =
 
 /** Whether anything near the layer speaks of this capability. */
 internal fun AutoWire.Run.isNamed(capability: Capability, item: AutoWire.Found, own: String = ""): Boolean {
+    if (isDeviceCard && deviceShare(item) == capability.id) return true
     if (capability.keywords.any { AutoWire.occurs(it, own.lowercase()) }) return true
     return neighbors(item).any { other ->
         capability.keywords.any { AutoWire.occurs(it, words(other.layer)) } || capability.icons.any { it in icons(other.layer) }

@@ -14,6 +14,7 @@ import com.khaled.widgetstudio.design.DesignSharing
 import com.khaled.widgetstudio.design.SavedDesign
 import com.khaled.widgetstudio.render.Icons
 import com.khaled.widgetstudio.spec.BatteryReading
+import com.khaled.widgetstudio.spec.BindingNames
 import com.khaled.widgetstudio.spec.BindingResolver
 import com.khaled.widgetstudio.spec.Bindings
 import com.khaled.widgetstudio.spec.Capabilities
@@ -132,6 +133,24 @@ class LiveWidgetsTest {
         assertEquals("""{"a": ["}", 1]}""", AIReplyRepair.withoutStrayBrackets("""{"a": ["}", 1]}]"""))
         assertEquals("""{"a": [1]}""", AIReplyRepair.withoutStrayBrackets("""{"a": [1}]}"""))
         for (refused in listOf("""{"a": [1, 2""", """{"a": 1}{"b": 2}""", "]", """{"a": [1}}}]}""")) assertEquals(refused, null, AIReplyRepair.withoutStrayBrackets(refused))
+    }
+
+    /** Real answers to pictures of battery widgets: labels stay labels, and a phone's battery stays a battery. */
+    @Test fun realAnswersToPicturesStayRight() {
+        fun widget(name: String) = AIWidgetParser.parseWidget(reply(name), GenerationOptions(mode = GenerationMode.RECREATE, size = "medium"), "t", enforceLayout = false).spec
+        fun texts(spec: WidgetSpec, language: String) = spec.layers.flatMap { it.flattened }.mapNotNull { (it.content as? LayerContent.Text)?.value?.resolved(language) }
+        for (name in listOf("image-mood", "image-status")) {
+            val spec = widget(name)
+            for (language in listOf("en", "ar")) assertEquals("$name $language", emptyList<String>(), problems(spec, language))
+            assertTrue(name, "Battery" in texts(spec, "en") && "البطارية" in texts(spec, "ar"))
+            assertEquals(name, 1, texts(spec, "en").count { "battery.level" in it })
+            assertTrue(name, texts(spec, "en").none { "battery.symbol" in it })
+        }
+        val devices = widget("image-batteries")
+        val names = BindingNames.names(devices)
+        assertTrue("battery.level" in names && "earbuds.level" in names && "volume.level" !in names)
+        assertTrue("a phone's sign on its battery isn't a call", devices.layers.none { it.content is LayerContent.Button })
+        assertTrue(DesignRules.check(devices).findings.any { it.rule == DesignRules.Rule.LIVE })
     }
 
     @Test fun sharingKeepsWhatIsLive() {

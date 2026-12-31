@@ -335,16 +335,25 @@ public enum AutoWire {
 
         // MARK: The model's own list
 
-        /// The model said what an element shows but left the layer static: "'12:30'" → {{timer.remaining}}.
+        /// The model said what an element shows but left the layer static: "'12:30'" → {{timer.remaining}}. A label isn't that
+        /// element: "Battery icon" or "Battery percentage" once turned the word "Battery" under the number into the icon's name
+        /// or a second number (ADR-068).
         mutating func modelWiring(_ wiring: [WiringEntry]) {
             for entry in wiring {
-                guard let shows = entry.shows, !shows.isEmpty, !Bindings.names(in: shows).isEmpty,
-                      Bindings.names(in: shows).allSatisfy({ Capabilities.binding($0) != nil }) else { continue }
+                guard let shows = entry.shows, !shows.isEmpty, !Bindings.names(in: shows).isEmpty else { continue }
+                let shown = Bindings.names(in: shows).compactMap { Capabilities.binding($0) }
+                guard shown.count == Bindings.names(in: shows).count, !shown.contains(where: { $0.type == "symbol" }),
+                      !shown.allSatisfy({ uses($0.id) }) else { continue }
                 let element = entry.element.lowercased()
                 for item in AutoWire.walk(spec.layers) {
                     guard case .text(let text) = item.layer.content, text.live == nil else { continue }
                     let english = text.value.resolved(language: "en").trimmingCharacters(in: .whitespaces)
                     guard english.count >= 2, Bindings.names(in: english).isEmpty, element.contains(english.lowercased()) else { continue }
+                    let isLabel = !english.contains(where: \.isNumber) && shown.contains { capability in
+                        capability.title.resolved(language: "en").lowercased() == english.lowercased()
+                            || capability.keywords.contains { Keyword.occurs($0, in: english.lowercased()) }
+                    }
+                    if isLabel { continue }
                     setText(item.path, en: shows, ar: shows, was: english, id: Bindings.names(in: shows).first ?? shows)
                     break
                 }
@@ -854,7 +863,9 @@ public enum AutoWire {
             }
             // What the reply already gave a button keeps only that one (ADR-062).
             let wired = buttons
+            let devices = isDeviceCard ? Set(Self.deviceBatteries.keys) : []
             for item in AutoWire.walk(spec.layers) where !covered(item.frame, buttons: wired) {
+                if case .icon(let icon) = item.layer.content, devices.contains(icon.symbol) { continue }
                 var symbol: String?
                 var glyphAction: Capability?
                 switch item.layer.content {
@@ -967,7 +978,7 @@ public enum AutoWire {
         mutating func card() {
             let map = ["compass": "compass.open", "qibla": "compass.open", "media": "media.open", "weather": "weather.open",
                        "calendar": "calendar.open", "reminders": "reminders.open", "timer": "timer.toggle", "stopwatch": "stopwatch.toggle"]
-            guard !buttons.contains(where: { $0.action != "open.app" }),
+            guard !isDeviceCard, !buttons.contains(where: { $0.action != "open.app" }),
                   // The card is about what it shows most: a sleep card's temperature doesn't open the weather.
                   let prefix = topics.best(of: ["compass", "qibla", "timer", "stopwatch", "media", "calendar", "reminders", "sleep", "steps", "focus", "weather"]),
                   let id = map[prefix], let action = Capabilities.action(id) else { return }

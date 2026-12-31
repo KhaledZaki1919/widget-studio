@@ -205,6 +205,7 @@ public enum DesignRules {
         let symbol = bound.flatMap { raw in
             Capabilities.binding(raw)?.icons.first { icon in Capabilities.actions.contains { $0.icons.contains(icon) } }
         } ?? icon.symbol
+        if run.isDeviceCard, AutoWire.Run.deviceBatteries[icon.symbol] != nil { return }
         let tile = run.tile(around: item.frame)
         let area = tile ?? Frame(x: item.frame.x - 20, y: item.frame.y - 20, w: item.frame.w + 40, h: item.frame.h + 40)
         guard let action = run.actionFor(icons: [symbol], label: run.labels(in: area), isTile: tile != nil),

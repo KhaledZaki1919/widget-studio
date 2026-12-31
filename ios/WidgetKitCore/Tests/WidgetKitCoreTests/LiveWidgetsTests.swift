@@ -27,6 +27,10 @@ struct LiveWidgetsTests {
         }
         if icons.contains(where: { !$0.isEmpty }), Set(icons).count == 1 { problems.append("the battery icon never changes: \(icons[0])") }
         for item in AutoWire.walk(spec.layers) {
+            if case .text(let text) = item.layer.content,
+               let symbol = Bindings.names(in: text.value.resolved(language: "en")).first(where: { Capabilities.binding($0)?.type == "symbol" }) {
+                problems.append("a text with the name of an icon: \(symbol)")
+            }
             if case .ring(let ring) = item.layer.content, Bindings.soleBinding(ring.progress) == nil { problems.append("a ring at \(ring.progress)") }
             if case .progressBar(let bar) = item.layer.content, Bindings.soleBinding(bar.progress) == nil { problems.append("a bar at \(bar.progress)") }
         }
@@ -134,6 +138,30 @@ struct LiveWidgetsTests {
         #expect(AIReplyRepair.withoutStrayBrackets(#"{"a": ["}", 1]}]"#) == #"{"a": ["}", 1]}"#)
         #expect(AIReplyRepair.withoutStrayBrackets(#"{"a": [1}]}"#) == #"{"a": [1]}"#)
         for refused in [#"{"a": [1, 2"#, #"{"a": 1}{"b": 2}"#, "]", #"{"a": [1}}}]}"#] { #expect(AIReplyRepair.withoutStrayBrackets(refused) == nil, "\(refused)") }
+    }
+
+    /// AI-01: real answers to pictures of battery widgets (run 53020020408). The model had them right; the app's own post-pass
+    /// turned the label "Battery" into the icon's name and a second percentage, and the phone's battery into the volume.
+    @Test func realAnswersToPicturesStayRight() throws {
+        func widget(_ name: String) throws -> WidgetSpec {
+            let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures/Refresh/replies"))
+            return try AIWidgetParser.parseWidget(String(contentsOf: url, encoding: .utf8), options: GenerationOptions(mode: .recreate, size: .medium), id: "t",
+                                                  enforceLayout: false).spec
+        }
+        func texts(_ spec: WidgetSpec, _ language: String) -> [String] {
+            spec.allLayers.compactMap { if case .text(let text) = $0.content { text.value.resolved(language: language) } else { nil } }
+        }
+        for name in ["image-mood", "image-status"] {
+            let spec = try widget(name)
+            for language in ["en", "ar"] { #expect(Self.problems(spec, language: language) == [], "\(name) \(language)") }
+            #expect(texts(spec, "en").contains("Battery") && texts(spec, "ar").contains("البطارية"), "\(name): \(texts(spec, "en"))")
+            #expect(texts(spec, "en").filter { $0.contains("battery.level") }.count == 1, "\(name)")
+        }
+        let devices = try widget("image-batteries"), names = DataRequirements.names(in: devices)
+        #expect(names.contains("battery.level") && names.contains("earbuds.level") && !names.contains("volume.level"))
+        #expect(!devices.layers.contains { if case .button = $0.content { true } else { false } }, "a phone's sign on its battery isn't a call")
+        // No app can read a watch's battery: the copied 40% stays, and the summary says so.
+        #expect(DesignRules.check(devices).findings.contains { $0.rule == .live })
     }
 
     /// AI-02, and what the app tells every model: one source for a battery card, and refresh only when asked for.

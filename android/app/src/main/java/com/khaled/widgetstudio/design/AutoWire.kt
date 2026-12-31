@@ -321,17 +321,23 @@ object AutoWire {
         // The model's own list
 
         /** The model said what an element shows but left the layer static. */
+        /** A label isn't the element its name is part of: "Battery icon" once turned the word "Battery" into the icon's name (ADR-068). */
         fun modelWiring(wiring: List<WiringEntry>) {
             for (entry in wiring) {
                 val shows = entry.shows?.takeIf { it.isNotEmpty() } ?: continue
                 val names = Bindings.tokenize(shows).filterIsInstance<Bindings.Token.Binding>().map { it.name.trim() }
-                if (names.isEmpty() || names.any { Capabilities.binding(it) == null }) continue
+                val shown = names.mapNotNull { Capabilities.binding(it) }
+                if (names.isEmpty() || shown.size != names.size || shown.any { it.type == "symbol" } || shown.all { uses(it.id) }) continue
                 val element = entry.element.lowercase()
                 for (item in walk(spec.layers)) {
                     val text = item.layer.content as? LayerContent.Text ?: continue
                     if (text.liveKind != null) continue
                     val english = text.value.resolved("en").trim()
                     if (english.length < 2 || english.contains("{{") || !element.contains(english.lowercase())) continue
+                    val isLabel = english.none { it.isDigit() } && shown.any { capability ->
+                        capability.title.resolved("en").lowercase() == english.lowercase() || capability.keywords.any { occurs(it, english.lowercase()) }
+                    }
+                    if (isLabel) continue
                     setText(item.path, shows, shows, english, names.first())
                     break
                 }
@@ -930,7 +936,8 @@ object AutoWire {
             fun covered(frame: Frame) = buttons.any { it.second != "open.app" && inside(frame, it.first) }
             fun repeated(frame: Frame) = seen.any { inside(frame, it) && inside(it, frame) }
             // What the reply already gave a button keeps only that one (ADR-062).
-            for (item in walk(spec.layers).filterNot { covered(it.frame) }) {
+            val devices = if (isDeviceCard) deviceBatteries.keys else emptySet()
+            for (item in walk(spec.layers).filterNot { covered(it.frame) || (it.layer.content as? LayerContent.Icon)?.symbol in devices }) {
                 var symbol: String? = null
                 var glyphAction: Capability? = null
                 when (val c = item.layer.content) {
@@ -1045,7 +1052,7 @@ object AutoWire {
                 "compass" to "compass.open", "qibla" to "compass.open", "media" to "media.open", "weather" to "weather.open",
                 "calendar" to "calendar.open", "reminders" to "reminders.open", "timer" to "timer.toggle", "stopwatch" to "stopwatch.toggle",
             )
-            if (buttons.any { it.second != "open.app" }) return
+            if (isDeviceCard || buttons.any { it.second != "open.app" }) return
             // The card is about what it shows most: a sleep card's temperature doesn't open the weather.
             val prefix = topics.best("compass", "qibla", "timer", "stopwatch", "media", "calendar", "reminders", "sleep", "steps", "focus", "weather") ?: return
             val action = map[prefix]?.let(Capabilities::action) ?: return

@@ -182,6 +182,7 @@ object DesignRules {
             }
         }
         val symbol = bound?.let { raw -> Capabilities.binding(raw)?.icons?.firstOrNull { candidate -> Capabilities.actions.any { candidate in it.icons } } } ?: icon.symbol
+        if (run.isDeviceCard && icon.symbol in deviceBatteries) return
         val tile = run.tile(item.frame)
         val area = tile ?: Frame(item.frame.x - 20, item.frame.y - 20, item.frame.w + 40, item.frame.h + 40)
         val action = run.actionFor(listOf(symbol), run.labels(area), tile != null) ?: return
