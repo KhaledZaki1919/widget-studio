@@ -110,6 +110,13 @@ class CheckSDK(unittest.TestCase):
         self.assertEqual(run("bundle", str(self.root / "a" / "App.app"))[0], 1)
         self.assertIn("beta", run("bundle", str(self.root / "b" / "App.app"))[1])
 
+    def test_a_framework_built_by_others_is_listed_only(self):
+        write(self.app)
+        write(self.app / "Frameworks" / "Ads.framework", binary("27.1", "13.0"), DTSDKName="iphoneos26.2", DTXcode="2620", MinimumOSVersion="13.0")
+        code, text = run("bundle", str(self.app))
+        self.assertEqual(code, 0, text)
+        self.assertIn("listed: Ads.framework: DTSDKName iphoneos26.2", text)
+
     def test_reads_an_ipa(self):
         write(self.root / "Payload" / "App.app")
         write(self.root / "Payload" / "App.app" / "PlugIns" / "Widgets.appex", DTXcode="2660")

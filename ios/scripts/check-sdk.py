@@ -6,6 +6,8 @@
 
 "bundle" reads what Apple reads: DTSDKName and DTXcode in each Info.plist, and the SDK the linker wrote into each binary.
 It also refuses a beta Xcode, and a minimum iOS version other than the one in project.yml: a newer SDK must never raise it.
+Google's frameworks come built, with the SDK of their maker in their Info.plist; they are listed and don't count, because
+Apple's rule is about the app and its extensions (their code is linked into the app, with the app's SDK).
 """
 import plistlib
 import re
@@ -89,7 +91,7 @@ def bundle_problems(info, binary, target):
 
 
 def bundles(path):
-    """The app and everything in it that Apple checks on its own: extensions, frameworks, a watch app."""
+    """The app and every bundle in it with its own program: extensions, a watch app, and the frameworks others built."""
     root = path / "Products" / "Applications" if path.suffix == ".xcarchive" else path
     apps = [root] if root.suffix == ".app" else sorted(root.glob("*.app"))
     if not apps:
@@ -104,9 +106,10 @@ def check_bundle(path, target):
     for bundle in bundles(path):
         info = plistlib.loads((bundle / "Info.plist").read_bytes())
         binary = (bundle / info["CFBundleExecutable"]).read_bytes()
-        found = bundle_problems(info, binary, target)
+        others = bundle.suffix == ".framework"
+        found = [] if others else bundle_problems(info, binary, target)
         linked = ", ".join(f"iOS {minimum}+ with SDK {sdk}" for _, minimum, sdk in binary_versions(binary))
-        print(f"{'PROBLEM' if found else 'ok'}: {bundle.name}: DTSDKName {info.get('DTSDKName')}, DTXcode {info.get('DTXcode')} "
+        print(f"{'PROBLEM' if found else 'listed' if others else 'ok'}: {bundle.name}: DTSDKName {info.get('DTSDKName')}, DTXcode {info.get('DTXcode')} "
               f"({info.get('DTXcodeBuild')}), MinimumOSVersion {info.get('MinimumOSVersion')}, binary {linked}")
         for problem in found:
             print(f"::error::{bundle.name}: {problem}")
@@ -151,7 +154,7 @@ def main(arguments):
                 failed |= check_bundle(Path(folder) / "Payload", target)
         else:
             failed |= check_bundle(path, target)
-    print("This build can't be uploaded." if failed else f"Every bundle is built with the iOS {MINIMUM} SDK or later for iOS {target} and up.")
+    print("This build can't be uploaded." if failed else f"The app and every extension are built with the iOS {MINIMUM} SDK or later for iOS {target} and up.")
     return 1 if failed else 0
 
 

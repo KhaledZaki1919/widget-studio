@@ -82,7 +82,7 @@ final class DesignsModel {
             if let file = design.imageFile { images[file] = newPhoto }
         }
         defer { store.removeUnusedImages() }
-        try writing { try store.save(design, limit: access.designLimit) }
+        _ = try writing { try store.save(design, limit: access.designLimit) }
         changed()
     }
 

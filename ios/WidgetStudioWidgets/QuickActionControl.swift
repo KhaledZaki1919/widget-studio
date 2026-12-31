@@ -21,7 +21,8 @@ struct QuickActionIntent: AppIntent {
 /// (ADR-013): what it does is chosen in the app, not by editing the control.
 @available(iOS 18.0, *)
 struct QuickActionControl: ControlWidget {
-    static let kind = "com.khaled.widgetstudio.control.quick"
+    // The iOS 27 SDK puts ControlWidget on the main actor; intents name this kind from anywhere.
+    nonisolated static let kind = "com.khaled.widgetstudio.control.quick"
 
     struct Provider: ControlValueProvider {
         var previewValue: QuickActionStatus {

@@ -3,7 +3,8 @@
 #
 #   bash scripts/simulator-tests.sh PART MINIMUM "SELECTORS" "REQUIRED TESTS"
 #
-# PART starting with "ui" runs on one simulator without clones. SIMULATOR_OS (17, 26.5…) picks a runtime; empty: the newest.
+# PART starting with "ui" runs on one simulator without clones. SIMULATOR_OS (17, 26.5…) and
+# SIMULATOR_NAME (iPhone 17) pick the simulator; empty: an iPhone on the newest iOS.
 # Leaves build/test.log, build/TestResults.xcresult and build/tests.json. A failed test always fails this script.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -11,7 +12,7 @@ PART=$1 MINIMUM=$2
 read -r -a SELECTORS <<< "$3"
 read -r -a REQUIRED <<< "${4:-}"
 
-UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "${SIMULATOR_OS:-}")
+UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "${SIMULATOR_OS:-}" "${SIMULATOR_NAME:-}")
 
 # A cold simulator on these machines can take longer to open an app than XCTest waits: boot it, open Files once, and give the
 # first boot of a new iOS time to finish its own work (indexing), which otherwise makes every wait in the tests too short.

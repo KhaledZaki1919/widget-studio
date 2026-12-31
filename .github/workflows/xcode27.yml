@@ -177,11 +177,67 @@ jobs:
           TEST_RUNNER_SNAPSHOT_DIR: ${{ github.workspace }}/ios/build/snapshots
           SELECT: ${{ matrix.select }}
           REQUIRED: ${{ matrix.require }}
+          # The image has iOS 27.0 to 27.2 with nine kinds of iPhone; one that never changes by itself.
+          SIMULATOR_OS: "27.0"
+          SIMULATOR_NAME: iPhone 17
         run: bash scripts/simulator-tests.sh "${{ matrix.part }}" 4 "$SELECT" "$REQUIRED"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: tests-27-${{ matrix.part }}
+          path: |
+            ios/build/snapshots
+            ios/build/*.log
+            ios/build/tests.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Nobody has to update iOS: the very same build, made with the iOS 27 SDK, on the versions before it. These run on Intel,
+  # where GitHub always has a machine; the test build holds both processors.
+  older:
+    name: The iOS 27 SDK build on iOS ${{ matrix.os }} (${{ matrix.part }})
+    needs: build
+    if: inputs.parts == 'all'
+    runs-on: macos-26-intel
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ["26.5", "17.5"]
+        part: [app, ui-smoke]
+        include:
+          - part: app
+            select: "-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests"
+            require: aLargeDesignTravelsInThePictureAlone
+          - part: ui-smoke
+            select: "-only-testing:WidgetStudioUITests/SmokeUITests"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-products-27
+          path: ios/build
+      - name: Unpack the test build
+        run: tar -xzf build/test-products.tgz -C build && rm build/test-products.tgz
+      - name: Simulator
+        run: |
+          xcodebuild -version; df -h / | tail -1
+          if ! xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "${{ matrix.os }}"; then
+            xcodebuild -downloadPlatform iOS -buildVersion "${{ matrix.os }}" 2>&1 | tail -3
+            runtime="com.apple.CoreSimulator.SimRuntime.iOS-$(tr . - <<< "${{ matrix.os }}")"
+            xcrun simctl create "iPhone 15" com.apple.CoreSimulator.SimDeviceType.iPhone-15 "$runtime"
+          fi
+      - name: Tests
+        env:
+          TEST_RUNNER_SNAPSHOT_DIR: ${{ github.workspace }}/ios/build/snapshots
+          SELECT: ${{ matrix.select }}
+          REQUIRED: ${{ matrix.require }}
+          SIMULATOR_OS: ${{ matrix.os }}
+        run: bash scripts/simulator-tests.sh "${{ matrix.part }}" 4 "$SELECT" "$REQUIRED"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tests-27-on-${{ matrix.os }}-${{ matrix.part }}
           path: |
             ios/build/snapshots
             ios/build/*.log
