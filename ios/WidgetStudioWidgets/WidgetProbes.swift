@@ -14,6 +14,12 @@ enum WidgetProbes {
         }
     }
 
+    /// Whether a widget may use the location at all.
+    static var mayLocate: Bool {
+        let manager = CLLocationManager()
+        return manager.isAuthorizedForWidgetUpdates || manager.authorizationStatus == .notDetermined
+    }
+
     /// One fix for the data pipeline (weather, prayer, coordinates; ADR-016).
     static func fix(timeout: TimeInterval = 10) async -> (authorized: Bool, location: CLLocation?) {
         await withCheckedContinuation { continuation in

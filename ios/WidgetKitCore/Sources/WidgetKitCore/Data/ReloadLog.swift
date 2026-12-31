@@ -23,7 +23,7 @@ public struct ReloadLog: Codable, Sendable, Equatable {
 
     public static func record(kind: String, reason: String, entries count: Int? = nil, next: Date? = nil,
                               cache: DataCache = DataCache(), now: Date = .now) {
-        try? cache.transaction {
+        try? cache.transaction(cacheName) {
             var log = cache.read(ReloadLog.self, cacheName) ?? ReloadLog()
             var detail = reason
             if count != nil, reason == "timeline" {
@@ -40,6 +40,15 @@ public struct ReloadLog: Codable, Sendable, Equatable {
             log.entries.append(Entry(kind: kind, reason: detail, date: now, entries: count, next: next))
             if log.entries.count > limit { log.entries.removeFirst(log.entries.count - limit) }
             try cache.write(log, cacheName)
+        }
+    }
+
+    /// One request for several kinds, written once.
+    public static func record(kinds: [String], reason: String, cache: DataCache = DataCache(), now: Date = .now) {
+        guard !kinds.isEmpty else { return }
+        _ = try? cache.modify(cacheName, initial: ReloadLog()) { log in
+            log.entries += kinds.map { Entry(kind: $0, reason: reason, date: now) }
+            if log.entries.count > limit { log.entries.removeFirst(log.entries.count - limit) }
         }
     }
 

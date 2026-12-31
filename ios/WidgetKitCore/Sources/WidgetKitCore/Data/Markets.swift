@@ -4,7 +4,9 @@ import Foundation
 /// (no key), cached for 15 minutes. Only the ticker leaves the phone. Twin of Markets in Extras.kt.
 public enum MarketData {
     public static let cacheName = "markets"
-    public static let maxAge: TimeInterval = 15 * 60
+    public static let maxAge: TimeInterval = SourcePolicy.fresh("market", else: 15 * 60)
+    /// How long the last answer is shown when a new one can't be had (offline): with its age, instead of "--" (ADR-068).
+    public static let usableAge: TimeInterval = SourcePolicy.keep("market", else: 86400)
 
     public struct Quote: Codable, Sendable, Equatable {
         public var price: Double
@@ -29,15 +31,17 @@ public enum MarketData {
         }
     }
 
-    /// Fresh quotes for `tickers`, fetching what is missing or older than `maxAge`; the cache keeps the rest.
-    public static func refresh(_ tickers: [String], cache: DataCache, now: Date = .now, session: URLSession = .shared) async -> [String: Quote] {
-        var quotes = cache.read([String: Quote].self, cacheName) ?? [:]
-        for ticker in Set(tickers) where quotes[ticker].map({ !(0..<maxAge).contains(now.timeIntervalSince($0.fetched)) }) ?? true {
-            if let quote = await fetch(ticker, now: now, session: session) { quotes[ticker] = quote }
+    /// Quotes for `tickers`, fetching what is missing or older than `maxAge`. An older one stays until a new one comes, at
+    /// most `usableAge`; `fetched` says how old each is.
+    public static func refresh(_ tickers: [String], asked: Bool = false, cache: DataCache, now: Date = .now, session: URLSession = .shared) async -> [String: Quote] {
+        await Downloads.refresh(tickers, name: cacheName, fresh: maxAge, keep: usableAge, by: \.fetched, asked: asked, cache: cache, now: now) {
+            await fetch($0, now: now, session: session)
         }
-        return cache.merge(quotes, cacheName, by: \.fetched).filter {
-            (0..<maxAge).contains(now.timeIntervalSince($0.value.fetched))
-        }
+    }
+
+    /// Only what is stored: for a widget that must answer a tap at once.
+    public static func stored(_ tickers: [String], cache: DataCache, now: Date = .now) -> [String: Quote] {
+        (cache.read([String: Quote].self, cacheName) ?? [:]).filter { tickers.contains($0.key) && (0..<usableAge).contains(now.timeIntervalSince($0.value.fetched)) }
     }
 
     static func fetch(_ ticker: String, now: Date, session: URLSession) async -> Quote? {

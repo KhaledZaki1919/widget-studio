@@ -44,6 +44,7 @@ public struct SpecView: View {
                             let mirrored = context.isArabic && layer.mirror == true
                             let frame = mirrored ? layer.frame.mirrored(canvasWidth: canvas.width) : layer.frame
                             LayerView(layer: layer, resolver: resolver, scale: scale, mirrored: mirrored)
+                                .modifier(TapFeedback(isChanging: TapFeedback.changes(layer)))
                                 .frame(width: frame.w * (layer.keepsShape ? scale : across), height: frame.h * (layer.keepsShape ? scale : down))
                                 .modifier(LayerRotation(degrees: layer.rotation.flatMap(resolver.number)))
                                 .opacity(layer.opacity ?? 1)
@@ -79,6 +80,26 @@ struct GlassBackground: View {
             Color(hex: tint ?? "#FFFFFF2E")
             LinearGradient(colors: [Color.white.opacity(0.22), Color.white.opacity(0)], startPoint: .topLeading, endPoint: .center)
             ContainerRelativeShape().strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
+        }
+    }
+}
+
+/// Between a tap and the widget's next picture (ADR-068), iOS shows that the values a tap can change are about to change.
+/// The tap areas are invisible, so without it nothing said whether the first tap had arrived. Outside a widget it does nothing.
+struct TapFeedback: ViewModifier {
+    let isChanging: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if isChanging { content.invalidatableContent() } else { content }
+    }
+
+    private static let sources = ["state.", "counter.", "stopwatch.", "timer.", "tasks.", "media.playing", "media.symbol", "media.title"]
+
+    /// Whether a layer shows something a tap in the widget itself changes.
+    static func changes(_ layer: Layer) -> Bool {
+        DataRequirements.bindingNames(in: layer).contains { name in
+            let name = name.trimmingCharacters(in: .whitespaces)
+            return sources.contains { name.hasPrefix($0) }
         }
     }
 }

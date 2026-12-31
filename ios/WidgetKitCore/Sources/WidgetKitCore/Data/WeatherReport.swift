@@ -44,9 +44,9 @@ public struct WeatherReport: Codable, Sendable, Equatable {
 
     public static let cacheName = "weather-met"
     /// Refreshed hourly (ADR-051): the forecast has a value for every hour, so entries stay right in between.
-    public static let maxAge: TimeInterval = 55 * 60
+    public static let maxAge: TimeInterval = SourcePolicy.fresh("weather", else: 55 * 60)
     /// How old a report may be and still be shown while a new one is on its way, or offline.
-    public static let usableAge: TimeInterval = 6 * 3600
+    public static let usableAge: TimeInterval = SourcePolicy.keep("weather", else: 6 * 3600)
 
     /// Fresh enough for `now` at this place and unit (moved less than 5 km).
     public func isFresh(now: Date, latitude lat: Double, longitude lon: Double, unit wanted: AppSettings.TemperatureUnit, maximumAge: TimeInterval = WeatherReport.maxAge) -> Bool {

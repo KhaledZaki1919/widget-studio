@@ -48,6 +48,8 @@ public struct WidgetStates: Codable, Sendable, Equatable {
     public var scopes: [String: [String: Stored]] = [:]
     /// The last taps of each scope, oldest first.
     public var journal: [String: [Entry]] = [:]
+    /// How often each record was changed, from its own file (`StateStore`); never saved here.
+    public var revisions: [String: Int] = [:]
 
     public static let cacheName = "widget-state"
     /// Ten years of days per variable; older ones are folded into the total and the longest streak.

@@ -8,60 +8,6 @@ import Network
 import UIKit
 #endif
 
-/// Catalog bindings read from the device for one timeline (ADR-027).
-public struct BatteryReading: Codable, Equatable, Sendable {
-    public let level: Double
-    public let charging: Bool?
-    /// When the device itself was read: orders readings and expires the cache.
-    public let measured: Date
-    /// When the precise level this reading borrows was sent (ADR-047); nil for the device's own level.
-    public var sampled: Date?
-    /// The level the Shortcuts app gave (1% steps). `UIDevice` rounds to 5% since iOS 17 (ADR-042).
-    public var exact: Bool?
-
-    public init?(level: Double, charging: Bool?, measured: Date, exact: Bool? = nil, sampled: Date? = nil) {
-        self.exact = exact
-        self.sampled = sampled
-        guard (0...1).contains(level) else { return nil }
-        self.level = level
-        self.charging = charging
-        self.measured = measured
-    }
-
-    public func usable(at now: Date) -> Bool {
-        (0...1).contains(level) && (0..<900).contains(now.timeIntervalSince(measured))
-            && (sampled.map { (0..<Self.exactLifetime).contains(now.timeIntervalSince($0)) } ?? true)
-    }
-
-    /// The age of the number shown: a later rounded reading never makes a precise one look newer.
-    public var levelMeasured: Date { sampled ?? measured }
-
-    /// How long a precise level may refine the device's rounded one.
-    public static let exactLifetime: TimeInterval = 7200
-
-    public static let cacheName = "battery-v1"
-    /// The last level sent by the user's Shortcuts automation.
-    public static let exactCacheName = "battery-exact-v1"
-    static let step = 0.05
-
-    /// A level as Shortcuts sends it: `87` or a share (`0.87`); 1 means 1%.
-    public static func exact(shortcut value: Double, charging: Bool?, measured: Date) -> BatteryReading? {
-        guard value.isFinite, value >= 0, value <= 100 else { return nil }
-        return BatteryReading(level: value < 1 ? value : value / 100, charging: charging, measured: measured, exact: true)
-    }
-
-    /// The device's rounded reading, or the exact one while it still agrees with it: within one
-    /// rounding step, on the same side of the charger and under two hours old. So the number shown is
-    /// never further off than the device's own. The precise level keeps its own time in `sampled`.
-    public func refined(by exact: BatteryReading?) -> BatteryReading {
-        guard let exact, abs(exact.level - level) < Self.step - 0.0001,
-              (0..<Self.exactLifetime).contains(measured.timeIntervalSince(exact.measured)),
-              exact.charging == nil || charging == nil || exact.charging == charging else { return self }
-        return BatteryReading(level: exact.level, charging: charging ?? exact.charging, measured: measured, exact: true,
-                              sampled: exact.measured) ?? self
-    }
-}
-
 public struct DeviceValues: Sendable {
     public var battery: BatteryReading?
     public var batteryCached = false
@@ -82,6 +28,8 @@ public enum NativeActions {
         "timer.toggle", "timer.add", "timer.reset", "media.playPause", "media.next", "media.previous", "task.toggle",
         // ADR-058: the widget's own variables.
         "state.run",
+        // ADR-068: reads the widget's sources again.
+        "widget.refresh",
     ]
     /// Opened by the app when the widget's link arrives.
     public static let app: Set<String> = [
@@ -181,7 +129,8 @@ public enum DeviceData {
     /// Reads only what `groups` needs. Anything iOS won't give stays absent and renders "--"
     /// (or the off look of a switch); the catalog says which.
     @MainActor
-    public static func read(groups: Set<Bindings.Group>, language: String, now: Date = .now) async -> DeviceValues {
+    /// `names`: the bindings really used, so a widget with only the low-power leaf doesn't wait for the network's state.
+    public static func read(groups: Set<Bindings.Group>, names: Set<String>? = nil, language: String, now: Date = .now) async -> DeviceValues {
         var values = DeviceValues()
         #if os(iOS)
         if groups.contains(.audio) {
@@ -190,7 +139,7 @@ public enum DeviceData {
         if groups.contains(.system) {
             values.live["system.lowPower"] = DeviceFormat.bool(ProcessInfo.processInfo.isLowPowerModeEnabled)
             values.live["system.darkMode"] = DeviceFormat.bool(UITraitCollection.current.userInterfaceStyle == .dark)
-            if let path = await currentPath() {
+            if names?.isDisjoint(with: ["system.wifi", "system.mobileData"]) != true, let path = await currentPath() {
                 values.live["system.wifi"] = DeviceFormat.bool(path.usesInterfaceType(.wifi))
                 values.live["system.mobileData"] = DeviceFormat.bool(path.usesInterfaceType(.cellular))
             }
@@ -210,18 +159,7 @@ public enum DeviceData {
         }
         if groups.contains(.device) {
             let sample = await batterySample()
-            let charging = sample.charging
-            let cache = DataCache()
-            let key = BatteryReading.cacheName
-            if let sample = BatteryReading(level: sample.level, charging: charging, measured: .now) {
-                let exact = cache.read(BatteryReading.self, BatteryReading.exactCacheName)
-                values.battery = cache.publish(sample.refined(by: exact), key, by: \.measured)
-            } else if let cached = cache.read(BatteryReading.self, key), cached.usable(at: .now) {
-                values.battery = cached
-                values.batteryCached = true
-            }
-            if let level = values.battery?.level { values.live["battery.symbol"] = .text(DeviceFormat.batterySymbol(level)) }
-            if let charging = charging ?? values.battery?.charging { values.live["battery.charging"] = DeviceFormat.bool(charging) }
+            (values.battery, values.batteryCached) = BatteryReading.latest(level: sample.level, state: sample.state, now: .now, cache: DataCache())
         }
         if groups.contains(.media) { readMedia(into: &values, language: language, now: .now) }
         #endif
@@ -233,7 +171,7 @@ public enum DeviceData {
     /// updates through notifications that process never got, so there monitoring restarts for every
     /// read. The app stays subscribed: restarting it would post the change it is reacting to.
     @MainActor
-    static func batterySample() async -> (level: Double, charging: Bool?) {
+    static func batterySample() async -> (level: Double, state: BatteryReading.State?) {
         let device = UIDevice.current
         if Bundle.main.bundlePath.hasSuffix(".appex") { device.isBatteryMonitoringEnabled = false }
         device.isBatteryMonitoringEnabled = true
@@ -241,17 +179,25 @@ public enum DeviceData {
         for _ in 0..<5 where device.batteryLevel < 0 || device.batteryState == .unknown {
             try? await Task.sleep(for: .milliseconds(60))
         }
-        let state = device.batteryState
-        return (Double(device.batteryLevel), state == .unknown ? nil : state == .charging || state == .full)
+        let state: BatteryReading.State? = switch device.batteryState {
+        case .charging: .charging
+        case .full: .full
+        case .unplugged: .unplugged
+        default: nil
+        }
+        return (Double(device.batteryLevel), state)
     }
 
-    /// Stores the level a Shortcuts automation sent (1% steps); false when it isn't a level.
+    /// Stores what a Shortcuts automation sent: the level in 1% steps, and the charger when the shortcut read it too.
+    /// Read again from the device at the same moment, so a wrong number can be told from a right one.
     @MainActor
-    public static func recordExactBattery(_ value: Double) async -> Bool {
-        let charging = await batterySample().charging
-        guard let reading = BatteryReading.exact(shortcut: value, charging: charging, measured: .now) else { return false }
-        return (try? DataCache().write(reading, BatteryReading.exactCacheName)) != nil
+    public static func recordExactBattery(_ value: Double, charging: Bool? = nil) async -> BatteryReading.Received {
+        let sample = await batterySample()
+        return BatteryReading.receive(shortcut: value, charging: charging, device: sample, now: .now, cache: DataCache())
     }
+
+    /// Whether there is a way to the internet now; true when iOS doesn't say.
+    public static func isOnline() async -> Bool { await currentPath().map { $0.status == .satisfied } ?? true }
 
     /// The network path after its first update, or nil after a second.
     private static func currentPath() async -> NWPath? {

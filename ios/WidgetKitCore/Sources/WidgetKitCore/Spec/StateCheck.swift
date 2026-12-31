@@ -1,11 +1,5 @@
 import Foundation
 
-extension WidgetStates {
-    public static func load(_ cache: DataCache = DataCache()) -> WidgetStates {
-        cache.read(WidgetStates.self, cacheName) ?? WidgetStates()
-    }
-}
-
 /// Uses a layout before anyone does (ADR-058, ADR-059): presses every `state.run` button with the real engine, from the
 /// first state and from the states other taps, the next day and a finished timer lead to, and compares what every other layer
 /// shows before and after. A button that never changes anything is a mistake, found here and not on the home screen.

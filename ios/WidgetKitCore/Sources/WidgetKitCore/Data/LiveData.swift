@@ -16,6 +16,11 @@ public enum DataRequirements {
         bindingNames(in: spec).contains { $0.hasPrefix("qibla.") }
     }
 
+    /// Every binding name, without the spaces some designs write around them.
+    public static func names(in spec: WidgetSpec) -> Set<String> {
+        Set(bindingNames(in: spec).map { $0.trimmingCharacters(in: .whitespaces) })
+    }
+
     /// Every binding name in the spec's layers.
     static func bindingNames(in spec: WidgetSpec) -> [String] {
         spec.allLayers.flatMap { bindingNames(in: $0) }
@@ -90,6 +95,8 @@ public struct LiveInputs: Sendable {
     public var settings: AppSettings
     /// Catalog bindings read from the device (`DeviceData`, ADR-027).
     public var device = DeviceValues()
+    /// When each source on the widget was measured, and what went wrong (ADR-068).
+    public var measured = Measurements()
 
     public init(location: StoredLocation? = nil, weather: WeatherReport? = nil, health: Result<HealthSummary, HealthIssue>? = nil,
                 battery: Double? = nil, counter: CounterState = CounterState(), stopwatch: StopwatchState = StopwatchState(),
@@ -107,7 +114,7 @@ public struct LiveInputs: Sendable {
 
 public enum LiveData {
     /// Real data only: whatever is missing stays nil (renders "--" or triggers a `DataGap`).
-    public static func snapshot(_ inputs: LiveInputs, now: Date, calendar: Calendar = .current) -> DataSnapshot {
+    public static func snapshot(_ inputs: LiveInputs, now: Date, calendar: Calendar = .current, language: String = RenderContext.preferredLanguage) -> DataSnapshot {
         var data = DataSnapshot()
         let zone = calendar.timeZone
         if let location = inputs.location {
@@ -158,7 +165,16 @@ public enum LiveData {
             let extras = health.extras ?? HealthExtras()
             data.live.merge(extras.values(now: now, calendar: calendar, sleepMinutes: health.sleepLastNight(now: now, calendar: calendar))) { _, new in new }
         }
-        data.batteryLevel = inputs.battery
+        // Level, icon, charger and age come from one reading, so they can't disagree (ADR-068).
+        if let battery = inputs.device.battery {
+            data.batteryLevel = battery.level
+            data.live.merge(battery.live(at: now)) { _, new in new }
+        } else {
+            data.batteryLevel = inputs.battery
+        }
+        data.live["data.lastUpdated"] = .date(inputs.measured.oldest ?? now)
+        data.live["data.isStale"] = DeviceFormat.bool(inputs.measured.isStale(at: now))
+        data.live["data.status"] = .text((inputs.measured.problem ?? .updated).text(language))
         data.counter = Double(inputs.counter.count(in: inputs.settings.dhikrList))
         data.dhikr = inputs.counter.dhikr(in: inputs.settings.dhikrList)
         data.stopwatchStart = inputs.stopwatch.start

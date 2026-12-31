@@ -724,7 +724,7 @@
             "alarm.open",
             "clock.open",
             "health.open",
-            "state.run"
+            "state.run", "widget.refresh"
           ]
         },
         "arg": {

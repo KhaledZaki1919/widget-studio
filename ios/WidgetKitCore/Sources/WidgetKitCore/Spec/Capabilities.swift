@@ -155,12 +155,24 @@ public enum Capabilities {
     public struct Named: Decodable, Sendable, Equatable, Identifiable {
         public let id: String
         public let title: LocalizedText
+
+        init(id: String, title: LocalizedText) {
+            self.id = id
+            self.title = title
+        }
+    }
+
+    /// A group with how its values stay current (ADR-068).
+    struct Group: Decodable {
+        let id: String
+        let title: LocalizedText
+        let refresh: SourcePolicy?
     }
 
     struct Catalog: Decodable {
         var version = 0
         var permissions: [Named] = []
-        var groups: [Named] = []
+        var groups: [Group] = []
         var bindings: [Capability] = []
         var actions: [Capability] = []
         var stateSets: [StateSet] = []
@@ -177,7 +189,8 @@ public enum Capabilities {
     public static var version: Int { catalog.version }
     public static var bindings: [Capability] { catalog.bindings }
     public static var actions: [Capability] { catalog.actions }
-    public static var groups: [Named] { catalog.groups }
+    public static let groups: [Named] = catalog.groups.map { Named(id: $0.id, title: $0.title) }
+    static let policies = Dictionary(catalog.groups.compactMap { group in group.refresh.map { (group.id, $0) } }, uniquingKeysWith: { first, _ in first })
     public static var permissions: [Named] { catalog.permissions }
     /// Built-in state sets (ADR-028): the AI, the post-pass and the editor reuse them.
     public static var stateSets: [StateSet] { catalog.stateSets }

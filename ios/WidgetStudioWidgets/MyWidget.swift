@@ -174,21 +174,25 @@ struct MyWidgetProvider: TimelineProvider {
                 return
             }
             let spec = design.spec.layout(for: size)
-            let inputs = await WidgetData.inputs(for: DataRequirements.groups(for: spec), tickers: MarketData.tickers(in: spec, fieldValues: design.fieldValues),
-                                                 feeds: FeedData.urls(in: spec, fieldValues: design.fieldValues), now: now)
+            let kind = "WidgetStudio.my.\(size.rawValue)"
+            let wanted = WidgetData.Wanted(spec: spec, design: design)
+            let mode = design.refresh ?? .smart
+            let (inputs, pace) = await WidgetData.timeline(wanted, kind: kind, mode: mode, now: now)
             let gap = LiveData.gap(for: spec, inputs)
-            let (dates, reload) = LiveSchedule.make(for: spec, inputs: inputs, now: now)
-            ReloadLog.record(kind: "WidgetStudio.my.\(size.rawValue)", reason: "timeline", entries: dates.count, next: min(reload, now.addingTimeInterval(3600)), now: now)
+            let (dates, reload) = LiveSchedule.make(for: spec, inputs: inputs, mode: mode, answering: pace == .answering, now: now)
             let entries = dates.map { MyWidgetEntry(date: $0, content: first.content, size: size, inputs: inputs, gap: gap) }
             WidgetLog.add("my \(size.rawValue): \(Self.describe(first.content)), \(entries.count) entries")
-            completion(Timeline(entries: entries, policy: .after(min(reload, now.addingTimeInterval(3600)))))
+            // At least hourly: another design may be the newest one by then.
+            let next = min(reload, now.addingTimeInterval(3600))
+            completion(Timeline(entries: entries, policy: .after(next)))
+            LiveSchedule.finished(kind: kind, item: "design:" + design.id, wanted: wanted, entries: dates.count, next: next, now: now)
         }
     }
 
     static func entry(size: SpecFamily, date: Date) -> MyWidgetEntry {
         let store = SharedStore()
         guard store.isShared else { return MyWidgetEntry(date: date, content: .noAppGroup, size: size) }
-        guard let design = store.designs(fitting: size).first else {
+        guard let design = store.newest(fitting: size) else {
             return MyWidgetEntry(date: date, content: .noDesign, size: size)
         }
         let image = design.imageFile.flatMap(store.image(named:))
@@ -227,7 +231,7 @@ struct MyWidgetView: View {
                     data: LiveData.snapshot(entry.inputs, now: entry.date), image: image,
                     defaultClock: entry.inputs.settings.clockFormat
                 ).with(artwork: entry.inputs.device.artwork), size: entry.size)
-                .environment(\.specActionButton, WidgetActionButtons.make)
+                .environment(\.specActionButton, WidgetActionButtons.make("WidgetStudio.my.\(entry.size.rawValue)"))
                 .freshness(entry.inputs, family: entry.size)
             }
         case .noAppGroup:

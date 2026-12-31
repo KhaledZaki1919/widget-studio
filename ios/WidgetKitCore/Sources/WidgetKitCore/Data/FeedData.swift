@@ -9,7 +9,9 @@ import Foundation
 /// Only the URL the user typed is contacted; nothing is sent. Twin of `Feeds` in Kotlin.
 public enum FeedData {
     public static let cacheName = "feeds"
-    public static let maxAge: TimeInterval = 15 * 60
+    public static let maxAge: TimeInterval = SourcePolicy.fresh("market", else: 15 * 60)
+    /// How long the last answer is shown when a new one can't be had (offline): with its age, instead of "--" (ADR-068).
+    public static let usableAge: TimeInterval = SourcePolicy.keep("market", else: 86400)
 
     public struct Feed: Codable, Sendable, Equatable {
         public var value: String?
@@ -35,15 +37,17 @@ public enum FeedData {
         }
     }
 
-    /// Fresh feeds for `urls`, fetching what is missing or older than `maxAge`.
-    public static func refresh(_ urls: [String], cache: DataCache, now: Date = .now, session: URLSession = .shared) async -> [String: Feed] {
-        var feeds = cache.read([String: Feed].self, cacheName) ?? [:]
-        for url in Set(urls) where feeds[url].map({ !(0..<maxAge).contains(now.timeIntervalSince($0.fetched)) }) ?? true {
-            if let feed = await fetch(url, now: now, session: session) { feeds[url] = feed }
+    /// Feeds for `urls`, fetching what is missing or older than `maxAge`. An older one stays until a new one comes, at most
+    /// `usableAge`; `fetched` says how old each is.
+    public static func refresh(_ urls: [String], asked: Bool = false, cache: DataCache, now: Date = .now, session: URLSession = .shared) async -> [String: Feed] {
+        await Downloads.refresh(urls, name: cacheName, fresh: maxAge, keep: usableAge, by: \.fetched, asked: asked, cache: cache, now: now) {
+            await fetch($0, now: now, session: session)
         }
-        return cache.merge(feeds, cacheName, by: \.fetched).filter {
-            (0..<maxAge).contains(now.timeIntervalSince($0.value.fetched))
-        }
+    }
+
+    /// Only what is stored: for a widget that must answer a tap at once.
+    public static func stored(_ urls: [String], cache: DataCache, now: Date = .now) -> [String: Feed] {
+        (cache.read([String: Feed].self, cacheName) ?? [:]).filter { urls.contains($0.key) && (0..<usableAge).contains(now.timeIntervalSince($0.value.fetched)) }
     }
 
     static func fetch(_ raw: String, now: Date, session: URLSession) async -> Feed? {

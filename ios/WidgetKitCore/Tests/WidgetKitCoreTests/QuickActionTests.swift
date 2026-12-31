@@ -25,7 +25,7 @@ struct QuickActionTests {
         for _ in 0..<2 { #expect(try QuickActions.run(action, designs: [water], cache: cache, zone: WidgetScenarioTests.zone)) }
         // The widget's own button, from its payload.
         let tap = StateTap(scope: water.stateScope, variables: water.spec.state ?? [], run: "cups += 1")
-        _ = try cache.modify(WidgetStates.cacheName, initial: WidgetStates()) { $0.run(tap, zone: WidgetScenarioTests.zone) }
+        try StateStore(cache).run(tap, zone: WidgetScenarioTests.zone)
         let states = WidgetStates.load(cache)
         let status = try #require(QuickActions.status(of: action, in: [water], states: states, language: "ar", zone: WidgetScenarioTests.zone))
         #expect(status.value == "3 / 8" && status.title == "زوّد كوب" && !status.isOn)

@@ -1,6 +1,8 @@
+import AVFAudio
 import CoreLocation
-import Observation
 import MediaPlayer
+import Network
+import Observation
 import UIKit
 import WidgetKit
 import WidgetKitCore
@@ -77,6 +79,8 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
         else { player.endGeneratingPlaybackNotifications() }
     }
 
+    /// Something on the phone changed while the app is open: read that source again, show it, and reload the widgets that read
+    /// it. Several events in a moment (level and charger change together) are one reading.
     func deviceEvent(_ group: Bindings.Group) {
         pending.insert(group)
         guard eventTask == nil else { return }
@@ -86,36 +90,98 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
             pending.removeAll()
             eventTask = nil
             // A battery or track change must never block on EventKit or a network path.
-            let fresh = await DeviceData.read(groups: groups, language: RenderContext.preferredLanguage)
-            if groups.contains(.device) {
-                inputs.device.battery = fresh.battery
-                inputs.device.batteryCached = fresh.batteryCached
-                inputs.battery = fresh.battery?.level
-                inputs.device.live = inputs.device.live.filter { !$0.key.hasPrefix("battery.") }
-                recordBattery(fresh)
-            }
-            if groups.contains(.media) {
-                inputs.device.media = fresh.media
-                inputs.device.artwork = fresh.artwork
-                inputs.device.live = inputs.device.live.filter { !$0.key.hasPrefix("media.") }
-            }
-            inputs.device.live.merge(fresh.live) { _, new in new }
+            show(await DeviceData.read(groups: groups, language: RenderContext.preferredLanguage), groups: groups)
             await RefreshEngine.changed(groups, reason: "device event")
         }
     }
 
+    private static let prefixes: [Bindings.Group: [String]] = [
+        .device: ["battery."], .media: ["media."], .audio: ["volume."], .system: ["system."], .calendar: ["calendar."], .reminders: ["reminders."], .tasks: ["tasks."],
+    ]
+
+    /// Puts a reading of `groups` in place of the one before. Every value of a group goes together, and an older battery
+    /// reading (a slow one that started first) never replaces a newer one (ADR-068).
+    private func show(_ fresh: DeviceValues, groups: Set<Bindings.Group>) {
+        for prefix in groups.flatMap({ Self.prefixes[$0] ?? [] }) { inputs.device.live = inputs.device.live.filter { !$0.key.hasPrefix(prefix) } }
+        inputs.device.live.merge(fresh.live) { _, new in new }
+        if groups.contains(.device), (fresh.battery?.measured ?? .now) >= (inputs.device.battery?.measured ?? .distantPast) {
+            inputs.device.battery = fresh.battery
+            inputs.device.batteryCached = fresh.batteryCached
+            inputs.battery = fresh.battery?.level
+            inputs.measured.dates["device"] = fresh.battery?.levelMeasured
+            recordBattery(fresh)
+        }
+        if groups.contains(.media) {
+            inputs.device.media = fresh.media
+            inputs.device.artwork = fresh.artwork
+        }
+        if groups.contains(.tasks) { inputs.device.noTasks = fresh.noTasks }
+    }
+
     private func updateDevice(_ changes: Set<Bindings.Group>) async {
+        let allowed = RemoteModel.shared.controls.pausedGroups
+        // The battery first: calendars and reminders can take a second, and must not hold it up.
+        show(await DeviceData.read(groups: Set([.device, .media, .audio]).subtracting(allowed), language: RenderContext.preferredLanguage),
+             groups: Set([.device, .media, .audio]).subtracting(allowed))
         generation += 1
         let token = generation
-        let device = await DeviceData.read(groups: Set<Bindings.Group>([.device, .media, .audio, .system, .calendar, .reminders, .tasks]).subtracting(RemoteModel.shared.controls.pausedGroups),
-                                           language: RenderContext.preferredLanguage)
+        let slow = Set<Bindings.Group>([.system, .calendar, .reminders, .tasks]).subtracting(allowed)
+        let device = await DeviceData.read(groups: slow, language: RenderContext.preferredLanguage)
         guard token == generation else { return }
-        let extras = inputs.device.live.filter { $0.key.hasPrefix("stock.") || $0.key.hasPrefix("feed.") }
-        inputs.device = device
-        inputs.device.live.merge(extras) { _, new in new }
-        inputs.battery = device.battery?.level
-        recordBattery(device)
+        show(device, groups: slow)
         await RefreshEngine.changed(changes, reason: "active")
+    }
+
+    /// What the phone tells about while the app is on screen, without asking again and again: low-power mode, the clock, the
+    /// time zone, the network and the volume. The battery and the player have their own notifications. Nothing of it runs
+    /// in the background.
+    func watchDevice(_ active: Bool) {
+        guard active != (pathMonitor != nil) else { return }
+        for watch in watches { NotificationCenter.default.removeObserver(watch) }
+        watches = []
+        pathMonitor?.cancel()
+        pathMonitor = nil
+        volume = nil
+        guard active else { return }
+        func watch(_ name: Notification.Name, _ change: @escaping @MainActor (LiveDataModel) -> Void) {
+            watches.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    if let self { change(self) }
+                }
+            })
+        }
+        watch(.NSProcessInfoPowerStateDidChange) { $0.deviceEvent(.system) }
+        for name in [Notification.Name.NSSystemTimeZoneDidChange, .NSSystemClockDidChange, UIApplication.significantTimeChangeNotification] {
+            // Every prepared entry has the old clock in it.
+            watch(name) { _ in AppReloads.all("clock or time zone changed") }
+        }
+        let monitor = NWPathMonitor()
+        knowsNetwork = false
+        monitor.pathUpdateHandler = { [weak self] _ in
+            Task { @MainActor [weak self] in self?.networkChanged() }
+        }
+        monitor.start(queue: .global(qos: .utility))
+        pathMonitor = monitor
+        volume = AVAudioSession.sharedInstance().observe(\.outputVolume) { [weak self] _, _ in
+            Task { @MainActor [weak self] in self?.deviceEvent(.audio) }
+        }
+    }
+
+    @ObservationIgnored private var watches: [any NSObjectProtocol] = []
+    @ObservationIgnored private var pathMonitor: NWPathMonitor?
+    @ObservationIgnored private var volume: NSKeyValueObservation?
+    @ObservationIgnored private var knowsNetwork = false
+
+    /// Wi-Fi or mobile data came or went. Back online, what is old is fetched again.
+    private func networkChanged() {
+        // The monitor starts by saying how things are.
+        guard knowsNetwork else {
+            knowsNetwork = true
+            return
+        }
+        deviceEvent(.system)
+        guard inputs.weather.map({ Date.now.timeIntervalSince($0.fetched) >= WeatherReport.maxAge }) ?? (inputs.location != nil) else { return }
+        Task { await refresh() }
     }
 
     private func recordBattery(_ device: DeviceValues) {

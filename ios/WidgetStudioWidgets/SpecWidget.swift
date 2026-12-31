@@ -191,10 +191,10 @@ struct TemplateEntry: TimelineEntry {
 struct TemplateProvider: TimelineProvider {
     let templateID: String
 
+    /// Without numbers (ADR-068): iOS covers the texts of a placeholder but not rings and pictures, so the sample's 87% stood
+    /// on the home screen until the first timeline came.
     func placeholder(in context: Context) -> TemplateEntry {
-        var entry = entry(date: .now, family: context.family)
-        entry.sample = true
-        return entry
+        entry(date: .now, family: context.family)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (TemplateEntry) -> Void) {
@@ -222,16 +222,19 @@ struct TemplateProvider: TimelineProvider {
                 completion(Timeline(entries: [first], policy: .never))
                 return
             }
-            let inputs = await WidgetData.inputs(for: DataRequirements.groups(for: spec), tickers: MarketData.tickers(in: spec), feeds: FeedData.urls(in: spec), now: start)
+            let kind = "WidgetStudio." + templateID
+            let wanted = WidgetData.Wanted(spec: spec)
+            let (inputs, pace) = await WidgetData.timeline(wanted, kind: kind, now: start)
             let gap = LiveData.gap(for: spec, inputs)
-            let (dates, reload) = LiveSchedule.make(for: spec, inputs: inputs, now: start)
-            ReloadLog.record(kind: "WidgetStudio." + templateID, reason: "timeline", entries: dates.count, next: reload, now: start)
+            let (dates, reload) = LiveSchedule.make(for: spec, inputs: inputs, answering: pace == .answering, now: start)
             let entries = dates.map {
                 TemplateEntry(date: $0, templateID: templateID, spec: spec, problem: nil, inputs: inputs, gap: gap)
             }
             WidgetLog.add("timeline \(templateID) \(entries.count) entries \(gap.map { "gap \($0.rawValue)" } ?? "ok") "
                 + "\(WidgetLog.elapsed(since: start))ms \(Self.memory())")
             completion(Timeline(entries: entries, policy: .after(reload)))
+            // After the answer: nothing here holds it up.
+            LiveSchedule.finished(kind: kind, item: "template:" + templateID, wanted: wanted, entries: dates.count, next: reload, now: start)
         }
     }
 
@@ -266,10 +269,10 @@ enum PausedTemplate {
 /// Entry dates and the next reload for a spec with live data: the spec's own refresh, at most an
 /// hour for data, and right after the next prayer when it shows prayers.
 enum LiveSchedule {
-    static func make(for spec: WidgetSpec, inputs: LiveInputs, now: Date) -> (dates: [Date], reload: Date) {
-        let schedule = SpecTimeline.plan(for: spec, from: now)
+    static func make(for spec: WidgetSpec, inputs: LiveInputs, mode: RefreshMode = .smart, answering: Bool = false, now: Date) -> (dates: [Date], reload: Date) {
+        let schedule = SpecTimeline.plan(for: spec, from: now, answering: answering)
         let groups = DataRequirements.groups(for: spec)
-        var reload = RefreshEngine.deadline(for: spec, now: now, planned: schedule.reloadAfter)
+        var reload = RefreshEngine.deadline(for: spec, now: now, planned: schedule.reloadAfter, mode: mode)
         if groups.contains(.prayer), let next = LiveData.snapshot(inputs, now: now).prayer?.nextTime {
             reload = min(reload, next.addingTimeInterval(60))
         }
@@ -282,6 +285,13 @@ enum LiveSchedule {
         let boundaries = TimelineBoundaries.dates(for: spec, data: LiveData.snapshot(inputs, now: now), now: now,
                                                   until: max(reload, now.addingTimeInterval(86400)))
         return (Array(Set(schedule.dates + boundaries)).sorted(), reload)
+    }
+
+    /// What is written down about a timeline once iOS has it: which widget reads what, how long a tap waited, the reload log.
+    static func finished(kind: String, item: String, wanted: WidgetData.Wanted, entries: Int, next: Date, now: Date) {
+        TapTrace.answered(kind)
+        WidgetIndex.record(kind: kind, item: item, scope: wanted.scope ?? "", sources: wanted.groups, now: now)
+        ReloadLog.record(kind: kind, reason: "timeline", entries: entries, next: next, now: now)
     }
 }
 
@@ -300,7 +310,7 @@ struct TemplateWidgetView: View {
             DataGapView(gap: gap, title: entry.spec?.name.resolved(language: RenderContext.preferredLanguage) ?? entry.templateID)
         } else {
             SpecWidgetContent(spec: entry.spec, context: context)
-                .environment(\.specActionButton, WidgetActionButtons.make)
+                .environment(\.specActionButton, WidgetActionButtons.make("WidgetStudio." + entry.templateID))
                 .freshness(entry.inputs, family: entry.spec?.family)
         }
     }

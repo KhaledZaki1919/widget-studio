@@ -100,7 +100,7 @@ public enum QuickActions {
     @discardableResult
     public static func run(_ action: QuickAction, designs: [SavedDesign], cache: DataCache = DataCache(), at date: Date = .now, zone: TimeZone = .current) throws -> Bool {
         guard let tap = tap(for: action, in: designs) else { return false }
-        _ = try cache.modify(WidgetStates.cacheName, initial: WidgetStates()) { $0.run(tap, at: date, zone: zone) }
+        try StateStore(cache).run(tap, at: date, zone: zone)
         return true
     }
 

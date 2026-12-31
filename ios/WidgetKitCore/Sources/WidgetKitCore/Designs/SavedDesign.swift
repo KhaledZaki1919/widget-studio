@@ -29,6 +29,8 @@ public struct SavedDesign: Codable, Sendable, Equatable, Identifiable {
     public var imageFile: String?
     /// 12/24-hour clock for this design; nil = the Settings default (ADR-017).
     public var clockFormat: ClockFormat?
+    /// How often its widgets ask for new data (ADR-068); nil = smart.
+    public var refresh: RefreshMode?
     /// Layouts of the screens this design is not on now (ADR-042): `home`, or a Lock Screen family.
     public var parked: [String: WidgetSpec]?
     /// The user's own logo pictures by `app` field key: small PNGs, kept in the design itself so

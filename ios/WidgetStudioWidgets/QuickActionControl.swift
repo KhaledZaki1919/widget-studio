@@ -10,9 +10,13 @@ struct QuickActionIntent: AppIntent {
     static var openAppWhenRun = false
 
     func perform() async throws -> some IntentResult {
-        guard let action = QuickActions.load(), try QuickActions.run(action, designs: SharedStore().designs()) else { return .result() }
-        WidgetLog.add("control \(action.run)")
-        await RefreshEngine.changed([.app], reason: "control")
+        // Only its own design is read, and only the widgets that show it are asked for again (ADR-068).
+        guard let action = QuickActions.load(), let design = SharedStore().chosen(action.designID) else { return .result() }
+        let start = Date.now
+        let done = try QuickActions.run(action, designs: [design])
+        let passed = Date.now.timeIntervalSince(start) * 1000
+        if done { RefreshEngine.tapped(nil, scope: design.stateScope, groups: [.app]) }
+        TapTrace.record(.init(action: "control", kind: nil, at: start, saved: passed, returned: passed, outcome: done ? .changed : .refused))
         return .result()
     }
 }
@@ -31,8 +35,8 @@ struct QuickActionControl: ControlWidget {
 
         func currentValue() async throws -> QuickActionStatus {
             let empty = QuickActionStatus(title: String(localized: "widget.control.empty"), value: "", symbol: "hand.tap", isOn: false)
-            guard let action = QuickActions.load() else { return empty }
-            return QuickActions.status(of: action, in: SharedStore().designs(), states: WidgetStates.load(), language: RenderContext.preferredLanguage) ?? empty
+            guard let action = QuickActions.load(), let design = SharedStore().chosen(action.designID) else { return empty }
+            return QuickActions.status(of: action, in: [design], states: StateStore().load([design.stateScope]), language: RenderContext.preferredLanguage) ?? empty
         }
     }
 

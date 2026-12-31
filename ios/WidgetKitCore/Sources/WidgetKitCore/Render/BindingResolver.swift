@@ -159,8 +159,10 @@ public struct BindingResolver {
         return text.hasSuffix("0") ? String(text.dropLast()) : text
     }
 
-    /// What a button hands to its action: the filled-in `arg`, or everything a `state.run` tap needs (ADR-058).
+    /// What a button hands to its action: the filled-in `arg`, or everything a `state.run` (ADR-058) or `widget.refresh`
+    /// (ADR-068) tap needs.
     public func argument(of button: ButtonLayer) -> String? {
+        if button.action.rawValue == "widget.refresh" { return RefreshRequest(spec: spec, fieldValues: context.fieldValues).payload }
         guard button.action.rawValue == "state.run" else { return button.arg.map(render) }
         return StateTap(scope: stateScope, variables: spec.state ?? [], run: button.arg ?? "").payload
     }

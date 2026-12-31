@@ -42,7 +42,7 @@ public enum Icons {
         "chevron.up": "keyboard_arrow_up", "chevron.down": "keyboard_arrow_down",
         // Counters and actions
         "plus": "add", "minus": "remove", "plus.circle.fill": "add_circle", "arrow.counterclockwise": "replay",
-        "arrow.triangle.2.circlepath": "sync",
+        "arrow.triangle.2.circlepath": "sync", "arrow.clockwise": "refresh", "powerplug.fill": "power",
         "arrow.up": "arrow_upward", "arrow.down": "arrow_downward",
         "checkmark": "check", "checkmark.circle.fill": "check_circle", "star.fill": "star", "circle.fill": "circle",
         "circle": "radio_button_unchecked", "hand.tap.fill": "touch_app", "sparkles": "auto_awesome",

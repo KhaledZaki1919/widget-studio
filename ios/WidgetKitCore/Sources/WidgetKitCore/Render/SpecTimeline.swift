@@ -28,8 +28,9 @@ public enum SpecTimeline {
         }
     }
 
-    /// The entries for a spec from `now`, reaching past the next reload, and when to ask for it.
-    public static func plan(for spec: WidgetSpec, from now: Date, calendar: Calendar = .current) -> (dates: [Date], reloadAfter: Date?) {
+    /// The entries for a spec from `now`, reaching past the next reload, and when to ask for it. `answering` (ADR-068): the
+    /// widget was just tapped and all entries are drawn before the answer shows, so a clock keeps one hour instead of two.
+    public static func plan(for spec: WidgetSpec, from now: Date, answering: Bool = false, calendar: Calendar = .current) -> (dates: [Date], reloadAfter: Date?) {
         let everyMinute = spec.refresh == .minute || showsClock(spec)
         let planned = schedule(for: everyMinute ? .minute : spec.refresh, from: now, calendar: calendar).reloadAfter
         var dates: Set<Date> = [now]
@@ -37,7 +38,7 @@ public enum SpecTimeline {
         if everyMinute {
             let hasPhoto = spec.allLayers.contains { if case .image = $0.content { true } else { false } }
             let start = calendar.dateInterval(of: .minute, for: now)?.start ?? now
-            for minute in 1..<(hasPhoto ? photoClockMinutes : clockMinutes) { dates.insert(start.addingTimeInterval(Double(minute) * 60)) }
+            for minute in 1..<(hasPhoto || answering ? photoClockMinutes : clockMinutes) { dates.insert(start.addingTimeInterval(Double(minute) * 60)) }
             // The reload comes well before the last entry, so a late one still finds the clock running.
             reload = start.addingTimeInterval(45 * 60)
         }

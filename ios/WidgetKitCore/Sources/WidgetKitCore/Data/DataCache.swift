@@ -24,11 +24,12 @@ public struct DataCache: Sendable {
         try FileProtection.write(try Self.encoder.encode(value), to: url(name))
     }
 
-    // Atomic replacement prevents torn reads. The stable sidecar also serializes
-    // read/compare/write across processes. Never hold this lock over an await.
-    func transaction<T>(_ body: () throws -> T) throws -> T {
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let fd = open(directory.appendingPathComponent(".measurements.lock").path, O_CREAT | O_RDWR, 0o600)
+    // Atomic replacement prevents torn reads. The stable sidecar also serializes read/compare/write across processes.
+    // One lock per file (ADR-068): a slow writer of prices or the reload log never holds up a tap. Never hold it over an await.
+    func transaction<T>(_ name: String, _ body: () throws -> T) throws -> T {
+        let locks = directory.appendingPathComponent(".locks", isDirectory: true)
+        try FileManager.default.createDirectory(at: locks, withIntermediateDirectories: true)
+        let fd = open(locks.appendingPathComponent(name).path, O_CREAT | O_RDWR, 0o600)
         guard fd >= 0 else { throw POSIXError(.EIO) }
         defer { close(fd) }
         guard flock(fd, LOCK_EX) == 0 else { throw POSIXError(.EIO) }
@@ -39,7 +40,7 @@ public struct DataCache: Sendable {
     /// One mutation per tap, including concurrent actions from two widget instances.
     @discardableResult
     public func modify<T: Codable>(_ name: String, initial: T, change: (inout T) -> Void) throws -> T {
-        try transaction {
+        try transaction(name) {
             let saved = read(T.self, name)
             if saved == nil { keepUnreadable(name) }
             var state = saved ?? initial
@@ -51,7 +52,7 @@ public struct DataCache: Sendable {
 
     /// A file this version can't read (cut short, or written by a newer app) is set aside before the first write,
     /// never overwritten: `<name>.unreadable.json`. The oldest copy stays.
-    private func keepUnreadable(_ name: String) {
+    func keepUnreadable(_ name: String) {
         guard FileManager.default.fileExists(atPath: url(name).path) else { return }
         let copy = url(name + ".unreadable")
         guard !FileManager.default.fileExists(atPath: copy.path) else { return }
@@ -59,7 +60,7 @@ public struct DataCache: Sendable {
     }
 
     public func publish<T: Codable>(_ candidate: T, _ name: String, by timestamp: KeyPath<T, Date>) -> T {
-        (try? transaction {
+        (try? transaction(name) {
             if let current = read(T.self, name), current[keyPath: timestamp] >= candidate[keyPath: timestamp],
                current[keyPath: timestamp] <= Date.now { return current }
             try write(candidate, name)
@@ -68,7 +69,7 @@ public struct DataCache: Sendable {
     }
 
     func merge<T: Codable>(_ values: [String: T], _ name: String, by timestamp: KeyPath<T, Date>) -> [String: T] {
-        (try? transaction {
+        (try? transaction(name) {
             var latest = read([String: T].self, name) ?? [:]
             latest.merge(values) { a, b in
                 a[keyPath: timestamp] >= b[keyPath: timestamp] && a[keyPath: timestamp] <= Date.now ? a : b

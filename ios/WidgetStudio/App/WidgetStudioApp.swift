@@ -102,6 +102,7 @@ struct WidgetStudioApp: App {
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     AdsModel.shared.scenePhaseChanged(phase)
                     live.observeMusic(phase == .active)
+                    live.watchDevice(phase == .active)
                     if phase == .active {
                         Task { await live.refresh() }
                         Task { await pro.refresh() }

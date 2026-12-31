@@ -65,6 +65,57 @@ public struct SharedStore: Sendable {
         designs().first { $0.id == id }
     }
 
+    // MARK: One design (ADR-068)
+
+    /// A design as one widget needs it, next to the list it was read from.
+    private struct Kept: Codable {
+        var stamp: Stamp
+        var design: SavedDesign
+    }
+
+    /// Which `designs.json` it was: every save replaces the file, so a new one has another number, size or time.
+    private struct Stamp: Codable, Equatable {
+        var file: UInt64
+        var size: UInt64
+        var modified: Double
+    }
+
+    var keptFolder: URL { folder.appendingPathComponent("Kept", isDirectory: true) }
+
+    private func stamp() -> Stamp? {
+        guard let info = try? FileManager.default.attributesOfItem(atPath: designsURL.path), let modified = info[.modificationDate] as? Date else { return nil }
+        return Stamp(file: (info[.systemFileNumber] as? NSNumber)?.uint64Value ?? 0, size: (info[.size] as? NSNumber)?.uint64Value ?? 0,
+                     modified: modified.timeIntervalSinceReferenceDate)
+    }
+
+    /// What `find` picks from the list, read alone from the second time on: a widget builds a timeline after every tap, and
+    /// reading every saved design for it took longer the more there were.
+    func one(_ key: String, _ find: ([SavedDesign]) -> SavedDesign?) -> SavedDesign? {
+        guard let stamp = stamp() else { return nil }
+        let file = keptFolder.appendingPathComponent(key + ".json")
+        if let data = try? Data(contentsOf: file) {
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            if let kept = try? decoder.decode(Kept.self, from: data), kept.stamp == stamp { return kept.design.upgradingMusicCard() }
+        }
+        guard let design = find(designs()) else { return nil }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        if let data = try? encoder.encode(Kept(stamp: stamp, design: design)) { try? FileProtection.write(data, to: file) }
+        return design
+    }
+
+    /// The design a configurable widget chose: `key` is its id, whatever the case of its letters.
+    public func chosen(_ key: String) -> SavedDesign? {
+        let uuid = UUID(uuidString: key)
+        return one("id-" + StateStore.name(key.lowercased())) { $0.first { $0.id == key || (uuid != nil && UUID(uuidString: $0.id) == uuid) } }
+    }
+
+    /// The newest design for a widget of `size`.
+    public func newest(fitting size: SpecFamily) -> SavedDesign? {
+        one("newest-" + size.rawValue) { $0.first { $0.spec.fits(in: size) } }
+    }
+
     /// Designs that fit a widget of `size` (same size or smaller), newest first.
     public func designs(fitting size: SpecFamily) -> [SavedDesign] {
         designs().filter { $0.spec.fits(in: size) }
@@ -240,6 +291,7 @@ public struct SharedStore: Sendable {
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
         try FileProtection.write(try encoder.encode(designs), to: designsURL)
+        try? FileManager.default.removeItem(at: keptFolder)
     }
 
     // MARK: This device's library (ADR-048)

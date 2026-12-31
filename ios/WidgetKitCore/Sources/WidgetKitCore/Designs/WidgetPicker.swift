@@ -75,9 +75,7 @@ public enum WidgetPicker {
         if !itemID.hasPrefix("template:") {
             let key = itemID.hasPrefix("design:") ? String(itemID.dropFirst(7)) : itemID
             let uuid = UUID(uuidString: key)
-            if let design = store.designs().first(where: { $0.id == key || (uuid != nil && UUID(uuidString: $0.id) == uuid) }) {
-                return .design(design)
-            }
+            if let design = store.chosen(key) { return .design(design) }
             if itemID.hasPrefix("design:") || uuid != nil { return .missingDesign }
         }
         let templateID = itemID.hasPrefix("template:") ? String(itemID.dropFirst("template:".count)) : itemID

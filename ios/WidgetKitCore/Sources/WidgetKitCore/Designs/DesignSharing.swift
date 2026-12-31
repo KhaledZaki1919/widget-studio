@@ -28,6 +28,8 @@ public enum DesignSharing {
         public var theme: SpecTheme?
         public var colors: [String: String]?
         public var clockFormat: ClockFormat?
+        /// ADR-068, iOS: how often it asks for new data.
+        public var refresh: RefreshMode?
         /// The processed photo, base64.
         public var image: String?
         /// ADR-042, iOS: layouts of the other screens, and logo pictures by field key.
@@ -112,7 +114,7 @@ public enum DesignSharing {
     public static func package(_ design: SavedDesign, image: Data?) -> Package {
         Package(format: designFormat, version: 1, name: design.name, templateID: design.templateID, spec: design.spec,
                 fieldValues: design.fieldValues.isEmpty ? nil : design.fieldValues, theme: design.theme,
-                colors: design.colors.isEmpty ? nil : design.colors, clockFormat: design.clockFormat,
+                colors: design.colors.isEmpty ? nil : design.colors, clockFormat: design.clockFormat, refresh: design.refresh,
                 image: image?.base64EncodedString(), parked: design.parked, logos: design.logos)
     }
 
@@ -136,6 +138,7 @@ public enum DesignSharing {
                                  fieldValues: package.fieldValues ?? [:], theme: package.theme, colors: package.colors ?? [:], now: now)
         design.templateID = package.templateID
         design.clockFormat = package.clockFormat
+        design.refresh = package.refresh
         let parked = (package.parked ?? [:]).filter { key, spec in
             key == (spec.family.isLockScreen ? spec.family.rawValue : SavedDesign.homeKey) && (try? SpecValidator().validate(spec).get()) != nil
         }

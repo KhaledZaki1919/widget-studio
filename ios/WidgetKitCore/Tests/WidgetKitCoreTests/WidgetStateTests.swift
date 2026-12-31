@@ -124,23 +124,6 @@ struct WidgetStateTests {
         }
     }
 
-    /// Values this version can't read are set aside before the first write, once.
-    @Test func unreadableValuesAreKept() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let cache = DataCache(location: StoreLocation(directory: directory, appGroupID: nil, source: nil))
-        let file = directory.appendingPathComponent("Data/widget-state.json")
-        let copy = directory.appendingPathComponent("Data/widget-state.unreadable.json")
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data("{\"scopes\":{\"a\":{\"wat".utf8).write(to: file)
-        let tap = StateTap(scope: "a", variables: [StateVariable(key: "water")], run: "water += 1")
-        for expected in [1.0, 2.0] {
-            try cache.modify(WidgetStates.cacheName, initial: WidgetStates()) { $0.run(tap) }
-            #expect(WidgetStates.load(cache).value(of: tap.variables[0], scope: "a", on: .now, zone: zone) == expected)
-            #expect(try String(contentsOf: copy, encoding: .utf8).hasSuffix("wat"))
-        }
-    }
-
     /// Eleven years of a habit: the oldest days leave the list, the total and the longest streak stay true.
     @Test func oldDaysAreFoldedNotLost() throws {
         let walk = StateVariable(key: "walk", reset: .daily, type: .flag)

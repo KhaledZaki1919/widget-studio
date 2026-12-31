@@ -1,0 +1,380 @@
+{
+ "comment": "ADR-068. `shown`: what a reading shows, on both platforms. `refine` and `sent`: iOS only, where the level is rounded to 5% and an automation sends the exact one.",
+ "shown": [
+  {
+   "id": "BAT-01",
+   "percent": 1,
+   "state": "unplugged",
+   "ageMinutes": 0,
+   "expected": {
+    "text": "1",
+    "symbol": "battery.0",
+    "state": "unplugged",
+    "isStale": "0",
+    "charging": "0",
+    "plugged": "0"
+   }
+  },
+  {
+   "id": "BAT-02",
+   "percent": 5,
+   "state": "unplugged",
+   "ageMinutes": 0,
+   "expected": {
+    "text": "5",
+    "symbol": "battery.0",
+    "state": "unplugged",
+    "isStale": "0",
+    "charging": "0",
+    "plugged": "0"
+   }
+  },
+  {
+   "id": "BAT-03",
+   "percent": 49,
+   "state": "unplugged",
+   "ageMinutes": 0,
+   "expected": {
+    "text": "49",
+    "symbol": "battery.50",
+    "state": "unplugged",
+    "isStale": "0",
+    "charging": "0",
+    "plugged": "0"
+   }
+  },
+  {
+   "id": "BAT-04",
+   "percent": 50,
+   "state": "unplugged",
+   "ageMinutes": 0,
+   "expected": {
+    "text": "50",
+    "symbol": "battery.50",
+    "state": "unplugged",
+    "isStale": "0",
+    "charging": "0",
+    "plugged": "0"
+   }
+  },
+  {
+   "id": "BAT-05",
+   "percent": 51,
+   "state": "unplugged",
+   "ageMinutes": 0,
+   "expected": {
+    "text": "51",
+    "symbol": "battery.50",
+    "state": "unplugged",
+    "isStale": "0",
+    "charging": "0",
+    "plugged": "0"
+   }
+  },
+  {
+   "id": "BAT-06",
+   "percent": 99,
+   "state": "unplugged",
+   "ageMinutes": 0,
+   "expected": {
+    "text": "99",
+    "symbol": "battery.100",
+    "state": "unplugged",
+    "isStale": "0",
+    "charging": "0",
+    "plugged": "0"
+   }
+  },
+  {
+   "id": "BAT-07",
+   "percent": 100,
+   "state": "unplugged",
+   "ageMinutes": 0,
+   "expected": {
+    "text": "100",
+    "symbol": "battery.100",
+    "state": "unplugged",
+    "isStale": "0",
+    "charging": "0",
+    "plugged": "0"
+   }
+  },
+  {
+   "id": "BAT-08 charging begins",
+   "percent": 50,
+   "state": "charging",
+   "ageMinutes": 0,
+   "expected": {
+    "text": "50",
+    "symbol": "battery.50",
+    "state": "charging",
+    "isStale": "0",
+    "charging": "1",
+    "plugged": "1"
+   }
+  },
+  {
+   "id": "BAT-09 charging stops",
+   "percent": 50,
+   "state": "unplugged",
+   "ageMinutes": 0,
+   "expected": {
+    "text": "50",
+    "symbol": "battery.50",
+    "state": "unplugged",
+    "isStale": "0",
+    "charging": "0",
+    "plugged": "0"
+   }
+  },
+  {
+   "id": "BAT-10 full, no longer charging",
+   "percent": 100,
+   "state": "full",
+   "ageMinutes": 0,
+   "expected": {
+    "text": "100",
+    "symbol": "battery.100",
+    "state": "full",
+    "isStale": "0",
+    "charging": "0",
+    "plugged": "1"
+   }
+  },
+  {
+   "id": "plugged in but held back",
+   "percent": 80,
+   "state": "notCharging",
+   "ageMinutes": 0,
+   "expected": {
+    "text": "80",
+    "symbol": "battery.75",
+    "state": "notCharging",
+    "isStale": "0",
+    "charging": "0",
+    "plugged": "1"
+   }
+  },
+  {
+   "id": "charger unknown",
+   "percent": 50,
+   "state": null,
+   "ageMinutes": 0,
+   "expected": {
+    "text": "50",
+    "symbol": "battery.50",
+    "state": "unknown",
+    "isStale": "0"
+   }
+  },
+  {
+   "id": "BAT-15 half an hour old",
+   "percent": 50,
+   "state": "charging",
+   "ageMinutes": 30,
+   "expected": {
+    "text": "50",
+    "symbol": "battery.50",
+    "state": "charging",
+    "isStale": "1",
+    "charging": "1",
+    "plugged": "1"
+   }
+  },
+  {
+   "id": "29 minutes old",
+   "percent": 50,
+   "state": "charging",
+   "ageMinutes": 29,
+   "expected": {
+    "text": "50",
+    "symbol": "battery.50",
+    "state": "charging",
+    "isStale": "0",
+    "charging": "1",
+    "plugged": "1"
+   }
+  },
+  {
+   "id": "empty",
+   "percent": 0,
+   "state": "charging",
+   "ageMinutes": 0,
+   "expected": {
+    "text": "0",
+    "symbol": "battery.0",
+    "state": "charging",
+    "isStale": "0",
+    "charging": "1",
+    "plugged": "1"
+   }
+  }
+ ],
+ "refine": [
+  {
+   "id": "BAT-14 sent a moment ago",
+   "device": 0.5,
+   "deviceState": "unplugged",
+   "sent": 52,
+   "sentState": "unplugged",
+   "ageMinutes": 1,
+   "level": 0.52,
+   "exact": true
+  },
+  {
+   "id": "BAT-13 the device has moved on",
+   "device": 0.45,
+   "deviceState": "unplugged",
+   "sent": 49,
+   "sentState": "unplugged",
+   "ageMinutes": 5,
+   "level": 0.45,
+   "exact": false
+  },
+  {
+   "id": "on battery, a level under the rounded one stays better",
+   "device": 0.5,
+   "deviceState": "unplugged",
+   "sent": 49,
+   "sentState": "unplugged",
+   "ageMinutes": 100,
+   "level": 0.49,
+   "exact": true
+  },
+  {
+   "id": "on battery, an old level above the rounded one is over",
+   "device": 0.5,
+   "deviceState": "unplugged",
+   "sent": 52,
+   "sentState": "unplugged",
+   "ageMinutes": 20,
+   "level": 0.5,
+   "exact": false
+  },
+  {
+   "id": "charging, an old level above the rounded one stays better",
+   "device": 0.5,
+   "deviceState": "charging",
+   "sent": 52,
+   "sentState": "charging",
+   "ageMinutes": 20,
+   "level": 0.52,
+   "exact": true
+  },
+  {
+   "id": "charging, an old level under the rounded one is over",
+   "device": 0.5,
+   "deviceState": "charging",
+   "sent": 49,
+   "sentState": "charging",
+   "ageMinutes": 20,
+   "level": 0.5,
+   "exact": false
+  },
+  {
+   "id": "the charger was connected since",
+   "device": 0.5,
+   "deviceState": "charging",
+   "sent": 49,
+   "sentState": "unplugged",
+   "ageMinutes": 1,
+   "level": 0.5,
+   "exact": false
+  },
+  {
+   "id": "the charger is unknown and the level old",
+   "device": 0.5,
+   "deviceState": null,
+   "sent": 49,
+   "sentState": "unplugged",
+   "ageMinutes": 20,
+   "level": 0.5,
+   "exact": false
+  },
+  {
+   "id": "two hours is the end",
+   "device": 0.5,
+   "deviceState": "unplugged",
+   "sent": 49,
+   "sentState": "unplugged",
+   "ageMinutes": 120,
+   "level": 0.5,
+   "exact": false
+  },
+  {
+   "id": "more than half a rounding step away",
+   "device": 0.5,
+   "deviceState": "unplugged",
+   "sent": 53,
+   "sentState": "unplugged",
+   "ageMinutes": 1,
+   "level": 0.5,
+   "exact": false
+  },
+  {
+   "id": "sent after the device was read",
+   "device": 0.5,
+   "deviceState": "unplugged",
+   "sent": 49,
+   "sentState": "unplugged",
+   "ageMinutes": -1,
+   "level": 0.5,
+   "exact": false
+  }
+ ],
+ "sent": [
+  {
+   "id": "BAT-01 one means 1%",
+   "value": 1,
+   "device": 0.0,
+   "result": "saved",
+   "level": 0.01
+  },
+  {
+   "id": "a share",
+   "value": 0.42,
+   "device": 0.4,
+   "result": "saved",
+   "level": 0.42
+  },
+  {
+   "id": "BAT-07",
+   "value": 100,
+   "device": 1.0,
+   "result": "saved",
+   "level": 1.0
+  },
+  {
+   "id": "over the end",
+   "value": 101,
+   "device": 1.0,
+   "result": "invalid"
+  },
+  {
+   "id": "negative",
+   "value": -1,
+   "device": 0.5,
+   "result": "invalid"
+  },
+  {
+   "id": "BAT-12 a wrong variable",
+   "value": 50,
+   "device": 0.85,
+   "result": "mismatch"
+  },
+  {
+   "id": "one step behind",
+   "value": 57,
+   "device": 0.5,
+   "result": "saved",
+   "level": 0.57
+  },
+  {
+   "id": "the device says nothing",
+   "value": 57,
+   "device": -1,
+   "result": "saved",
+   "level": 0.57
+  }
+ ]
+}

@@ -55,20 +55,20 @@ struct RefreshEngineTests {
     /// `UIDevice` rounds to 5% (iOS 17+); a Shortcuts automation gives the exact level (ADR-042).
     @Test func exactBatteryRefinesOnlyWhileItAgrees() throws {
         let now = Date(timeIntervalSince1970: 10_000)
-        let device = try #require(BatteryReading(level: 0.40, charging: false, measured: now))
-        let exact = try #require(BatteryReading.exact(shortcut: 42, charging: false, measured: now.addingTimeInterval(-600)))
+        let device = try #require(BatteryReading(level: 0.40, state: .unplugged, measured: now))
+        let exact = try #require(BatteryReading.exact(shortcut: 42, state: .unplugged, measured: now.addingTimeInterval(-600)))
         #expect(device.refined(by: exact).level == 0.42 && device.refined(by: exact).exact == true)
         // The read orders the cache; the number keeps the precise sample's own time (ADR-047).
         #expect(device.refined(by: exact).measured == now && device.refined(by: exact).levelMeasured == exact.measured)
         #expect(device.refined(by: nil) == device)
-        let far = try #require(BatteryReading.exact(shortcut: 47, charging: false, measured: now))
-        let old = try #require(BatteryReading.exact(shortcut: 42, charging: false, measured: now.addingTimeInterval(-7300)))
-        let charging = try #require(BatteryReading.exact(shortcut: 42, charging: true, measured: now))
+        let far = try #require(BatteryReading.exact(shortcut: 47, state: .unplugged, measured: now))
+        let old = try #require(BatteryReading.exact(shortcut: 42, state: .unplugged, measured: now.addingTimeInterval(-7300)))
+        let charging = try #require(BatteryReading.exact(shortcut: 42, state: .charging, measured: now))
         for stale in [far, old, charging] { #expect(device.refined(by: stale) == device) }
-        #expect(BatteryReading.exact(shortcut: 0.42, charging: nil, measured: now)?.level == 0.42)
-        #expect(BatteryReading.exact(shortcut: 1, charging: nil, measured: now)?.level == 0.01)
-        #expect(BatteryReading.exact(shortcut: 100, charging: nil, measured: now)?.level == 1)
-        #expect(BatteryReading.exact(shortcut: 101, charging: nil, measured: now) == nil)
+        #expect(BatteryReading.exact(shortcut: 0.42, state: nil, measured: now)?.level == 0.42)
+        #expect(BatteryReading.exact(shortcut: 1, state: nil, measured: now)?.level == 0.01)
+        #expect(BatteryReading.exact(shortcut: 100, state: nil, measured: now)?.level == 1)
+        #expect(BatteryReading.exact(shortcut: 101, state: nil, measured: now) == nil)
         // Readings cached by earlier versions have no `exact`.
         let legacy = try JSONDecoder().decode(BatteryReading.self, from: Data(#"{"level":0.4,"measured":0}"#.utf8))
         #expect(legacy.exact == nil && legacy.levelMeasured == legacy.measured)
@@ -77,9 +77,9 @@ struct RefreshEngineTests {
     /// The brief's battery case: exact 49% at 10:00, rounded 50% later (ADR-047).
     @Test func aRoundedReadingNeverRenewsAnExactOne() throws {
         let ten = Date(timeIntervalSince1970: 36_000)
-        let exact = try #require(BatteryReading.exact(shortcut: 49, charging: false, measured: ten))
+        let exact = try #require(BatteryReading.exact(shortcut: 49, state: .unplugged, measured: ten))
         func device(_ level: Double, minutes: Double, charging: Bool = false) throws -> BatteryReading {
-            try #require(BatteryReading(level: level, charging: charging, measured: ten.addingTimeInterval(minutes * 60)))
+            try #require(BatteryReading(level: level, state: charging ? .charging : .unplugged, measured: ten.addingTimeInterval(minutes * 60)))
         }
         for minutes in [30.0, 45, 60, 119] {
             let shown = try device(0.5, minutes: minutes).refined(by: exact)
@@ -101,7 +101,7 @@ struct RefreshEngineTests {
         let spec = try #require(TemplateLibrary.template(id: "mono.countdown.trip"))
         for (percent, icon) in [(0, "battery.0"), (1, "battery.0"), (20, "battery.25"), (49, "battery.50"), (50, "battery.50"),
                                 (51, "battery.50"), (87, "battery.75"), (100, "battery.100")] {
-            let reading = try #require(BatteryReading.exact(shortcut: Double(percent), charging: true, measured: .now))
+            let reading = try #require(BatteryReading.exact(shortcut: Double(percent), state: .charging, measured: .now))
             var data = DataSnapshot()
             data.batteryLevel = reading.level
             data.live = ["battery.symbol": .text(DeviceFormat.batterySymbol(reading.level)), "battery.charging": .text("1")]
@@ -121,10 +121,10 @@ struct RefreshEngineTests {
         let a = DataCache(directory: directory)
         let b = DataCache(directory: directory)
         let now = Date(timeIntervalSince1970: 1000.75)
-        #expect(BatteryReading(level: -1, charging: nil, measured: now) == nil)
-        #expect(BatteryReading(level: .nan, charging: false, measured: now) == nil)
-        let fresh = try #require(BatteryReading(level: 0.4, charging: true, measured: now))
-        let old = try #require(BatteryReading(level: 0.3, charging: nil, measured: now.addingTimeInterval(-0.1)))
+        #expect(BatteryReading(level: -1, state: nil, measured: now) == nil)
+        #expect(BatteryReading(level: .nan, state: .unplugged, measured: now) == nil)
+        let fresh = try #require(BatteryReading(level: 0.4, state: .charging, measured: now))
+        let old = try #require(BatteryReading(level: 0.3, state: nil, measured: now.addingTimeInterval(-0.1)))
         #expect(a.publish(fresh, "battery", by: \.measured) == fresh)
         #expect(b.publish(old, "battery", by: \.measured) == fresh)
         #expect(a.read(BatteryReading.self, "battery") == fresh)

@@ -284,6 +284,8 @@ struct PickEntry: TimelineEntry {
     let appearance: PickAppearance
     /// Placed but not configured: "Long-press → Edit Widget to choose".
     var needsChoice = false
+    /// The configurable widget it is in, for its buttons (ADR-068).
+    var kind = ""
     /// Real data (ADR-016).
     var inputs = LiveInputs()
     var gap: DataGap?
@@ -326,16 +328,17 @@ struct PickProvider<Configuration: PickConfiguration>: AppIntentTimelineProvider
             return Timeline(entries: [first], policy: .after(now.addingTimeInterval(900)))
         }
         if let item = configuration.itemID { LastShown.record(item, kind: Configuration.size.rawValue, now: now) }
-        let values = first.design?.fieldValues ?? [:]
-        let inputs = await WidgetData.inputs(for: DataRequirements.groups(for: spec), tickers: MarketData.tickers(in: spec, fieldValues: values),
-                                             feeds: FeedData.urls(in: spec, fieldValues: values), now: now)
+        let kind = "WidgetStudio.pick." + Configuration.size.rawValue
+        let wanted = WidgetData.Wanted(spec: spec, design: first.design)
+        let mode = first.design?.refresh ?? .smart
+        let (inputs, pace) = await WidgetData.timeline(wanted, kind: kind, mode: mode, now: now)
         let gap = LiveData.gap(for: spec, inputs)
-        let (dates, reload) = LiveSchedule.make(for: spec, inputs: inputs, now: now)
-        ReloadLog.record(kind: "WidgetStudio.pick." + Configuration.size.rawValue, reason: "timeline", entries: dates.count, next: reload, now: now)
+        let (dates, reload) = LiveSchedule.make(for: spec, inputs: inputs, mode: mode, answering: pace == .answering, now: now)
         let entries = dates.map {
             PickEntry(date: $0, spec: first.spec, design: first.design, image: first.image, problem: first.problem,
-                      appearance: first.appearance, inputs: inputs, gap: gap)
+                      appearance: first.appearance, kind: kind, inputs: inputs, gap: gap)
         }
+        LiveSchedule.finished(kind: kind, item: first.design.map { "design:" + $0.id } ?? "template:" + spec.id, wanted: wanted, entries: dates.count, next: reload, now: now)
         WidgetLog.add("pick \(Configuration.size.rawValue) \(configuration.itemID ?? "default") \(gap?.rawValue ?? "ok")")
         return Timeline(entries: entries, policy: .after(reload))
     }
@@ -370,7 +373,7 @@ struct PickWidgetView: View {
                 DataGapView(gap: gap, title: "")
             } else if let spec = entry.spec, spec.family == size {
                 SpecWidgetContent(spec: spec, context: context)
-                    .environment(\.specActionButton, WidgetActionButtons.make)
+                    .environment(\.specActionButton, WidgetActionButtons.make(entry.kind))
                     .privacySensitive()
                     .widgetAccentable()
             } else {
@@ -384,7 +387,7 @@ struct PickWidgetView: View {
             DataGapView(gap: gap, title: entry.design?.name ?? entry.spec?.name.resolved(language: RenderContext.preferredLanguage) ?? "")
         } else {
             SpecWidgetContent(spec: entry.spec, context: context)
-                .environment(\.specActionButton, WidgetActionButtons.make)
+                .environment(\.specActionButton, WidgetActionButtons.make(entry.kind))
                 .freshness(entry.inputs, family: entry.spec?.family)
         }
     }
