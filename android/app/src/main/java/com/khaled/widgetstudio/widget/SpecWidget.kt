@@ -78,9 +78,9 @@ object WidgetEnvironment {
     @Volatile private var library: TemplateLibrary? = null
     @Volatile private var live: LiveRepository? = null
 
-    fun renderer(context: Context) = renderer ?: SpecRenderer(context.applicationContext).also { renderer = it }
-    fun library(context: Context) = library ?: TemplateLibrary(context.applicationContext.assets).also { library = it }
-    fun live(context: Context) = live ?: LiveRepository(context.applicationContext).also { live = it }
+    fun renderer(context: Context) = renderer ?: synchronized(this) { renderer ?: SpecRenderer(context.applicationContext).also { renderer = it } }
+    fun library(context: Context) = library ?: synchronized(this) { library ?: TemplateLibrary(context.applicationContext.assets).also { library = it } }
+    fun live(context: Context) = live ?: synchronized(this) { live ?: LiveRepository(context.applicationContext).also { live = it } }
 
     /** "en" when the app runs in English, else Arabic (the default). */
     fun language(context: Context): String =

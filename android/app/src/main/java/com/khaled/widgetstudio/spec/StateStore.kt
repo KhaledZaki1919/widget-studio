@@ -22,11 +22,18 @@ class StateStore(private val folder: File, private val older: () -> String?) {
 
     private class Record(val states: WidgetStates, val revision: Int)
 
-    /** What is on disk, so a redraw reads nothing. Only [locked] code of the record's own lock changes it. */
-    private val known = ConcurrentHashMap<String, Record>()
-    private val locks = ConcurrentHashMap<String, Any>()
+    /** One for each folder in the whole process: two stores on the same files would lose each other's taps. */
+    private class Shared {
+        /** What is on disk, so a redraw reads nothing. Only [locked] code of the record's own lock changes it. */
+        val known = ConcurrentHashMap<String, Record>()
+        val locks = ConcurrentHashMap<String, Any>()
+    }
 
-    private fun <T> locked(scope: String, body: () -> T): T = synchronized(locks.getOrPut(scope) { Any() }) { body() }
+    private val shared = open.computeIfAbsent(folder.absolutePath) { Shared() }
+    private val known get() = shared.known
+    private val locks get() = shared.locks
+
+    private fun <T> locked(scope: String, body: () -> T): T = synchronized(locks.computeIfAbsent(scope) { Any() }) { body() }
 
     /** One tap: read, change and written before this returns, one after the other for the same record. */
     fun run(tap: StateTap, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): Result = locked(tap.scope) {
@@ -109,6 +116,10 @@ class StateStore(private val folder: File, private val older: () -> String?) {
 
     companion object {
         private const val SUFFIX = ".state.json"
+        private val open = ConcurrentHashMap<String, Shared>()
+
+        /** For tests: the next store reads everything from its files, as a new process does. */
+        internal fun endProcess() = open.clear()
 
         /** Ids stay readable; anything a file name can't have is escaped, and a long one is shortened with its hash. */
         fun name(scope: String): String {

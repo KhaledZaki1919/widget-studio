@@ -133,7 +133,7 @@ class WidgetStateTest {
         }
     }
 
-    /** Values this version can't read are set aside before the first write, once. */
+    /** Values this version can't read stay where they are: new taps have files of their own (ADR-068), and nothing is written over. */
     @Test
     fun unreadableValuesAreKept() {
         val prefs = app.getSharedPreferences("live", 0)
@@ -143,7 +143,7 @@ class WidgetStateTest {
         for (expected in listOf(1.0, 2.0)) {
             live.runState(tap)
             assertEquals(expected, live.states.value(tap.variables[0], "a", Instant.now(), zone), 0.0)
-            assertEquals("{\"a\":{\"wat", prefs.getString("widget-state-unreadable", null))
+            assertEquals("{\"a\":{\"wat", prefs.getString("widget-state", null))
         }
     }
 

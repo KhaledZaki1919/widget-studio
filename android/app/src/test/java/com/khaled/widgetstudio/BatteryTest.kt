@@ -157,6 +157,7 @@ class BatteryTest {
             repeat(count) { store.run(tap("cups += 1"), now, zone) }
             assertEquals(minOf(count, 60).toDouble(), value(store), 0.0)
             // A new process reads the same.
+            StateStore.endProcess()
             val again = StateStore(folder) { null }
             assertEquals(minOf(count, 60).toDouble(), value(again), 0.0)
             assertEquals(minOf(count, 60), again.revision("mine"))
@@ -196,6 +197,7 @@ class BatteryTest {
         assertEquals(setOf("mine", "other"), store.load().scopes.keys)
         val file = folder.listFiles()!!.single()
         file.writeText("{\"revision\":1,\"sta")
+        StateStore.endProcess()
         val damaged = StateStore(folder) { null }
         damaged.run(tap("cups += 1"), now, zone)
         assertEquals(1.0, value(damaged), 0.0)
