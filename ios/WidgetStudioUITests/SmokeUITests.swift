@@ -44,15 +44,10 @@ final class SmokeUITests: XCTestCase {
             cards.element(boundBy: 0).tap()
             cards.element(boundBy: 1).tap()
             app.buttons["ax.mywidgets.deleteMany"].tap()
-            // iOS 26 exposes the sheet control and its nested button with the same identifier; iOS 17 gives a dialog's
-            // button no identifier at all, only its words.
-            let named = NSPredicate(format: "identifier == %@ OR label == %@", "ax.mywidgets.deleteMany.confirm", "Delete design")
-            let confirm = app.sheets.firstMatch.buttons.matching(named).firstMatch
-            guard confirm.waitForExistence(timeout: 5) else {
-                let tree = app.debugDescription.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-                let shown = tree.filter { ["Sheet", "Alert", "Popover", "Window", "Button", "Dialog"].contains(where: $0.hasPrefix) || $0.contains("Delete") }
-                return XCTFail("round \(round): no delete dialog among the sheets (\(app.sheets.count));\n" + shown.prefix(60).joined(separator: "\n"))
-            }
+            // The first of them: iOS 26 gives the sheet's control and the button in it one identifier. Not through `app.sheets`:
+            // on iOS 17 the dialog is there, but no element is called a sheet (run 53049824991).
+            let confirm = app.buttons.matching(identifier: "ax.mywidgets.deleteMany.confirm").firstMatch
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5), "round \(round): no delete dialog")
             confirm.tap()
             XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
             XCTAssertTrue(app.buttons["ax.mywidgets.undo"].waitForExistence(timeout: 5))
