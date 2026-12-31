@@ -203,7 +203,8 @@ extension ReferenceFormat.Reader {
         // Something with a size of its own sits in the middle of a larger place.
         let w = node.number("width") ?? box.w, h = node.number("height") ?? box.h
         guard w <= box.w + 0.5, h <= box.h + 0.5 else {
-            throw ReferenceFormat.refuse(node.path, "is \(ReferenceFormat.plain(w)) × \(ReferenceFormat.plain(h)) but only \(ReferenceFormat.plain(box.w.rounded(.down))) × \(ReferenceFormat.plain(box.h.rounded(.down))) are free")
+            let free = "\(ReferenceFormat.plain(box.w.rounded(.down))) × \(ReferenceFormat.plain(box.h.rounded(.down)))"
+            throw ReferenceFormat.refuse(node.path, "is \(ReferenceFormat.plain(w)) × \(ReferenceFormat.plain(h)) but only \(free) are free")
         }
         let own = Box(x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w: w, h: h)
         try background(node, own, conditions, &drawing)
@@ -358,7 +359,9 @@ extension ReferenceFormat.Reader {
                           "font": ["family": "system", "size": ReferenceFormat.json(max(node.number("size") ?? 14, 11)), "weight": node.fields["weight"] ?? "regular"]]
             case "Icon":
                 let symbol = Self.icons[parts[0]] ?? parts[0]
-                guard Self.icons[parts[0]] != nil || Icons.isAllowed(symbol) || (symbol.contains(".") && Icons.isSymbolName(symbol)) else { throw ReferenceFormat.refuse(node.path + ".name", "unknown icon \"\(parts[0])\"") }
+                guard Self.icons[parts[0]] != nil || Icons.isAllowed(symbol) || (symbol.contains(".") && Icons.isSymbolName(symbol)) else {
+                    throw ReferenceFormat.refuse(node.path + ".name", "unknown icon \"\(parts[0])\"")
+                }
                 fields = ["symbol": .string(symbol), "size": ReferenceFormat.json(node.number("size") ?? 18), "color": hex]
             case "Progress":
                 fields = ["progress": .string(try level(parts[0], node)), "color": hex, "trackColor": .string(track[0].text)]

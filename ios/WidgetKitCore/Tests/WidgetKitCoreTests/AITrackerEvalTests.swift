@@ -20,6 +20,12 @@ extension AIEvalTests {
         var history = true
     }
 
+    private struct Made {
+        let spec: WidgetSpec
+        let colors: [String: String]
+        let attempts: Int
+    }
+
     static let trackerCases = [
         // The owner's demo: an image and this sentence.
         TrackerCase(name: "tracker-image-ar", source: .image, size: .large, language: "ar",
@@ -53,7 +59,7 @@ extension AIEvalTests {
             print("=== \(item.name): \(item.words)")
             await provider.start()
             do {
-                let widget: (spec: WidgetSpec, colors: [String: String], attempts: Int, parked: [String: WidgetSpec])
+                let widget: Made
                 switch item.source {
                 case .edit:
                     let saved = SavedDesign(name: "Water", template: water.spec, colors: water.colors)
@@ -61,7 +67,7 @@ extension AIEvalTests {
                     #expect(revision.design.id == saved.id)
                     #expect(revision.lost.isEmpty, "\(item.name): the record of \(revision.lost) would be lost")
                     print("changes: \(revision.changes)")
-                    widget = (revision.design.spec, revision.design.colors, 0, revision.design.parked ?? [:])
+                    widget = Made(spec: revision.design.spec, colors: revision.design.colors, attempts: await provider.replies.count)
                 case .image, .words:
                     var image: PreparedImage?
                     if item.source == .image {
@@ -71,7 +77,7 @@ extension AIEvalTests {
                     }
                     let mode: GenerationMode = item.source == .image ? .recreate : .describe
                     let made = try await generator.generate(image: image, options: GenerationOptions(mode: mode, size: item.size, instructions: item.words))
-                    widget = (made.spec, made.colors, made.attempts, made.parked)
+                    widget = Made(spec: made.spec, colors: made.colors, attempts: made.attempts)
                 }
                 let encoder = JSONEncoder()
                 encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

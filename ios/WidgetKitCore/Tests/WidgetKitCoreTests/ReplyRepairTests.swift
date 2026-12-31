@@ -101,7 +101,8 @@ struct ReplyRepairTests {
     /// The first real reply had turned its rows already: naming the side must not turn them back.
     @Test func aLayoutAlreadyTurnedStays() throws {
         let reply = try String(contentsOf: Self.folder.appendingPathComponent("replies/image-ar-1.json"), encoding: .utf8)
-        let written = try ExternalAI.importWidget(reply).spec, named = try ExternalAI.importWidget(reply.replacingOccurrences(of: "{\"specVersion\": 2,", with: "{\"specVersion\": 2, \"imageDirection\": \"rtl\",")).spec
+        let written = try ExternalAI.importWidget(reply).spec
+        let named = try ExternalAI.importWidget(reply.replacingOccurrences(of: "{\"specVersion\": 2,", with: "{\"specVersion\": 2, \"imageDirection\": \"rtl\",")).spec
         #expect(named.layers.map(\.frame) == written.layers.map(\.frame))
         #expect(named.layers.allSatisfy { $0.mirror == true })
     }

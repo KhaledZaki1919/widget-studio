@@ -323,6 +323,9 @@ public enum LockScreenLayout {
         return symbol + text(line, Frame(x: left, y: 1, w: 238 - left, h: 22), size: 14, mirror: true)
     }
 
+}
+
+extension LockScreenLayout {
     // MARK: Pieces
 
     private static func slot(_ value: LocalizedText, _ size: Double) -> Slot {

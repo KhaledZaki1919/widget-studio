@@ -347,6 +347,9 @@ public enum StateEditing {
         return "\(base)\(number)"
     }
 
+}
+
+extension StateEditing {
     // MARK: Out and back
 
     /// The design without a variable; it can come back with its days (`restoring`).

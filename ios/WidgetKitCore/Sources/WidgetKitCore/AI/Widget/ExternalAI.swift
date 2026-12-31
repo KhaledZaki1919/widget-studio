@@ -46,7 +46,8 @@ public enum ExternalAI {
         let source = described ? "The user describes the widget they want in the task below; there is no image."
             : "The user attached an image of " + (recreate.allWidgets ? "the widgets they want." : "the widget they want.")
         return [
-            "You are designing a widget for the app Widget Studio (iPhone and Android). " + source + " Before you make anything, ask the user about it (see \"First message: ask, don't build\") and wait for the answer. "
+            "You are designing a widget for the app Widget Studio (iPhone and Android). " + source
+                + " Before you make anything, ask the user about it (see \"First message: ask, don't build\") and wait for the answer. "
                 + "Then follow every rule below and deliver files that the app imports.",
             rules,
             "# Task\n\n" + task + "\n" + scope,

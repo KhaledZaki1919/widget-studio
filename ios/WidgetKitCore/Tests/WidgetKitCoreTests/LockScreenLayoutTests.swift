@@ -60,7 +60,7 @@ struct LockScreenLayoutTests {
 
     /// A button on the Lock Screen always has its number beside it (ADR-065).
     @Test func countersKeepTheirNumber() throws {
-        for (name, keeps, text) in [("weather-water", ["cups -= 1", "cups += 1"], "cups"), ("water-coffee", nil, nil), ("daily-habits", nil, nil), ("water", ["cups -= 1", "cups += 1"], "cups")] as [(String, [String]?, String?)] {
+        for (name, showsCups) in [("weather-water", true), ("water-coffee", false), ("daily-habits", false), ("water", true)] {
             let widget = try WidgetScenarioTests.design(name)
             let design = SavedDesign(name: name, template: widget.spec, colors: widget.colors)
             for family in [SpecFamily.circular, .rectangular, .inline] {
@@ -69,8 +69,8 @@ struct LockScreenLayoutTests {
                 guard family == .rectangular else { continue }
                 let runs = lock.layers.compactMap { layer -> String? in if case .button(let button) = layer.content { button.arg } else { nil } }
                 #expect(!runs.isEmpty, "\(name) lost its buttons")
-                if let keeps { #expect(runs == keeps, "\(name)") }
-                if let text { #expect(DataRequirements.bindingNames(in: lock).contains("state.\(text)"), "\(name)") }
+                guard showsCups else { continue }
+                #expect(runs == ["cups -= 1", "cups += 1"] && DataRequirements.bindingNames(in: lock).contains("state.cups"), "\(name)")
             }
         }
     }
