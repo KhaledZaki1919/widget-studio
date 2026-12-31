@@ -37,9 +37,10 @@ internal object AIStackRepair {
 
     /**
      * `add a b c` is a sum. And "4 less the ones done" that names three of the widget's four daily things means all four: with one left
-     * out, something is always left (eval 2026-12-31, three answers in a row).
+     * out, something is always left (eval 2026-12-31, three answers in a row). A goal typed as a number (`sub 8 cups`) is the goal itself,
+     * or the widget would go on counting to 8 after the user made it 10.
      */
-    fun formula(text: String, daily: List<String>): String {
+    fun formula(text: String, daily: List<String>, goals: Map<String, Double> = emptyMap()): String {
         var formula = names(text).trim()
         if (StateMath.parse(formula) == null) {
             val summed = formula.replace(Regex("(?<![A-Za-z0-9._-])add(?= )"), "sum")
@@ -55,6 +56,11 @@ internal object AIStackRepair {
             val all = "(count ${daily.joinToString(" ")})"
             formula = if (isLeft) "sub ${daily.size} $all" else "div $all ${daily.size}"
         }
+        for ((key, goal) in goals) {
+            val typed = if (goal == Math.rint(goal)) goal.toLong().toString() else goal.toString()
+            for ((from, to) in listOf("sub $typed $key" to "sub $key.goal $key", "div $key $typed" to "div $key $key.goal", "gte $key $typed" to "gte $key $key.goal"))
+                formula = formula.replace(Regex("(?<![A-Za-z0-9._-])" + Regex.escape(from) + "(?![A-Za-z0-9._-])"), to)
+        }
         return formula
     }
 
@@ -65,10 +71,12 @@ internal object AIStackRepair {
 
     fun variables(state: JsonElement): JsonElement = (state as? JsonArray)?.let { entries ->
         val daily = daily(entries)
+        val goals = entries.mapNotNull { it as? JsonObject }.filter { (it["formula"] == null || it["formula"] is JsonNull) && text(it["type"]) != "flag" }
+            .mapNotNull { entry -> text(entry["key"])?.let { key -> number(entry["goal"])?.takeIf { it > 0 }?.let { key to it } } }.toMap()
         JsonArray(entries.map { entry ->
             val fields = entry as? JsonObject ?: return@map entry
             val changed = fields.toMutableMap()
-            text(fields["formula"])?.let { changed["formula"] = JsonPrimitive(formula(it, daily)) }
+            text(fields["formula"])?.let { changed["formula"] = JsonPrimitive(formula(it, daily, goals)) }
             // Names belong to a choice; an empty list on anything else says that there are none.
             if ((fields["options"] as? JsonArray)?.isEmpty() == true && text(fields["type"]) != "choice") changed.remove("options")
             JsonObject(changed)

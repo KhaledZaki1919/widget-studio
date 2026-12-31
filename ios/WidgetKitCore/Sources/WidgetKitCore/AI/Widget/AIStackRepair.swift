@@ -25,7 +25,8 @@ enum AIStackRepair {
 
     /// `add a b c` is a sum. And "4 less the ones done" that names three of the widget's four daily things means all four: with one left
     /// out, something is always left (eval 2026-12-31, three answers in a row).
-    static func formula(_ text: String, daily: [String]) -> String {
+    /// A goal typed as a number (`sub 8 cups`) is the goal itself, or the widget would go on counting to 8 after the user made it 10.
+    static func formula(_ text: String, daily: [String], goals: [String: Double] = [:]) -> String {
         var formula = names(text).trimmingCharacters(in: .whitespaces)
         if StateMath.parse(formula) == nil {
             let summed = formula.replacingOccurrences(of: #"(?<![A-Za-z0-9._-])add(?= )"#, with: "sum", options: .regularExpression)
@@ -39,6 +40,13 @@ enum AIStackRepair {
             guard whole == daily.count, named.count == daily.count - 1, Set(named).count == named.count, named.allSatisfy(daily.contains) else { continue }
             let all = "(count \(daily.joined(separator: " ")))"
             formula = isLeft ? "sub \(daily.count) \(all)" : "div \(all) \(daily.count)"
+        }
+        for (key, goal) in goals {
+            let typed = Int(exactly: goal).map(String.init) ?? String(goal)
+            for (from, to) in [("sub \(typed) \(key)", "sub \(key).goal \(key)"), ("div \(key) \(typed)", "div \(key) \(key).goal"), ("gte \(key) \(typed)", "gte \(key) \(key).goal")] {
+                let pattern = "(?<![A-Za-z0-9._-])" + NSRegularExpression.escapedPattern(for: from) + "(?![A-Za-z0-9._-])"
+                formula = formula.replacingOccurrences(of: pattern, with: to, options: .regularExpression)
+            }
         }
         return formula
     }
@@ -54,9 +62,12 @@ enum AIStackRepair {
     static func variables(_ state: JSONValue) -> JSONValue {
         guard case .array(let entries) = state else { return state }
         let daily = daily(entries)
+        let goals = entries.reduce(into: [String: Double]()) { goals, entry in
+            if (entry["formula"] ?? .null) == .null, entry["type"] != "flag", let key = entry["key"]?.stringValue, let goal = number(entry["goal"]), goal > 0 { goals[key] = goal }
+        }
         return .array(entries.map { entry in
             guard case .object(var fields) = entry else { return entry }
-            if let formula = fields["formula"]?.stringValue { fields["formula"] = .string(Self.formula(formula, daily: daily)) }
+            if let formula = fields["formula"]?.stringValue { fields["formula"] = .string(Self.formula(formula, daily: daily, goals: goals)) }
             // Names belong to a choice; an empty list on anything else says that there are none.
             if fields["options"] == .array([]), fields["type"] != "choice" { fields["options"] = nil }
             return .object(fields)

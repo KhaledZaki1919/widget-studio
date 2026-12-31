@@ -1705,6 +1705,111 @@
      "formula": "sub 4 (count walk read)"
     }
    ]
+  },
+  {
+   "name": "a typed goal is the goal",
+   "in": [
+    {
+     "key": "cups",
+     "goal": 8,
+     "max": 20,
+     "reset": "daily"
+    },
+    {
+     "key": "cups2",
+     "goal": 8
+    },
+    {
+     "key": "x",
+     "formula": "max 0 (sub 8 cups)"
+    }
+   ],
+   "out": [
+    {
+     "key": "cups",
+     "goal": 8,
+     "max": 20,
+     "reset": "daily"
+    },
+    {
+     "key": "cups2",
+     "goal": 8
+    },
+    {
+     "key": "x",
+     "formula": "max 0 (sub cups.goal cups)"
+    }
+   ]
+  },
+  {
+   "name": "in a share and a test too",
+   "in": [
+    {
+     "key": "cups",
+     "goal": 8,
+     "max": 20,
+     "reset": "daily"
+    },
+    {
+     "key": "cups2",
+     "goal": 8
+    },
+    {
+     "key": "x",
+     "formula": "if (gte cups 8) 1 (div cups 8)"
+    }
+   ],
+   "out": [
+    {
+     "key": "cups",
+     "goal": 8,
+     "max": 20,
+     "reset": "daily"
+    },
+    {
+     "key": "cups2",
+     "goal": 8
+    },
+    {
+     "key": "x",
+     "formula": "if (gte cups cups.goal) 1 (div cups cups.goal)"
+    }
+   ]
+  },
+  {
+   "name": "another number stays",
+   "in": [
+    {
+     "key": "cups",
+     "goal": 8,
+     "max": 20,
+     "reset": "daily"
+    },
+    {
+     "key": "cups2",
+     "goal": 8
+    },
+    {
+     "key": "x",
+     "formula": "add (sub 10 cups) (sub 8 cups2.goal)"
+    }
+   ],
+   "out": [
+    {
+     "key": "cups",
+     "goal": 8,
+     "max": 20,
+     "reset": "daily"
+    },
+    {
+     "key": "cups2",
+     "goal": 8
+    },
+    {
+     "key": "x",
+     "formula": "add (sub 10 cups) (sub 8 cups2.goal)"
+    }
+   ]
   }
  ],
  "frames": [
