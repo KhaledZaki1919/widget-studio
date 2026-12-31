@@ -5,6 +5,8 @@ import XCTest
 final class TrackerUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
+        // The longest path of all UI tests: up to seventeen minutes on GitHub's slower machines.
+        executionTimeAllowance = 1500
     }
 
     @MainActor
