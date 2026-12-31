@@ -23,11 +23,40 @@ enum AIStackRepair {
             .replacingOccurrences(of: #"(?<![A-Za-z0-9._-])state\."#, with: "", options: .regularExpression)
     }
 
+    /// `add a b c` is a sum. And "4 less the ones done" that names three of the widget's four daily things means all four: with one left
+    /// out, something is always left (eval 2026-12-31, three answers in a row).
+    static func formula(_ text: String, daily: [String]) -> String {
+        var formula = names(text).trimmingCharacters(in: .whitespaces)
+        if StateMath.parse(formula) == nil {
+            let summed = formula.replacingOccurrences(of: #"(?<![A-Za-z0-9._-])add(?= )"#, with: "sum", options: .regularExpression)
+            if StateMath.parse(summed) != nil { formula = summed }
+        }
+        for pattern in [#"^sub (\d+) \(count ([^()]+)\)$"#, #"^div \(count ([^()]+)\) (\d+)$"#] {
+            guard let match = formula.range(of: pattern, options: .regularExpression), match == formula.startIndex..<formula.endIndex else { continue }
+            let words = formula.split { " ()".contains($0) }.map(String.init)
+            let isLeft = words[0] == "sub", whole = Int(isLeft ? words[1] : words[words.count - 1])
+            let named = isLeft ? Array(words.dropFirst(3)) : Array(words.dropFirst(2).dropLast())
+            guard whole == daily.count, named.count == daily.count - 1, Set(named).count == named.count, named.allSatisfy(daily.contains) else { continue }
+            let all = "(count \(daily.joined(separator: " ")))"
+            formula = isLeft ? "sub \(daily.count) \(all)" : "div \(all) \(daily.count)"
+        }
+        return formula
+    }
+
+    /// What a day can finish: the check marks, and the counts with a goal.
+    static func daily(_ entries: [JSONValue]) -> [String] {
+        entries.compactMap { entry in
+            guard (entry["formula"] ?? .null) == .null, entry["reset"] == "daily", entry["type"] == "flag" || (number(entry["goal"]) ?? 0) > 0 else { return nil }
+            return entry["key"]?.stringValue
+        }
+    }
+
     static func variables(_ state: JSONValue) -> JSONValue {
         guard case .array(let entries) = state else { return state }
+        let daily = daily(entries)
         return .array(entries.map { entry in
             guard case .object(var fields) = entry else { return entry }
-            if let formula = fields["formula"]?.stringValue { fields["formula"] = .string(names(formula)) }
+            if let formula = fields["formula"]?.stringValue { fields["formula"] = .string(Self.formula(formula, daily: daily)) }
             // Names belong to a choice; an empty list on anything else says that there are none.
             if fields["options"] == .array([]), fields["type"] != "choice" { fields["options"] = nil }
             return .object(fields)

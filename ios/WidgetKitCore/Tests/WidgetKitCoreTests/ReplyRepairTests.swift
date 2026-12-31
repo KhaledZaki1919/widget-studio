@@ -76,7 +76,7 @@ struct ReplyRepairTests {
     @Test func realFirstAnswersWork() throws {
         for (name, mode, size, language, taps) in [("image-ar-1", GenerationMode.recreate, SizeChoice.large, "ar", 4), ("image-ar-2", .recreate, .large, "ar", 4),
                                                    ("image-ar-3", .recreate, .large, "ar", 4), ("image-ar-4", .recreate, .large, "ar", 4), ("words-ar-2", .describe, .large, "ar", 5),
-                                                   ("image-ar-5", .recreate, .large, "ar", 4), ("words-ar-3", .describe, .large, "ar", 5), ("words-ar-4", .describe, .large, "ar", 5), ("words-en-2", .describe, .medium, "en", 2), ("words-en-3", .describe, .medium, "en", 2),
+                                                   ("image-ar-5", .recreate, .large, "ar", 4), ("words-ar-3", .describe, .large, "ar", 5), ("words-ar-4", .describe, .large, "ar", 5), ("words-ar-5", .describe, .large, "ar", 5), ("words-en-2", .describe, .medium, "en", 2), ("words-en-3", .describe, .medium, "en", 2),
                                                    ("words-ar", .describe, .large, "ar", 5), ("words-en", .describe, .medium, "en", 2)] {
             let reply = try String(contentsOf: Self.folder.appendingPathComponent("replies/\(name).json"), encoding: .utf8)
             let widget = try AIWidgetParser.parseWidget(reply, options: GenerationOptions(mode: mode, size: size), id: "t", enforceLayout: false)

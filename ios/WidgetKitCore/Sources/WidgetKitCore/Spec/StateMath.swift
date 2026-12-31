@@ -138,7 +138,12 @@ public enum StateMath {
             var values: [Double] = []
             for argument in arguments {
                 guard let value = value(argument, read) else { return nil }
-                values.append(value)
+                // Something with a goal is done at its goal: 2 cups of 8 are still left.
+                if ["left", "count"].contains(name), case .reference(let key, "") = argument, let goal = read(key, "goal"), goal > 0 {
+                    values.append(value >= goal ? 1 : 0)
+                } else {
+                    values.append(value)
+                }
             }
             return calculate(name, values).flatMap(bounded)
         }

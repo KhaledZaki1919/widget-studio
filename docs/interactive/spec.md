@@ -39,7 +39,7 @@ All of them happen or none does. Values stay inside `min` and `max`.
 
 ## Formulas: the operation first
 
-`add sub mul div mod gt gte lt lte eq neq and or not round floor ceil abs sum avg min max left count if`. Numbers and variables are the operands, nested ones in parentheses: `if (gte cups cups.goal) 0 (sub cups.goal cups)`. `left water walk read` is how many aren't done. Up to 256 bytes and 8 levels. Dividing by zero gives 0. No code runs, ever.
+`add sub mul div mod gt gte lt lte eq neq and or not round floor ceil abs sum avg min max left count if`. Numbers and variables are the operands, nested ones in parentheses: `if (gte cups cups.goal) 0 (sub cups.goal cups)`. `left water walk read` is how many aren't done and `count` how many are; something with a `goal` (or only a `max`) is done when it gets there, like its streak and its days. Up to 256 bytes and 8 levels. Dividing by zero gives 0. No code runs, ever.
 
 ## Limits
 

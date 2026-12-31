@@ -1,8 +1,10 @@
 package com.khaled.widgetstudio.ai
 
 import com.khaled.widgetstudio.render.Drawing
+import com.khaled.widgetstudio.spec.StateMath
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -33,11 +35,40 @@ internal object AIStackRepair {
     /** `sub 4 state.water`, `{{state.water}} += 1` → the names alone. */
     fun names(text: String): String = text.replace("{", "").replace("}", "").replace(prefix, "")
 
+    /**
+     * `add a b c` is a sum. And "4 less the ones done" that names three of the widget's four daily things means all four: with one left
+     * out, something is always left (eval 2026-12-31, three answers in a row).
+     */
+    fun formula(text: String, daily: List<String>): String {
+        var formula = names(text).trim()
+        if (StateMath.parse(formula) == null) {
+            val summed = formula.replace(Regex("(?<![A-Za-z0-9._-])add(?= )"), "sum")
+            if (StateMath.parse(summed) != null) formula = summed
+        }
+        for (pattern in listOf(Regex("sub (\\d+) \\(count ([^()]+)\\)"), Regex("div \\(count ([^()]+)\\) (\\d+)"))) {
+            if (!pattern.matches(formula)) continue
+            val words = formula.split(' ', '(', ')').filter { it.isNotEmpty() }
+            val isLeft = words[0] == "sub"
+            val whole = (if (isLeft) words[1] else words.last()).toIntOrNull()
+            val named = if (isLeft) words.drop(3) else words.drop(2).dropLast(1)
+            if (whole != daily.size || named.size != daily.size - 1 || named.toSet().size != named.size || !daily.containsAll(named)) continue
+            val all = "(count ${daily.joinToString(" ")})"
+            formula = if (isLeft) "sub ${daily.size} $all" else "div $all ${daily.size}"
+        }
+        return formula
+    }
+
+    /** What a day can finish: the check marks, and the counts with a goal. */
+    private fun daily(entries: JsonArray): List<String> = entries.mapNotNull { it as? JsonObject }.filter { entry ->
+        (entry["formula"] == null || entry["formula"] is JsonNull) && text(entry["reset"]) == "daily" && (text(entry["type"]) == "flag" || (number(entry["goal"]) ?: 0.0) > 0)
+    }.mapNotNull { text(it["key"]) }
+
     fun variables(state: JsonElement): JsonElement = (state as? JsonArray)?.let { entries ->
+        val daily = daily(entries)
         JsonArray(entries.map { entry ->
             val fields = entry as? JsonObject ?: return@map entry
             val changed = fields.toMutableMap()
-            text(fields["formula"])?.let { changed["formula"] = JsonPrimitive(names(it)) }
+            text(fields["formula"])?.let { changed["formula"] = JsonPrimitive(formula(it, daily)) }
             // Names belong to a choice; an empty list on anything else says that there are none.
             if ((fields["options"] as? JsonArray)?.isEmpty() == true && text(fields["type"]) != "choice") changed.remove("options")
             JsonObject(changed)

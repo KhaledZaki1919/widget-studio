@@ -129,7 +129,12 @@ object StateMath {
         is Node.Call -> if (node.name == "if") {
             value(node.arguments[0], read)?.let { test -> value(node.arguments[if (test != 0.0) 1 else 2], read) }
         } else {
-            val values = node.arguments.map { value(it, read) }
+            val values = node.arguments.map { argument ->
+                val value = value(argument, read)
+                // Something with a goal is done at its goal: 2 cups of 8 are still left.
+                val goal = if (node.name == "left" || node.name == "count") (argument as? Node.Reference)?.takeIf { it.reading.isEmpty() }?.let { read(it.key, "goal") } else null
+                if (value != null && goal != null && goal > 0) flag(value >= goal) else value
+            }
             if (values.any { it == null }) null else calculate(node.name, values.filterNotNull())?.let(::bounded)
         }
     }

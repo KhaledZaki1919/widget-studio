@@ -1480,6 +1480,231 @@
      ]
     }
    ]
+  },
+  {
+   "name": "a sum of three",
+   "in": [
+    {
+     "key": "water",
+     "goal": 8,
+     "reset": "daily"
+    },
+    {
+     "key": "walk",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "read",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "x",
+     "formula": "add state.walk state.read (div state.water state.water.goal)"
+    }
+   ],
+   "out": [
+    {
+     "key": "water",
+     "goal": 8,
+     "reset": "daily"
+    },
+    {
+     "key": "walk",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "read",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "x",
+     "formula": "sum walk read (div water water.goal)"
+    }
+   ]
+  },
+  {
+   "name": "one of three left out of what is left",
+   "in": [
+    {
+     "key": "water",
+     "goal": 8,
+     "reset": "daily"
+    },
+    {
+     "key": "walk",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "read",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "x",
+     "formula": "sub 3 (count walk read)"
+    }
+   ],
+   "out": [
+    {
+     "key": "water",
+     "goal": 8,
+     "reset": "daily"
+    },
+    {
+     "key": "walk",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "read",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "x",
+     "formula": "sub 3 (count water walk read)"
+    }
+   ]
+  },
+  {
+   "name": "one of three left out of the share",
+   "in": [
+    {
+     "key": "water",
+     "goal": 8,
+     "reset": "daily"
+    },
+    {
+     "key": "walk",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "read",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "x",
+     "formula": "div (count state.read state.water) 3"
+    }
+   ],
+   "out": [
+    {
+     "key": "water",
+     "goal": 8,
+     "reset": "daily"
+    },
+    {
+     "key": "walk",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "read",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "x",
+     "formula": "div (count water walk read) 3"
+    }
+   ]
+  },
+  {
+   "name": "two of three on purpose",
+   "in": [
+    {
+     "key": "water",
+     "goal": 8,
+     "reset": "daily"
+    },
+    {
+     "key": "walk",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "read",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "x",
+     "formula": "sub 2 (count walk read)"
+    }
+   ],
+   "out": [
+    {
+     "key": "water",
+     "goal": 8,
+     "reset": "daily"
+    },
+    {
+     "key": "walk",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "read",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "x",
+     "formula": "sub 2 (count walk read)"
+    }
+   ]
+  },
+  {
+   "name": "another number",
+   "in": [
+    {
+     "key": "water",
+     "goal": 8,
+     "reset": "daily"
+    },
+    {
+     "key": "walk",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "read",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "x",
+     "formula": "sub 4 (count walk read)"
+    }
+   ],
+   "out": [
+    {
+     "key": "water",
+     "goal": 8,
+     "reset": "daily"
+    },
+    {
+     "key": "walk",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "read",
+     "type": "flag",
+     "reset": "daily"
+    },
+    {
+     "key": "x",
+     "formula": "sub 4 (count walk read)"
+    }
+   ]
   }
  ],
  "frames": [
