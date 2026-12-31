@@ -1,0 +1,1620 @@
+{
+ "start": 1798711200,
+ "zone": "Africa/Cairo",
+ "design": {
+  "schemaVersion": 1,
+  "id": "test.deck",
+  "name": {
+   "en": "Deck",
+   "ar": "لوحة"
+  },
+  "family": "small",
+  "theme": "dark",
+  "background": {
+   "type": "solid",
+   "color": "@bg"
+  },
+  "state": [
+   {
+    "key": "cups",
+    "min": 0,
+    "max": 12,
+    "goal": 8,
+    "reset": "daily"
+   },
+   {
+    "key": "read",
+    "type": "flag",
+    "reset": "daily"
+   },
+   {
+    "key": "focus",
+    "type": "timer",
+    "goal": 1500
+   },
+   {
+    "key": "page",
+    "type": "flag"
+   }
+  ],
+  "layers": [
+   {
+    "type": "text",
+    "value": {
+     "en": "{{battery.level}}%",
+     "ar": "{{battery.level}}%"
+    },
+    "font": {
+     "family": "system",
+     "size": 14
+    },
+    "color": "@fg",
+    "maxLines": 1,
+    "mirror": true,
+    "frame": {
+     "x": 12,
+     "y": 10,
+     "w": 44,
+     "h": 18
+    }
+   },
+   {
+    "type": "icon",
+    "symbol": "{{battery.symbol}}",
+    "size": 16,
+    "color": "@accent",
+    "mirror": true,
+    "frame": {
+     "x": 58,
+     "y": 10,
+     "w": 24,
+     "h": 18
+    }
+   },
+   {
+    "type": "icon",
+    "symbol": "bolt.fill",
+    "size": 12,
+    "color": "@accent",
+    "mirror": true,
+    "frame": {
+     "x": 84,
+     "y": 10,
+     "w": 14,
+     "h": 18
+    },
+    "when": "{{battery.charging}}"
+   },
+   {
+    "type": "text",
+    "value": {
+     "en": "Charging",
+     "ar": "بيشحن"
+    },
+    "font": {
+     "family": "system",
+     "size": 11
+    },
+    "color": "@fg",
+    "maxLines": 1,
+    "mirror": true,
+    "frame": {
+     "x": 12,
+     "y": 30,
+     "w": 70,
+     "h": 14
+    },
+    "when": "{{battery.charging}}"
+   },
+   {
+    "type": "text",
+    "value": {
+     "en": "Fully charged",
+     "ar": "البطارية ممتلئة"
+    },
+    "font": {
+     "family": "system",
+     "size": 11
+    },
+    "color": "@fg",
+    "maxLines": 1,
+    "mirror": true,
+    "frame": {
+     "x": 12,
+     "y": 30,
+     "w": 70,
+     "h": 14
+    },
+    "when": "{{battery.state}} == full"
+   },
+   {
+    "type": "text",
+    "value": {
+     "en": "Old data",
+     "ar": "بيانات قديمة"
+    },
+    "font": {
+     "family": "system",
+     "size": 11
+    },
+    "color": "@fg",
+    "maxLines": 1,
+    "mirror": true,
+    "frame": {
+     "x": 12,
+     "y": 30,
+     "w": 70,
+     "h": 14
+    },
+    "when": "{{data.isStale}} == 1"
+   },
+   {
+    "type": "text",
+    "value": {
+     "en": "{{state.cups}} / {{state.cups.goal}}",
+     "ar": "{{state.cups}} / {{state.cups.goal}}"
+    },
+    "font": {
+     "family": "system",
+     "size": 20
+    },
+    "color": "@fg",
+    "maxLines": 1,
+    "mirror": true,
+    "frame": {
+     "x": 52,
+     "y": 56,
+     "w": 66,
+     "h": 26
+    },
+    "align": "center",
+    "when": "{{state.page}} == 0"
+   },
+   {
+    "type": "button",
+    "action": "state.run",
+    "label": {
+     "en": "Take a cup back",
+     "ar": "ارجع كوب"
+    },
+    "mirror": true,
+    "frame": {
+     "x": 12,
+     "y": 56,
+     "w": 28,
+     "h": 28
+    },
+    "arg": "cups -= 1",
+    "when": "{{state.page}} == 0"
+   },
+   {
+    "type": "button",
+    "action": "state.run",
+    "label": {
+     "en": "Add a cup",
+     "ar": "زوّد كوب"
+    },
+    "mirror": true,
+    "frame": {
+     "x": 130,
+     "y": 56,
+     "w": 28,
+     "h": 28
+    },
+    "arg": "cups += 1",
+    "when": "{{state.page}} == 0"
+   },
+   {
+    "type": "icon",
+    "symbol": "minus",
+    "size": 14,
+    "color": "@accent",
+    "mirror": true,
+    "frame": {
+     "x": 16,
+     "y": 60,
+     "w": 20,
+     "h": 20
+    },
+    "when": "{{state.page}} == 0"
+   },
+   {
+    "type": "icon",
+    "symbol": "plus",
+    "size": 14,
+    "color": "@accent",
+    "mirror": true,
+    "frame": {
+     "x": 134,
+     "y": 60,
+     "w": 20,
+     "h": 20
+    },
+    "when": "{{state.page}} == 0"
+   },
+   {
+    "type": "button",
+    "action": "state.run",
+    "label": {
+     "en": "Undo",
+     "ar": "تراجع"
+    },
+    "mirror": true,
+    "frame": {
+     "x": 12,
+     "y": 104,
+     "w": 60,
+     "h": 30
+    },
+    "arg": "undo",
+    "when": "{{state.page}} == 0 && {{state.cups}} > 0"
+   },
+   {
+    "type": "text",
+    "value": {
+     "en": "Undo",
+     "ar": "تراجع"
+    },
+    "font": {
+     "family": "system",
+     "size": 12
+    },
+    "color": "@fg",
+    "maxLines": 1,
+    "mirror": true,
+    "frame": {
+     "x": 12,
+     "y": 108,
+     "w": 60,
+     "h": 20
+    },
+    "align": "center",
+    "when": "{{state.page}} == 0 && {{state.cups}} > 0"
+   },
+   {
+    "type": "icon",
+    "symbol": "checkmark.circle.fill",
+    "size": 20,
+    "color": "@accent",
+    "mirror": true,
+    "frame": {
+     "x": 16,
+     "y": 60,
+     "w": 24,
+     "h": 24
+    },
+    "when": "{{state.page}} == 1 && {{state.read}} == 1"
+   },
+   {
+    "type": "icon",
+    "symbol": "circle",
+    "size": 20,
+    "color": "@accent",
+    "mirror": true,
+    "frame": {
+     "x": 16,
+     "y": 60,
+     "w": 24,
+     "h": 24
+    },
+    "when": "{{state.page}} == 1 && {{state.read}} == 0"
+   },
+   {
+    "type": "text",
+    "value": {
+     "en": "Reading",
+     "ar": "القراءة"
+    },
+    "font": {
+     "family": "system",
+     "size": 14
+    },
+    "color": "@fg",
+    "maxLines": 1,
+    "mirror": true,
+    "frame": {
+     "x": 46,
+     "y": 60,
+     "w": 60,
+     "h": 22
+    },
+    "when": "{{state.page}} == 1"
+   },
+   {
+    "type": "button",
+    "action": "state.run",
+    "label": {
+     "en": "Reading done",
+     "ar": "خلصت القراءة"
+    },
+    "mirror": true,
+    "frame": {
+     "x": 12,
+     "y": 56,
+     "w": 100,
+     "h": 34
+    },
+    "arg": "toggle read",
+    "when": "{{state.page}} == 1"
+   },
+   {
+    "type": "button",
+    "action": "state.run",
+    "label": {
+     "en": "Focus",
+     "ar": "تركيز"
+    },
+    "mirror": true,
+    "frame": {
+     "x": 12,
+     "y": 100,
+     "w": 90,
+     "h": 34
+    },
+    "arg": "toggle focus",
+    "when": "{{state.page}} == 1"
+   },
+   {
+    "type": "text",
+    "value": {
+     "en": "{{state.focus.running}}",
+     "ar": "{{state.focus.running}}"
+    },
+    "font": {
+     "family": "system",
+     "size": 12
+    },
+    "color": "@fg",
+    "maxLines": 1,
+    "mirror": true,
+    "frame": {
+     "x": 12,
+     "y": 104,
+     "w": 90,
+     "h": 20
+    },
+    "align": "center",
+    "when": "{{state.page}} == 1"
+   },
+   {
+    "type": "button",
+    "action": "state.run",
+    "label": {
+     "en": "Next page",
+     "ar": "الصفحة التالية"
+    },
+    "mirror": true,
+    "frame": {
+     "x": 124,
+     "y": 124,
+     "w": 40,
+     "h": 40
+    },
+    "arg": "toggle page"
+   },
+   {
+    "type": "icon",
+    "symbol": "chevron.right",
+    "size": 14,
+    "color": "@accent",
+    "mirror": true,
+    "frame": {
+     "x": 134,
+     "y": 134,
+     "w": 20,
+     "h": 20
+    }
+   },
+   {
+    "type": "button",
+    "action": "widget.refresh",
+    "label": {
+     "en": "Refresh",
+     "ar": "تحديث"
+    },
+    "mirror": true,
+    "frame": {
+     "x": 124,
+     "y": 6,
+     "w": 40,
+     "h": 40
+    }
+   },
+   {
+    "type": "icon",
+    "symbol": "arrow.clockwise",
+    "size": 14,
+    "color": "@accent",
+    "mirror": true,
+    "frame": {
+     "x": 135,
+     "y": 17,
+     "w": 18,
+     "h": 18
+    }
+   }
+  ],
+  "sizes": {
+   "medium": {
+    "layers": [
+     {
+      "type": "text",
+      "value": {
+       "en": "{{battery.level}}%",
+       "ar": "{{battery.level}}%"
+      },
+      "font": {
+       "family": "system",
+       "size": 14
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 10,
+       "w": 44,
+       "h": 18
+      }
+     },
+     {
+      "type": "icon",
+      "symbol": "{{battery.symbol}}",
+      "size": 16,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 58,
+       "y": 10,
+       "w": 24,
+       "h": 18
+      }
+     },
+     {
+      "type": "icon",
+      "symbol": "bolt.fill",
+      "size": 12,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 84,
+       "y": 10,
+       "w": 14,
+       "h": 18
+      },
+      "when": "{{battery.charging}}"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "Charging",
+       "ar": "بيشحن"
+      },
+      "font": {
+       "family": "system",
+       "size": 11
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 30,
+       "w": 70,
+       "h": 14
+      },
+      "when": "{{battery.charging}}"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "Fully charged",
+       "ar": "البطارية ممتلئة"
+      },
+      "font": {
+       "family": "system",
+       "size": 11
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 30,
+       "w": 70,
+       "h": 14
+      },
+      "when": "{{battery.state}} == full"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "Old data",
+       "ar": "بيانات قديمة"
+      },
+      "font": {
+       "family": "system",
+       "size": 11
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 30,
+       "w": 70,
+       "h": 14
+      },
+      "when": "{{data.isStale}} == 1"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "{{state.cups}} / {{state.cups.goal}}",
+       "ar": "{{state.cups}} / {{state.cups.goal}}"
+      },
+      "font": {
+       "family": "system",
+       "size": 20
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 52,
+       "y": 56,
+       "w": 66,
+       "h": 26
+      },
+      "align": "center",
+      "when": "{{state.page}} == 0"
+     },
+     {
+      "type": "button",
+      "action": "state.run",
+      "label": {
+       "en": "Take a cup back",
+       "ar": "ارجع كوب"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 56,
+       "w": 28,
+       "h": 28
+      },
+      "arg": "cups -= 1",
+      "when": "{{state.page}} == 0"
+     },
+     {
+      "type": "button",
+      "action": "state.run",
+      "label": {
+       "en": "Add a cup",
+       "ar": "زوّد كوب"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 130,
+       "y": 56,
+       "w": 28,
+       "h": 28
+      },
+      "arg": "cups += 1",
+      "when": "{{state.page}} == 0"
+     },
+     {
+      "type": "icon",
+      "symbol": "minus",
+      "size": 14,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 16,
+       "y": 60,
+       "w": 20,
+       "h": 20
+      },
+      "when": "{{state.page}} == 0"
+     },
+     {
+      "type": "icon",
+      "symbol": "plus",
+      "size": 14,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 134,
+       "y": 60,
+       "w": 20,
+       "h": 20
+      },
+      "when": "{{state.page}} == 0"
+     },
+     {
+      "type": "button",
+      "action": "state.run",
+      "label": {
+       "en": "Undo",
+       "ar": "تراجع"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 104,
+       "w": 60,
+       "h": 30
+      },
+      "arg": "undo",
+      "when": "{{state.page}} == 0 && {{state.cups}} > 0"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "Undo",
+       "ar": "تراجع"
+      },
+      "font": {
+       "family": "system",
+       "size": 12
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 108,
+       "w": 60,
+       "h": 20
+      },
+      "align": "center",
+      "when": "{{state.page}} == 0 && {{state.cups}} > 0"
+     },
+     {
+      "type": "icon",
+      "symbol": "checkmark.circle.fill",
+      "size": 20,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 16,
+       "y": 60,
+       "w": 24,
+       "h": 24
+      },
+      "when": "{{state.page}} == 1 && {{state.read}} == 1"
+     },
+     {
+      "type": "icon",
+      "symbol": "circle",
+      "size": 20,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 16,
+       "y": 60,
+       "w": 24,
+       "h": 24
+      },
+      "when": "{{state.page}} == 1 && {{state.read}} == 0"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "Reading",
+       "ar": "القراءة"
+      },
+      "font": {
+       "family": "system",
+       "size": 14
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 46,
+       "y": 60,
+       "w": 60,
+       "h": 22
+      },
+      "when": "{{state.page}} == 1"
+     },
+     {
+      "type": "button",
+      "action": "state.run",
+      "label": {
+       "en": "Reading done",
+       "ar": "خلصت القراءة"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 56,
+       "w": 100,
+       "h": 34
+      },
+      "arg": "toggle read",
+      "when": "{{state.page}} == 1"
+     },
+     {
+      "type": "button",
+      "action": "state.run",
+      "label": {
+       "en": "Focus",
+       "ar": "تركيز"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 100,
+       "w": 90,
+       "h": 34
+      },
+      "arg": "toggle focus",
+      "when": "{{state.page}} == 1"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "{{state.focus.running}}",
+       "ar": "{{state.focus.running}}"
+      },
+      "font": {
+       "family": "system",
+       "size": 12
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 104,
+       "w": 90,
+       "h": 20
+      },
+      "align": "center",
+      "when": "{{state.page}} == 1"
+     },
+     {
+      "type": "button",
+      "action": "state.run",
+      "label": {
+       "en": "Next page",
+       "ar": "الصفحة التالية"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 318,
+       "y": 124,
+       "w": 40,
+       "h": 40
+      },
+      "arg": "toggle page"
+     },
+     {
+      "type": "icon",
+      "symbol": "chevron.right",
+      "size": 14,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 328,
+       "y": 134,
+       "w": 20,
+       "h": 20
+      }
+     },
+     {
+      "type": "button",
+      "action": "widget.refresh",
+      "label": {
+       "en": "Refresh",
+       "ar": "تحديث"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 318,
+       "y": 6,
+       "w": 40,
+       "h": 40
+      }
+     },
+     {
+      "type": "icon",
+      "symbol": "arrow.clockwise",
+      "size": 14,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 329,
+       "y": 17,
+       "w": 18,
+       "h": 18
+      }
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "{{state.cups.remaining}} left",
+       "ar": "فاضل {{state.cups.remaining}}"
+      },
+      "font": {
+       "family": "system",
+       "size": 16
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 180,
+       "y": 56,
+       "w": 120,
+       "h": 22
+      }
+     }
+    ]
+   },
+   "large": {
+    "layers": [
+     {
+      "type": "text",
+      "value": {
+       "en": "{{battery.level}}%",
+       "ar": "{{battery.level}}%"
+      },
+      "font": {
+       "family": "system",
+       "size": 14
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 10,
+       "w": 44,
+       "h": 18
+      }
+     },
+     {
+      "type": "icon",
+      "symbol": "{{battery.symbol}}",
+      "size": 16,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 58,
+       "y": 10,
+       "w": 24,
+       "h": 18
+      }
+     },
+     {
+      "type": "icon",
+      "symbol": "bolt.fill",
+      "size": 12,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 84,
+       "y": 10,
+       "w": 14,
+       "h": 18
+      },
+      "when": "{{battery.charging}}"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "Charging",
+       "ar": "بيشحن"
+      },
+      "font": {
+       "family": "system",
+       "size": 11
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 30,
+       "w": 70,
+       "h": 14
+      },
+      "when": "{{battery.charging}}"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "Fully charged",
+       "ar": "البطارية ممتلئة"
+      },
+      "font": {
+       "family": "system",
+       "size": 11
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 30,
+       "w": 70,
+       "h": 14
+      },
+      "when": "{{battery.state}} == full"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "Old data",
+       "ar": "بيانات قديمة"
+      },
+      "font": {
+       "family": "system",
+       "size": 11
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 30,
+       "w": 70,
+       "h": 14
+      },
+      "when": "{{data.isStale}} == 1"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "{{state.cups}} / {{state.cups.goal}}",
+       "ar": "{{state.cups}} / {{state.cups.goal}}"
+      },
+      "font": {
+       "family": "system",
+       "size": 20
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 52,
+       "y": 274,
+       "w": 66,
+       "h": 26
+      },
+      "align": "center",
+      "when": "{{state.page}} == 0"
+     },
+     {
+      "type": "button",
+      "action": "state.run",
+      "label": {
+       "en": "Take a cup back",
+       "ar": "ارجع كوب"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 274,
+       "w": 28,
+       "h": 28
+      },
+      "arg": "cups -= 1",
+      "when": "{{state.page}} == 0"
+     },
+     {
+      "type": "button",
+      "action": "state.run",
+      "label": {
+       "en": "Add a cup",
+       "ar": "زوّد كوب"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 130,
+       "y": 274,
+       "w": 28,
+       "h": 28
+      },
+      "arg": "cups += 1",
+      "when": "{{state.page}} == 0"
+     },
+     {
+      "type": "icon",
+      "symbol": "minus",
+      "size": 14,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 16,
+       "y": 278,
+       "w": 20,
+       "h": 20
+      },
+      "when": "{{state.page}} == 0"
+     },
+     {
+      "type": "icon",
+      "symbol": "plus",
+      "size": 14,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 134,
+       "y": 278,
+       "w": 20,
+       "h": 20
+      },
+      "when": "{{state.page}} == 0"
+     },
+     {
+      "type": "button",
+      "action": "state.run",
+      "label": {
+       "en": "Undo",
+       "ar": "تراجع"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 322,
+       "w": 60,
+       "h": 30
+      },
+      "arg": "undo",
+      "when": "{{state.page}} == 0 && {{state.cups}} > 0"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "Undo",
+       "ar": "تراجع"
+      },
+      "font": {
+       "family": "system",
+       "size": 12
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 326,
+       "w": 60,
+       "h": 20
+      },
+      "align": "center",
+      "when": "{{state.page}} == 0 && {{state.cups}} > 0"
+     },
+     {
+      "type": "icon",
+      "symbol": "checkmark.circle.fill",
+      "size": 20,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 16,
+       "y": 278,
+       "w": 24,
+       "h": 24
+      },
+      "when": "{{state.page}} == 1 && {{state.read}} == 1"
+     },
+     {
+      "type": "icon",
+      "symbol": "circle",
+      "size": 20,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 16,
+       "y": 278,
+       "w": 24,
+       "h": 24
+      },
+      "when": "{{state.page}} == 1 && {{state.read}} == 0"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "Reading",
+       "ar": "القراءة"
+      },
+      "font": {
+       "family": "system",
+       "size": 14
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 46,
+       "y": 278,
+       "w": 60,
+       "h": 22
+      },
+      "when": "{{state.page}} == 1"
+     },
+     {
+      "type": "button",
+      "action": "state.run",
+      "label": {
+       "en": "Reading done",
+       "ar": "خلصت القراءة"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 274,
+       "w": 100,
+       "h": 34
+      },
+      "arg": "toggle read",
+      "when": "{{state.page}} == 1"
+     },
+     {
+      "type": "button",
+      "action": "state.run",
+      "label": {
+       "en": "Focus",
+       "ar": "تركيز"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 318,
+       "w": 90,
+       "h": 34
+      },
+      "arg": "toggle focus",
+      "when": "{{state.page}} == 1"
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "{{state.focus.running}}",
+       "ar": "{{state.focus.running}}"
+      },
+      "font": {
+       "family": "system",
+       "size": 12
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 12,
+       "y": 322,
+       "w": 90,
+       "h": 20
+      },
+      "align": "center",
+      "when": "{{state.page}} == 1"
+     },
+     {
+      "type": "button",
+      "action": "state.run",
+      "label": {
+       "en": "Next page",
+       "ar": "الصفحة التالية"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 318,
+       "y": 336,
+       "w": 40,
+       "h": 40
+      },
+      "arg": "toggle page"
+     },
+     {
+      "type": "icon",
+      "symbol": "chevron.right",
+      "size": 14,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 328,
+       "y": 346,
+       "w": 20,
+       "h": 20
+      }
+     },
+     {
+      "type": "button",
+      "action": "widget.refresh",
+      "label": {
+       "en": "Refresh",
+       "ar": "تحديث"
+      },
+      "mirror": true,
+      "frame": {
+       "x": 318,
+       "y": 6,
+       "w": 40,
+       "h": 40
+      }
+     },
+     {
+      "type": "icon",
+      "symbol": "arrow.clockwise",
+      "size": 14,
+      "color": "@accent",
+      "mirror": true,
+      "frame": {
+       "x": 329,
+       "y": 17,
+       "w": 18,
+       "h": 18
+      }
+     },
+     {
+      "type": "text",
+      "value": {
+       "en": "{{state.cups.remaining}} left",
+       "ar": "فاضل {{state.cups.remaining}}"
+      },
+      "font": {
+       "family": "system",
+       "size": 16
+      },
+      "color": "@fg",
+      "maxLines": 1,
+      "mirror": true,
+      "frame": {
+       "x": 180,
+       "y": 274,
+       "w": 120,
+       "h": 22
+      }
+     }
+    ]
+   }
+  }
+ },
+ "steps": [
+  {
+   "id": "TAP-01 one increment",
+   "battery": {
+    "percent": 42,
+    "state": "unplugged",
+    "ageMinutes": 0
+   },
+   "press": "Add a cup",
+   "texts": [
+    "1 / 8",
+    "42%"
+   ],
+   "hidden": [
+    "Charging",
+    "Old data"
+   ]
+  },
+  {
+   "id": "TAP-02 one decrement",
+   "press": "Take a cup back",
+   "texts": [
+    "0 / 8"
+   ]
+  },
+  {
+   "id": "TAP-12 a button that shows only when there is something to undo",
+   "absent": "Undo",
+   "press": "Add a cup",
+   "texts": [
+    "1 / 8",
+    "Undo"
+   ]
+  },
+  {
+   "id": "TAP-05 one undo",
+   "press": "Undo",
+   "texts": [
+    "0 / 8"
+   ],
+   "hidden": [
+    "Undo"
+   ]
+  },
+  {
+   "id": "TAP-13 a hidden button takes no tap",
+   "finger": [
+    40,
+    119
+   ],
+   "hits": null
+  },
+  {
+   "id": "TAP-14 a picture over the button lets the finger through",
+   "finger": [
+    144,
+    70
+   ],
+   "hits": "Add a cup"
+  },
+  {
+   "id": "TAP-14 beside a small button is still the button",
+   "finger": [
+    125,
+    52
+   ],
+   "hits": "Add a cup"
+  },
+  {
+   "id": "TAP-14 the middle belongs to none",
+   "finger": [
+    85,
+    70
+   ],
+   "hits": null
+  },
+  {
+   "id": "TAP-21 five fast ones",
+   "press": "Add a cup",
+   "times": 5,
+   "texts": [
+    "5 / 8"
+   ]
+  },
+  {
+   "id": "TAP-24 plus and minus in turn",
+   "press": "Take a cup back",
+   "times": 2,
+   "texts": [
+    "3 / 8"
+   ]
+  },
+  {
+   "id": "TAP-23 fifty with a limit",
+   "press": "Add a cup",
+   "times": 50,
+   "texts": [
+    "12 / 8"
+   ]
+  },
+  {
+   "id": "TAP-15 Arabic: the same button on the other side",
+   "language": "ar",
+   "press": "زوّد كوب",
+   "texts": [
+    "12 / 8"
+   ]
+  },
+  {
+   "id": "TAP-15 Arabic: where plus was there is minus",
+   "language": "ar",
+   "finger": [
+    144,
+    70
+   ],
+   "hits": "ارجع كوب"
+  },
+  {
+   "id": "TAP-15 Arabic: minus counts back",
+   "language": "ar",
+   "press": "ارجع كوب",
+   "times": 4,
+   "texts": [
+    "8 / 8"
+   ]
+  },
+  {
+   "id": "TAP-16 the medium size shows and changes the same record",
+   "size": "medium",
+   "press": "Take a cup back",
+   "texts": [
+    "7 / 8",
+    "1 left"
+   ]
+  },
+  {
+   "id": "TAP-16 and the large one",
+   "size": "large",
+   "press": "Add a cup",
+   "texts": [
+    "8 / 8",
+    "0 left"
+   ]
+  },
+  {
+   "id": "TAP-11 the next page",
+   "press": "Next page",
+   "texts": [
+    "Reading"
+   ],
+   "hidden": [
+    "8 / 8",
+    "Undo"
+   ]
+  },
+  {
+   "id": "TAP-13 the first page's buttons are gone",
+   "absent": "Add a cup",
+   "texts": [
+    "Reading"
+   ]
+  },
+  {
+   "id": "TAP-06 a habit is done",
+   "press": "Reading done",
+   "texts": [
+    "checkmark.circle.fill"
+   ],
+   "hidden": [
+    "circle"
+   ]
+  },
+  {
+   "id": "TAP-07 and not done again",
+   "press": "Reading done",
+   "texts": [
+    "circle"
+   ],
+   "hidden": [
+    "checkmark.circle.fill"
+   ]
+  },
+  {
+   "id": "TAP-38 on and off nine times ends done",
+   "press": "Reading done",
+   "times": 9,
+   "texts": [
+    "checkmark.circle.fill"
+   ]
+  },
+  {
+   "id": "TAP-08 the timer starts",
+   "press": "Focus",
+   "shows": {
+    "{{state.focus.running}}": "1"
+   }
+  },
+  {
+   "id": "TAP-09 a minute later it pauses",
+   "after": 60,
+   "press": "Focus",
+   "shows": {
+    "{{state.focus.running}}": "0",
+    "{{state.focus}}": "60"
+   }
+  },
+  {
+   "id": "TAP-10 and goes on from there",
+   "after": 600,
+   "press": "Focus",
+   "shows": {
+    "{{state.focus.running}}": "1",
+    "{{state.focus}}": "60"
+   }
+  },
+  {
+   "id": "TAP-11 back to the first page",
+   "press": "Next page",
+   "texts": [
+    "8 / 8"
+   ]
+  },
+  {
+   "id": "BAT-08 the charger is connected; nothing the taps made changes",
+   "battery": {
+    "percent": 43,
+    "state": "charging",
+    "ageMinutes": 0
+   },
+   "texts": [
+    "43%",
+    "Charging",
+    "bolt.fill",
+    "8 / 8"
+   ],
+   "hidden": [
+    "Fully charged"
+   ]
+  },
+  {
+   "id": "BAT-10 full",
+   "battery": {
+    "percent": 100,
+    "state": "full",
+    "ageMinutes": 0
+   },
+   "texts": [
+    "100%",
+    "Fully charged",
+    "battery.100"
+   ],
+   "hidden": [
+    "Charging",
+    "bolt.fill"
+   ]
+  },
+  {
+   "id": "BAT-09 the charger is gone",
+   "battery": {
+    "percent": 99,
+    "state": "unplugged",
+    "ageMinutes": 0
+   },
+   "texts": [
+    "99%"
+   ],
+   "hidden": [
+    "Charging",
+    "Fully charged",
+    "bolt.fill"
+   ]
+  },
+  {
+   "id": "REF-06 an old reading says so",
+   "battery": {
+    "percent": 99,
+    "state": "unplugged",
+    "ageMinutes": 45
+   },
+   "texts": [
+    "99%",
+    "Old data"
+   ]
+  },
+  {
+   "id": "BAT-11 no reading",
+   "battery": null,
+   "texts": [
+    "--%"
+   ],
+   "hidden": [
+    "Charging",
+    "Fully charged",
+    "bolt.fill"
+   ]
+  },
+  {
+   "id": "TAP-34 the taps go on without the battery",
+   "press": "Take a cup back",
+   "texts": [
+    "7 / 8",
+    "--%"
+   ]
+  },
+  {
+   "id": "TAP-39 REF-10 after midnight the day starts again",
+   "after": 46800,
+   "battery": {
+    "percent": 80,
+    "state": "unplugged",
+    "ageMinutes": 0
+   },
+   "texts": [
+    "0 / 8",
+    "80%"
+   ]
+  },
+  {
+   "id": "TAP-39 the first tap of the new day",
+   "press": "Add a cup",
+   "texts": [
+    "1 / 8"
+   ]
+  },
+  {
+   "id": "TAP-37 the refresh button is there, in its corner",
+   "finger": [
+    150,
+    20
+   ],
+   "hits": "Refresh"
+  },
+  {
+   "id": "TAP-15 and in the other one in Arabic",
+   "language": "ar",
+   "finger": [
+    20,
+    20
+   ],
+   "hits": "تحديث"
+  }
+ ]
+}

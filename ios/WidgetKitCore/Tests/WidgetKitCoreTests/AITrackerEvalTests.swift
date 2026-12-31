@@ -18,6 +18,8 @@ extension AIEvalTests {
         let taps: Int
         /// The words ask for the days before today.
         var history = true
+        /// ADR-068: live data instead of a tracker, and whether the words ask for a refresh button.
+        var refresh: Bool?
     }
 
     private struct Made {
@@ -36,6 +38,11 @@ extension AIEvalTests {
                     words: "Count my water: 8 cups a day, a button to add one and one to take one back, how many are left, and the last seven days.", taps: 2),
         TrackerCase(name: "tracker-edit-ar", source: .edit, size: .auto, language: "ar",
                     words: "خلي الهدف ١٠ أكواب بدل ٨، وغيّر اللون للأخضر", taps: 2, history: false),
+        // AI-02 and AI-05 (`cases` = `live`): drawn with three batteries afterwards.
+        TrackerCase(name: "live-charging-ar", source: .words, size: .small, language: "ar",
+                    words: "عايز ويدجت للبطارية: النسبة كبيرة وحواليها دايرة، وعلامة تبان بس وهو بيشحن، وآخر تحديث الساعة كام، وزرار تحديث", taps: 0, refresh: true),
+        TrackerCase(name: "live-battery-en", source: .words, size: .medium, language: "en",
+                    words: "A calm battery widget: the level in big numbers, a bar, and whether it's charging, full or on battery.", taps: 0, refresh: false),
     ]
 
     @MainActor
@@ -99,7 +106,8 @@ extension AIEvalTests {
                 if let picture = SpecSnapshot.render(widget.spec, colors: widget.colors, language: item.language) {
                     try png(picture).write(to: output.appendingPathComponent("\(item.name).png"))
                 }
-                let (buttons, problems) = TrackerPress.pressed(widget.spec, language: item.language, taps: item.taps, history: item.history)
+                let (buttons, problems) = item.refresh.map { Self.live(widget.spec, language: item.language, refresh: $0) }
+                    ?? TrackerPress.pressed(widget.spec, language: item.language, taps: item.taps, history: item.history)
                 lines.append("| \(item.name) | \(widget.attempts) | \(buttons) | \(problems.isEmpty ? "works" : problems.joined(separator: "; ")) |")
                 if !problems.isEmpty { failed.append("\(item.name): \(problems.joined(separator: "; "))") }
             } catch {
@@ -116,6 +124,15 @@ extension AIEvalTests {
         print(lines.joined(separator: "\n"))
         try lines.joined(separator: "\n").write(to: output.appendingPathComponent("summary.md"), atomically: true, encoding: .utf8)
         #expect(failed.isEmpty, "\(failed.joined(separator: "\n"))")
+    }
+
+    /// Follows the battery, and refreshes when that was asked for and only then.
+    static func live(_ spec: WidgetSpec, language: String, refresh: Bool) -> (Int, [String]) {
+        let buttons = LiveWidgetsTests.refreshButtons(spec).count
+        var problems = LiveWidgetsTests.problems(spec, language: language)
+        if refresh, buttons != 1 { problems.append("\(buttons) refresh buttons, one was asked for") }
+        if !refresh, buttons > 0 { problems.append("a refresh button nobody asked for") }
+        return (buttons, problems)
     }
 }
 

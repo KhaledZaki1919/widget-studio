@@ -57,7 +57,7 @@ struct AIEvalTests {
             try await dailyHabitsFromArabicImage(kind: kind, key: key, models: models, output: output)
             return
         }
-        let trackerCases = Self.trackerCases.filter { only?.contains($0.name) == true || only == ["trackers"] }
+        let trackerCases = Self.trackerCases.filter { only?.contains($0.name) == true || only == [$0.refresh == nil ? "trackers" : "live"] }
         if !trackerCases.isEmpty {
             try await trackers(trackerCases, kind: kind, key: key, models: models, output: output)
             return
