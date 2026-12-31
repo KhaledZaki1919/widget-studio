@@ -17,6 +17,7 @@ import com.khaled.widgetstudio.spec.TemplateLibrary
 import com.khaled.widgetstudio.spec.WidgetSpec
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
@@ -47,16 +48,16 @@ class RefreshPiecesTest {
     private fun numbers(frame: Frame) = listOf(frame.x, frame.y, frame.w, frame.h)
     private fun numbers(array: JsonArray) = array.map { it.jsonPrimitive.double }
 
-    private fun spec(family: String, layers: JsonArray): WidgetSpec = SpecParser.spec(Json.parseToJsonElement(
+    private fun spec(family: String, layers: JsonArray, background: JsonElement? = null): WidgetSpec = SpecParser.spec(Json.parseToJsonElement(
         """{"schemaVersion": 1, "id": "test.pieces", "name": {"en": "P", "ar": "ق"}, "family": "$family", "theme": "dark",
-            "background": {"type": "solid", "color": "@bg"}, "layers": []}""").jsonObject.let { JsonObject(it + ("layers" to layers)) })
+            "background": {"type": "solid", "color": "@bg"}, "layers": []}""").jsonObject.let { JsonObject(it + ("layers" to layers) + listOfNotNull(background?.let { b -> "background" to b })) })
 
     @Test fun piecesGoWhereTheyCoverLeast() {
         val cases = json("pieces.json").getValue("cases").jsonArray
-        assertEquals(5, cases.size)
+        assertEquals(6, cases.size)
         for (item in cases.map { it.jsonObject }) {
             val id = item.getValue("id").jsonPrimitive.content
-            val spec = spec(item.getValue("family").jsonPrimitive.content, item.getValue("layers").jsonArray)
+            val spec = spec(item.getValue("family").jsonPrimitive.content, item.getValue("layers").jsonArray, item["background"])
             for (piece in RefreshPiece.entries) {
                 val expected = (item.getValue(piece.name.lowercase()) as? JsonArray)?.let(::numbers)
                 val added = piece.added(spec)

@@ -10,6 +10,7 @@ struct RefreshPiecesTests {
             var id: String
             var family: SpecFamily
             var layers: [Layer]
+            var background: Background?
             var button: [Double]?
             var updated: [Double]?
             var stale: [Double]?
@@ -30,9 +31,10 @@ struct RefreshPiecesTests {
     @Test func goWhereTheyCoverLeast() throws {
         let url = try #require(Bundle.module.url(forResource: "pieces", withExtension: "json", subdirectory: "Fixtures/Refresh"))
         let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: url)).cases
-        #expect(cases.count == 5)
+        #expect(cases.count == 6)
         for item in cases {
-            let spec = try Self.spec(item.family, item.layers)
+            var spec = try Self.spec(item.family, item.layers)
+            if let background = item.background { spec.background = background }
             for (piece, place) in [(RefreshPiece.button, item.button), (.updated, item.updated), (.stale, item.stale)] {
                 let added = piece.added(to: spec)
                 let frame = added?.layers.last.map { [$0.frame.x, $0.frame.y, $0.frame.w, $0.frame.h] }

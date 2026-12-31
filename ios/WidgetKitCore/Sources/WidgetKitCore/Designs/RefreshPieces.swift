@@ -30,42 +30,71 @@ public enum RefreshPiece: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    /// The layout with the piece in the corner or at the edge that covers the least, in English and in Arabic; nil when a button
-    /// is everywhere it could go: two small tap areas must never lie on each other.
+    /// What is drawn of it: the button's icon stands in the middle of its tap area.
+    private func ink(of place: Frame) -> Frame {
+        self == .button ? Frame(x: place.x + 13, y: place.y + 13, w: 18, h: 18) : place
+    }
+
+    /// The layout with the piece where it covers the least, in English and in Arabic, and closest to its usual place: the top
+    /// corner, or the middle of the bottom edge for the time. nil when a button has no free place: two small tap areas must
+    /// never lie on each other.
     public func added(to spec: WidgetSpec) -> WidgetSpec? {
         guard !isOn(spec) else { return spec }
         guard !spec.family.isLockScreen else { return nil }
         let width = Double(spec.family.canvas.width), height = Double(spec.family.canvas.height)
         let inset = self == .button ? 2.0 : 12.0
-        let right = width - size.w - inset, bottom = height - size.h - inset, middle = (width - size.w) / 2
-        let places = self == .updated ? [(middle, bottom), (inset, bottom), (right, bottom), (middle, inset)]
-            : [(right, inset), (inset, inset), (right, bottom), (inset, bottom)]
-        let frames = places.map { Frame(x: $0.0, y: $0.1, w: size.w, h: size.h) }
+        let right = width - size.w - inset, bottom = height - size.h - inset
+        let usual = self == .updated ? (x: (width - size.w) / 2, y: bottom) : (x: right, y: inset)
         func covers(_ frame: Frame, _ layer: Layer) -> Double {
             // The piece changes sides in Arabic; a layer that doesn't can then be under it.
             max(Self.overlap(frame, layer.frame), layer.mirror == true ? 0 : Self.overlap(frame.mirrored(canvasWidth: width), layer.frame))
         }
-        // A card or a photo behind everything is no obstacle.
+        // A card or a photo behind everything is no obstacle, and a tap on the whole widget stays under the small one.
         let inFront = spec.layers.filter { $0.frame.w * $0.frame.h <= width * height * 0.6 }
-        func covered(_ frame: Frame) -> Double { inFront.reduce(0) { $0 + covers(frame, $1) } }
-        // A tap on the whole widget stays under the small one.
         let buttons = inFront.filter { $0.flattened.contains { if case .button = $0.content { true } else { false } } || Self.hasRowTaps($0) }
-        let free = frames.filter { frame in self != .button || buttons.allSatisfy { covers(frame, $0) == 0 } }
-        guard let place = free.enumerated().min(by: { (covered($0.element), $0.offset) < (covered($1.element), $1.offset) })?.element else { return nil }
+        let drawn = inFront.filter { if case .button = $0.content { false } else { true } }
+        func covered(_ frame: Frame) -> Double {
+            // Standing on a panel is less bad than standing on a text.
+            drawn.reduce(0) { sum, layer in
+                if case .shape = layer.content { sum + covers(ink(of: frame), layer) / 4 } else { sum + covers(ink(of: frame), layer) }
+            }
+        }
+        let isRound = spec.card?.shape == .circle || (spec.background.outerColor != nil && spec.background.cardShape != .capsule)
+        func isInside(_ frame: Frame) -> Bool {
+            guard isRound else { return true }
+            let mark = ink(of: frame), radius: Double = min(width, height) / 2 - 6
+            let corners: [(Double, Double)] = [(mark.x, mark.y), (mark.x + mark.w, mark.y), (mark.x, mark.y + mark.h), (mark.x + mark.w, mark.y + mark.h)]
+            return corners.allSatisfy { corner in
+                let across: Double = corner.0 - width / 2, down: Double = corner.1 - height / 2
+                return across * across + down * down <= radius * radius
+            }
+        }
+        var best: (frame: Frame, covered: Double, away: Double)?
+        for y in Array(stride(from: inset, to: bottom, by: 4)) + [bottom] {
+            for x in Array(stride(from: inset, to: right, by: 4)) + [right, usual.x] {
+                let frame = Frame(x: x, y: y, w: size.w, h: size.h)
+                guard isInside(frame), self != .button || buttons.allSatisfy({ covers(frame, $0) == 0 }) else { continue }
+                let on = covered(frame), away = (x - usual.x) * (x - usual.x) + (y - usual.y) * (y - usual.y)
+                if let now = best, (now.covered, now.away) <= (on, away) { continue }
+                best = (frame, on, away)
+            }
+        }
+        guard let place = best?.frame else { return nil }
+        // The color of the design's own texts can be read on it.
+        let color = spec.layers.lazy.flatMap(\.flattened).compactMap { if case .text(let text) = $0.content { text.color } else { nil } }.first ?? "@fg"
         var next = spec
         switch self {
         case .button:
-            let icon = Frame(x: place.x + 13, y: place.y + 13, w: 18, h: 18)
             guard let action = ButtonLayer.Action.allCases.first(where: { $0.rawValue == "widget.refresh" }) else { return nil }
-            next.layers.append(Layer(frame: icon, mirror: true, content: .icon(IconLayer(symbol: "arrow.clockwise", size: 15, color: "@muted"))))
+            next.layers.append(Layer(frame: ink(of: place), opacity: 0.8, mirror: true, content: .icon(IconLayer(symbol: "arrow.clockwise", size: 15, color: color))))
             next.layers.append(Layer(frame: place, mirror: true, content: .button(ButtonLayer(action: action, label: .localized(en: "Refresh", ar: "تحديث")))))
         case .updated:
             let text = TextLayer(value: .localized(en: "Updated {{data.lastUpdated}}", ar: "آخر تحديث {{data.lastUpdated}}"),
-                                 font: FontSpec(family: "system", size: 10), color: "@muted", align: .center, maxLines: 1)
-            next.layers.append(Layer(frame: place, mirror: true, content: .text(text)))
+                                 font: FontSpec(family: "system", size: 10), color: color, align: .center, maxLines: 1)
+            next.layers.append(Layer(frame: place, opacity: 0.8, mirror: true, content: .text(text)))
         case .stale:
             next.layers.append(Layer(frame: place, mirror: true, when: "{{data.isStale}} == 1",
-                                     content: .icon(IconLayer(symbol: "exclamationmark.triangle.fill", size: 11, color: "@accent"))))
+                                     content: .icon(IconLayer(symbol: "exclamationmark.triangle.fill", size: 11, color: color))))
         }
         return next
     }
