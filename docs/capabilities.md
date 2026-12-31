@@ -205,12 +205,31 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 | `{{state.<key>.goal}}` | Widget goal | Yes | Yes |  |  |  |
 | `{{state.<key>.remaining}}` | Widget remaining | Yes | Yes |  |  |  |
 | `{{state.<key>.streak}}` | Widget streak | Yes | Yes |  |  |  |
-| `{{state.<key>.day0}}` | Widget day0 | Yes | Yes |  |  |  |
-| `{{state.<key>.day1}}` | Widget day1 | Yes | Yes |  |  |  |
-| `{{state.<key>.day2}}` | Widget day2 | Yes | Yes |  |  |  |
-| `{{state.<key>.day3}}` | Widget day3 | Yes | Yes |  |  |  |
-| `{{state.<key>.day4}}` | Widget day4 | Yes | Yes |  |  |  |
-| `{{state.<key>.day5}}` | Widget day5 | Yes | Yes |  |  |  |
+| `{{state.<key>.best}}` | Longest streak | Yes | Yes |  |  |  |
+| `{{state.<key>.day0}}` | Done today | Yes | Yes |  |  |  |
+| `{{state.<key>.day1}}` | Done 1 days ago | Yes | Yes |  |  |  |
+| `{{state.<key>.day2}}` | Done 2 days ago | Yes | Yes |  |  |  |
+| `{{state.<key>.day3}}` | Done 3 days ago | Yes | Yes |  |  |  |
+| `{{state.<key>.day4}}` | Done 4 days ago | Yes | Yes |  |  |  |
+| `{{state.<key>.day5}}` | Done 5 days ago | Yes | Yes |  |  |  |
+| `{{state.<key>.day6}}` | Done 6 days ago | Yes | Yes |  |  |  |
+| `{{state.<key>.history}}` | Last six days | Yes | Yes |  |  |  |
+| `{{state.<key>.weekHistory}}` | This week's days | Yes | Yes |  |  |  |
+| `{{state.<key>.chart}}` | Last seven days as bars | Yes | Yes |  |  |  |
+| `{{state.<key>.week}}` | Sum this week | Yes | Yes |  |  |  |
+| `{{state.<key>.weekDays}}` | Days done this week | Yes | Yes |  |  |  |
+| `{{state.<key>.month}}` | Sum this month | Yes | Yes |  |  |  |
+| `{{state.<key>.monthDays}}` | Days done this month | Yes | Yes |  |  |  |
+| `{{state.<key>.total}}` | Sum so far | Yes | Yes |  |  |  |
+| `{{state.<key>.average}}` | Daily average | Yes | Yes |  |  |  |
+| `{{state.<key>.label}}` | Chosen option | Yes | Yes |  |  |  |
+| `{{state.<key>.running}}` | Timer is running | Yes | Yes |  |  |  |
+| `{{state.<key>.clock}}` | Running timer | Yes | Yes |  |  |  |
+| `{{state.<key>.time}}` | Timer digits | Yes | Yes |  |  |  |
+| `{{state.<key>.days}}` | Days since | Yes | Yes |  |  |  |
+| `{{state.<key>.hours}}` | Hours since | Yes | Yes |  |  |  |
+| `{{state.<key>.minutes}}` | Minutes since | Yes | Yes |  |  |  |
+| `{{state.<key>.last}}` | Last change | Yes | Yes |  |  |  |
 | `{{counter.value}}` | Counter | Yes | Yes |  |  |  |
 | `{{counter.progress}}` | Counter progress | Yes | Yes |  |  |  |
 | `{{counter.dhikr}}` | Current dhikr | Yes | Yes |  |  |  |

@@ -172,6 +172,7 @@ class WidgetScenarioTest {
             val widget = ExternalAI.importWidget(reply)
             entry["mirror"]?.jsonArray?.let { expected -> assertEquals(name, expected.map { it.jsonPrimitive.boolean }, widget.spec.layers.map { it.mirror == true }) }
             entry["symbols"]?.jsonArray?.let { expected -> assertEquals(name, expected.map { it.jsonPrimitive.content }, widget.spec.layers.mapNotNull { (it.content as? LayerContent.Icon)?.symbol }) }
+            entry["inks"]?.jsonArray?.let { expected -> assertEquals(name, expected.map { it.jsonPrimitive.content }, widget.spec.layers.mapNotNull { (it.content as? LayerContent.Icon)?.color }) }
             if ("muted" in entry) when (val muted = entry["muted"]?.jsonPrimitive?.contentOrNull) {
                 "contrast" -> {
                     val (text, card) = listOf("muted", "bg").map { luminance(widget.colors.getValue(it)) }

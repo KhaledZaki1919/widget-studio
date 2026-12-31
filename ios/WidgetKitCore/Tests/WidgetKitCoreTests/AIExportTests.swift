@@ -15,6 +15,10 @@ struct AIExportTests {
             "system_prompt.md": WidgetPrompt.system,
             "review_prompt.md": WidgetPrompt.review,
             "schema.recreate.json": AIWidgetSchema.schema(mode: .recreate).jsonString(),
+            // ADR-061: the tasks without an image. A described widget uses the recreate schema.
+            "describe_prompt.md": WidgetPrompt.describe,
+            "edit_prompt.md": WidgetPrompt.edit,
+            "schema.edit.json": AIWidgetSchema.schema(mode: .edit, review: true).jsonString(),
             "schema.photo.json": AIWidgetSchema.schema(mode: .photo).jsonString(),
             "external_example.json": ExternalAI.example,
             "external_sizes_example.json": ExternalAI.sizesExample,

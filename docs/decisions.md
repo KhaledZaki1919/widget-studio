@@ -1004,3 +1004,29 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - `WidgetState.swift` and `WidgetState.kt` are one behavior and share `Fixtures/WidgetState/vectors.json`.
 
 **Limits:** `ai` is false for these in the catalog, so AI replies can't use them yet; that needs a new prompt and schema version with an AI eval run (ADR-019). There is no editor for variables. On iOS without an App Group, saved designs still don't reach the home screen (ADR-014).
+
+## ADR-059: Widgets that remember, count and can be checked (2026-12-31)
+**Context:** ADR-058 gave a design numbers and one action. A habit tracker needs more: days in a row, the last six days, "how many are left", a timer, a way back from a wrong tap, and a check that finds what looks alive but isn't. The AI couldn't use any of it.
+**Decision:**
+- **Variables** have a `type` (`number`, `flag`, `choice` with `options`, `timer`, `date`), a `goal` apart from `max`, a `formula` for calculated ones, and `reset` `never`, `daily`, `weekly`, `monthly` or `custom` (`every` days), with `weekStart`. Daily ones keep their days (`StateReading`): streak, best, history, week, month, average. After 3,660 days the oldest are folded into a total and a best run, so neither is lost.
+- **Commands** add `toggle`, `next`, `previous`, `start`, `stop`, `reset`, `= now`, `undo` (today's last ten taps) and an ending `if a >= b`. A tap happens whole or not at all, under a lock on both platforms; a stored file that can't be read is set aside, never overwritten.
+- **Formulas** are operators before their inputs, nested in parentheses. Only the chosen branch of `if` is calculated, dividing by zero gives 0, and a cycle or a missing name is refused with its path. Times come from the calendar (`StateClock`), never from adding 24 hours.
+- **Checks:** `StateCheck` presses every button from every state it can reach (400 at most, then it says the coverage is incomplete), again the next morning and after a timer ends. `FrozenReadings` finds a number, share or mark typed where a reading belongs. Both name the layer.
+- **A reply is put right before it is judged:** a layer that forgot `mirror` follows its neighbors in Arabic (`AIMirrorFix`), secondary text and text on the accent take a color that can be read on this card (`AIColorTokens`), and an unknown icon takes the closest one on the list (`Icons.closest`), which now covers habits.
+- **Buttons** carry a `label` in both languages for VoiceOver and TalkBack.
+- **AI:** state readings and `state.run` are on for AI (`generate_v12`), and `PromptContractTests` fails when the prompt teaches something the engine doesn't do, or leaves something out. A tracker gets three repairs instead of one.
+- **Tests:** nine designs in `Fixtures/WidgetState/designs` and the walks in `scenarios.json` run on both platforms through the importer, the drawn button's payload and the store. Android also compares pixels: a reading that changed must change on the screen, and the same readings must draw the same picture.
+
+**Limits:** iOS decides when a widget redraws; midnight and a timer's end are planned in the timeline, and the first read afterwards is right whenever it happens. Android has no Lock Screen widgets.
+
+## ADR-060: Reading the reference format, version 1 (2026-12-31)
+**Context:** the owner's reference describes a widget as `theme`, `settings`, `state`, `computed`, `actions` and `layouts` with `$` references. The first converter knew one exact file.
+**Decision:** `ReferenceFormat` reads the format itself: any settings, state, calculations, actions, lists, conditions and sizes that have a counterpart here, and refuses the rest with the path of the first thing it can't keep (`$.actions.add.do[1]`). It never drops a function silently. The result goes through the same AI checks as any reply. Our own format stays the one the app writes. 27 shared cases (`reference-cases.json`) run on both platforms. The fixed converter and its scripts are gone; their cases moved into those tests.
+
+## ADR-061: Widgets from words, and changing one by words (2026-12-31)
+**Context:** making a widget needed an image, and changing a saved one meant the editor.
+**Decision:**
+- `GenerationMode.describe` sends no image: the user's words (up to 1,200 characters) are the request, with `describe_v1.md` as the task. `GenerationMode.edit` sends a saved design's content and the wish, with `edit_v1.md`. The tasks, like the prompt, are written once and exported for Android.
+- An edit is a `DesignRevision`: a proposal with the same id. It keeps the photo, logos, links, values the reply didn't touch, the other screen's layouts and the sizes the reply left out, and names the variables whose history would no longer show. Nothing is saved before the user accepts.
+- What leaves the device: the design's layout and texts. Never links, saved counts, days or ids.
+- Without a key, the same request can be copied to another AI and its answer imported (ADR-023).

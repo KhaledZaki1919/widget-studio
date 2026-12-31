@@ -126,6 +126,7 @@ struct WidgetScenarioTests {
         var layers: JSONValue
         var mirror: [Bool]?
         var symbols: [String]?
+        var inks: [String]?
         var muted: String?
         var exact: String?
     }
@@ -142,7 +143,10 @@ struct WidgetScenarioTests {
             if let symbols = fix.symbols {
                 #expect(widget.spec.layers.compactMap { layer -> String? in if case .icon(let icon) = layer.content { icon.symbol } else { nil } } == symbols, "\(fix.name)")
             }
-            guard fix.mirror == nil, fix.symbols == nil else { continue }
+            if let inks = fix.inks {
+                #expect(widget.spec.layers.compactMap { layer -> String? in if case .icon(let icon) = layer.content { icon.color } else { nil } } == inks, "\(fix.name)")
+            }
+            guard fix.mirror == nil, fix.symbols == nil, fix.inks == nil else { continue }
             #expect(widget.colors["muted"] == (fix.exact ?? fix.muted), "\(fix.name)")
             if fix.exact != nil, let muted = widget.colors["muted"].flatMap(HexColor.parse), let card = widget.colors["bg"].flatMap(HexColor.parse) {
                 #expect(AIWidgetParser.contrast(muted, card) >= AIWidgetParser.minimumContrast)

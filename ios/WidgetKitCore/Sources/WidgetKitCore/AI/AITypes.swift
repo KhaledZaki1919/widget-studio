@@ -146,7 +146,7 @@ public enum CustomEndpoint {
 
 /// What an AI request is for (diagnostics).
 public enum AIFeature: String, Codable, Sendable, CaseIterable {
-    case generateWidget, reviewWidget, connectionTest
+    case generateWidget, reviewWidget, editWidget, connectionTest
 }
 
 public struct AIRequest: Sendable, Equatable {

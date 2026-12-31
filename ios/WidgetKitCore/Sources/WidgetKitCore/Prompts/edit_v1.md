@@ -1,0 +1,5 @@
+Task: change a widget the user already uses. `<current_spec>` is the widget as it is now, `<user_instructions>` is what they want changed, in Arabic (any dialect) or English.
+- Change only what they ask for and what must follow from it (a new habit needs its variable, its name field, its row, its button, and to be counted in the totals; make room by moving the rest evenly). Everything else stays exactly as it is: texts, colors, sizes, positions, order.
+- The widget has the user's history. Never rename or remove a `key` in `state` or `fields`, and never change a variable's `type` or `reset`, unless they ask for exactly that. A new goal changes `goal` only. A new name changes that field's `default` only.
+- Return the whole object, with the same `family` and with every size in `sizes` that you were given.
+- In `differences` write one short sentence for each change you made, in the language the user wrote in, so they can check it. If you can't do something they asked for, say so there and leave that part as it was.

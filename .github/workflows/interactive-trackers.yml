@@ -6,7 +6,6 @@ on:
       - .github/workflows/interactive-trackers.yml
       - ios/WidgetKitCore/**
       - android/app/src/**
-      - scripts/state-tests/**
 permissions:
   contents: read
 concurrency:
@@ -24,7 +23,7 @@ jobs:
         with:
           path: ios/WidgetKitCore/.build
           key: spm-xcode26-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ios/WidgetKitCore/Package.swift') }}
-      - name: Test WidgetKitCore including migration and interactive snapshots
+      - name: Test WidgetKitCore with the tracker scenarios and interactive snapshots
         env:
           RENDER_OUT: ${{ github.workspace }}/renders
         working-directory: ios

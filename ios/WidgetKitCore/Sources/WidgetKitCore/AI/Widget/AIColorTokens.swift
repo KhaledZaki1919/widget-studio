@@ -16,7 +16,17 @@ public enum AIColorTokens {
         readableMuted(uses: value, &colors)
         var all = palette
         if let muted = colors["muted"].flatMap(HexColor.parse) { all.append(("muted", muted)) }
-        return replace(value, with: all)
+        return replace(value, with: all, ink: inkOnAccent(colors))
+    }
+
+    /// `@onAccent` is white, which disappears on a light accent such as lime or amber. There it becomes the card's own
+    /// dark (or light) color, whichever reads better (ADR-059).
+    static func inkOnAccent(_ colors: [String: String]) -> String {
+        guard let accent = colors["accent"].flatMap(HexColor.parse), let white = HexColor.parse("#FFFFFF"),
+              AIWidgetParser.contrast(white, accent) < AIWidgetParser.minimumContrast else { return "@onAccent" }
+        func reads(_ token: String) -> Double { colors[token].flatMap(HexColor.parse).map { AIWidgetParser.contrast($0, accent) } ?? 0 }
+        let best = reads("bg") >= reads("fg") ? "bg" : "fg"
+        return reads(best) >= AIWidgetParser.minimumContrast ? "@" + best : "#0E0E0E"
     }
 
     /// `@muted` without a color of its own is the main text color, faded toward this card as far as it stays readable
@@ -55,16 +65,18 @@ public enum AIColorTokens {
         }.joined()
     }
 
-    static func replace(_ value: JSONValue, with palette: [(String, HexColor)]) -> JSONValue {
+    static func replace(_ value: JSONValue, with palette: [(String, HexColor)], ink: String = "@onAccent") -> JSONValue {
         switch value {
+        case .string("@onAccent"):
+            return .string(ink)
         case .string(let text):
             guard let color = opaque(text), let match = palette.min(by: { distance($0.1, color) < distance($1.1, color) }),
                   distance(match.1, color) <= tolerance else { return value }
             return .string("@" + match.0)
         case .array(let items):
-            return .array(items.map { replace($0, with: palette) })
+            return .array(items.map { replace($0, with: palette, ink: ink) })
         case .object(let fields):
-            return .object(fields.mapValues { replace($0, with: palette) })
+            return .object(fields.mapValues { replace($0, with: palette, ink: ink) })
         default:
             return value
         }
