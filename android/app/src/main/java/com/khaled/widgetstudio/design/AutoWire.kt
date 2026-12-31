@@ -156,8 +156,8 @@ object AutoWire {
         fun isDuration(text: String) = hours.containsMatchIn(text) || minutes.containsMatchIn(text)
         /** "about 9 h left", "remaining: 25 min", "متبقي 9 ساعات", "3 days ago": a length of time that something is counting. */
         fun isTimeLeft(text: String) =
-            Regex("(?i)[0-9٠-٩]\\s*((h|hr|hrs|hours?|m|min|mins|minutes?|d|days?)\\b|ساع|دقي|يوم|أيام|ايام)").containsMatchIn(text) &&
-                Regex("(?i)(\\b(left|remaining|to go|ago)\\b|متبقي|باقي|فاضل|منذ)").containsMatchIn(text)
+            Regex("(?i)[0-9٠-٩]\\s*((h|hr|hrs|hours?|m|min|mins|minutes?|d|days?)\\b|(ساع|دقي|يوم|أيام|ايام)\\p{M}*)").containsMatchIn(text) &&
+                Regex("(?i)(\\b(left|remaining|to go|ago)\\b|(متبقي|متبقٍ|باقي|باقٍ|فاضل|منذ)\\p{M}*)").containsMatchIn(text)
 
         fun isStepCount(text: String) = stepCount.containsMatchIn(text)
 

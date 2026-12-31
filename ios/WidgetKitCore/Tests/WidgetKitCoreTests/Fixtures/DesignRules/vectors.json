@@ -850,5 +850,44 @@
    "correct",
    "correct"
   ]
+ },
+ {
+  "name": "fixed hours in Arabic words with vowel signs",
+  "spec": {
+   "schemaVersion": 1,
+   "id": "v.left.signs",
+   "name": {
+    "en": "Feast",
+    "ar": "العيد"
+   },
+   "family": "small",
+   "background": {
+    "type": "solid",
+    "color": "#111111"
+   },
+   "layers": [
+    {
+     "type": "text",
+     "value": {
+      "en": "متبقٍ ٩ ساعاتٍ",
+      "ar": "متبقٍ ٩ ساعاتٍ"
+     },
+     "font": {
+      "family": "system",
+      "size": 16
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 15,
+      "y": 60,
+      "w": 140,
+      "h": 30
+     }
+    }
+   ]
+  },
+  "findings": [
+   "live"
+  ]
  }
 ]
