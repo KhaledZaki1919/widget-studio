@@ -162,7 +162,7 @@ enum TrackerRequest {
         var spec = spec
         spec.layers = spec.layers.map(joined)
         // First to the signs that are drawn; only a button without one gets its own.
-        spec = AISignFix.aligned(inRows(spec))
+        spec = cleared(AISignFix.aligned(inRows(spec)))
         var result = spec
         for (index, icon) in bare(spec).reversed() where result.layers.filter({ $0.content.typeName != "button" }).count + 2 <= SpecValidator.maxLayers {
             let button = spec.layers[index]
@@ -180,6 +180,29 @@ enum TrackerRequest {
                 Layer(frame: frame, mirror: button.mirror, when: button.when, content: .shape(card)),
                 Layer(frame: middle, mirror: button.mirror, when: button.when, content: .icon(IconLayer(symbol: icon, size: 18, color: "@fg"))),
             ], at: index)
+        }
+        return result
+    }
+
+    /// Buttons drawn over the end of a row stand on its number and its days: the row ends before them (ninth live run).
+    private static func cleared(_ spec: WidgetSpec) -> WidgetSpec {
+        var result = spec
+        let buttons = AISignFix.steps(spec).map { spec.layers[$0.index] }
+        for (place, row) in spec.layers.enumerated() {
+            guard case .stack(let stack) = row.content, stack.axis == .horizontal, let spacer = stack.children.lastIndex(where: { $0.content.typeName == "spacer" }),
+                  spacer < stack.children.count - 1,
+                  // Squares and signs belong under the buttons.
+                  stack.children[(spacer + 1)...].allSatisfy({ ["text", "dotGrid"].contains($0.content.typeName) && AISignFix.kind($0.content) == nil }) else { continue }
+            let end = row.frame.x + row.frame.w - (stack.padding ?? 0)
+            let over = buttons.map(\.frame).enumerated().filter { index, frame in
+                let (x, y) = (frame.x + frame.w / 2, frame.y + frame.h / 2)
+                return (buttons[index].mirror == true) == (row.mirror == true) && buttons[index].when == row.when
+                    && y > row.frame.y && y < row.frame.y + row.frame.h && x > row.frame.x && x < end + 8
+            }.map(\.element)
+            guard let edge = over.map(\.x).min(), let last = over.map({ $0.x + $0.w }).max(), edge < end, end - last < 44, edge > row.frame.x + row.frame.w * 0.4 else { continue }
+            let known = stack.children.reduce(0) { $0 + $1.frame.w }
+            guard known + 40 < edge - 8 - row.frame.x else { continue }
+            result.layers[place].frame.w = edge - 8 + (stack.padding ?? 0) - row.frame.x
         }
         return result
     }

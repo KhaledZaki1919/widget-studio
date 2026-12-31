@@ -42,7 +42,7 @@ struct ReplyRepairTests {
     /// The seventh live run: the plus was drawn inside a stack and its button stood beside it.
     @Test func aButtonStandsOverItsSign() throws {
         struct Case: Decodable {
-            let name: String, family: SpecFamily, layers: [Layer], buttons: [[Double]], misplaced: Int, icons: [String]?
+            let name: String, family: SpecFamily, layers: [Layer], buttons: [[Double]], misplaced: Int, icons: [String]?, rows: [[Double]]?
         }
         let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: Self.folder.appendingPathComponent("sign-places.json")))
         #expect(cases.count >= 7)
@@ -55,6 +55,9 @@ struct ReplyRepairTests {
             #expect(buttons == item.buttons, "\(item.name): \(buttons)")
             #expect(AISignFix.misplaced(fixed).count == item.misplaced, "\(item.name)")
             #expect(TrackerRequest.signed(fixed) == fixed, "\(item.name) again")
+            if let rows = item.rows {
+                #expect(fixed.layers.filter { $0.content.typeName == "stack" }.map { [$0.frame.x, $0.frame.y, $0.frame.w, $0.frame.h] } == rows, "\(item.name)")
+            }
             if let icons = item.icons {
                 #expect(fixed.allLayers.compactMap { if case .icon(let icon) = $0.content { "\(icon.symbol) \(icon.color)" } else { nil } } == icons, "\(item.name)")
             }
@@ -98,7 +101,7 @@ struct ReplyRepairTests {
     @Test func realFirstAnswersWork() throws {
         for (name, mode, size, language, taps) in [("image-ar-1", GenerationMode.recreate, SizeChoice.large, "ar", 4), ("image-ar-2", .recreate, .large, "ar", 4),
                                                    ("image-ar-3", .recreate, .large, "ar", 4), ("image-ar-4", .recreate, .large, "ar", 4), ("words-ar-2", .describe, .large, "ar", 5),
-                                                   ("image-ar-5", .recreate, .large, "ar", 4), ("words-ar-3", .describe, .large, "ar", 5), ("words-ar-4", .describe, .large, "ar", 5), ("words-ar-5", .describe, .large, "ar", 5), ("words-ar-6", .describe, .large, "ar", 5), ("words-en-2", .describe, .medium, "en", 2), ("words-en-3", .describe, .medium, "en", 2), ("words-en-4", .describe, .medium, "en", 2), ("image-ar-6", .recreate, .large, "ar", 4),
+                                                   ("image-ar-5", .recreate, .large, "ar", 4), ("words-ar-3", .describe, .large, "ar", 5), ("words-ar-4", .describe, .large, "ar", 5), ("words-ar-5", .describe, .large, "ar", 5), ("words-ar-6", .describe, .large, "ar", 5), ("words-ar-7", .describe, .large, "ar", 5), ("words-en-2", .describe, .medium, "en", 2), ("words-en-3", .describe, .medium, "en", 2), ("words-en-4", .describe, .medium, "en", 2), ("image-ar-6", .recreate, .large, "ar", 4),
                                                    ("words-ar", .describe, .large, "ar", 5), ("words-en", .describe, .medium, "en", 2)] {
             let reply = try String(contentsOf: Self.folder.appendingPathComponent("replies/\(name).json"), encoding: .utf8)
             let widget = try AIWidgetParser.parseWidget(reply, options: GenerationOptions(mode: mode, size: size), id: "t", enforceLayout: false)

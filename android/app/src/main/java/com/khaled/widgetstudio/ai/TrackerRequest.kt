@@ -129,7 +129,7 @@ internal object TrackerRequest {
     fun signed(written: WidgetSpec): WidgetSpec {
         if (written.state.isEmpty() || written.family.isLockScreen) return written
         // First to the signs that are drawn; only a button without one gets its own.
-        val spec = AISignFix.aligned(inRows(written.copy(layers = written.layers.map(::joined))))
+        val spec = cleared(AISignFix.aligned(inRows(written.copy(layers = written.layers.map(::joined)))))
         val layers = spec.layers.toMutableList()
         for ((index, icon) in bare(spec).reversed()) {
             if (layers.count { it.content !is LayerContent.Button } + 2 > SpecValidator.MAX_LAYERS) break
@@ -145,5 +145,27 @@ internal object TrackerRequest {
             layers.add(index + 1, button.copy(frame = Frame(frame.x + frame.w / 2 - 10, frame.y + frame.h / 2 - 10, 20.0, 20.0), content = LayerContent.Icon(icon, 18.0, "@fg")))
         }
         return spec.copy(layers = layers)
+    }
+
+    /** Buttons drawn over the end of a row stand on its number and its days: the row ends before them (ninth live run). */
+    private fun cleared(spec: WidgetSpec): WidgetSpec {
+        val buttons = AISignFix.steps(spec).map { spec.layers[it.index] }
+        return spec.copy(layers = spec.layers.map { row ->
+            val stack = (row.content as? LayerContent.Stack)?.takeIf { it.axis == "horizontal" } ?: return@map row
+            val spacer = stack.children.indexOfLast { it.content is LayerContent.Spacer }
+            if (spacer < 0 || spacer == stack.children.size - 1) return@map row
+            // Squares and signs belong under the buttons.
+            if (!stack.children.drop(spacer + 1).all { (it.content is LayerContent.Text || it.content is LayerContent.DotGrid) && AISignFix.kind(it.content) == null }) return@map row
+            val end = row.frame.x + row.frame.w - (stack.padding ?: 0.0)
+            val over = buttons.filter { button ->
+                val x = button.frame.x + button.frame.w / 2
+                val y = button.frame.y + button.frame.h / 2
+                (button.mirror == true) == (row.mirror == true) && button.condition == row.condition && y > row.frame.y && y < row.frame.y + row.frame.h && x > row.frame.x && x < end + 8
+            }.map { it.frame }
+            val edge = over.minOfOrNull { it.x } ?: return@map row
+            if (edge >= end || end - over.maxOf { it.x + it.w } >= 44 || edge <= row.frame.x + row.frame.w * 0.4) return@map row
+            if (stack.children.sumOf { it.frame.w } + 40 >= edge - 8 - row.frame.x) return@map row
+            row.copy(frame = row.frame.copy(w = edge - 8 + (stack.padding ?: 0.0) - row.frame.x))
+        })
     }
 }

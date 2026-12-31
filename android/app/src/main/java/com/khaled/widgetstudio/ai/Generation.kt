@@ -362,7 +362,9 @@ object AIWidgetParser {
             problems += issues.take(60)
             throw AIValidationError(problems.joinToString("; "))
         }
-        val spec = TrackerRequest.signed(written)
+        // Turned around first: whether a button stands over its sign can only be told when both go the same way.
+        val validator = SpecValidator(ai = true)
+        val spec = TrackerRequest.signed(AIMirrorFix.fix(written.copy(layers = written.layers.map { it.copy(frame = validator.clamped(it.frame, written.family)) }), source))
         problems += modeProblems(spec, options.mode)
         if (enforceLayout) problems += overlappingTexts(spec) + TrackerRequest.problems(spec, options.instructions)
         val asked = options.family?.let(Family::ofOrNull)
@@ -370,13 +372,12 @@ object AIWidgetParser {
             problems += "family: must be \"${asked.raw}\"; compose the layout again for its ${asked.width.toInt()} x ${asked.height.toInt()} canvas"
         }
         if (problems.isNotEmpty()) throw AIValidationError(problems.joinToString("; "))
-        val validator = SpecValidator(ai = true)
-        var result = AIMirrorFix.fix(spec.copy(layers = spec.layers.map { it.copy(frame = validator.clamped(it.frame, spec.family)) }), source)
+        var result = spec
         var layout: LayoutRepair = LayoutRepair.Clean
         if (!enforceLayout) repaired(result).let { (s, l) -> result = s; layout = l }
         if (options.mode == GenerationMode.RECREATE) result = AIEdgeFit.fit(result, AIEdgeFit.ownCanvas(drawnCard, result.family))
         // The repairs above may have moved a stack, not the buttons over it.
-        result = AISignFix.aligned(result)
+        result = TrackerRequest.signed(result)
         if (notes.isNotEmpty()) result = result.copy(decorative = notes)
         // The post-pass may only add wiring: its result must still pass the AI rules (ADR-027).
         val wired = AutoWire.apply(result, inventory, wiring)

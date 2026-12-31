@@ -84,6 +84,9 @@ class ReplyRepairTest {
                 fixed.layers.filter { it.content is LayerContent.Button }.map { listOf(it.frame.x, it.frame.y, it.frame.w, it.frame.h) })
             assertEquals(name, item.getValue("misplaced").jsonPrimitive.int, AISignFix.misplaced(fixed).size)
             assertEquals("$name again", fixed, TrackerRequest.signed(fixed))
+            item["rows"]?.jsonArray?.map { row -> row.jsonArray.map { it.jsonPrimitive.double } }?.let { rows ->
+                assertEquals(name, rows, fixed.layers.filter { it.content is LayerContent.Stack }.map { listOf(it.frame.x, it.frame.y, it.frame.w, it.frame.h) })
+            }
             item["icons"]?.jsonArray?.map { it.jsonPrimitive.content }?.let { icons ->
                 assertEquals(name, icons, fixed.layers.flatMap { it.flattened }.mapNotNull { it.content as? LayerContent.Icon }.map { "${it.symbol} ${it.color}" })
             }
@@ -126,7 +129,7 @@ class ReplyRepairTest {
     fun realFirstAnswersWork() {
         val cases = listOf(Triple("image-ar-1", GenerationMode.RECREATE, "large"), Triple("image-ar-2", GenerationMode.RECREATE, "large"),
             Triple("image-ar-3", GenerationMode.RECREATE, "large"), Triple("image-ar-4", GenerationMode.RECREATE, "large"), Triple("words-ar-2", GenerationMode.DESCRIBE, "large"),
-            Triple("image-ar-5", GenerationMode.RECREATE, "large"), Triple("words-ar-3", GenerationMode.DESCRIBE, "large"), Triple("words-ar-4", GenerationMode.DESCRIBE, "large"), Triple("words-ar-5", GenerationMode.DESCRIBE, "large"), Triple("words-ar-6", GenerationMode.DESCRIBE, "large"), Triple("words-en-2", GenerationMode.DESCRIBE, "medium"), Triple("words-en-3", GenerationMode.DESCRIBE, "medium"), Triple("words-en-4", GenerationMode.DESCRIBE, "medium"), Triple("image-ar-6", GenerationMode.RECREATE, "large"),
+            Triple("image-ar-5", GenerationMode.RECREATE, "large"), Triple("words-ar-3", GenerationMode.DESCRIBE, "large"), Triple("words-ar-4", GenerationMode.DESCRIBE, "large"), Triple("words-ar-5", GenerationMode.DESCRIBE, "large"), Triple("words-ar-6", GenerationMode.DESCRIBE, "large"), Triple("words-ar-7", GenerationMode.DESCRIBE, "large"), Triple("words-en-2", GenerationMode.DESCRIBE, "medium"), Triple("words-en-3", GenerationMode.DESCRIBE, "medium"), Triple("words-en-4", GenerationMode.DESCRIBE, "medium"), Triple("image-ar-6", GenerationMode.RECREATE, "large"),
             Triple("words-ar", GenerationMode.DESCRIBE, "large"), Triple("words-en", GenerationMode.DESCRIBE, "medium"))
         for ((name, mode, size) in cases) {
             val spec = AIWidgetParser.parseWidget(File(folder, "replies/$name.json").readText(), GenerationOptions(mode = mode, size = size), "t", enforceLayout = false).spec

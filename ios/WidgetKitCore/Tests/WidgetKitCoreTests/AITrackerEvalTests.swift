@@ -76,9 +76,9 @@ extension AIEvalTests {
                         image = try #require(AIImage.prepare(image: drawn))
                     }
                     let mode: GenerationMode = item.source == .image ? .recreate : .describe
-                    // The app reviews by default (ADR-042), so a run without it leaves out the last step of the real flow.
+                    // The app reviews what was made from an image by default (ADR-042): a run without it leaves out the last step of that flow.
                     var review: SpecRenderer?
-                    if environment["AI_EVAL_REVIEW"] == "1" {
+                    if image != nil, environment["AI_EVAL_REVIEW"] == "1" {
                         review = { spec, colors in
                             await MainActor.run { () -> PreparedImage? in
                                 guard let image = SpecSnapshot.render(spec, colors: colors, language: "en") else { return nil }

@@ -420,7 +420,9 @@ public enum AIWidgetParser {
             throw AIValidationError(problems.joined(separator: "; "))
         case .success(var spec):
             problems += modeProblems(spec, mode: options.mode)
-            spec = TrackerRequest.signed(withWholeTap(spec))
+            // Turned around first: whether a button stands over its sign can only be told when both go the same way.
+            spec = AIMirrorFix.fix(withWholeTap(spec), options.mode == .describe ? .described : object["imageDirection"] == "rtl" ? .arabicImage : .asWritten)
+            spec = TrackerRequest.signed(spec)
             problems += accessoryProblems(spec)
             if enforceLayout, let asked = options.size.family, asked != spec.family {
                 problems.append("family: must be \"\(asked.rawValue)\"; compose the layout again for its \(Int(asked.canvas.width)) x \(Int(asked.canvas.height)) canvas")
@@ -428,11 +430,10 @@ public enum AIWidgetParser {
             if enforceLayout { problems += overlappingTexts(spec) + TrackerRequest.problems(spec, instructions: options.instructions) }
             guard problems.isEmpty else { throw AIValidationError(problems.joined(separator: "; ")) }
             var layout = LayoutRepair.clean
-            spec = AIMirrorFix.fix(spec, options.mode == .describe ? .described : object["imageDirection"] == "rtl" ? .arabicImage : .asWritten)
             if !enforceLayout { (spec, layout) = repaired(spec) }
             if options.mode == .recreate { spec = AIEdgeFit.fit(spec, drawnOn: AIEdgeFit.ownCanvas(drawnCard, family: spec.family)) }
             // The repairs above may have moved a stack, not the buttons over it.
-            spec = AISignFix.aligned(spec)
+            spec = TrackerRequest.signed(spec)
             if !notes.isEmpty { spec.decorative = notes }
             // The post-pass may only add wiring: its result must still pass the AI rules (ADR-027).
             var autoWired: [String] = []

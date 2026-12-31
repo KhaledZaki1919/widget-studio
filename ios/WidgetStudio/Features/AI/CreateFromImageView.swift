@@ -579,10 +579,11 @@ extension CreateFromImageView {
         options.wallpaperColor = source.flatMap { WidgetDetector.wallpaperColor($0, around: crop ?? .null) }
         let language = language
         step = .generating
-        // "High quality (2 requests)": render the result and let the model correct it once (ADR-019).
+        // "High quality (2 requests)": render the result and let the model correct it once (ADR-019). The review compares it with the
+        // image; a widget made from words has none, and a second look only cost a request and made one worse (ADR-066).
         let photo = options.mode == .photo ? source : nil
         var review: SpecRenderer?
-        if settings.usesHighQuality(for: settings.provider) {
+        if source != nil, settings.usesHighQuality(for: settings.provider) {
             review = { spec, colors in
                 await MainActor.run { () -> PreparedImage? in
                     guard let image = SpecSnapshot.render(spec, colors: colors, language: "en", userImage: photo) else { return nil }
