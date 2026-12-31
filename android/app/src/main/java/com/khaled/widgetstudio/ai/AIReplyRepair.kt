@@ -59,6 +59,9 @@ internal object AIReplyRepair {
         private val flags = mutableSetOf<String>()
         private val daily = mutableSetOf<String>()
 
+        /** What a day can finish, in the widget's order. */
+        private val things = AIStackRepair.daily(entries)
+
         init {
             for (entry in entries.mapNotNull { it as? JsonObject }) {
                 val key = text(entry["key"]) ?: continue
@@ -144,6 +147,12 @@ internal object AIReplyRepair {
             val raw = Bindings.soleBinding(text)?.takeIf { it.startsWith("state.") } ?: return null
             val key = raw.drop(6)
             if (key in goals) return "{{state.$key.progress}}"
+            // "4 less the ones done" of four things: the ones done, out of four.
+            val formula = formulas[key].orEmpty()
+            if (things.size > 1 && formula.startsWith("sub ${things.size} (") && formula.endsWith(")")) {
+                val done = formula.removePrefix("sub ${things.size} ")
+                if (StateMath.parse("not $done") != null) return variable("div $done ${things.size}")?.let { "{{state.$it}}" }
+            }
             val words = formulas[key]?.split(' ')?.filter { it.isNotEmpty() } ?: return null
             if (words.size <= 2 || words[0] !in listOf("left", "count") || words.drop(1).any { '(' in it }) return null
             return variable("div (count ${words.drop(1).joinToString(" ")}) ${words.size - 1}")?.let { "{{state.$it}}" }

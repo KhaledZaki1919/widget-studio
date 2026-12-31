@@ -375,6 +375,8 @@ object AIWidgetParser {
         var layout: LayoutRepair = LayoutRepair.Clean
         if (!enforceLayout) repaired(result).let { (s, l) -> result = s; layout = l }
         if (options.mode == GenerationMode.RECREATE) result = AIEdgeFit.fit(result, AIEdgeFit.ownCanvas(drawnCard, result.family))
+        // The repairs above may have moved a stack, not the buttons over it.
+        result = AISignFix.aligned(result)
         if (notes.isNotEmpty()) result = result.copy(decorative = notes)
         // The post-pass may only add wiring: its result must still pass the AI rules (ADR-027).
         val wired = AutoWire.apply(result, inventory, wiring)

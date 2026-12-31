@@ -4,8 +4,8 @@ import com.khaled.widgetstudio.design.SpecLayout
 import com.khaled.widgetstudio.design.SpecValidator
 import com.khaled.widgetstudio.spec.BindingNames
 import com.khaled.widgetstudio.spec.Frame
+import com.khaled.widgetstudio.spec.Layer
 import com.khaled.widgetstudio.spec.LayerContent
-import com.khaled.widgetstudio.spec.StateProgram
 import com.khaled.widgetstudio.spec.Theme
 import com.khaled.widgetstudio.spec.WidgetSpec
 
@@ -15,7 +15,10 @@ import com.khaled.widgetstudio.spec.WidgetSpec
  * `tracker-requests.json`.
  */
 internal object TrackerRequest {
-    fun problems(spec: WidgetSpec, instructions: String): List<String> = if (spec.state.isEmpty()) emptyList() else missing(spec, instructions) + unmarked(spec)
+    fun problems(spec: WidgetSpec, instructions: String): List<String> = if (spec.state.isEmpty()) emptyList() else missing(spec, instructions) + unmarked(spec) +
+        AISignFix.misplaced(spec).map { (index, kind) ->
+            "layers[$index]: this button isn't where its $kind is drawn: draw the shape and the `$kind` icon as layers of the widget with the button's own frame, not inside a stack"
+        }
 
     private val remaining = listOf("فاضل", "فاضلي", "باقي", "الباقي", "باقيلي", "متبقي", "المتبقي", "ناقص", "ناقصني", "remaining")
     private val days = listOf("ايام", "أيام", "يوم", "اسبوع", "أسبوع", "days", "week")
@@ -51,11 +54,8 @@ internal object TrackerRequest {
     private val signs = listOf("plus", "minus", "add", "remove", "chevron", "arrow", "circle", "checkmark")
 
     /** The small plus and minus buttons with nothing drawn on them: a plus or a minus nobody can see is no button. */
-    private fun bare(spec: WidgetSpec): List<Pair<Int, String>> = spec.layers.mapIndexedNotNull { index, layer ->
-        val button = layer.content as? LayerContent.Button
-        if (button == null || button.action != "state.run" || minOf(layer.frame.w, layer.frame.h) > 70 || maxOf(layer.frame.w, layer.frame.h) > 120) return@mapIndexedNotNull null
-        val effect = button.arg?.let(StateProgram::parse)?.commands?.firstOrNull()?.effect as? StateProgram.Effect.Assign
-        if (effect == null || effect.symbol == "=") return@mapIndexedNotNull null
+    private fun bare(spec: WidgetSpec): List<Pair<Int, String>> = AISignFix.steps(spec).mapNotNull { (index, kind) ->
+        val layer = spec.layers[index]
         val isMarked = spec.layers.any { other ->
             SpecLayout.collide(other.frame, layer.frame) && other.flattened.any { inner ->
                 when (val content = inner.content) {
@@ -65,12 +65,31 @@ internal object TrackerRequest {
                 }
             }
         }
-        if (isMarked) null else index to (if (effect.symbol == "+=") "plus" else "minus")
+        if (isMarked) null else index to kind
     }
 
     private fun unmarked(spec: WidgetSpec): List<String> = bare(spec).map { (index, icon) ->
         "layers[$index]: nothing drawn says that this is a button: put a small shape and a `$icon` icon inside its frame, in free space beside the texts and dots"
     }
+
+    /** `[square, minus, square, plus]` in a row draws each sign beside its square: they are one button each. */
+    private fun joined(layer: Layer): Layer {
+        val stack = layer.content as? LayerContent.Stack ?: return layer
+        val children = mutableListOf<Layer>()
+        for (child in stack.children.map(::joined)) {
+            val kind = AISignFix.kind(child.content)
+            val square = children.lastOrNull()
+            if (stack.axis == "horizontal" && kind != null && square != null && isSquare(square) && square.condition == child.condition) {
+                children[children.size - 1] = square.copy(content = sign(kind, square))
+            } else children += child
+        }
+        return layer.copy(content = stack.copy(children = children))
+    }
+
+    private fun isSquare(layer: Layer) = layer.content is LayerContent.Shape && minOf(layer.frame.w, layer.frame.h) >= 16 && maxOf(layer.frame.w, layer.frame.h) <= 70
+
+    private fun sign(kind: String, square: Layer) =
+        LayerContent.Icon("$kind.circle.fill", Math.round(minOf(square.frame.w, square.frame.h) * 0.85).toDouble(), if ((square.content as? LayerContent.Shape)?.fill == "@accent") "@accent" else "@fg")
 
     /** The empty squares of a row under its plus and minus are where the model wanted the signs: they become them. */
     private fun inRows(spec: WidgetSpec): WidgetSpec {
@@ -79,16 +98,10 @@ internal object TrackerRequest {
             val stack = (layer.content as? LayerContent.Stack)?.takeIf { it.axis == "horizontal" } ?: return@map layer
             val over = missing.filter { (index, _) -> SpecLayout.collide(spec.layers[index].frame, layer.frame) && (spec.layers[index].mirror == true) == (layer.mirror == true) }
                 .sortedBy { (index, _) -> spec.layers[index].frame.x }
-            val squares = stack.children.indices.filter { index ->
-                val frame = stack.children[index].frame
-                stack.children[index].content is LayerContent.Shape && minOf(frame.w, frame.h) >= 16 && maxOf(frame.w, frame.h) <= 70
-            }
+            val squares = stack.children.indices.filter { isSquare(stack.children[it]) }
             if (over.isEmpty() || over.size != squares.size) return@map layer
             val children = stack.children.toMutableList()
-            for ((square, button) in squares.zip(over)) {
-                val side = minOf(children[square].frame.w, children[square].frame.h)
-                children[square] = children[square].copy(content = LayerContent.Icon("${button.second}.circle.fill", Math.round(side * 0.85).toDouble(), "@fg"))
-            }
+            for ((square, button) in squares.zip(over)) children[square] = children[square].copy(content = sign(button.second, children[square]))
             layer.copy(content = stack.copy(children = children))
         })
     }
@@ -96,7 +109,8 @@ internal object TrackerRequest {
     /** Draws the missing signs where the button stands on nothing but a card, so the answer needn't go back. */
     fun signed(written: WidgetSpec): WidgetSpec {
         if (written.state.isEmpty() || written.family.isLockScreen) return written
-        val spec = inRows(written)
+        // First to the signs that are drawn; only a button without one gets its own.
+        val spec = AISignFix.aligned(inRows(written.copy(layers = written.layers.map(::joined))))
         val layers = spec.layers.toMutableList()
         for ((index, icon) in bare(spec).reversed()) {
             if (layers.count { it.content !is LayerContent.Button } + 2 > SpecValidator.MAX_LAYERS) break

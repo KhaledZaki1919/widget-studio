@@ -431,6 +431,8 @@ public enum AIWidgetParser {
             spec = AIMirrorFix.fix(spec, options.mode == .describe ? .described : object["imageDirection"] == "rtl" ? .arabicImage : .asWritten)
             if !enforceLayout { (spec, layout) = repaired(spec) }
             if options.mode == .recreate { spec = AIEdgeFit.fit(spec, drawnOn: AIEdgeFit.ownCanvas(drawnCard, family: spec.family)) }
+            // The repairs above may have moved a stack, not the buttons over it.
+            spec = AISignFix.aligned(spec)
             if !notes.isEmpty { spec.decorative = notes }
             // The post-pass may only add wiring: its result must still pass the AI rules (ADR-027).
             var autoWired: [String] = []

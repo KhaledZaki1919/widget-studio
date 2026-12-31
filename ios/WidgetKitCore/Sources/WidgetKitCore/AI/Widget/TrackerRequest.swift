@@ -6,7 +6,9 @@ import Foundation
 enum TrackerRequest {
     static func problems(_ spec: WidgetSpec, instructions: String) -> [String] {
         guard spec.state?.isEmpty == false else { return [] }
-        return missing(spec, instructions) + unmarked(spec)
+        return missing(spec, instructions) + unmarked(spec) + AISignFix.misplaced(spec).map { index, kind in
+            "layers[\(index)]: this button isn't where its \(kind) is drawn: draw the shape and the `\(kind)` icon as layers of the widget with the button's own frame, not inside a stack"
+        }
     }
 
     private static let remaining = ["فاضل", "فاضلي", "باقي", "الباقي", "باقيلي", "متبقي", "المتبقي", "ناقص", "ناقصني", "remaining"]
@@ -53,10 +55,8 @@ enum TrackerRequest {
 
     /// The small plus and minus buttons with nothing drawn on them: a plus or a minus nobody can see is no button.
     private static func bare(_ spec: WidgetSpec) -> [(index: Int, icon: String)] {
-        spec.layers.enumerated().compactMap { index, layer in
-            guard case .button(let button) = layer.content, button.action.rawValue == "state.run", min(layer.frame.w, layer.frame.h) <= 70,
-                  max(layer.frame.w, layer.frame.h) <= 120, let first = button.arg.flatMap(StateProgram.init)?.commands.first,
-                  case .assign(let symbol, _) = first.effect, symbol != "=" else { return nil }
+        AISignFix.steps(spec).compactMap { index, kind in
+            let layer = spec.layers[index]
             let isMarked = spec.layers.contains { other in
                 guard SpecLayout.collide(other.frame, layer.frame) else { return false }
                 return other.flattened.contains { inner in
@@ -67,7 +67,7 @@ enum TrackerRequest {
                     }
                 }
             }
-            return isMarked ? nil : (index, symbol == "+=" ? "plus" : "minus")
+            return isMarked ? nil : (index, kind)
         }
     }
 
@@ -75,6 +75,34 @@ enum TrackerRequest {
         bare(spec).map { index, icon in
             "layers[\(index)]: nothing drawn says that this is a button: put a small shape and a `\(icon)` icon inside its frame, in free space beside the texts and dots"
         }
+    }
+
+    /// `[square, minus, square, plus]` in a row draws each sign beside its square: they are one button each.
+    private static func joined(_ layer: Layer) -> Layer {
+        guard case .stack(var stack) = layer.content else { return layer }
+        var children: [Layer] = []
+        for child in stack.children.map(joined) {
+            guard stack.axis == .horizontal, let kind = AISignFix.kind(child.content), let square = children.last, isSquare(square), square.when == child.when else {
+                children.append(child)
+                continue
+            }
+            children[children.count - 1].content = sign(kind, on: square)
+        }
+        stack.children = children
+        var result = layer
+        result.content = .stack(stack)
+        return result
+    }
+
+    private static func isSquare(_ layer: Layer) -> Bool {
+        guard case .shape = layer.content else { return false }
+        return min(layer.frame.w, layer.frame.h) >= 16 && max(layer.frame.w, layer.frame.h) <= 70
+    }
+
+    private static func sign(_ kind: String, on square: Layer) -> LayerContent {
+        var isAccent = false
+        if case .shape(let shape) = square.content { isAccent = shape.fill == "@accent" }
+        return .icon(IconLayer(symbol: "\(kind).circle.fill", size: (min(square.frame.w, square.frame.h) * 0.85).rounded(), color: isAccent ? "@accent" : "@fg"))
     }
 
     /// The empty squares of a row under its plus and minus are where the model wanted the signs: they become them.
@@ -85,14 +113,10 @@ enum TrackerRequest {
             guard case .stack(var stack) = layer.content, stack.axis == .horizontal else { continue }
             let over = missing.filter { SpecLayout.collide(spec.layers[$0.index].frame, layer.frame) && (spec.layers[$0.index].mirror == true) == (layer.mirror == true) }
                 .sorted { spec.layers[$0.index].frame.x < spec.layers[$1.index].frame.x }
-            let squares = stack.children.indices.filter { index in
-                guard case .shape = stack.children[index].content else { return false }
-                return min(stack.children[index].frame.w, stack.children[index].frame.h) >= 16 && max(stack.children[index].frame.w, stack.children[index].frame.h) <= 70
-            }
+            let squares = stack.children.indices.filter { isSquare(stack.children[$0]) }
             guard !over.isEmpty, over.count == squares.count else { continue }
             for (square, button) in zip(squares, over) {
-                let side = min(stack.children[square].frame.w, stack.children[square].frame.h)
-                stack.children[square].content = .icon(IconLayer(symbol: "\(button.icon).circle.fill", size: (side * 0.85).rounded(), color: "@fg"))
+                stack.children[square].content = sign(button.icon, on: stack.children[square])
             }
             result.layers[place].content = .stack(stack)
         }
@@ -102,7 +126,10 @@ enum TrackerRequest {
     /// Draws the missing signs where the button stands on nothing but a card, so the answer needn't go back.
     static func signed(_ spec: WidgetSpec) -> WidgetSpec {
         guard spec.state?.isEmpty == false, !spec.family.isLockScreen else { return spec }
-        let spec = inRows(spec)
+        var spec = spec
+        spec.layers = spec.layers.map(joined)
+        // First to the signs that are drawn; only a button without one gets its own.
+        spec = AISignFix.aligned(inRows(spec))
         var result = spec
         for (index, icon) in bare(spec).reversed() where result.layers.filter({ $0.content.typeName != "button" }).count + 2 <= SpecValidator.maxLayers {
             let button = spec.layers[index]

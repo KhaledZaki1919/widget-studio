@@ -59,7 +59,7 @@ internal object AIStackRepair {
     }
 
     /** What a day can finish: the check marks, and the counts with a goal. */
-    private fun daily(entries: JsonArray): List<String> = entries.mapNotNull { it as? JsonObject }.filter { entry ->
+    fun daily(entries: JsonArray): List<String> = entries.mapNotNull { it as? JsonObject }.filter { entry ->
         (entry["formula"] == null || entry["formula"] is JsonNull) && text(entry["reset"]) == "daily" && (text(entry["type"]) == "flag" || (number(entry["goal"]) ?: 0.0) > 0)
     }.mapNotNull { text(it["key"]) }
 

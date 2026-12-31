@@ -52,6 +52,8 @@ enum TrackerPress {
             let corners = Dictionary(grouping: layout.layers.filter { $0.content.typeName != "button" }) { "\($0.frame.x),\($0.frame.y)" }
             if let pile = corners.values.map(\.count).max(), pile > 3 { problems.append("\(pile) layers begin at the same point") }
         }
+        // And a tap on the plus took one away in another: the button stood beside what was drawn.
+        for layout in spec.allLayouts { problems += AISignFix.misplaced(layout).map { "layers[\($0.index)] isn't over its \($0.kind)" } }
         if history {
             let names = Set(spec.allLayouts.flatMap { DataRequirements.bindingNames(in: $0) })
             if !names.contains(where: { $0.hasPrefix("state.") && ($0.contains(".history") || $0.contains(".day") || $0.contains(".week")) }) {

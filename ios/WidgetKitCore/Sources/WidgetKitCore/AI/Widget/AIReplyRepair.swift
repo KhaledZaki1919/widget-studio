@@ -41,9 +41,12 @@ enum AIReplyRepair {
         private var goals: Set<String> = []
         private var flags: Set<String> = []
         private var daily: Set<String> = []
+        /// What a day can finish, in the widget's order.
+        private let things: [String]
 
         init(_ entries: [JSONValue], background: HexColor?) {
             self.background = background
+            things = AIStackRepair.daily(entries)
             keys = Set(entries.compactMap { $0["key"]?.stringValue })
             for entry in entries {
                 guard let key = entry["key"]?.stringValue else { continue }
@@ -134,6 +137,11 @@ enum AIReplyRepair {
             guard let raw = Bindings.soleBinding(text), raw.hasPrefix("state.") else { return nil }
             let key = String(raw.dropFirst(6))
             if goals.contains(key) { return "{{state.\(key).progress}}" }
+            // "4 less the ones done" of four things: the ones done, out of four.
+            if let formula = formulas[key], things.count > 1, formula.hasPrefix("sub \(things.count) ("), formula.hasSuffix(")") {
+                let done = String(formula.dropFirst("sub \(things.count) ".count))
+                if StateMath.parse("not \(done)") != nil { return variable(for: "div \(done) \(things.count)").map { "{{state.\($0)}}" } }
+            }
             guard let words = formulas[key]?.split(separator: " ").map(String.init), words.count > 2, ["left", "count"].contains(words[0]),
                   words.dropFirst().allSatisfy({ !$0.contains("(") }) else { return nil }
             return variable(for: "div (count \(words.dropFirst().joined(separator: " "))) \(words.count - 1)").map { "{{state.\($0)}}" }
