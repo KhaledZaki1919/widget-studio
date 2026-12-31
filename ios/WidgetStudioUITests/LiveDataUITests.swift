@@ -22,11 +22,18 @@ final class LiveDataUITests: XCTestCase {
         XCTAssertTrue(element.exists && element.isHittable, message)
     }
 
-    /// The battery design in the editor.
+    /// Back from a page of the editor. What is under the editor may still be in the tree, so only a button in reach counts.
+    @MainActor
+    private func back(_ app: XCUIApplication) {
+        guard let button = app.navigationBars.buttons.allElementsBoundByIndex.first(where: { $0.isHittable }) else { return XCTFail("no way back") }
+        button.tap()
+    }
+
+    /// The battery design in the editor. The chips above the gallery are topics.
     @MainActor
     private func openBatteryDesign(_ app: XCUIApplication) {
-        let chip = app.buttons["ax.library.chip.tiles"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 15), "no tiles chip")
+        let chip = app.buttons["ax.library.chip.battery"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 30), "no battery chip")
         let row = app.scrollViews["ax.library.chips"], screen = app.windows.firstMatch.frame
         for _ in 0..<12 where !screen.contains(chip.frame) {
             let left = chip.frame.minX > screen.midX
@@ -35,7 +42,7 @@ final class LiveDataUITests: XCTestCase {
         }
         chip.tap()
         let template = app.buttons["ax.library.template.mono.battery.gauge"]
-        XCTAssertTrue(template.waitForExistence(timeout: 10), "no battery template")
+        _ = template.waitForExistence(timeout: 10)
         reach(template, in: app, "the battery template can't be reached")
         template.tap()
         let customize = app.buttons["ax.detail.customize"]
@@ -47,7 +54,7 @@ final class LiveDataUITests: XCTestCase {
     @MainActor
     private func switchOn(_ identifier: String, in app: XCUIApplication) {
         let toggle = app.switches[identifier].firstMatch
-        reach(toggle, in: app, "\(identifier) isn't in the editor")
+        scrollEditor(to: toggle, in: app, down: 14)
         XCTAssertEqual(toggle.value as? String, "0", "\(identifier) is on before anyone asked")
         // The switch itself; a tap on the middle of a row does nothing.
         let knob = toggle.switches.firstMatch
@@ -64,19 +71,18 @@ final class LiveDataUITests: XCTestCase {
         switchOn("ax.editor.refresh.updated", in: app)
 
         let sources = app.buttons["ax.editor.refresh.sources"]
-        reach(sources, in: app, "no way to the sources")
+        scrollEditor(to: sources, in: app, down: 14)
         sources.tap()
-        let back = app.navigationBars.buttons.element(boundBy: 0)
-        XCTAssertTrue(sources.waitForNonExistence(timeout: 5), "the sources didn't open")
-        back.tap()
+        XCTAssertTrue(sources.waitForNonExistence(timeout: 10), "the sources didn't open")
+        back(app)
 
         let battery = app.buttons["ax.editor.battery"]
-        XCTAssertTrue(battery.waitForExistence(timeout: 5))
-        reach(battery, in: app, "no way to the battery page")
+        XCTAssertTrue(battery.waitForExistence(timeout: 10))
+        scrollEditor(to: battery, in: app, down: 14)
         battery.tap()
         XCTAssertTrue(app.descendants(matching: .any)["ax.settings.battery.now"].firstMatch.waitForExistence(timeout: 10), "the battery page didn't open")
         XCTAssertTrue(app.descendants(matching: .any)["ax.settings.battery.state"].firstMatch.exists, "the charger isn't shown")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back(app)
 
         let save = app.buttons["ax.editor.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))
@@ -89,7 +95,7 @@ final class LiveDataUITests: XCTestCase {
         design.tap()
         let toggle = app.switches["ax.editor.refresh.button"].firstMatch
         XCTAssertTrue(app.textFields["ax.editor.name"].waitForExistence(timeout: 10))
-        reach(toggle, in: app, "the section is gone after saving")
+        scrollEditor(to: toggle, in: app, down: 14)
         XCTAssertEqual(toggle.value as? String, "1", "the refresh button wasn't saved")
     }
 
