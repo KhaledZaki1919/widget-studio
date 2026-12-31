@@ -1038,6 +1038,7 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - Removing a variable something still uses says which layers and formulas use it first. A removed one goes to `SavedDesign.shelf` with its layers, so it can come back with its history; the shelf is never shared or exported.
 - The preview in the editor can be pressed. A trial has values of its own: it never changes the real record.
 - **Fix:** a plus or minus icon alone no longer means the volume to `AutoWire`. It put a hidden volume button under a water counter.
+- **Numbers as people type them:** a goal field applies what reads as one number, on an Arabic keyboard too (`TypedNumber`, `typed-numbers.json`); empty clears it and anything else changes nothing. The UI test found that the formatted field on iPhone took the goal away for a stray character, and Android ignored Arabic digits.
 
 ## ADR-063: A widget's button outside the widget, and records that are linked or apart (2026-12-31)
 **Context:** the owner wants a counter to be one press away: Control Center, the Action Button, Shortcuts, Quick Settings.

@@ -247,9 +247,7 @@ struct VariableDetailView: View {
 
     private func number(_ title: LocalizedStringKey, _ value: Double?, id: String = "", _ set: @escaping (Double?) -> Void) -> some View {
         LabeledContent {
-            TextField(title, value: Binding(get: { value }, set: set), format: .number)
-                .keyboardType(.numbersAndPunctuation)
-                .multilineTextAlignment(.trailing)
+            NumberField(title: title, value: value, set: set)
                 .frame(maxWidth: 110)
                 .accessibilityIdentifier(id)
         } label: {
@@ -472,5 +470,30 @@ struct StateTapDetailView: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+/// A number that is written freely and applied while it reads as one; empty clears it. Anything else changes nothing and goes when the
+/// field is left: a formatted field took a goal away for one letter in it.
+private struct NumberField: View {
+    let title: LocalizedStringKey
+    let value: Double?
+    let set: (Double?) -> Void
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        TextField(title, text: $text)
+            .keyboardType(.numbersAndPunctuation)
+            .multilineTextAlignment(.trailing)
+            .focused($isFocused)
+            .onAppear { text = TypedNumber.text(value) }
+            .onChange(of: text) { _, typed in
+                guard isFocused else { return }
+                if typed.trimmingCharacters(in: .whitespaces).isEmpty { set(nil) } else if let number = TypedNumber.read(typed) { set(number) }
+            }
+            // An undo changes the value from outside.
+            .onChange(of: value) { _, new in if !isFocused { text = TypedNumber.text(new) } }
+            .onChange(of: isFocused) { _, focused in if !focused { text = TypedNumber.text(value) } }
     }
 }

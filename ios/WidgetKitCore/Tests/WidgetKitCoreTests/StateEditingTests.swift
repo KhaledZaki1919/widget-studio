@@ -23,6 +23,20 @@ struct StateEditingTests {
         var shows: [String: String]
     }
 
+    @Test func numbersAreReadAsPeopleTypeThem() throws {
+        let file = try JSONDecoder().decode([[JSONValue]].self, from: Data(contentsOf: WidgetScenarioTests.folder.appendingPathComponent("typed-numbers.json")))
+        #expect(file.count >= 20)
+        for pair in file {
+            let expected: Double? = switch pair[1] {
+            case .int(let number): Double(number)
+            case .number(let number): number
+            default: nil
+            }
+            #expect(TypedNumber.read(pair[0].stringValue ?? "?") == expected, "\(pair)")
+            #expect(TypedNumber.read(TypedNumber.text(expected)) == expected, "\(pair) again")
+        }
+    }
+
     @Test func everyEditLeavesAWidgetThatWorks() throws {
         let data = try Data(contentsOf: WidgetScenarioTests.folder.appendingPathComponent("editing.json"))
         for item in try JSONDecoder().decode([Case].self, from: data) {

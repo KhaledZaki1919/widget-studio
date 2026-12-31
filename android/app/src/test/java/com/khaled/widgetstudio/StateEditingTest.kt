@@ -6,6 +6,7 @@ import com.khaled.widgetstudio.ai.ExternalAI
 import com.khaled.widgetstudio.design.SpecLayout
 import com.khaled.widgetstudio.design.SpecValidator
 import com.khaled.widgetstudio.design.StateEditing
+import com.khaled.widgetstudio.design.TypedNumber
 import com.khaled.widgetstudio.render.Icons
 import com.khaled.widgetstudio.spec.WidgetStates
 import com.khaled.widgetstudio.spec.StateTap
@@ -23,6 +24,7 @@ import com.khaled.widgetstudio.spec.StateProgram
 import com.khaled.widgetstudio.spec.StateVariable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -53,6 +55,17 @@ class StateEditingTest {
 
     private fun design(name: String) = ExternalAI.importWidget(File(folder, "designs/$name.json").readText())
     private fun JsonObject.strings(key: String) = this[key]?.jsonArray?.map { it.jsonPrimitive.content }
+
+    @Test
+    fun numbersAreReadAsPeopleTypeThem() {
+        val cases = Json.parseToJsonElement(File(folder, "typed-numbers.json").readText()).jsonArray
+        assertTrue(cases.size >= 20)
+        for (pair in cases.map { it.jsonArray }) {
+            val expected = pair[1].jsonPrimitive.contentOrNull?.toDouble()
+            assertEquals("$pair", expected, TypedNumber.read(pair[0].jsonPrimitive.content))
+            assertEquals("$pair again", expected, TypedNumber.read(TypedNumber.text(expected)))
+        }
+    }
 
     @Test
     fun everyEditLeavesAWidgetThatWorks() {

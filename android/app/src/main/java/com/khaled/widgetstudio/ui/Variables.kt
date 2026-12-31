@@ -44,6 +44,7 @@ import com.khaled.widgetstudio.ai.WidgetGenerator
 import com.khaled.widgetstudio.ai.WidgetPrompt
 import com.khaled.widgetstudio.design.SavedDesign
 import com.khaled.widgetstudio.design.StateEditing
+import com.khaled.widgetstudio.design.TypedNumber
 import com.khaled.widgetstudio.spec.LText
 import com.khaled.widgetstudio.spec.LayerContent
 import com.khaled.widgetstudio.spec.StateMath
@@ -76,7 +77,7 @@ fun VariablesCards(state: EditorState, nameField: @Composable (String) -> Unit) 
                     Text(StateEditing.name(variable.key, design, language))
                     Text(kindTitle(variable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                variable.goal?.let { Text(plain(it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                variable.goal?.let { Text(TypedNumber.text(it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             if (opened == variable.key) VariableDetail(state, index, variable, list, nameField) { opened = null }
         }
@@ -155,17 +156,15 @@ private fun kindTitle(kind: String): String = when (kind) {
 @Composable
 private fun kindTitle(variable: StateVariable): String = if (variable.formula == null) kindTitle(variable.kind) else tr("Calculated", "حساب تلقائي")
 
-private fun plain(value: Double): String = value.toString().removeSuffix(".0")
-
 /** A number that is written freely and applied while it reads as one; empty clears an [optional] one. */
 @Composable
 private fun NumberField(label: String, value: Double?, optional: Boolean = true, onChange: (Double?) -> Unit) {
-    var text by remember(label) { mutableStateOf(value?.let(::plain).orEmpty()) }
+    var text by remember(label) { mutableStateOf(TypedNumber.text(value)) }
     // An undo changes the value from outside.
-    if (text.toDoubleOrNull() != value && !(text.isEmpty() && value == null) && text.toDoubleOrNull() != null) text = value?.let(::plain).orEmpty()
+    if (TypedNumber.read(text) != value && !(text.isEmpty() && value == null) && TypedNumber.read(text) != null) text = TypedNumber.text(value)
     OutlinedTextField(text, { typed ->
         text = typed
-        val number = typed.trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+        val number = TypedNumber.read(typed)
         if (number != null || (optional && typed.isBlank())) onChange(number)
     }, label = { Text(label) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
 }
