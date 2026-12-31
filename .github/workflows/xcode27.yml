@@ -33,19 +33,26 @@ defaults:
     working-directory: ios
 
 jobs:
-  # What a longer run does to this image: the smoke tests of an earlier test build, one after the other, each with a time limit.
+  # Small parts of the tests with an earlier test build: which size this image survives, and what it runs out of. A minute-by-minute
+  # line of the machine's state, and everything is stopped after 20 minutes, so that the log still leaves the machine.
   probe:
-    name: Simulator probe (${{ matrix.kind }})
+    name: Small part on iOS 27 (${{ matrix.part }})
     if: inputs.parts == 'probe'
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 40
     permissions:
       contents: read
       actions: read
     strategy:
       fail-fast: false
       matrix:
-        kind: [plain, calm]
+        include:
+          - part: app-suites
+            select: "-only-testing:WidgetStudioTests/ShareAndRestoreTests -only-testing:WidgetStudioTests/AdsAppTests"
+          - part: app-specs
+            select: "-only-testing:WidgetStudioTests/SpecRenderTests/testBundledFontsAreAvailable -only-testing:WidgetStudioTests/SpecRenderTests/testMirrorOnlyMovesLayersAndSwapsOrder -only-testing:WidgetStudioTests/SpecRenderTests/testUnmirroredLayersAreIdenticalInArabic -only-testing:WidgetStudioTests/SpecRenderTests/testEverySpecRendersThroughTheWidgetView"
+          - part: ui-two
+            select: "-only-testing:WidgetStudioUITests/SmokeUITests/testCustomizeSaveShowsInMyWidgetsInArabic -only-testing:WidgetStudioUITests/SmokeUITests/testBrowsesLibraryInArabic"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -54,41 +61,26 @@ jobs:
           path: ios/build
           run-id: ${{ inputs.products_run }}
           github-token: ${{ github.token }}
-      - name: Smoke tests one by one
-        timeout-minutes: 65
+      - name: Tests
+        env:
+          SELECT: ${{ matrix.select }}
+          SIMULATOR_OS: "27.0"
+          SIMULATOR_NAME: iPhone 17
         run: |
           tar -xzf build/test-products.tgz -C build && rm build/test-products.tgz
-          sudo mdutil -a -i off > /dev/null 2>&1 || true
           echo "memory $(($(sysctl -n hw.memsize) / 1048576)) MB, $(sysctl -n hw.ncpu) cores"
-          UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "27.0" "iPhone 17")
-          look() {
-            echo "-- $1: load $(sysctl -n vm.loadavg), swap $(sysctl -n vm.swapusage | cut -c1-60), $(memory_pressure | tail -1), $(ps -A | wc -l) processes"
-            ps -Axo pcpu=,rss=,command= -r | head -9 | sed -E 's# /[^ ]*/Contents/Resources/RuntimeRoot# RUNTIME#; s# /Applications/[^ ]*/# #' | cut -c1-150
-            echo "largest:"; ps -Axo rss=,pcpu=,command= -m | head -7 | sed -E 's# /[^ ]*/Contents/Resources/RuntimeRoot# RUNTIME#; s# /Applications/[^ ]*/# #' | cut -c1-150
+          state() {
+            echo "-- $(date +%T) load $(sysctl -n vm.loadavg) swap $(sysctl -n vm.swapusage | cut -c1-48) $(memory_pressure -Q | tail -1) $(ps -A | wc -l) processes"
+            ps -Axo pcpu=,rss=,command= -r | head -5 | sed -E 's#/[^ ]*/RuntimeRoot#SIM#' | cut -c1-120
           }
-          look "before the simulator"
-          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" | tail -1
-          if [ "${{ matrix.kind }}" = calm ]; then
-            for service in triald duetexpertd suggestd searchd spotlightknowledged assistantd siriknowledged photoanalysisd mediaanalysisd healthd newsd weatherd tipsd remindd calaccessd; do
-              for domain in system user/501 "user/$(id -u)"; do
-                xcrun simctl spawn "$UDID" launchctl disable "$domain/com.apple.$service" 2>/dev/null || true
-                xcrun simctl spawn "$UDID" launchctl bootout "$domain/com.apple.$service" 2>/dev/null && echo "stopped $service in $domain" || true
-              done
-            done
-          fi
-          look "booted"
-          RUN=$(ls build/Products/*.xctestrun)
-          SECONDS=0
-          for name in testSettingsTabInArabic testBrowsesLibraryInArabic testCustomizeSaveShowsInMyWidgetsInEnglish testEditorMovesADesignToTheLockScreen \
-            testOpensDiagnosticsInEnglish testShareSelectionAndBackup testRepeatedBatchSelection testTestDesignsRenderInBothLanguages; do
-            [ "$SECONDS" -gt 3000 ] && { echo "no time for $name"; continue; }
-            began=$SECONDS status=0
-            perl -e 'alarm shift; exec @ARGV' 600 xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$UDID" -destination-timeout 300 \
-              -parallel-testing-enabled NO "-only-testing:WidgetStudioUITests/SmokeUITests/$name" > "build/$name.log" 2>&1 || status=$?
-            echo "== $name: status $status after $((SECONDS - began)) s; $(grep -E "Test Case .*(passed|failed)" "build/$name.log" | head -1 | cut -c1-160)"
-            grep -E "error: -|xcodebuild: error" "build/$name.log" | head -2 | cut -c1-260 || true
-            look "after $name"
-          done
+          (while sleep 60; do state; done) &
+          (sleep 1200; echo "stopped after 20 minutes"; state; ps -Axo rss=,command= -m | head -12 | sed -E 's#/[^ ]*/RuntimeRoot#SIM#' | cut -c1-120; pkill -9 xcodebuild; xcrun simctl shutdown all) &
+          status=0
+          bash scripts/simulator-tests.sh "${{ matrix.part }}" 1 "$SELECT" || status=$?
+          state
+          ps -Axo rss=,command= -m | head -12 | sed -E 's#/[^ ]*/RuntimeRoot#SIM#' | cut -c1-120
+          xcrun simctl shutdown all || true
+          exit "$status"
 
   build:
     name: iOS 27 SDK build
