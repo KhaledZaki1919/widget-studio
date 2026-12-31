@@ -59,6 +59,7 @@ import com.khaled.widgetstudio.design.DesignStore
 import com.khaled.widgetstudio.design.InteractiveSummary
 import com.khaled.widgetstudio.design.LayerEditing
 import com.khaled.widgetstudio.design.SavedDesign
+import com.khaled.widgetstudio.design.StateEditing
 import com.khaled.widgetstudio.design.Wiring
 import com.khaled.widgetstudio.spec.Capabilities
 import com.khaled.widgetstudio.spec.Capability
@@ -101,7 +102,7 @@ fun InteractiveCard(state: EditorState, onChange: (List<Int>) -> Unit) {
 
 /** Picks a catalog capability, by group, with search; the lists come from the catalog. */
 @Composable
-private fun CapabilityDialog(title: String, capabilities: List<Capability>, selected: String?, onDismiss: () -> Unit, onPick: (Capability?) -> Unit) {
+private fun CapabilityDialog(title: String, capabilities: List<Capability>, selected: String?, onDismiss: () -> Unit, own: List<Pair<String, List<Pair<String, String>>>> = emptyList(), onPickOwn: (String) -> Unit = {}, onPick: (Capability?) -> Unit) {
     val language = appLanguage()
     var query by remember { mutableStateOf("") }
     val text = query.trim().lowercase()
@@ -114,6 +115,13 @@ private fun CapabilityDialog(title: String, capabilities: List<Capability>, sele
                 OutlinedTextField(query, { query = it }, label = { Text(tr("Search", "بحث")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 LazyColumn(Modifier.heightIn(max = 380.dp).padding(top = 8.dp)) {
                     item { Row(Modifier.fillMaxWidth().clickable { onPick(null) }.padding(vertical = 10.dp)) { Text(tr("None", "بدون")) } }
+                    // The widget's own variables (ADR-062): what each can show, or what a tap can do to it.
+                    if (text.isEmpty()) for ((name, choices) in own) {
+                        item { Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 10.dp)) }
+                        items(choices, key = { "own." + it.first }) { (id, label) ->
+                            Row(Modifier.fillMaxWidth().clickable { onPickOwn(id) }.padding(vertical = 8.dp)) { Text((if (id == selected) "✓ " else "") + label) }
+                        }
+                    }
                     for (group in Capabilities.groups) {
                         val inGroup = shown.filter { it.group == group.id }
                         if (inGroup.isEmpty()) continue
@@ -147,11 +155,14 @@ fun WiringCards(state: EditorState, path: List<Int>) {
     val current = Wiring.binding(layer)
     val button = Wiring.button(path, state.design.spec)
     val action = button?.let { Capabilities.action(it.second.action) }
+    val variables = state.design.spec.state
+    fun called(key: String) = StateEditing.name(key, state.design, language)
+    val ownTitle = variables.firstNotNullOfOrNull { variable -> StateEditing.readings(variable).firstOrNull { it.first == current }?.let { "${called(variable.key)}: ${it.second.resolved(language)}" } }
     SectionCard {
         if (kind != null) {
             Row(Modifier.fillMaxWidth().clickable { picking = "live" }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Live data", "بيانات حية"), modifier = Modifier.weight(1f))
-                Text(current?.let(Capabilities::binding)?.title?.resolved(language) ?: tr("None", "بدون"), color = MaterialTheme.colorScheme.primary)
+                Text(ownTitle ?: current?.let(Capabilities::binding)?.title?.resolved(language) ?: tr("None", "بدون"), color = MaterialTheme.colorScheme.primary)
             }
             HorizontalDivider()
         }
@@ -173,11 +184,21 @@ fun WiringCards(state: EditorState, path: List<Int>) {
         if (action?.argFieldType != null) Footnote(tr("Set its value under Fields.", "اضبط قيمته في قسم الحقول."))
     }
     when (picking) {
-        "live" -> CapabilityDialog(tr("Live data", "بيانات حية"), Wiring.bindings(kind ?: "text"), current, { picking = null }) { picked ->
+        "live" -> CapabilityDialog(tr("Live data", "بيانات حية"), Wiring.bindings(kind ?: "text"), current, { picking = null },
+            own = variables.map { variable -> called(variable.key) to StateEditing.readings(variable, kind ?: "text").map { it.first to it.second.resolved(language) } }.filter { it.second.isNotEmpty() },
+            onPickOwn = { id ->
+                picking = null
+                state.update { design -> design.copy(spec = design.spec.copy(layers = LayerEditing.replace(path, design.spec.layers, Wiring.withBinding(id, layer)))) }
+            }) { picked ->
             picking = null
             state.update { design -> design.copy(spec = design.spec.copy(layers = LayerEditing.replace(path, design.spec.layers, Wiring.withBinding(picked?.id, layer)))) }
         }
-        "tap" -> CapabilityDialog(tr("On tap", "عند الضغط"), Capabilities.actions.filter { it.id != "state.run" }, action?.id, { picking = null }) { picked ->
+        "tap" -> CapabilityDialog(tr("On tap", "عند الضغط"), Capabilities.actions.filter { it.id != "state.run" }, if (action?.id == "state.run") button?.second?.arg else action?.id, { picking = null },
+            own = variables.map { variable -> called(variable.key) to StateEditing.commands(variable).map { it to it } }.filter { it.second.isNotEmpty() },
+            onPickOwn = { command ->
+                picking = null
+                state.update { design -> design.copy(spec = Wiring.withAction("state.run", command, path, design.spec)) }
+            }) { picked ->
             picking = null
             state.update { design -> design.copy(spec = Wiring.withAction(picked?.id, null, path, design.spec)) }
         }

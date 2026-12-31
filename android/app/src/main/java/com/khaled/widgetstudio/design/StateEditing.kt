@@ -81,6 +81,21 @@ object StateEditing {
             "state.${variable.key}" + (if (reading.isEmpty()) "" else ".$reading") to capability.title
         }
 
+    /** A `state.run` button as it is drawn now, for the preview's "Try it": where (in the widget's canvas), what it runs and says. */
+    data class TapArea(val index: Int, val frame: Frame, val run: String, val label: String)
+
+    fun tapAreas(spec: WidgetSpec, context: RenderContext): List<TapArea> {
+        val resolver = BindingResolver(spec, context)
+        val card = spec.cardFrame
+        return spec.layers.mapIndexedNotNull { index, layer ->
+            val button = layer.content as? LayerContent.Button ?: return@mapIndexedNotNull null
+            val run = button.arg
+            if (button.action != "state.run" || run == null || !(layer.condition?.let(resolver::isSatisfied) ?: true)) return@mapIndexedNotNull null
+            val frame = if (context.language == "ar" && layer.mirror == true) layer.frame.mirrored(spec.canvasWidth) else layer.frame
+            TapArea(index, frame.copy(x = frame.x + card.x, y = frame.y + card.y), run, button.label?.let { resolver.render(it.resolved(context.language)) } ?: run)
+        }
+    }
+
     /** Each variable's blocks. A button that changes two variables is nobody's. */
     fun blocks(spec: WidgetSpec): Map<String, List<Block>> {
         val layers = spec.layers

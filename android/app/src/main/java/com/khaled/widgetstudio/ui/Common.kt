@@ -51,7 +51,10 @@ import androidx.compose.ui.unit.dp
 import com.khaled.widgetstudio.design.SavedDesign
 import com.khaled.widgetstudio.render.Drawing
 import com.khaled.widgetstudio.spec.RenderContext
+import com.khaled.widgetstudio.spec.StateTap
+import com.khaled.widgetstudio.spec.StateVariable
 import com.khaled.widgetstudio.spec.WidgetSpec
+import com.khaled.widgetstudio.spec.WidgetStates
 import com.khaled.widgetstudio.widget.WidgetEnvironment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -89,13 +92,23 @@ fun SpecPreview(spec: WidgetSpec, key: Any, modifier: Modifier = Modifier, conte
     }
 }
 
+/** "Try it" (ADR-062): taps on the preview change these values, never the saved days. [days] ahead of today. */
+data class Trial(val states: WidgetStates = WidgetStates(), val days: Long = 0) {
+    fun now(): java.time.Instant = java.time.ZonedDateTime.now().plusDays(days).toInstant()
+    fun applied(context: RenderContext): RenderContext = context.copy(data = context.data.copy(states = states), stateScope = SCOPE)
+    fun tapped(run: String, variables: List<StateVariable>): Trial = copy(states = states.run(StateTap(SCOPE, variables, run), now()))
+
+    companion object { const val SCOPE = "trial" }
+}
+
 /** A saved design previewed with live data and its photo. */
 @Composable
-fun DesignPreview(design: SavedDesign, language: String, photo: Bitmap?, modifier: Modifier = Modifier, forced: Map<String, String> = emptyMap(), overrides: Map<String, String> = emptyMap()) {
+fun DesignPreview(design: SavedDesign, language: String, photo: Bitmap?, modifier: Modifier = Modifier, forced: Map<String, String> = emptyMap(), overrides: Map<String, String> = emptyMap(), trial: Trial? = null) {
     val app = LocalContext.current
-    SpecPreview(design.spec, listOf(design, language, photo, forced, overrides), modifier) {
+    SpecPreview(design.spec, listOf(design, language, photo, forced, overrides, trial), modifier) {
         val live = WidgetEnvironment.live(app)
-        design.renderContext(app, java.time.Instant.now(), language, live.previewSnapshot(), photo, live.settings.clockFormat).copy(forcedStates = forced, overrides = overrides)
+        val context = design.renderContext(app, trial?.now() ?: java.time.Instant.now(), language, live.previewSnapshot(), photo, live.settings.clockFormat).copy(forcedStates = forced, overrides = overrides)
+        trial?.applied(context) ?: context
     }
 }
 

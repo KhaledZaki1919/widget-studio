@@ -96,7 +96,18 @@ class EditorState(initial: SavedDesign, val isNew: Boolean, photo: Bitmap?) {
     private val redoStack = ArrayDeque<SavedDesign>()
     private var lastKey: String? = null
     /** The States panel's preview: which state to show, and with what values (ADR-028). */
-    var trial by mutableStateOf<com.khaled.widgetstudio.spec.WidgetStates?>(null)
+    /** Taps on the preview change this copy, never the saved days (ADR-062); null when not trying. */
+    var trial by mutableStateOf<Trial?>(null)
+        private set
+    fun startTrial() { trial = Trial() }
+    fun endTrial() { trial = null }
+    fun tryNextDay() { trial = trial?.let { it.copy(days = it.days + 1) } }
+    fun tryTap(run: String) { trial = trial?.tapped(run, design.spec.state) }
+
+    private val original = initial
+    /** Variables of the saved design whose days would no longer show after saving; asked about first. */
+    val lostHistory: List<String> get() = if (isNew) emptyList() else com.khaled.widgetstudio.ai.DesignRevision.lost(original.spec.state, design.spec.state)
+    fun lostNames(language: String): List<String> = lostHistory.map { com.khaled.widgetstudio.design.StateEditing.name(it, original, language) }
     var previewForced by mutableStateOf<Map<String, String>>(emptyMap())
     var previewOverrides by mutableStateOf<Map<String, String>>(emptyMap())
     var canUndo by mutableStateOf(false)
@@ -145,6 +156,8 @@ private sealed class EditorScreen {
     data object Main : EditorScreen()
     data class Layers(val parent: List<Int>) : EditorScreen()
     data class Layer(val path: List<Int>) : EditorScreen()
+    /** "Change it by words" (ADR-061). */
+    data object Words : EditorScreen()
 }
 
 /**
@@ -181,8 +194,24 @@ fun EditorScreen(state: EditorState, onClose: () -> Unit, onSaved: () -> Unit, l
             is EditorScreen.Main -> confirmDiscard = true
             is EditorScreen.Layers -> screen = if (s.parent.isEmpty()) EditorScreen.Main else EditorScreen.Layer(s.parent)
             is EditorScreen.Layer -> screen = EditorScreen.Layers(s.path.dropLast(1))
+            is EditorScreen.Words -> screen = EditorScreen.Main
         }
     }
+    var confirmLoss by remember { mutableStateOf(false) }
+    fun save() {
+        scope.launch {
+            withContext(Dispatchers.IO) { DesignStore.get(context).save(state.design, state.newPhoto) }
+            Widgets.updateAll(context)
+            onSaved()
+        }
+    }
+    if (confirmLoss) AlertDialog(
+        onDismissRequest = { confirmLoss = false },
+        title = { Text(tr("Saved days will be hidden", "ستختفي أيام مسجلة")) },
+        text = { Text(tr("After saving, the saved days of these won't show: ", "بعد الحفظ لن تظهر الأيام المسجلة لـ: ") + state.lostNames(appLanguage()).joinToString("، ")) },
+        confirmButton = { TextButton(onClick = { confirmLoss = false; save() }) { Text(tr("Save anyway", "احفظ على أي حال"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { confirmLoss = false }) { Text(tr("Cancel", "إلغاء")) } },
+    )
     val design = state.design
     val issues = state.issues
     Scaffold(topBar = {
@@ -192,17 +221,16 @@ fun EditorScreen(state: EditorState, onClose: () -> Unit, onSaved: () -> Unit, l
             actions = {
                 TextButton(onClick = state::undo, enabled = state.canUndo) { Text("↶", fontSize = 20.sp) }
                 TextButton(onClick = state::redo, enabled = state.canRedo) { Text("↷", fontSize = 20.sp) }
-                TextButton(enabled = issues.isEmpty(), onClick = {
-                    scope.launch {
-                        withContext(Dispatchers.IO) { DesignStore.get(context).save(state.design, state.newPhoto) }
-                        Widgets.updateAll(context)
-                        onSaved()
-                    }
-                }) { Text(tr("Save", "حفظ")) }
+                TextButton(enabled = issues.isEmpty(), onClick = { if (state.lostHistory.isEmpty()) save() else confirmLoss = true }) { Text(tr("Save", "حفظ")) }
             },
         )
     }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            if (screen is EditorScreen.Words) {
+                val saved = remember(design.imageFile) { DesignStore.get(context).image(design) }
+                EditByWords(state, language, state.newPhoto ?: saved) { screen = EditorScreen.Main }
+                return@Column
+            }
             Segmented(listOf("ar" to "العربية", "en" to "English"), language, { language = it })
             Spacer(Modifier.height(10.dp))
             EditorPreview(state, language) { path -> screen = EditorScreen.Layer(path) }
@@ -211,10 +239,12 @@ fun EditorScreen(state: EditorState, onClose: () -> Unit, onSaved: () -> Unit, l
             TextButton(onClick = { sharePreview(context, state) }) { Text(tr("Copy preview + fix request", "نسخ المعاينة وطلب التصحيح")) }
             when (val s = screen) {
                 is EditorScreen.Main -> {
+                    OutlinedButton(onClick = { screen = EditorScreen.Words }, modifier = Modifier.fillMaxWidth()) { Text(tr("Change it by words", "غيّره بالكلام")) }
                     InteractiveCard(state) { screen = EditorScreen.Layer(it) }
                     MainForm(state, layout, onRegenerate) { screen = EditorScreen.Layers(emptyList()) }
                     if (!state.isNew) TextButton(onClick = { confirmDelete = true }) { Text(tr("Delete design", "حذف التصميم"), color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
                 }
+                is EditorScreen.Words -> Unit
                 is EditorScreen.Layers -> LayersList(state, s.parent, onOpen = { screen = EditorScreen.Layer(it) })
                 is EditorScreen.Layer -> LayerDetail(state, s.path, onOpenItems = { screen = EditorScreen.Layers(it) }, onGone = { screen = EditorScreen.Layers(s.path.dropLast(1)) })
             }
@@ -284,6 +314,13 @@ private fun EditorPreview(state: EditorState, language: String, onPick: (List<In
             detectTapGestures { offset ->
                 val x = offset.x / size.width * design.spec.family.width
                 val y = offset.y / size.height * design.spec.family.height
+                // Trying: the widget's own buttons, on the copy.
+                current.trial?.let { trial ->
+                    val drawn = trial.applied(com.khaled.widgetstudio.spec.RenderContext(trial.now(), language, ZoneId.systemDefault(), fieldValues = design.fieldValues))
+                    com.khaled.widgetstudio.design.StateEditing.tapAreas(design.spec, drawn).lastOrNull { x >= it.frame.x && x <= it.frame.x + it.frame.w && y >= it.frame.y && y <= it.frame.y + it.frame.h }
+                        ?.let { current.tryTap(it.run) }
+                    return@detectTapGestures
+                }
                 val layers = design.spec.layers
                 val index = layers.indices.reversed().firstOrNull { i ->
                     val layer = layers[i]
@@ -294,7 +331,7 @@ private fun EditorPreview(state: EditorState, language: String, onPick: (List<In
                 if (index != null) onPick(listOf(index))
             }
         }) {
-            DesignPreview(design, language, photo, Modifier.fillMaxWidth(), state.previewForced, state.trial?.preview(design.spec.state, "preview") ?: state.previewOverrides)
+            DesignPreview(design, language, photo, Modifier.fillMaxWidth(), state.previewForced, state.previewOverrides, state.trial)
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -327,7 +364,7 @@ private fun MainForm(state: EditorState, layout: LayoutRepair?, onRegenerate: ((
     SectionTitle(tr("Name", "الاسم"))
     OutlinedTextField(design.name, { value -> state.update("name") { it.copy(name = value.take(SavedDesign.MAX_NAME_LENGTH)) } }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
-    if (design.spec.state.isNotEmpty()) VariableControls(state)
+    VariablesCards(state) { key -> design.spec.fields.firstOrNull { it.key == "${key}Name" && it.type == "text" }?.let { FieldEditor(state, it) } }
     design.imageLayer?.let { (frame, layer) ->
         val store = remember { DesignStore.get(context) }
         var stashed by remember { mutableStateOf(store.stashed()) }
@@ -607,73 +644,4 @@ fun IconBrowserButton(symbol: String, onPick: (String) -> Unit) {
                 }
             }
         })
-}
-
-@Composable
-private fun VariableControls(state: EditorState) {
-    val spec = state.design.spec
-    SectionTitle(tr("Variables", "المتغيرات"))
-    spec.state.forEachIndexed { index, item ->
-        fun update(next: com.khaled.widgetstudio.spec.StateVariable) {
-            state.update("state." + item.key) { design ->
-                design.copy(spec = design.spec.copy(state = design.spec.state.toMutableList().apply { set(index, next) }))
-            }
-        }
-        SectionCard {
-            Text(item.key)
-            if (item.formula != null) {
-                OutlinedTextField(item.formula, { update(item.copy(formula = it)) }, label = { Text(tr("Formula", "المعادلة")) })
-            } else {
-                var initial by remember(item.key, item.initial) { mutableStateOf(item.initial.toString().removeSuffix(".0")) }
-                OutlinedTextField(initial, { initial = it }, label = { Text(tr("Initial value", "القيمة الأولية")) })
-                val number = initial.toDoubleOrNull()?.takeIf { it.isFinite() }
-                TextButton(enabled = number != null, onClick = { number?.let { update(item.copy(initial = it)) } }) {
-                    Text(tr("Apply initial value", "تطبيق القيمة الأولية"))
-                }
-                val goal = item.goal ?: item.max
-                if (goal != null && goal > 0) {
-                    var draft by remember(item.key, goal) { mutableStateOf(goal.toString().removeSuffix(".0")) }
-                    OutlinedTextField(draft, { draft = it }, label = { Text(tr("Goal", "الهدف")) })
-                    TextButton(onClick = { draft.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { update(item.copy(goal = it)) } }) {
-                        Text(tr("Apply goal", "تطبيق الهدف"))
-                    }
-                }
-                Dropdown(tr("Reset", "التصفير"), listOf("never" to tr("Never", "أبدًا"), "daily" to tr("Daily", "يومي"),
-                    "weekly" to tr("Weekly", "أسبوعي"), "monthly" to tr("Monthly", "شهري")), item.reset) { update(item.copy(reset = it)) }
-            }
-        }
-    }
-    SectionTitle(tr("Try without saving", "تجربة بدون حفظ"))
-    val trial = state.trial ?: com.khaled.widgetstudio.spec.WidgetStates()
-    val context = com.khaled.widgetstudio.spec.RenderContext(Instant.now(), language = appLanguage(),
-        fieldValues = state.design.fieldValues, overrides = trial.preview(spec.state, "preview"))
-    val resolver = com.khaled.widgetstudio.spec.BindingResolver(spec, context)
-    spec.layers.forEachIndexed { index, layer ->
-        val button = layer.content as? com.khaled.widgetstudio.spec.LayerContent.Button
-        if (button?.action == "state.run") {
-            val command = button.arg.orEmpty()
-            fun edit(key: String, change: (com.khaled.widgetstudio.spec.Layer) -> com.khaled.widgetstudio.spec.Layer) {
-                state.update("button.$index.$key") { design ->
-                    val layers = design.spec.layers.toMutableList()
-                    layers[index] = change(layers[index])
-                    design.copy(spec = design.spec.copy(layers = layers))
-                }
-            }
-            SectionCard {
-                Text(tr("Button ", "زر ") + (index + 1))
-                OutlinedTextField(command, { text ->
-                    edit("action") { it.copy(content = button.copy(arg = text)) }
-                }, label = { Text(tr("Action", "الأمر")) })
-                OutlinedTextField(layer.condition.orEmpty(), { text ->
-                    edit("condition") { it.copy(condition = text.ifEmpty { null }) }
-                }, label = { Text(tr("Show when", "شرط الظهور")) })
-                val enabled = layer.condition?.let { com.khaled.widgetstudio.spec.SpecExpression.parse(it) != null && resolver.isSatisfied(it) } ?: true
-                TextButton(enabled = enabled && com.khaled.widgetstudio.spec.StateProgram.parse(command) != null, onClick = {
-                    val tap = com.khaled.widgetstudio.spec.StateTap("preview", spec.state, command)
-                    state.trial = trial.run(tap)
-                }) { Text(tr("Try button", "جرّب الزر")) }
-            }
-        }
-    }
-    TextButton(onClick = { state.trial = null }) { Text(tr("End preview", "إنهاء التجربة")) }
 }

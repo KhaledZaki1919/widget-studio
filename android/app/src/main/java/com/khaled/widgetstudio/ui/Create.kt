@@ -157,16 +157,18 @@ fun CreateScreen(onClose: () -> Unit, onResult: (SavedDesign, Bitmap?, LayoutRep
     }
 
     fun generate() {
-        val image = picked ?: return
-        val source = cropped ?: image
+        // Words alone need no image (ADR-061).
+        val image = if (options.mode.needsImage) picked ?: return else null
+        val source = image?.let { cropped ?: it }
         job?.cancel()
         step = CreateStep.Generating
-        val run = options.copy(detectedCard = cardShape, cropped = crop != null, wallpaperColor = WidgetDetector.wallpaperColor(image, crop))
+        val run = if (image == null) options.copy(detectedCard = null, cropped = false, wallpaperColor = null)
+            else options.copy(detectedCard = cardShape, cropped = crop != null, wallpaperColor = WidgetDetector.wallpaperColor(image, crop))
         job = scope.launch {
             try {
-                val generated = WidgetGenerator(prompt, gemini).generate(withContext(Dispatchers.Default) { PreparedImage.from(source) }, run)
+                val generated = WidgetGenerator(prompt, gemini).generate(source?.let { withContext(Dispatchers.Default) { PreparedImage.from(it) } }, run)
                 val design = generated.design(language)
-                val photo = if (run.mode == GenerationMode.PHOTO) design.imageLayer?.let { (frame, layer) -> ImageProcessing.prepare(image, frame, layer) } else null
+                val photo = if (run.mode == GenerationMode.PHOTO && image != null) design.imageLayer?.let { (frame, layer) -> ImageProcessing.prepare(image, frame, layer) } else null
                 onResult(design, photo, generated.layout) { withConsent(::generate) }
             } catch (error: AIError) {
                 step = CreateStep.Failed(error)
@@ -214,12 +216,19 @@ fun CreateScreen(onClose: () -> Unit, onResult: (SavedDesign, Bitmap?, LayoutRep
     }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text(if (step == CreateStep.External) tr("Use another AI", "ذكاء اصطناعي آخر") else tr("Create from image", "صمّم من صورة")) },
+        TopAppBar(title = { Text(if (step == CreateStep.External) tr("Use another AI", "ذكاء اصطناعي آخر") else tr("Create with AI", "صمّم بالذكاء الاصطناعي")) },
             navigationIcon = { TextButton(onClick = { job?.cancel(); onClose() }) { Text(tr("Cancel", "إلغاء")) } })
     }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
             when (val s = step) {
                 CreateStep.Setup -> {
+                    Segmented(listOf(true to tr("An image", "من صورة"), false to tr("A description", "من وصف")), options.mode.needsImage, { options = options.copy(mode = if (it) GenerationMode.RECREATE else GenerationMode.DESCRIBE) })
+                    Spacer(Modifier.height(12.dp))
+                    if (!options.mode.needsImage) {
+                        OutlinedTextField(options.instructions, { options = options.copy(instructions = it.take(options.mode.maxInstructions)) }, modifier = Modifier.fillMaxWidth(), minLines = 4, label = { Text(tr("What do you want?", "ماذا تريد؟")) },
+                            placeholder = { Text(tr("e.g. track water, walking and reading, and show what is left today and the last six days", "مثال: أريد متابعة شرب المياه والمشي والقراءة، وأعرف كل يوم كم بقي وآخر ستة أيام")) })
+                        Footnote(tr("Say what it shows, what you tap, and what starts over every day.", "اكتب بأي لهجة: ما الذي يظهر، وما الذي تضغط عليه، وما الذي يبدأ من جديد كل يوم."))
+                    } else {
                     picked?.let { image ->
                         Image((cropped ?: image).asImageBitmap(), null, Modifier.fillMaxWidth().heightIn(max = 240.dp), contentScale = ContentScale.Fit)
                         TextButton(onClick = { cropForExternal = false; step = CreateStep.Crop }) { Text(tr("Adjust crop", "اضبط الاقتصاص")) }
@@ -230,13 +239,14 @@ fun CreateScreen(onClose: () -> Unit, onResult: (SavedDesign, Bitmap?, LayoutRep
                     Footnote(tr("A widget design, a screenshot or a photo. Only the image you pick is sent, to Google, with your own key.", "تصميم ويدجت أو لقطة شاشة أو صورة. لا يُرسل إلا ما تختاره، إلى Google، بمفتاحك."))
                     SectionTitle(tr("What is it?", "ما هذه الصورة؟"))
                     Segmented(listOf(GenerationMode.RECREATE to tr("Recreate a widget", "أعِد تصميم ويدجت"), GenerationMode.PHOTO to tr("Build around my photo", "صمّم حول صورتي")), options.mode, { options = options.copy(mode = it) })
+                    }
                     SectionTitle(tr("Size", "الحجم"))
                     Segmented(listOf("auto" to tr("Auto", "تلقائي"), "small" to tr("Small", "صغير"), "medium" to tr("Medium", "متوسط"), "large" to tr("Large", "كبير"), "xlarge" to tr("XL", "كبير جدًا")), options.size, { options = options.copy(size = it) })
-                    SectionTitle(tr("Wishes (optional)", "طلبات إضافية (اختياري)"))
-                    OutlinedTextField(options.instructions, { options = options.copy(instructions = it.take(GenerationOptions.MAX_INSTRUCTIONS)) }, modifier = Modifier.fillMaxWidth(), minLines = 2,
+                    if (options.mode.needsImage) SectionTitle(tr("Wishes (optional)", "طلبات إضافية (اختياري)"))
+                    if (options.mode.needsImage) OutlinedTextField(options.instructions, { options = options.copy(instructions = it.take(GenerationOptions.MAX_INSTRUCTIONS)) }, modifier = Modifier.fillMaxWidth(), minLines = 2,
                         placeholder = { Text(tr("e.g. use a red accent, show the date in Arabic", "مثلًا: استخدم لونًا أحمر، واعرض التاريخ بالعربية")) })
                     Spacer(Modifier.height(16.dp))
-                    Button(enabled = picked != null, onClick = {
+                    Button(enabled = if (options.mode.needsImage) picked != null else options.instructions.isNotBlank(), onClick = {
                         if (!gemini.hasKey()) step = CreateStep.Failed(AIError.NoKey) else withConsent(::generate)
                     }, modifier = Modifier.fillMaxWidth()) { Text(tr("Create widget", "صمّم الويدجت")) }
                     Footnote(tr("Gemini · ", "Gemini · ") + gemini.model)
@@ -284,15 +294,16 @@ fun CreateScreen(onClose: () -> Unit, onResult: (SavedDesign, Bitmap?, LayoutRep
                 CreateStep.External -> ExternalAIView(prompt, picked, cropped, crop, cardShape, options.size,
                     onPick = { cropForExternal = true; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     onCrop = { cropForExternal = true; step = CreateStep.Crop },
-                    onImported = { design, layout -> onResult(design, null, layout) { } }, onBulk = onBulk)
+                    onImported = { design, layout -> onResult(design, null, layout) { } }, onBulk = onBulk,
+                    words = options.instructions.takeIf { !options.mode.needsImage && it.isNotBlank() })
             }
         }
     }
     askConsent?.let { action ->
         AlertDialog(
             onDismissRequest = { askConsent = null },
-            title = { Text(tr("Send the image to Google?", "إرسال الصورة إلى Google؟")) },
-            text = { Text(tr("The image you picked goes to Google Gemini with your own key, to design the widget. Nothing else is sent, and nothing goes to us. You can withdraw this by removing the key in Settings.", "تُرسل الصورة التي اخترتها إلى Google Gemini بمفتاحك لتصميم الويدجت. لا يُرسل شيء غيرها، ولا يصلنا شيء. يمكنك التراجع بحذف المفتاح من الإعدادات.")) },
+            title = { Text(if (options.mode.needsImage) tr("Send the image to Google?", "إرسال الصورة إلى Google؟") else tr("Send the text to Google?", "إرسال النص إلى Google؟")) },
+            text = { Text(if (!options.mode.needsImage) tr("What you wrote goes to Google Gemini with your own key, to design the widget. Nothing else is sent, and nothing goes to us.", "يُرسل ما كتبته إلى Google Gemini بمفتاحك لتصميم الويدجت. لا يُرسل شيء غيره، ولا يصلنا شيء.") else tr("The image you picked goes to Google Gemini with your own key, to design the widget. Nothing else is sent, and nothing goes to us. You can withdraw this by removing the key in Settings.", "تُرسل الصورة التي اخترتها إلى Google Gemini بمفتاحك لتصميم الويدجت. لا يُرسل شيء غيرها، ولا يصلنا شيء. يمكنك التراجع بحذف المفتاح من الإعدادات.")) },
             confirmButton = { TextButton(onClick = { gemini.consented = true; askConsent = null; action() }) { Text(tr("Allow", "اسمح")) } },
             dismissButton = { TextButton(onClick = { askConsent = null }) { Text(tr("Cancel", "إلغاء")) } },
         )
@@ -392,6 +403,8 @@ private fun CropView(image: Bitmap, detected: List<DetectedWidget>, allowsAll: B
 private fun ExternalAIView(
     prompt: WidgetPrompt, picked: Bitmap?, cropped: Bitmap?, crop: RectF?, cardShape: CardShape?, size: String,
     onPick: () -> Unit, onCrop: () -> Unit, onImported: (SavedDesign, LayoutRepair) -> Unit, onBulk: (BulkRequest) -> Unit,
+    /** The user's description when there is no image (ADR-061). */
+    words: String? = null,
 ) {
     val context = LocalContext.current
     val language = appLanguage()
@@ -419,8 +432,8 @@ private fun ExternalAIView(
         }
     }
     LaunchedEffect(Unit) { PendingImport.text?.let { importText(it) } }
-    SectionTitle(tr("Your image", "صورتك"))
-    SectionCard {
+    if (words == null) SectionTitle(tr("Your image", "صورتك"))
+    if (words == null) SectionCard {
         (cropped ?: picked)?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxWidth().heightIn(max = 200.dp), contentScale = ContentScale.Fit) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onPick) { Text(if (picked == null) tr("Pick the image", "اختر الصورة") else tr("Change", "غيّر")) }
@@ -434,16 +447,18 @@ private fun ExternalAIView(
     SectionTitle(tr("1. Copy the instructions", "١. انسخ التعليمات"))
     SectionCard {
         Button(onClick = {
-            val text = ExternalAI.instructions(prompt, GenerationOptions(size = size, detectedCard = cardShape, cropped = crop != null, allWidgets = allWidgets))
+            val text = if (words != null) ExternalAI.instructions(prompt, GenerationOptions(mode = GenerationMode.DESCRIBE, size = size, instructions = words))
+                else ExternalAI.instructions(prompt, GenerationOptions(size = size, detectedCard = cardShape, cropped = crop != null, allWidgets = allWidgets))
             context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Widget Studio", text))
             copied = true
-        }) { Text(if (copied) tr("Copied. Now paste them with your image", "نُسخت. الصقها الآن مع صورتك") else tr("Copy instructions", "انسخ التعليمات")) }
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        }) { Text(if (copied && words != null) tr("Copied. Now paste them", "نُسخت. الصقها الآن") else if (copied) tr("Copied. Now paste them with your image", "نُسخت. الصقها الآن مع صورتك") else tr("Copy instructions", "انسخ التعليمات")) }
+        if (words == null) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             androidx.compose.material3.Switch(checked = allWidgets, onCheckedChange = { allWidgets = it; copied = false })
             Spacer(Modifier.padding(4.dp))
             Text(tr("All widgets in the image", "كل الويدجتات في الصورة"))
         }
-        Footnote(tr("Paste them into ChatGPT, Claude or Gemini on the web and attach your image in the same message. It first asks how each widget should work: answer it, or reply \"go ahead\".", "الصقها في ChatGPT أو Claude أو Gemini على الويب، وأرفق صورتك في الرسالة نفسها. سيسألك أولًا كيف يعمل كل ويدجت: أجب عن أسئلته، أو اكتب «ابدأ»."))
+        if (words != null) Footnote(tr("Paste them into ChatGPT, Claude or Gemini on the web; your description is inside. It first asks about what isn't clear.", "الصقها في ChatGPT أو Claude أو Gemini على الويب، ووصفك بداخلها. سيسألك أولًا عمّا ليس واضحًا."))
+        else Footnote(tr("Paste them into ChatGPT, Claude or Gemini on the web and attach your image in the same message. It first asks how each widget should work: answer it, or reply \"go ahead\".", "الصقها في ChatGPT أو Claude أو Gemini على الويب، وأرفق صورتك في الرسالة نفسها. سيسألك أولًا كيف يعمل كل ويدجت: أجب عن أسئلته، أو اكتب «ابدأ»."))
     }
     SectionTitle(tr("2. Import the answer", "٢. استورد الرد"))
     SectionCard {
