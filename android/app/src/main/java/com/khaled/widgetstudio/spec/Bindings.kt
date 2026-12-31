@@ -417,9 +417,7 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
             name.startsWith("state.") -> {
                 val parts = name.split(".")
                 val variable = spec.state.firstOrNull { it.key == parts[1] } ?: return null
-                val metric = parts.getOrNull(2).orEmpty()
-                val value = context.data.states.metric(metric, variable, stateScope, context.now, context.zone, spec.state) ?: return null
-                return Value.Number(value, if (metric == "progress") Math.round(value * 100).toString() else stateText(value))
+                return context.data.states.reading(parts.getOrNull(2).orEmpty(), variable, stateScope, context.now, context.zone, spec.state)?.let(::value)
             }
             name.startsWith("tz.") && name.endsWith(".time") -> {
                 val zone = fieldValue(name.drop(3).dropLast(5))?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: return null
@@ -430,6 +428,14 @@ class BindingResolver(val spec: WidgetSpec, val context: RenderContext) {
     }
 
     private val stateScope: String get() = context.stateScope ?: spec.id
+
+    private fun value(reading: StateReading.Value): Value = when (reading) {
+        is StateReading.Value.Number -> Value.Number(reading.value, stateText(reading.value))
+        is StateReading.Value.Share -> Value.Number(reading.value, Math.round(reading.value * 100).toString())
+        is StateReading.Value.Text -> Value.Text(reading.text.resolved(context.language))
+        is StateReading.Value.Date -> Value.Date(reading.instant)
+        is StateReading.Value.Levels -> Value.Levels(reading.levels)
+    }
 
     /** A whole number without decimals, else at most two. */
     private fun stateText(value: Double): String {

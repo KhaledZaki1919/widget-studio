@@ -1,11 +1,26 @@
 import Foundation
 
-/// ADR-058: a widget's own memory. A spec declares variables (`state`), shows them with
+/// ADR-058, ADR-059: a widget's own memory. A spec declares variables (`state`), shows them with
 /// `{{state.<key>}}` and changes them with the action `state.run`, whose `arg` holds commands such as
 /// `water += 1` or `done = !done; total += 1`. Data only: no code runs, every value stays in its limits.
 /// Twin of `WidgetState.kt`; both run `Fixtures/WidgetState/vectors.json`.
 public struct StateVariable: Codable, Sendable, Equatable {
-    public enum Reset: String, Codable, Sendable, CaseIterable { case never, daily, weekly, monthly }
+    /// `custom`: every `every` days. `daily` also keeps each day's value.
+    public enum Reset: String, Codable, Sendable, CaseIterable { case never, daily, weekly, monthly, custom }
+
+    public enum Kind: String, Codable, Sendable, CaseIterable {
+        case number
+        /// 0 or 1.
+        case flag
+        /// One of `options`, saved as its position from 0.
+        case choice
+        /// Seconds; runs between `start` and `stop`. With a `goal` it counts down.
+        case timer
+        /// A moment, set with `= now`.
+        case date
+    }
+
+    public enum WeekStart: String, Codable, Sendable, CaseIterable { case monday, saturday, sunday }
 
     public var key: String
     public var initial: Double
@@ -15,17 +30,29 @@ public struct StateVariable: Codable, Sendable, Equatable {
     public var formula: String?
     /// `daily`: back to `initial` when the day changes.
     public var reset: Reset
+    /// nil = `number`.
+    public var type: Kind?
+    /// A `choice`'s names, 2 to 12.
+    public var options: [LocalizedText]?
+    /// Days in a `custom` period.
+    public var every: Int?
+    /// For `weekly` resets and week readings; nil = Monday.
+    public var weekStart: WeekStart?
 
-    public init(key: String, initial: Double = 0, min: Double? = nil, max: Double? = nil, reset: Reset = .never, goal: Double? = nil) {
+    public init(key: String, initial: Double = 0, min: Double? = nil, max: Double? = nil, reset: Reset = .never, goal: Double? = nil,
+                formula: String? = nil, type: Kind? = nil, options: [LocalizedText]? = nil) {
         self.key = key
         self.initial = initial
         self.min = min
         self.max = max
         self.goal = goal
+        self.formula = formula
         self.reset = reset
+        self.type = type
+        self.options = options
     }
 
-    enum CodingKeys: String, CodingKey { case key, initial, min, max, reset, goal, formula }
+    enum CodingKeys: String, CodingKey { case key, initial, min, max, reset, goal, formula, type, options, every, weekStart }
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -36,39 +63,105 @@ public struct StateVariable: Codable, Sendable, Equatable {
         formula = try values.decodeIfPresent(String.self, forKey: .formula)
         goal = try values.decodeIfPresent(Double.self, forKey: .goal)
         reset = try values.decodeIfPresent(Reset.self, forKey: .reset) ?? .never
+        type = try values.decodeIfPresent(Kind.self, forKey: .type)
+        options = try values.decodeIfPresent([LocalizedText].self, forKey: .options)
+        every = try values.decodeIfPresent(Int.self, forKey: .every)
+        weekStart = try values.decodeIfPresent(WeekStart.self, forKey: .weekStart)
+    }
+
+    public var kind: Kind { type ?? .number }
+
+    /// Moments are larger than any other value (seconds since 1970).
+    static let dateLimit = 100_000_000_000.0
+
+    /// The limits that apply: the variable's own, inside those of its type.
+    var low: Double {
+        switch kind {
+        case .number: min ?? -StateProgram.limit
+        case .flag, .choice, .timer, .date: Swift.max(min ?? 0, 0)
+        }
+    }
+
+    var high: Double {
+        switch kind {
+        case .number: max ?? StateProgram.limit
+        case .flag: 1
+        case .choice: Double(Swift.max((options?.count ?? 1) - 1, 0))
+        case .timer: Swift.min(max ?? StateProgram.limit, StateProgram.limit)
+        case .date: Self.dateLimit
+        }
+    }
+
+    /// What "done" is measured against.
+    public var target: Double? { goal ?? (kind == .flag ? 1 : max) }
+
+    var firstWeekday: Int {
+        switch weekStart ?? .monday {
+        case .sunday: 0
+        case .monday: 1
+        case .saturday: 6
+        }
     }
 
     func clamped(_ value: Double) -> Double {
-        let low = Swift.max(value, min ?? -StateProgram.limit)
-        return Swift.min(low, max ?? StateProgram.limit)
+        let bounded = Swift.min(Swift.max(value, low), high)
+        return kind == .flag || kind == .choice ? bounded.rounded() : bounded
     }
 
-    /// The share of the way from `min` (0) to `max`; nil without a `max`.
+    /// The share of the way from `min` (0) to the goal (or `max`); nil without one.
     func progress(_ value: Double) -> Double? {
-        let low = min ?? 0
-        guard let max = goal ?? max, max > low else { return nil }
-        return Swift.min(Swift.max((value - low) / (max - low), 0), 1)
+        let start = kind == .number ? min ?? 0 : low
+        guard let target, target > start else { return nil }
+        return Swift.min(Swift.max((value - start) / (target - start), 0), 1)
     }
 }
 
-/// The commands of one tap.
+/// The commands of one tap, joined by `;` (at most 8). Each may end in `if <value> <comparison> <value>`.
 public struct StateProgram: Sendable, Equatable {
     enum Operand: Sendable, Equatable {
         case number(Double)
-        case variable(String)
+        /// A variable, or one reading of it (`water.goal`).
+        case variable(String, String)
         /// `!key`: 1 when the variable is 0, else 0.
         case not(String)
+        /// The moment of the tap.
+        case now
+    }
+
+    enum Verb: String, Sendable, CaseIterable {
+        /// Back to the first value.
+        case reset
+        /// The next or previous option of a choice, around the end.
+        case next, previous
+        /// A timer.
+        case start, stop
+        /// A timer or a yes/no value.
+        case toggle
+        /// Takes back the last tap of today.
+        case undo
+    }
+
+    enum Effect: Sendable, Equatable {
+        /// `symbol`: `=`, `+=` or `-=`.
+        case assign(symbol: String, Operand)
+        case verb(Verb)
+    }
+
+    struct Guard: Sendable, Equatable {
+        var left: Operand
+        var symbol: String
+        var right: Operand
     }
 
     struct Command: Sendable, Equatable {
+        /// Empty for `undo` and for a `reset` of everything.
         var key: String
-        /// `=`, `+=` or `-=`.
-        var symbol: String
-        var operand: Operand
+        var effect: Effect
+        var condition: Guard?
     }
 
     public static func isValidKey(_ key: String) -> Bool {
-        guard let first = key.unicodeScalars.first, CharacterSet.letters.contains(first) else { return false }
+        guard let first = key.unicodeScalars.first, first.isASCII, CharacterSet.letters.contains(first) else { return false }
         return key.unicodeScalars.allSatisfy { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "_") }
     }
 
@@ -77,17 +170,29 @@ public struct StateProgram: Sendable, Equatable {
 
     var commands: [Command]
 
-    var targets: Set<String> { Set(commands.map(\.key)) }
+    /// The variables the commands change (a `reset` of everything names none).
+    var targets: Set<String> { Set(commands.map(\.key)).subtracting([""]) }
+
+    /// Every (variable, reading) the commands read.
+    var reads: [(key: String, reading: String)] {
+        commands.flatMap { command -> [(key: String, reading: String)] in
+            var operands: [Operand] = []
+            if case .assign(_, let operand) = command.effect { operands.append(operand) }
+            if let condition = command.condition { operands += [condition.left, condition.right] }
+            return operands.compactMap { operand in
+                switch operand {
+                case .number, .now: nil
+                case .variable(let key, let reading): (key, reading)
+                case .not(let key): (key, "")
+                }
+            }
+        }
+    }
 
     /// Every variable the commands name.
-    var keys: Set<String> {
-        Set(commands.flatMap { command -> [String] in
-            switch command.operand {
-            case .number: [command.key]
-            case .variable(let other), .not(let other): [command.key, other]
-            }
-        })
-    }
+    var keys: Set<String> { targets.union(reads.map(\.key)) }
+
+    var isUndo: Bool { commands.contains { $0.effect == .verb(.undo) } }
 
     public init?(_ text: String) {
         let parts = text.split(separator: ";", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
@@ -97,183 +202,95 @@ public struct StateProgram: Sendable, Equatable {
             guard let command = Self.command(part) else { return nil }
             commands.append(command)
         }
+        // Taking back a tap is a tap of its own.
+        if commands.count > 1, commands.contains(where: { $0.effect == .verb(.undo) }) { return nil }
         self.commands = commands
     }
 
     private static func command(_ text: String) -> Command? {
-        guard let equals = text.firstIndex(of: "=") else { return nil }
-        var left = String(text[..<equals])
+        var body = text
+        var condition: Guard?
+        if let split = text.range(of: " if ") {
+            guard let parsed = comparison(String(text[split.upperBound...])) else { return nil }
+            condition = parsed
+            body = String(text[..<split.lowerBound]).trimmingCharacters(in: .whitespaces)
+        }
+        guard let equals = body.firstIndex(of: "=") else { return verb(body, condition) }
+        var left = String(body[..<equals])
         var symbol = "="
         if let last = left.last, last == "+" || last == "-" {
             symbol = "\(last)="
             left.removeLast()
         }
         let key = left.trimmingCharacters(in: .whitespaces)
-        let right = text[text.index(after: equals)...].trimmingCharacters(in: .whitespaces)
-        guard isValidKey(key) else { return nil }
-        if isNumber(right), let number = Double(right), number.isFinite, abs(number) <= limit { return Command(key: key, symbol: symbol, operand: .number(number)) }
-        if right.hasPrefix("!") {
-            let other = right.dropFirst().trimmingCharacters(in: .whitespaces)
-            return isValidKey(other) ? Command(key: key, symbol: symbol, operand: .not(other)) : nil
+        guard isValidKey(key), let operand = operand(body[body.index(after: equals)...].trimmingCharacters(in: .whitespaces)) else { return nil }
+        return Command(key: key, effect: .assign(symbol: symbol, operand), condition: condition)
+    }
+
+    private static func verb(_ text: String, _ condition: Guard?) -> Command? {
+        let words = text.split(separator: " ").map(String.init)
+        guard (1...2).contains(words.count), let verb = Verb(rawValue: words[0]) else { return nil }
+        if words.count == 1 {
+            guard verb == .undo || verb == .reset else { return nil }
+            return Command(key: "", effect: .verb(verb), condition: condition)
         }
-        return isValidKey(right) ? Command(key: key, symbol: symbol, operand: .variable(right)) : nil
+        guard verb != .undo, isValidKey(words[1]) else { return nil }
+        return Command(key: words[1], effect: .verb(verb), condition: condition)
     }
 
-    /// Plain decimals only, so both platforms read the same numbers.
-    private static func isNumber(_ text: String) -> Bool {
-        let digits = text.hasPrefix("-") ? text.dropFirst() : Substring(text)
-        let parts = digits.split(separator: ".", omittingEmptySubsequences: false)
-        return (1...2).contains(parts.count) && parts.allSatisfy { !$0.isEmpty && $0.allSatisfy { ("0"..."9").contains($0) } }
+    static let comparisons = [">=", "<=", "!=", "==", ">", "<"]
+
+    private static func comparison(_ text: String) -> Guard? {
+        guard let symbol = comparisons.first(where: { text.contains($0) }), let range = text.range(of: symbol),
+              let left = operand(String(text[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)),
+              let right = operand(String(text[range.upperBound...]).trimmingCharacters(in: .whitespaces)) else { return nil }
+        return Guard(left: left, symbol: symbol, right: right)
     }
 
-    /// The values after the commands, in order. A missing operand invalidates the transaction.
-    func run(on start: [String: Double], variables: [StateVariable]) -> [String: Double] {
-        guard keys.isSubset(of: Set(start.keys)), keys.isSubset(of: Set(variables.map(\.key))) else { return start }
-        let derived = Set(variables.filter { $0.formula != nil }.map(\.key))
-        guard targets.isDisjoint(with: derived) else { return start }
-        var values = start
+    private static func operand(_ text: String) -> Operand? {
+        if let number = StateMath.number(text) { return .number(number) }
+        if text == "now" { return .now }
+        if text.hasPrefix("!") {
+            let other = text.dropFirst().trimmingCharacters(in: .whitespaces)
+            return isValidKey(other) && other != "now" ? .not(other) : nil
+        }
+        let parts = text.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        guard (1...2).contains(parts.count), isValidKey(parts[0]), parts[0] != "now" else { return nil }
+        if parts.count == 2, parts[1].isEmpty || StateReading.kind(parts[1]) != .number { return nil }
+        return .variable(parts[0], parts.count == 2 ? parts[1] : "")
+    }
+
+    /// What is wrong with these commands for these variables.
+    func problems(_ variables: [StateVariable]) -> [String] {
+        var problems: [String] = []
+        let known = Dictionary(variables.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+        for key in keys.subtracting(known.keys).sorted() { problems.append("variable \"\(key)\" is missing from \"state\"") }
         for command in commands {
-            guard let variable = variables.first(where: { $0.key == command.key }), let current = values[command.key] else { continue }
-            let operand: Double
-            switch command.operand {
-            case .number(let number): operand = number
-            case .variable(let other):
-                guard let value = values[other] else { continue }
-                operand = value
-            case .not(let other):
-                guard let value = values[other] else { continue }
-                operand = value == 0 ? 1 : 0
-            }
-            switch command.symbol {
-            case "+=": values[command.key] = variable.clamped(current + operand)
-            case "-=": values[command.key] = variable.clamped(current - operand)
-            default: values[command.key] = variable.clamped(operand)
-            }
-            if !derived.isEmpty {
-                guard let next = StateMath.resolve(variables, values) else { return start }
-                values = next
-            }
+            guard let variable = known[command.key] else { continue }
+            if variable.formula != nil { problems.append("\"\(command.key)\" is calculated, so a tap can't change it") }
+            if let problem = Self.problem(command, variable) { problems.append(problem) }
         }
-        return values
-    }
-}
-
-/// The saved values of every widget: `scope` is the saved design's id, or the template's. Two widgets
-/// that show the same design share its values; a duplicate has its own.
-public struct WidgetStates: Codable, Sendable, Equatable {
-    public struct Stored: Codable, Sendable, Equatable {
-        public var value: Double
-        /// `yyyy-MM-dd` of the tap that wrote it.
-        public var day: String
-        public var history: [String: Double]?
+        for read in reads {
+            if let variable = known[read.key], let problem = StateReading.problem(read.reading, of: variable) { problems.append(problem) }
+        }
+        return problems
     }
 
-    public var scopes: [String: [String: Stored]] = [:]
-
-    public static let cacheName = "widget-state"
-
-    public init() {}
-
-    static func day(_ date: Date, zone: TimeZone) -> String {
-        let parts = calendar(zone).dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
-    }
-
-    static func calendar(_ zone: TimeZone) -> Calendar {
-        var calendar = Calendar(identifier: .iso8601)
-        calendar.timeZone = zone
-        return calendar
-    }
-
-    public func value(of variable: StateVariable, scope: String, on date: Date, zone: TimeZone) -> Double {
-        let initial = variable.clamped(variable.initial)
-        guard let stored = scopes[scope]?[variable.key] else { return initial }
-        let today = Self.day(date, zone: zone)
-        if variable.reset == .never || stored.day == today { return variable.clamped(stored.value) }
-        switch variable.reset {
-        case .daily: return variable.clamped(stored.history?[today] ?? initial)
-        case .monthly: return stored.day.prefix(7) == today.prefix(7) ? variable.clamped(stored.value) : initial
-        case .weekly:
-            guard let start = Self.calendar(zone).dateInterval(of: .weekOfYear, for: date),
-                  stored.day >= Self.day(start.start, zone: zone), stored.day < Self.day(start.end, zone: zone) else { return initial }
-            return variable.clamped(stored.value)
-        case .never: return variable.clamped(stored.value)
+    private static func problem(_ command: Command, _ variable: StateVariable) -> String? {
+        switch command.effect {
+        case .assign(_, .now):
+            return variable.kind == .date ? nil : "\"\(command.key) = now\" needs \"type\": \"date\""
+        case .assign:
+            return variable.kind == .timer ? "\"\(command.key)\" is a timer: use start, stop, toggle or reset" : nil
+        case .verb(.next), .verb(.previous):
+            return variable.kind == .choice ? nil : "next and previous need \"type\": \"choice\""
+        case .verb(.start), .verb(.stop):
+            return variable.kind == .timer ? nil : "start and stop need \"type\": \"timer\""
+        case .verb(.toggle):
+            return variable.kind == .timer || variable.kind == .flag || variable.high == 1 ? nil : "toggle needs a timer or a 0/1 value"
+        case .verb(.reset), .verb(.undo):
+            return nil
         }
-    }
-
-    public func metric(_ part: String, variable: StateVariable, scope: String, date: Date, zone: TimeZone, variables: [StateVariable] = []) -> Double? {
-        var current = value(of: variable, scope: scope, on: date, zone: zone)
-        if variable.formula != nil {
-            let raw = Dictionary(variables.map { ($0.key, value(of: $0, scope: scope, on: date, zone: zone)) }, uniquingKeysWith: { first, _ in first })
-            guard let result = StateMath.resolve(variables, raw)?[variable.key] else { return nil }
-            current = result
-        }
-        let target = variable.goal ?? variable.max
-        switch part {
-        case "": return current
-        case "goal": return target
-        case "remaining": return target.map { max(0, $0 - current) }
-        case "progress": return variable.progress(current)
-        default: break
-        }
-        guard variable.reset == .daily else { return nil }
-        let calendar = Self.calendar(zone)
-        let stored = scopes[scope]?[variable.key]
-        func completed(_ offset: Int) -> Bool {
-            guard let stored, let dayDate = calendar.date(byAdding: .day, value: -offset, to: date) else { return false }
-            let day = Self.day(dayDate, zone: zone)
-            let amount = stored.day == day ? stored.value : stored.history?[day] ?? 0
-            return amount >= (variable.goal ?? 1)
-        }
-        if part == "streak" {
-            var offset = completed(0) ? 0 : 1
-            let first = offset
-            while offset <= 3660 && completed(offset) { offset += 1 }
-            return Double(offset - first)
-        }
-        if part.hasPrefix("day"), let offset = Int(part.dropFirst(3)), (0...5).contains(offset) {
-            return completed(offset) ? 1 : 0
-        }
-        return nil
-    }
-
-    public func preview(_ variables: [StateVariable], scope: String, date: Date = .now, zone: TimeZone = .current) -> [String: String] {
-        var result: [String: String] = [:]
-        for variable in variables {
-            for part in ["", "progress", "remaining", "goal", "streak", "day0", "day1", "day2", "day3", "day4", "day5"] {
-                if let n = metric(part, variable: variable, scope: scope, date: date, zone: zone, variables: variables) {
-                    result["state." + variable.key + (part.isEmpty ? "" : "." + part)] = String(n)
-                }
-            }
-        }
-        return result
-    }
-
-    public mutating func run(_ tap: StateTap, at date: Date = .now, zone: TimeZone = .current) {
-        guard let program = StateProgram(tap.run), tap.variables.count <= 24,
-              Set(tap.variables.map(\.key)).count == tap.variables.count,
-              program.keys.isSubset(of: Set(tap.variables.map(\.key))) else { return }
-        let raw = Dictionary(tap.variables.map { ($0.key, value(of: $0, scope: tap.scope, on: date, zone: zone)) }, uniquingKeysWith: { first, _ in first })
-        guard let before = StateMath.resolve(tap.variables, raw) else { return }
-        let day = Self.day(date, zone: zone)
-        let after = program.run(on: before, variables: tap.variables)
-        var records = scopes[tap.scope] ?? [:]
-        for variable in tap.variables where variable.formula == nil {
-            let key = variable.key
-            guard let value = after[key], value != before[key] else { continue }
-            var history = records[key]?.history
-            if variable.reset == .daily {
-                var days = history ?? [:]
-                if let old = records[key] { days[old.day] = old.value }
-                days[day] = value
-                if days.count > 3660 {
-                    for expired in days.keys.sorted().dropLast(3660) { days.removeValue(forKey: expired) }
-                }
-                history = days
-            }
-            records[key] = Stored(value: value, day: day, history: history)
-        }
-        scopes[tap.scope] = records
     }
 }
 
@@ -300,76 +317,5 @@ public struct StateTap: Codable, Sendable, Equatable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         return (try? encoder.encode(self)).flatMap { String(data: $0, encoding: .utf8) }
-    }
-}
-
-/// Prefix operations over a bounded graph. Every edge is checked, even for an unselected branch.
-public enum StateMath {
-    public static func resolve(_ variables: [StateVariable], _ raw: [String: Double]) -> [String: Double]? {
-        guard variables.count <= 24 else { return nil }
-        var nodes: [String: [String]] = [:]
-        var result = raw
-        for v in variables {
-            guard let formula = v.formula else { continue }
-            guard formula.utf8.count <= 256 else { return nil }
-            let parts = formula.split(separator: " ").map(String.init)
-            guard let op = parts.first, parts.count >= 2, parts.count <= 25 else { return nil }
-            switch op {
-            case "sum", "avg", "min", "max", "left": break
-            case "round", "not": guard parts.count == 2 else { return nil }
-            case "if": guard parts.count == 4 else { return nil }
-            case "add", "sub", "mul", "div", "gt", "gte", "lt", "eq", "and", "or": guard parts.count == 3 else { return nil }
-            default: return nil
-            }
-            nodes[v.key] = parts
-            result[v.key] = nil
-        }
-        var active = Set<String>()
-        func read(_ key: String) -> Double? {
-            if let n = result[key] { return n.isFinite ? n : nil }
-            if let n = Double(key), n.isFinite, abs(n) <= StateProgram.limit { return n }
-            guard let parts = nodes[key], active.insert(key).inserted else { return nil }
-            defer { active.remove(key) }
-            var args: [Double] = []
-            for token in parts.dropFirst() {
-                guard let value = read(token) else { return nil }
-                args.append(value)
-            }
-            guard let value = calculate(parts[0], args), value.isFinite, abs(value) <= StateProgram.limit else { return nil }
-            result[key] = value
-            return value
-        }
-        for key in nodes.keys where read(key) == nil { return nil }
-        return result
-    }
-
-    private static func calculate(_ op: String, _ args: [Double]) -> Double? {
-        let a = args[0]
-        switch op {
-        case "add", "sum": return args.reduce(0, +)
-        case "avg": return args.reduce(0, +) / Double(args.count)
-        case "min": return args.min()
-        case "max": return args.max()
-        case "left": return Double(args.filter { $0 == 0 }.count)
-        case "round": return floor(a + 0.5)
-        case "not": return a == 0 ? 1 : 0
-        case "if": return a != 0 ? args[1] : args[2]
-        default: return binary(op, a, args[1])
-        }
-    }
-
-    private static func binary(_ op: String, _ a: Double, _ b: Double) -> Double? {
-        switch op {
-        case "sub": return a - b
-        case "mul": return a * b
-        case "div": return b == 0 ? 0 : a / b
-        case "gt": return a > b ? 1 : 0
-        case "gte": return a >= b ? 1 : 0
-        case "lt": return a < b ? 1 : 0
-        case "eq": return a == b ? 1 : 0
-        case "and": return a != 0 && b != 0 ? 1 : 0
-        case "or": return a != 0 || b != 0 ? 1 : 0
-        default: return nil
-        }
     }
 }

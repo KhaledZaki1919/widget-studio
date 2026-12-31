@@ -200,7 +200,9 @@ object SpecParser {
     private fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
     private fun JsonObject.arr(key: String): JsonArray? = this[key] as? JsonArray
 
-    private fun JsonObject.ltext(key: String): LText? = when (val value: JsonElement? = this[key]) {
+    private fun JsonObject.ltext(key: String): LText? = ltext(this[key])
+
+    fun ltext(value: JsonElement?): LText? = when (value) {
         is JsonPrimitive -> if (value.isString) LText.Plain(value.content) else null
         is JsonObject -> {
             val en = value.str("en")

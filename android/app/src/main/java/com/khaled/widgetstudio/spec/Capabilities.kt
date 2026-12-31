@@ -187,7 +187,10 @@ object Capabilities {
 
 /** Every binding name in a spec's layers (DataRequirements.bindingNames in Swift). */
 object BindingNames {
-    fun names(spec: WidgetSpec): List<String> = spec.layers.flatMap { it.flattened }.flatMap { layer ->
+    fun names(spec: WidgetSpec): List<String> = spec.layers.flatMap { it.flattened }.flatMap(::own)
+
+    /** One layer's own names, without those of a stack's children. */
+    fun own(layer: Layer): List<String> {
         val texts = when (val c = layer.content) {
             is LayerContent.Text -> c.value.allValues + listOfNotNull(c.liveTarget) + (c.spans?.flatMap { it.text.allValues } ?: emptyList())
             is LayerContent.Icon -> listOf(c.symbol)
@@ -206,7 +209,7 @@ object BindingNames {
             is LayerContent.States -> c.expanded.mapNotNull { it.condition } + listOfNotNull(c.value)
             else -> emptyList()
         } + listOfNotNull(layer.condition, layer.rotation)
-        texts.flatMap { text -> Bindings.tokenize(text).filterIsInstance<Bindings.Token.Binding>().map { it.name.trim() } }
+        return texts.flatMap { text -> Bindings.tokenize(text).filterIsInstance<Bindings.Token.Binding>().map { it.name.trim() } }
     }
 }
 

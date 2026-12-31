@@ -24,11 +24,21 @@ struct WidgetStateTests {
             var text: String
             var buttons: [String]
             var problems: [String]
+            /// Each button's `when`.
+            var whens: [String?]?
+            var ai: Bool?
+        }
+
+        struct Frozen: Decodable {
+            var text: String
+            var problem: Bool
         }
 
         var runs: [Run]
         var invalidCommands: [String]
         var layouts: [Layout]
+        var invalidFormulas: [String]
+        var frozen: [Frozen]
     }
 
     private let zone = TimeZone(identifier: "Africa/Cairo") ?? .current
@@ -57,9 +67,10 @@ struct WidgetStateTests {
             let spec = spec(run.state)
             var states = WidgetStates()
             for tap in run.taps {
-                // The way a real tap travels: through the button's payload.
+                // The way a real tap travels: through the button's payload, into the file and back.
                 let payload = try #require(StateTap(scope: "mine", variables: run.state, run: tap.run).payload)
                 states.run(try #require(StateTap(payload: payload)), at: try date(tap.at), zone: zone)
+                states = try JSONDecoder().decode(WidgetStates.self, from: JSONEncoder().encode(states))
             }
             var data = DataSnapshot()
             data.states = states
@@ -74,14 +85,90 @@ struct WidgetStateTests {
         for text in try vectors().invalidCommands { #expect(StateProgram(text) == nil, "\(text)") }
     }
 
+    @Test func brokenFormulasAreRefused() throws {
+        for text in try vectors().invalidFormulas {
+            let variables = [StateVariable(key: "water"), StateVariable(key: "x", formula: text)]
+            #expect(!StateMath.problems(variables).isEmpty, "\(text)")
+            #expect(WidgetStates().metric("", variable: variables[1], scope: "a", date: .now, zone: zone, variables: variables) == nil, "\(text)")
+        }
+        // Every branch is checked for circles, also the one an `if` doesn't take.
+        let circle = [StateVariable(key: "a", formula: "if 0 b 1"), StateVariable(key: "b", formula: "add a 1")]
+        #expect(StateMath.problems(circle).map(\.index) == [0, 1])
+    }
+
+    @Test func frozenReadingsAreFound() throws {
+        let variables = [StateVariable(key: "water", min: 0, max: 20, reset: .daily, goal: 8), StateVariable(key: "page", initial: 1, min: 1, max: 3)]
+        for text in try vectors().frozen {
+            #expect((FrozenReadings.problem(in: text.text, variables: variables) != nil) == text.problem, "\(text.text)")
+            #expect(FrozenReadings.problem(in: text.text, variables: []) == nil)
+        }
+    }
+
+    @Test func theCatalogListsEveryReading() {
+        let listed = Capabilities.bindings.filter { $0.id.hasPrefix("state.<key>") }
+        #expect(Set(listed.map { String($0.id.dropFirst("state.<key>".count + ($0.id.count > "state.<key>".count ? 1 : 0))) }) == Set(StateReading.kinds.keys))
+        for binding in listed {
+            #expect(StateReading.kind(String(binding.id.dropFirst("state.<key>.".count))) == binding.bindingKind, "\(binding.id)")
+        }
+    }
+
     @Test func theValidatorPressesEveryButton() throws {
         for layout in try vectors().layouts {
-            let result = SpecValidator().validate(spec(layout.state, text: layout.text, buttons: layout.buttons))
+            var drawn = spec(layout.state, text: layout.text, buttons: layout.buttons)
+            for (index, when) in (layout.whens ?? []).enumerated() { drawn.layers[index + 1].when = when }
+            let result = SpecValidator(mode: layout.ai == true ? .ai : .standard).validate(drawn)
             var paths: [String] = []
             if case .failure(let failure) = result { paths = failure.issues.map(\.path) }
             for path in layout.problems { #expect(paths.contains(path), "\(layout.name): no problem at \(path), got \(paths)") }
             if layout.problems.isEmpty { #expect(paths.isEmpty, "\(layout.name): \(paths)") }
         }
+    }
+
+    /// Values this version can't read are set aside before the first write, once.
+    @Test func unreadableValuesAreKept() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = DataCache(location: StoreLocation(directory: directory, appGroupID: nil, source: nil))
+        let file = directory.appendingPathComponent("Data/widget-state.json")
+        let copy = directory.appendingPathComponent("Data/widget-state.unreadable.json")
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("{\"scopes\":{\"a\":{\"wat".utf8).write(to: file)
+        let tap = StateTap(scope: "a", variables: [StateVariable(key: "water")], run: "water += 1")
+        for expected in [1.0, 2.0] {
+            try cache.modify(WidgetStates.cacheName, initial: WidgetStates()) { $0.run(tap) }
+            #expect(WidgetStates.load(cache).value(of: tap.variables[0], scope: "a", on: .now, zone: zone) == expected)
+            #expect(try String(contentsOf: copy, encoding: .utf8).hasSuffix("wat"))
+        }
+    }
+
+    /// Eleven years of a habit: the oldest days leave the list, the total and the longest streak stay true.
+    @Test func oldDaysAreFoldedNotLost() throws {
+        let walk = StateVariable(key: "walk", reset: .daily, type: .flag)
+        let tap = StateTap(scope: "a", variables: [walk], run: "toggle walk")
+        var states = WidgetStates()
+        let first = StateClock.number("2015-01-01") ?? 0
+        // 400 days in a row, one missed, then every other day.
+        let days = Array(0..<400) + stride(from: 401, to: 401 + 2 * 3400, by: 2)
+        for day in days { states.run(tap, at: Date(timeIntervalSince1970: Double(first + day) * 86_400 + 36_000), zone: zone) }
+        let now = Date(timeIntervalSince1970: Double(first + (days.last ?? 0)) * 86_400 + 40_000)
+        #expect(states.scopes["a"]?["walk"]?.history?.count == WidgetStates.maxDays)
+        #expect(states.metric("total", variable: walk, scope: "a", date: now, zone: zone) == 3800)
+        #expect(states.metric("best", variable: walk, scope: "a", date: now, zone: zone) == 400)
+        #expect(states.metric("streak", variable: walk, scope: "a", date: now, zone: zone) == 1)
+    }
+
+    /// Flying west repeats a day and flying east skips one: no tap counts twice and none is lost.
+    @Test func travelKeepsEveryDay() throws {
+        let cups = StateVariable(key: "cups", min: 0, max: 20, reset: .daily, goal: 1)
+        let tap = StateTap(scope: "a", variables: [cups], run: "cups += 1")
+        let newYork = try #require(TimeZone(identifier: "America/New_York")), tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        var states = WidgetStates()
+        states.run(tap, at: try date("2026-12-30T22:30:00Z"), zone: zone)
+        #expect(states.value(of: cups, scope: "a", on: try date("2026-12-31T02:00:00Z"), zone: newYork) == 0)
+        states.run(tap, at: try date("2026-12-31T02:00:00Z"), zone: newYork)
+        #expect(states.scopes["a"]?["cups"]?.history == ["2026-12-30": 1, "2026-12-31": 1])
+        #expect(states.metric("streak", variable: cups, scope: "a", date: try date("2026-12-31T09:00:00Z"), zone: tokyo) == 2)
+        #expect(states.metric("total", variable: cups, scope: "a", date: try date("2026-12-31T09:00:00Z"), zone: tokyo) == 2)
     }
 
     @Test func eachDesignHasItsOwnValues() throws {

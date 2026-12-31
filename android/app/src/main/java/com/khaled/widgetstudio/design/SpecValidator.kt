@@ -5,6 +5,7 @@ import com.khaled.widgetstudio.spec.Bindings
 import com.khaled.widgetstudio.spec.Capabilities
 import com.khaled.widgetstudio.spec.Family
 import com.khaled.widgetstudio.spec.Frame
+import com.khaled.widgetstudio.spec.FrozenReadings
 import com.khaled.widgetstudio.spec.Layer
 import com.khaled.widgetstudio.spec.LayerContent
 import com.khaled.widgetstudio.spec.LayerEffects
@@ -12,7 +13,9 @@ import com.khaled.widgetstudio.spec.LText
 import com.khaled.widgetstudio.spec.SpecCondition
 import com.khaled.widgetstudio.spec.SpecTokens
 import com.khaled.widgetstudio.spec.StateCheck
+import com.khaled.widgetstudio.spec.StateMath
 import com.khaled.widgetstudio.spec.StateProgram
+import com.khaled.widgetstudio.spec.StateReading
 import com.khaled.widgetstudio.spec.StateVariable
 import com.khaled.widgetstudio.spec.WidgetSpec
 import java.time.ZoneId
@@ -57,7 +60,7 @@ object BindingCatalog {
         data class Stock(val key: String, val part: String) : Name()
         /** feed.<urlFieldKey>.<value|title|title2|title3> (ADR-034). */
         data class Feed(val key: String, val part: String) : Name()
-        /** state.<key> or state.<key>.progress (ADR-058). */
+        /** state.<key> or state.<key>.<reading> ([StateReading], ADR-058, ADR-059). */
         data class State(val key: String, val metric: String) : Name()
     }
 
@@ -75,7 +78,7 @@ object BindingCatalog {
                 name.drop(4).dropLast(5).takeIf(::isValidKey)?.let { Name.AppIcon(it) }
             name.startsWith("stock.") -> name.split(".").takeIf { it.size == 3 && isValidKey(it[1]) && it[2] in stockParts }?.let { Name.Stock(it[1], it[2]) }
             name.startsWith("feed.") -> name.split(".").takeIf { it.size == 3 && isValidKey(it[1]) && it[2] in feedParts }?.let { Name.Feed(it[1], it[2]) }
-            name.startsWith("state.") -> name.split(".").takeIf { (it.size == 2 || (it.size == 3 && it[2] in setOf("progress", "goal", "remaining", "streak", "day0", "day1", "day2", "day3", "day4", "day5"))) && isValidKey(it[1]) }?.let { Name.State(it[1], it.getOrNull(2).orEmpty()) }
+            name.startsWith("state.") -> name.split(".").takeIf { (it.size == 2 || (it.size == 3 && it[2].isNotEmpty() && StateReading.kind(it[2]) != null)) && isValidKey(it[1]) }?.let { Name.State(it[1], it.getOrNull(2).orEmpty()) }
             catalog.containsKey(name) -> Name.Builtin(name)
             else -> null
         }
@@ -305,9 +308,13 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
             }
             is BindingCatalog.Name.State -> {
                 val variable = spec.state.firstOrNull { it.key == name.key } ?: return fail(path, "{{$raw}} refers to a variable missing from \"state\"")
-                if ((name.metric == "streak" || name.metric.startsWith("day")) && variable.reset != "daily") fail(path, "history requires daily reset")
-                if (name.metric in setOf("progress","goal","remaining") && variable.progress(0.0) == null) fail(path, "{{$raw}} needs a \"max\" on the variable")
-                BindingCatalog.Kind.NUMBER
+                StateReading.problem(name.metric, variable)?.let { fail(path, it) }
+                when (StateReading.kind(name.metric, variable)) {
+                    StateReading.Kind.TEXT -> BindingCatalog.Kind.TEXT
+                    StateReading.Kind.DATE -> BindingCatalog.Kind.DATE
+                    StateReading.Kind.LEVELS -> BindingCatalog.Kind.LEVELS
+                    else -> BindingCatalog.Kind.NUMBER
+                }
             }
             is BindingCatalog.Name.Field -> {
                 val field = spec.field(name.key) ?: return fail(path, "{{$raw}} refers to a missing field")
@@ -481,8 +488,7 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
             is LayerContent.Text -> {
                 c.value.allValues.forEach {
                     text("$path.value", it)
-                    if (ai && spec.state.any { v -> v.goal != null } && Regex("[0-9٠-٩]+[ ]*(/|من|of)[ ]*[0-9٠-٩]+").containsMatchIn(it))
-                        fail("$path.value", "frozen count and goal, bind both to state")
+                    if (ai) FrozenReadings.problem(it, spec.state)?.let { problem -> fail("$path.value", problem) }
                 }
                 font(c.font, "$path.font")
                 number("$path.minScale", c.minScale, 0.3..1.0)
@@ -491,6 +497,7 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                     spans.forEachIndexed { index, span ->
                         val p = "$path.spans[$index]"
                         span.text.allValues.forEach { text("$p.text", it) }
+                        if (ai) FrozenReadings.problem(span.text.resolved("en"), spec.state)?.let { problem -> fail("$p.text", problem) }
                         span.font?.let { font(it, "$p.font") }
                         color("$p.color", span.color)
                         number("$p.baselineOffset", span.baselineOffset, -100.0..100.0)
@@ -529,7 +536,10 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                     if (points.size !in 3..16) fail("$path.points", "a polygon needs 3 to 16 points")
                     if (points.any { p -> p.size != 2 || p.any { it !in -0.01..1.01 } }) fail("$path.points", "each point is [x, y] with fractions of the frame, 0 to 1")
                 }
-                c.progress?.let { bindingOrLiteral("$path.progress", it, number1, fraction) }
+                c.progress?.let {
+                    if (ai && FrozenReadings.isFixedLevel(it, spec.state)) fail("$path.progress", FrozenReadings.LEVEL_MESSAGE)
+                    bindingOrLiteral("$path.progress", it, number1, fraction)
+                }
                 c.stroke?.let { s ->
                     color("$path.stroke.color", s.color)
                     number("$path.stroke.width", s.width, 0.0..40.0)
@@ -569,8 +579,7 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                 c.labels?.allValues?.forEach { text("$path.labels", it, kinds = setOf(BindingCatalog.Kind.TEXT)) }
             }
             is LayerContent.Ring -> {
-                if (ai && spec.state.any { it.goal != null } && c.progress.toDoubleOrNull() != null)
-                    fail("$path.progress", "frozen progress, bind the tracker to state.<key>.progress")
+                if (ai && FrozenReadings.isFixedLevel(c.progress, spec.state)) fail("$path.progress", FrozenReadings.LEVEL_MESSAGE)
                 bindingOrLiteral("$path.progress", c.progress, number1, fraction)
                 color("$path.color", c.color); color("$path.trackColor", c.trackColor)
                 number("$path.lineWidth", c.lineWidth, 0.5..60.0)
@@ -617,8 +626,7 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                 }
             }
             is LayerContent.ProgressBar -> {
-                if (ai && spec.state.any { it.goal != null } && c.progress.toDoubleOrNull() != null)
-                    fail("$path.progress", "frozen progress, bind the tracker to state.<key>.progress")
+                if (ai && FrozenReadings.isFixedLevel(c.progress, spec.state)) fail("$path.progress", FrozenReadings.LEVEL_MESSAGE)
                 bindingOrLiteral("$path.progress", c.progress, number1, fraction)
                 color("$path.color", c.color); color("$path.trackColor", c.trackColor)
                 c.segments?.let { count("$path.segments", it, 1..60) }
@@ -649,36 +657,52 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
         }
     }
 
-    /** ADR-058: the widget's variables, and buttons that can never do anything. */
+    /** ADR-058, ADR-059: the widget's variables, their formulas, and buttons that can never do anything. */
     private fun checkState() {
         if (spec.state.size > StateCheck.MAX_VARIABLES) fail("state", "at most ${StateCheck.MAX_VARIABLES} variables")
         val keys = mutableSetOf<String>()
-        val range = -StateProgram.LIMIT..StateProgram.LIMIT
         spec.state.forEachIndexed { index, variable ->
             val path = "state[$index]"
-            if (!StateProgram.isKey(variable.key)) fail("$path.key", "letters, digits and underscores, starting with a letter")
+            if (!StateProgram.isKey(variable.key) || variable.key == "now") fail("$path.key", "letters, digits and underscores, starting with a letter")
             if (!keys.add(variable.key)) fail("$path.key", "duplicate key \"${variable.key}\"")
-            variable.goal?.let {
-                if (!it.isFinite() || it <= maxOf(0.0, variable.min ?: 0.0) || it > (variable.max ?: StateProgram.LIMIT))
-                    fail("$path.goal", "goal must be positive, above min and within max")
-            }
-            number("$path.initial", variable.initial, range)
-            number("$path.min", variable.min, range)
-            number("$path.max", variable.max, range)
-            if (variable.min != null && variable.max != null && variable.min >= variable.max) fail("$path.max", "must be above min")
-            if (variable.clamped(variable.initial) != variable.initial) fail("$path.initial", "must be between min and max")
-            if (variable.reset !in StateVariable.resets) fail("$path.reset", "unknown value")
+            checkLimits(variable, path)
+            checkKind(variable, path)
         }
-        if (com.khaled.widgetstudio.spec.StateMath.resolve(spec.state, spec.state.associate { it.key to it.initial }) == null)
-            fail("state.formula", "invalid operation, missing operand, cycle or out-of-range result")
-        for (index in StateCheck.deadButtons(spec)) fail("layers[$index].arg", "a tap changes nothing this layout shows; show the variable with {{state.<key>}} or change the command")
+        for ((index, message) in StateMath.problems(spec.state)) fail("state[$index].formula", message)
+        for ((index, message) in StateCheck.deadButtons(spec)) fail("layers[$index].arg", message)
+        if (ai) for ((index, message) in FrozenReadings.layers(spec)) fail("layers[$index]", message)
+    }
+
+    private fun checkLimits(variable: StateVariable, path: String) {
+        val range = -StateProgram.LIMIT..StateProgram.LIMIT
+        variable.goal?.let {
+            if (!it.isFinite() || it <= maxOf(0.0, variable.min ?: 0.0) || it > (variable.max ?: StateProgram.LIMIT))
+                fail("$path.goal", "goal must be positive, above min and within max")
+        }
+        number("$path.initial", variable.initial, range)
+        number("$path.min", variable.min, range)
+        number("$path.max", variable.max, range)
+        if (variable.min != null && variable.max != null && variable.min >= variable.max) fail("$path.max", "must be above min")
+        if (variable.formula == null && variable.clamped(variable.initial) != variable.initial) fail("$path.initial", "must be between min and max")
+        if (variable.reset == "custom" && (variable.every ?: 0) !in 1..366) fail("$path.every", "a custom reset needs \"every\": 1 to 366 days")
+    }
+
+    private fun checkKind(variable: StateVariable, path: String) {
+        if (variable.kind == "choice") {
+            count("$path.options", variable.options?.size ?: 0, 2..12)
+            variable.options?.flatMap { it.allValues }?.forEach { if (it.isBlank() || it.length > 60 || "{{" in it) fail("$path.options", "each option is a short plain name") }
+        } else if (variable.options != null) {
+            fail("$path.options", "only a \"choice\" has options")
+        }
+        if (variable.formula != null && variable.kind != "number") fail("$path.type", "a calculated value is a number")
+        if (variable.kind == "date" && (variable.goal != null || variable.reset != "never")) fail("$path.type", "a date has no goal and never resets")
     }
 
     private fun checkStateRun(arg: String, path: String) {
-        val program = StateProgram.parse(arg)
-            ?: return fail(path, "use commands like \"water += 1\", \"water = 0\" or \"done = !done\", joined by ; (at most ${StateProgram.MAX_COMMANDS})")
-        if (spec.state.any { it.formula != null && it.key in program.targets }) fail(path, "calculated variables are read-only")
-        for (key in (program.keys - spec.state.map { it.key }.toSet()).sorted()) fail(path, "variable \"$key\" is missing from \"state\"")
+        val program = StateProgram.parse(arg) ?: return fail(
+            path, "use commands like \"water += 1\", \"water = 0\", \"done = !done\", \"start timer\", \"reset water\" or \"undo\", joined by ; (at most ${StateProgram.MAX_COMMANDS})",
+        )
+        for (problem in program.problems(spec.state)) fail(path, problem)
     }
 
     private fun checkStack(stack: LayerContent.Stack, path: String, depth: Int) {

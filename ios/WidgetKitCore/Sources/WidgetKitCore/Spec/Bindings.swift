@@ -42,9 +42,8 @@ public enum Bindings {
         case stock(String, String)
         /// `feed.<urlFieldKey>.<part>`: a value or title read from a URL the user gives (ADR-034).
         case feed(String, String)
-        /// `state.<key>` or `state.<key>.progress`: a variable of the widget itself (ADR-058).
+        /// `state.<key>` or `state.<key>.<reading>` (`StateReading`): a variable of the widget itself (ADR-058, ADR-059).
         case state(String, metric: String)
-        static let metrics = ["progress", "goal", "remaining", "streak", "day0", "day1", "day2", "day3", "day4", "day5"]
 
         public static let stockParts = ["price", "change", "changePct", "series"]
         public static let feedParts = ["value", "title", "title2", "title3"]
@@ -74,7 +73,7 @@ public enum Bindings {
                       Bindings.isValidKey(parts[1]), Name.feedParts.contains(parts[2]) {
                 self = .feed(parts[1], parts[2])
             } else if name.hasPrefix("state."), case let parts = name.split(separator: ".", omittingEmptySubsequences: false).map(String.init),
-                      parts.count == 2 || (parts.count == 3 && Self.metrics.contains(parts[2])), Bindings.isValidKey(parts[1]) {
+                      parts.count == 2 || (parts.count == 3 && !parts[2].isEmpty && StateReading.kind(parts[2]) != nil), Bindings.isValidKey(parts[1]) {
                 self = .state(parts[1], metric: parts.count == 3 ? parts[2] : "")
             } else if Bindings.catalog[name] != nil {
                 self = .builtin(name)
@@ -93,12 +92,13 @@ public enum Bindings {
             }
         }
 
-        /// Field bindings take their kind from the field type; see `SpecValidator`.
+        /// Field and state bindings take their kind from the field or variable; see `SpecValidator`.
         public var builtinKind: Kind? {
             switch self {
             case .builtin(let name): Bindings.catalog[name]?.0
             case .timezoneTime: .text
-            case .daysUntil, .state: .number
+            case .daysUntil: .number
+            case .state(_, let reading): StateReading.kind(reading)
             case .appIcon: .image
             case .stock(_, let part): part == "series" ? Kind.levels : Kind.number
             case .feed: .text

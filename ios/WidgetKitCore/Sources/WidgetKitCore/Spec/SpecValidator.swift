@@ -394,11 +394,8 @@ private struct Check {
             fail(path, "{{\(raw)}} refers to a variable missing from \"state\"")
             return nil
         }
-        if metric == "streak" || metric.hasPrefix("day"), variable.reset != .daily {
-            fail(path, "history requires daily reset")
-        }
-        if ["goal", "remaining", "progress"].contains(metric), variable.progress(0) == nil { fail(path, "{{\(raw)}} needs a \"max\" on the variable") }
-        return .number
+        if let problem = StateReading.problem(metric, of: variable) { fail(path, problem) }
+        return StateReading.kind(metric, of: variable) ?? .number
     }
 
     static func kind(of field: FieldSpec) -> Bindings.Kind {
@@ -648,8 +645,8 @@ private struct Check {
             color("\(path).highlightColor", bars.highlightColor)
             for labels in bars.labels?.allValues ?? [] { text(path: "\(path).labels", labels, expecting: [.text]) }
         case .ring(let ring):
-            if mode == .ai, (spec.state ?? []).contains(where: { $0.goal != nil }), Double(ring.progress) != nil {
-                fail("\(path).progress", "frozen progress, bind the tracker to state.<key>.progress")
+            if mode == .ai, FrozenReadings.isFixedLevel(ring.progress, variables: spec.state ?? []) {
+                fail("\(path).progress", FrozenReadings.levelMessage)
             }
             bindingOrLiteral(path: "\(path).progress", ring.progress, kinds: [.number]) { value in
                 Double(value).map { (0...1).contains($0) } ?? false
@@ -697,8 +694,8 @@ private struct Check {
                 if let done = item.done { condition(path: "\(itemPath).done", done) }
             }
         case .progressBar(let bar):
-            if mode == .ai, (spec.state ?? []).contains(where: { $0.goal != nil }), Double(bar.progress) != nil {
-                fail("\(path).progress", "frozen progress, bind the tracker to state.<key>.progress")
+            if mode == .ai, FrozenReadings.isFixedLevel(bar.progress, variables: spec.state ?? []) {
+                fail("\(path).progress", FrozenReadings.levelMessage)
             }
             bindingOrLiteral(path: "\(path).progress", bar.progress, kinds: [.number]) { value in
                 Double(value).map { (0...1).contains($0) } ?? false
@@ -729,10 +726,7 @@ private struct Check {
 
     mutating func checkText(_ text: TextLayer, path: String) {
         for value in text.value.allValues {
-            if mode == .ai, (spec.state ?? []).contains(where: { $0.goal != nil }),
-               value.range(of: #"[0-9٠-٩]+[ ]*(/|من|of)[ ]*[0-9٠-٩]+"#, options: .regularExpression) != nil {
-                fail("\(path).value", "frozen count and goal, bind both to state")
-            }
+            if mode == .ai, let problem = FrozenReadings.problem(in: value, variables: spec.state ?? []) { fail("\(path).value", problem) }
             self.text(path: "\(path).value", value)
         }
         number("\(path).minScale", text.minScale, in: 0.3...1)
@@ -741,6 +735,9 @@ private struct Check {
             for (index, span) in spans.enumerated() {
                 let spanPath = "\(path).spans[\(index)]"
                 for value in span.text.allValues { self.text(path: "\(spanPath).text", value) }
+                if mode == .ai, let problem = FrozenReadings.problem(in: span.text.resolved(language: "en"), variables: spec.state ?? []) {
+                    fail("\(spanPath).text", problem)
+                }
                 if let font = span.font { self.font(font, path: "\(spanPath).font") }
                 color("\(spanPath).color", span.color)
                 number("\(spanPath).baselineOffset", span.baselineOffset, in: -100...100)
@@ -806,42 +803,60 @@ private struct Check {
         }
     }
 
-    /// ADR-058: the widget's variables, and buttons that can never do anything.
+    /// ADR-058, ADR-059: the widget's variables, their formulas, and buttons that can never do anything.
     mutating func checkState() {
         let variables = spec.state ?? []
         if variables.count > StateCheck.maxVariables { fail("state", "at most \(StateCheck.maxVariables) variables") }
         var keys = Set<String>()
-        let range = -StateProgram.limit...StateProgram.limit
         for (index, variable) in variables.enumerated() {
             let path = "state[\(index)]"
-            if !Bindings.isValidKey(variable.key) { fail("\(path).key", "letters, digits and underscores, starting with a letter") }
+            if !Bindings.isValidKey(variable.key) || variable.key == "now" { fail("\(path).key", "letters, digits and underscores, starting with a letter") }
             if !keys.insert(variable.key).inserted { fail("\(path).key", "duplicate key \"\(variable.key)\"") }
-            if let goal = variable.goal, !goal.isFinite || goal <= max(0, variable.min ?? 0) || goal > (variable.max ?? StateProgram.limit) {
-                fail("\(path).goal", "goal must be positive, above min and within max")
-            }
-            number("\(path).initial", variable.initial, in: range)
-            number("\(path).min", variable.min, in: range)
-            number("\(path).max", variable.max, in: range)
-            if let low = variable.min, let high = variable.max, low >= high { fail("\(path).max", "must be above min") }
-            if variable.clamped(variable.initial) != variable.initial { fail("\(path).initial", "must be between min and max") }
+            checkLimits(variable, path)
+            checkKind(variable, path)
         }
-        let initial = Dictionary(variables.map { ($0.key, $0.initial) }, uniquingKeysWith: { first, _ in first })
-        if StateMath.resolve(variables, initial) == nil {
-            fail("state.formula", "invalid operation, missing operand, cycle or out-of-range result")
-        }
+        for problem in StateMath.problems(variables) { fail("state[\(problem.index)].formula", problem.message) }
         for dead in StateCheck.deadButtons(in: spec) { fail("layers[\(dead.index)].arg", dead.message) }
+        if mode == .ai {
+            for frozen in FrozenReadings.layers(in: spec) { fail("layers[\(frozen.index)]", frozen.message) }
+        }
+    }
+
+    private mutating func checkLimits(_ variable: StateVariable, _ path: String) {
+        let range = -StateProgram.limit...StateProgram.limit
+        if let goal = variable.goal, !goal.isFinite || goal <= max(0, variable.min ?? 0) || goal > (variable.max ?? StateProgram.limit) {
+            fail("\(path).goal", "goal must be positive, above min and within max")
+        }
+        number("\(path).initial", variable.initial, in: range)
+        number("\(path).min", variable.min, in: range)
+        number("\(path).max", variable.max, in: range)
+        if let low = variable.min, let high = variable.max, low >= high { fail("\(path).max", "must be above min") }
+        if variable.formula == nil, variable.clamped(variable.initial) != variable.initial { fail("\(path).initial", "must be between min and max") }
+        if variable.reset == .custom, !(1...366).contains(variable.every ?? 0) { fail("\(path).every", "a custom reset needs \"every\": 1 to 366 days") }
+    }
+
+    private mutating func checkKind(_ variable: StateVariable, _ path: String) {
+        if variable.kind == .choice {
+            count("\(path).options", variable.options?.count ?? 0, in: 2...12)
+            for option in variable.options ?? [] {
+                for name in option.allValues where name.trimmingCharacters(in: .whitespaces).isEmpty || name.count > 60 || name.contains("{{") {
+                    fail("\(path).options", "each option is a short plain name")
+                }
+            }
+        } else if variable.options != nil {
+            fail("\(path).options", "only a \"choice\" has options")
+        }
+        if variable.formula != nil, variable.kind != .number { fail("\(path).type", "a calculated value is a number") }
+        if variable.kind == .date, variable.goal != nil || variable.reset != .never { fail("\(path).type", "a date has no goal and never resets") }
     }
 
     mutating func checkStateRun(_ arg: String, path: String) {
         guard let program = StateProgram(arg) else {
-            fail(path, "use commands like \"water += 1\", \"water = 0\" or \"done = !done\", joined by ; (at most \(StateProgram.maxCommands))")
+            fail(path, "use commands like \"water += 1\", \"water = 0\", \"done = !done\", \"start timer\", \"reset water\" or \"undo\", "
+                + "joined by ; (at most \(StateProgram.maxCommands))")
             return
         }
-        let known = Set((spec.state ?? []).map(\.key))
-        for variable in spec.state ?? [] where variable.formula != nil && program.targets.contains(variable.key) {
-            fail(path, "calculated variables are read-only")
-        }
-        for key in program.keys.subtracting(known).sorted() { fail(path, "variable \"\(key)\" is missing from \"state\"") }
+        for problem in program.problems(spec.state ?? []) { fail(path, problem) }
     }
 
     /// ADR-029: the new shape kinds' own properties.
@@ -857,6 +872,7 @@ private struct Check {
             }
         }
         if let progress = shape.progress {
+            if mode == .ai, FrozenReadings.isFixedLevel(progress, variables: spec.state ?? []) { fail("\(path).progress", FrozenReadings.levelMessage) }
             bindingOrLiteral(path: "\(path).progress", progress, kinds: [.number]) { Double($0).map { (0...1).contains($0) } ?? false }
         }
     }

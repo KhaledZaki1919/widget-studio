@@ -234,6 +234,14 @@ public struct RenderContext {
         self.userImage = userImage
     }
 
+    /// The same context with a trial's values instead of the saved ones (the editor's "Try it").
+    public func trying(_ states: WidgetStates, scope: String) -> RenderContext {
+        var context = self
+        context.data.states = states
+        context.stateScope = scope
+        return context
+    }
+
     /// The same context with the album art of what is playing.
     public func with(artwork: CGImage?) -> RenderContext {
         var context = self

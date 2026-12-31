@@ -40,11 +40,22 @@ public struct DataCache: Sendable {
     @discardableResult
     public func modify<T: Codable>(_ name: String, initial: T, change: (inout T) -> Void) throws -> T {
         try transaction {
-            var state = read(T.self, name) ?? initial
+            let saved = read(T.self, name)
+            if saved == nil { keepUnreadable(name) }
+            var state = saved ?? initial
             change(&state)
             try write(state, name)
             return state
         }
+    }
+
+    /// A file this version can't read (cut short, or written by a newer app) is set aside before the first write,
+    /// never overwritten: `<name>.unreadable.json`. The oldest copy stays.
+    private func keepUnreadable(_ name: String) {
+        guard FileManager.default.fileExists(atPath: url(name).path) else { return }
+        let copy = url(name + ".unreadable")
+        guard !FileManager.default.fileExists(atPath: copy.path) else { return }
+        try? FileManager.default.copyItem(at: url(name), to: copy)
     }
 
     public func publish<T: Codable>(_ candidate: T, _ name: String, by timestamp: KeyPath<T, Date>) -> T {

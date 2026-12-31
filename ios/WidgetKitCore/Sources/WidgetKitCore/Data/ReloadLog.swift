@@ -65,6 +65,7 @@ public enum TimelineBoundaries {
         if let midnight = calendar.nextDate(after: now, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime) {
             dates.append(midnight)
         }
+        dates += stateDates(for: spec, data: data, now: now, calendar: calendar)
         if groups.contains(.prayer), let times = data.prayer?.times.values { dates += times }
         if groups.contains(.calendar) {
             for (key, value) in data.live where key.hasPrefix("calendar.") && (key.hasSuffix(".time") || key.hasSuffix(".end")) {
@@ -73,5 +74,21 @@ public enum TimelineBoundaries {
         }
         if groups.contains(.app), let end = data.timer?.end { dates.append(end) }
         return Array(Set(dates.filter { $0 > now && $0 < end })).sorted()
+    }
+
+    /// ADR-059: a widget's own timer redraws its ring on the way and at its end (its digits run on their own).
+    /// The day's own values start again with the midnight entry above.
+    static func stateDates(for spec: WidgetSpec, data: DataSnapshot, now: Date, calendar: Calendar) -> [Date] {
+        let variables = spec.state ?? []
+        guard variables.contains(where: { $0.kind == .timer }) else { return [] }
+        return variables.filter { $0.kind == .timer }.flatMap { variable -> [Date] in
+            let scopes = data.states.scopes.filter { $0.value[variable.key]?.since != nil }.keys
+            return scopes.flatMap { scope -> [Date] in
+                guard let goal = variable.goal, case .date(let end)? = data.states.reading("clock", of: variable, scope: scope, date: now,
+                                                                                         zone: calendar.timeZone, variables: variables) else { return [] }
+                let step = max(goal / 20, 60)
+                return stride(from: end.timeIntervalSince(now), to: 0, by: -step).map { now.addingTimeInterval($0) }
+            }
+        }
     }
 }

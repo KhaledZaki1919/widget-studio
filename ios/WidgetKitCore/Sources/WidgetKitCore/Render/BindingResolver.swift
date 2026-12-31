@@ -133,10 +133,19 @@ public struct BindingResolver {
             guard let url = fieldValue(key)?.trimmingCharacters(in: .whitespaces), !url.isEmpty else { return sample }
             return context.data.live["feed.\(url).\(part)"] ?? sample
         case .state(let key, let metric):
-            guard let variable = (spec.state ?? []).first(where: { $0.key == key }),
-                  let value = context.data.states.metric(metric, variable: variable, scope: stateScope,
-                                                         date: context.date, zone: context.timeZone, variables: spec.state ?? []) else { return nil }
-            return .number(value, display: metric == "progress" ? String(Int((value * 100).rounded())) : Self.stateText(value))
+            guard let variable = (spec.state ?? []).first(where: { $0.key == key }) else { return nil }
+            return context.data.states.reading(metric, of: variable, scope: stateScope, date: context.date, zone: context.timeZone,
+                                               variables: spec.state ?? []).map(value(of:))
+        }
+    }
+
+    private func value(of reading: StateReading.Value) -> Value {
+        switch reading {
+        case .number(let value): .number(value, display: Self.stateText(value))
+        case .share(let value): .number(value, display: String(Int((value * 100).rounded())))
+        case .text(let text): .text(text.resolved(language: context.language))
+        case .date(let date): .date(date)
+        case .levels(let levels): .levels(levels)
         }
     }
 

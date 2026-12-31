@@ -195,8 +195,15 @@ class LiveRepository(private val context: Context) {
         get() = WidgetStates.parse(prefs.getString("widget-state", null))
         set(value) = prefs.edit().putString("widget-state", value.toJson()).apply()
 
-    /** One tap; taps from two widgets never lose each other's change. */
-    fun runState(tap: StateTap) = synchronized(stateLock) { states = states.run(tap) }
+    /**
+     * One tap; taps from two widgets never lose each other's change. Values this version can't read are set aside
+     * before the first write (`widget-state-unreadable`), never overwritten.
+     */
+    fun runState(tap: StateTap) = synchronized(stateLock) {
+        val saved = prefs.getString("widget-state", null)
+        if (WidgetStates.parseOrNull(saved) == null && !prefs.contains("widget-state-unreadable")) prefs.edit().putString("widget-state-unreadable", saved).apply()
+        states = states.run(tap)
+    }
 
     private var weatherJson: String?
         get() = prefs.getString("weather", null)
