@@ -160,6 +160,22 @@ struct WidgetScenarioTests {
         }
     }
 
+    /// Slips a real model made (ADR-065): each has one meaning, so the reply isn't sent back for it.
+    @Test func slipsInStacksArePutRight() throws {
+        let file = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: Self.folder.appendingPathComponent("stack-repair.json")))
+        guard case .array(let cases)? = file["layers"], case .array(let formulas)? = file["formulas"] else { throw AIValidationError("no cases") }
+        #expect(cases.count >= 11 && formulas.count >= 4)
+        for item in cases {
+            let layers = try #require(item["layers"]), becomes = try #require(item["becomes"])
+            #expect(AIStackRepair.layers(layers) == becomes, "\(item["name"]?.stringValue ?? "")")
+            #expect(AIStackRepair.layers(becomes) == becomes, "\(item["name"]?.stringValue ?? "") again")
+        }
+        for pair in formulas {
+            guard case .array(let texts) = pair, texts.count == 2, let written = texts[0].stringValue else { continue }
+            #expect(AIStackRepair.variables([["key": "a", "formula": .string(written)]]) == [["key": "a", "formula": texts[1]]])
+        }
+    }
+
     /// Two habits with one name stay two habits, whatever they are called and wherever they stand (H03).
     @Test func renamingAndReorderingKeepEachHabitsDays() throws {
         let widget = try Self.design("daily-habits")

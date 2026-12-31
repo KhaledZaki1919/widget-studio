@@ -389,7 +389,7 @@ extension MyWidgetsView {
             }
             if design.spec.state?.isEmpty == false {
                 Button { duplicate(design, linked: true) } label: {
-                    Label(language.hasPrefix("ar") ? "نسخة مرتبطة بنفس السجل" : "Duplicate with shared history", systemImage: "link")
+                    Label("mywidgets.duplicateLinked", systemImage: "link")
                 }
             }
             if design.spec.family.isLockScreen {

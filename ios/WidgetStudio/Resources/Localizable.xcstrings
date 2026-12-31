@@ -7923,6 +7923,23 @@
         }
       }
     },
+    "mywidgets.duplicateLinked": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخة مرتبطة بنفس السجل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate with shared history"
+          }
+        }
+      }
+    },
     "mywidgets.edit": {
       "extractionState": "manual",
       "localizations": {

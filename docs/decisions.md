@@ -1055,3 +1055,11 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - A design with variables of its own never shows a whole-widget `DataGap`: the missing part shows "--" and the rest works. Designs without variables keep the message.
 - **Android:** weather is only asked for while location is allowed; the last place stays on the phone for prayer times and is never sent. Weather older than six hours isn't shown as now (as on iPhone). Without the health permission the stored health copy is deleted.
 - Everything comes back by itself with the network or the permission.
+
+## ADR-065: What a real model gets wrong in a tracker (2026-12-31)
+**Context:** the first live run of the tracker eval (`gemini-3.5-flash-lite`, free tier, `docs/ai-eval/results/trackers-2026-12-31.md`) changed a saved widget correctly and failed both "four habits" requests after four replies each: a height written as text, and the history dots placed inside the row's stack, which only top-level layers were allowed to be. The model gave the same answer again after each note.
+**Decision:**
+- A `dotGrid` may be a child of a stack, like a ring, on both platforms. A row of dots belongs in its row.
+- `AIStackRepair` (Swift and Kotlin, `stack-repair.json`) puts right what has one meaning: numbers written as text, "auto" and "fill" sizes, a missing size along the stack, and `state.` or braces around a name in a formula or a command. Anything else still goes back to the model.
+- The prompt shows one whole habit row to copy instead of describing it; `PromptContractTests` imports that row and presses it.
+- "wrong type" now says what is needed.

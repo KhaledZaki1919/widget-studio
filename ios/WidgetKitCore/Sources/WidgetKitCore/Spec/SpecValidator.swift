@@ -148,8 +148,17 @@ public struct SpecValidator: Sendable {
         case .keyNotFound(let key, let context):
             let parent = path(context.codingPath)
             return SpecIssue(parent, "missing \"\(key.stringValue)\"")
-        case .typeMismatch(_, let context), .valueNotFound(_, let context):
-            return SpecIssue(path(context.codingPath), "wrong type")
+        case .typeMismatch(let type, let context), .valueNotFound(let type, let context):
+            // What it must be instead: a reply that only hears "wrong type" gets the same one again (eval 2026-12-31).
+            let needed: String? = switch "\(type)" {
+            case "Double", "Int", "NSNumber": "a number"
+            case "String": "a text"
+            case "Bool": "true or false"
+            case let name where name.hasPrefix("Array"): "a list [ ]"
+            case let name where name.hasPrefix("Dictionary"): "an object { }"
+            default: nil
+            }
+            return SpecIssue(path(context.codingPath), "wrong type" + (needed.map { ", must be \($0)" } ?? ""))
         case .dataCorrupted(let context):
             let detail = context.debugDescription
             if context.codingPath.isEmpty { return SpecIssue("", "not valid JSON") }
@@ -264,7 +273,7 @@ private struct Check {
                 break
             case .spacer:
                 if stack.axis == .grid { fail(childPath, "grids can't hold spacers") }
-            case .shape, .ring, .progressBar, .analogClock:
+            case .shape, .ring, .progressBar, .analogClock, .dotGrid:
                 // These fill what they're given, so they need a size along the stack's axis.
                 if stack.axis == .horizontal ? size.w <= 0 : size.h <= 0 {
                     fail(childPath, stack.axis == .horizontal ? "needs a width inside a horizontal stack" : "needs a height inside this stack")

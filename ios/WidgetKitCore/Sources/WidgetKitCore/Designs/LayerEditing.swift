@@ -72,7 +72,7 @@ public enum LayerEditing {
     /// Types a stack can lay out (`SpecValidator.checkStack`).
     public static func canStack(_ layer: Layer) -> Bool {
         switch layer.content {
-        case .text, .icon, .stack, .shape, .ring, .progressBar, .analogClock: true
+        case .text, .icon, .stack, .shape, .ring, .progressBar, .analogClock, .dotGrid: true
         default: false
         }
     }

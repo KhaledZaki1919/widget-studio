@@ -38,7 +38,7 @@ App Store Connect has one entry per data type. Coarse Location and Other Diagnos
 - **Health & Fitness** (steps, sleep, heart rate, activity): read on the device through HealthKit, shown in widgets, never transmitted.
 - **Precise Location**: never sent (only the rounded value above). Prayer times and the Qibla are calculated on the device.
 - **Contact info, purchases, browsing history, search history, financial info, sensitive info, contacts, messages, audio**: none. There is no account and no analytics SDK of ours. The Firebase installation id is only used to deliver settings.
-- **User Content → Other**: the optional extra instructions typed for Create from image go to the same AI provider as the photo; they are short design wishes, covered by the same disclosure if Apple asks (declare "Other User Content", same answers as Photos, if the reviewer requests it).
+- **User Content → Other**: the optional extra instructions typed for Create from image, a widget described in words, and for a change by words the design's texts and layout (never counts, days, links or the photo, ADR-061) go to the same AI provider as the photo; they are short design wishes, covered by the same disclosure if Apple asks (declare "Other User Content", same answers as Photos, if the reviewer requests it).
 
 ## Tracking
 

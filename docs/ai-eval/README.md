@@ -29,3 +29,7 @@ Before/after for a set of widgets: pass a .zip as base64 in `set_zip` (never com
 ## The four rules (ADR-028)
 
 Every interactive case is also scored on live, interactive, alive and correct by `DesignRules`: the share of checked elements that pass. The summary shows them per model, `wiring.json` holds `metrics`, and `wiring-best.json` keeps the best run: `WiringGateTests` and its Kotlin twin replay `recorded/` on every push and fail if any of the four drops. `draw-i-year`, `draw-i-tasks`, `draw-i-mood` and `draw-i-sky` test prompt v6: a year's share is never the battery, a to-do list is `tasks.*`, a face beside a battery is the mood set, a big weather drawing is the weather set.
+
+## Trackers (ADR-059, ADR-065)
+
+`cases` = `trackers` (or one name: `tracker-image-ar`, `tracker-words-ar`, `tracker-words-en`, `tracker-edit-ar`) with one free model: a tracker from an image, from Arabic and English words, and a saved one changed by words. Every result is pressed button by button (`TrackerPress`): each tap must show, daily values must start again the next day, and past days must be there when the words ask for them. Any problem fails the run. All replies are in the log and the artifact. Results are in `results/trackers-*.md`.

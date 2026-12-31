@@ -24,6 +24,13 @@ public struct QuickActionStatus: Sendable, Equatable {
     public var symbol: String
     /// Done, or running.
     public var isOn: Bool
+
+    public init(title: String, value: String, symbol: String, isOn: Bool) {
+        self.title = title
+        self.value = value
+        self.symbol = symbol
+        self.isOn = isOn
+    }
 }
 
 public enum QuickActions {

@@ -739,7 +739,7 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                 is LayerContent.Spacer -> if (stack.axis == "grid") fail(p, "grids can't hold spacers") else if (stack.axis == "radial") fail(p, "a radial stack can't hold spacers")
                 is LayerContent.Shape -> if (stack.axis != "radial" && (if (stack.axis == "horizontal") size.w <= 0 else size.h <= 0))
                     fail(p, if (stack.axis == "horizontal") "needs a width inside a horizontal stack" else "needs a height inside this stack")
-                is LayerContent.Ring, is LayerContent.ProgressBar, is LayerContent.AnalogClock ->
+                is LayerContent.Ring, is LayerContent.ProgressBar, is LayerContent.AnalogClock, is LayerContent.DotGrid ->
                     if (if (stack.axis == "horizontal") size.w <= 0 else size.h <= 0) fail(p, if (stack.axis == "horizontal") "needs a width inside a horizontal stack" else "needs a height inside this stack")
                 else -> fail("$p.type", "\"${com.khaled.widgetstudio.spec.SpecWriter.typeName(child.content)}\" can't go in a stack; give it its own frame")
             }

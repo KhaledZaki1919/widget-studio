@@ -48,6 +48,24 @@ struct PromptContractTests {
         for symbol in ["checkmark.circle.fill", "circle", "flame.fill"] { #expect(code.contains(symbol) && Icons.isAllowed(symbol)) }
     }
 
+    /// The row the prompt says to copy goes through the importer as it is, needs no repair and works.
+    @Test func theHabitRowWorks() throws {
+        let start = try #require(section.range(of: "```json\n")), end = try #require(section.range(of: "\n```", range: start.upperBound..<section.endIndex))
+        let row = String(section[start.upperBound..<end.lowerBound])
+        let reply = """
+            {"specVersion": 2, "inventory": [], "wiring": [], "name": {"en": "Walk", "ar": "المشي"}, "family": "large", "theme": "dark",
+             "card": {"shape": "roundedRect", "cornerRadius": 28}, "palette": {"bg": "#10231A", "fg": "#F1F6FB", "accent": "#7DDC9A"},
+             "background": {"type": "solid", "color": "@bg"}, "state": [{"key": "walk", "type": "flag", "reset": "daily"}],
+             "fields": [{"key": "walkName", "type": "text", "label": {"en": "Name", "ar": "الاسم"}, "default": {"en": "Walking", "ar": "المشي"}}],
+             "layers": \(row)}
+            """
+        let widget = try ExternalAI.importWidget(reply)
+        #expect(widget.layout == .clean && widget.autoWired.isEmpty)
+        #expect(TrackerPress.pressed(widget.spec, language: "ar", taps: 1, history: true).problems.isEmpty)
+        let layers = try JSONDecoder().decode(JSONValue.self, from: Data(row.utf8))
+        #expect(AIStackRepair.layers(layers) == layers)
+    }
+
     /// Both tasks without an image exist, and the external instructions ask what to remember.
     @Test func theOtherTasksAreThere() {
         #expect(WidgetPrompt.describe.contains("there is no image") && WidgetPrompt.edit.contains("<current_spec>"))

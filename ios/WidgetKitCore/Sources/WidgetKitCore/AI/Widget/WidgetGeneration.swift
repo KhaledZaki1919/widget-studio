@@ -471,8 +471,9 @@ public enum AIWidgetParser {
             throw AIValidationError("Unsupported specVersion. Use version 1 or 2.")
         }
         if let layers = object["layers"] {
-            object["layers"] = try AIFrameRepair.normalize(layers)
+            object["layers"] = AIStackRepair.layers(try AIFrameRepair.normalize(layers))
         }
+        object["state"] = object["state"].map(AIStackRepair.variables)
         AIFrameRepair.background(&object)
         // The frames belong to the size the reply names: a different requested size never renames it (ADR-047).
         // An unknown name stays as it is, so the checks report it.

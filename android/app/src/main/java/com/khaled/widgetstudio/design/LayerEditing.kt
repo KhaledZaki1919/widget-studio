@@ -62,7 +62,7 @@ object LayerEditing {
 
     fun canStack(layer: Layer) = when (layer.content) {
         is LayerContent.Text, is LayerContent.Icon, is LayerContent.Stack, is LayerContent.Shape, is LayerContent.Ring,
-        is LayerContent.ProgressBar, is LayerContent.AnalogClock -> true
+        is LayerContent.ProgressBar, is LayerContent.AnalogClock, is LayerContent.DotGrid -> true
         else -> false
     }
 

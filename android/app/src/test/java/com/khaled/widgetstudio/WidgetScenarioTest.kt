@@ -3,6 +3,7 @@ package com.khaled.widgetstudio
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
+import com.khaled.widgetstudio.ai.AIStackRepair
 import com.khaled.widgetstudio.ai.ExternalAI
 import com.khaled.widgetstudio.ai.GeneratedWidget
 import com.khaled.widgetstudio.design.SpecValidator
@@ -186,6 +187,21 @@ class WidgetScenarioTest {
                 else -> assertEquals(name, muted, widget.colors["muted"])
             }
         }
+    }
+
+    /** Slips a real model made (ADR-065): each has one meaning, so the reply isn't sent back for it. */
+    @Test
+    fun slipsInStacksArePutRight() {
+        val file = Json.parseToJsonElement(File(folder, "stack-repair.json").readText()).jsonObject
+        val cases = file.getValue("layers").jsonArray.map { it.jsonObject }
+        assertTrue(cases.size >= 11)
+        for (item in cases) {
+            val name = item.getValue("name").jsonPrimitive.content
+            val becomes = item.getValue("becomes")
+            assertEquals(name, becomes, AIStackRepair.layers(item.getValue("layers")))
+            assertEquals("$name again", becomes, AIStackRepair.layers(becomes))
+        }
+        for (pair in file.getValue("formulas").jsonArray.map { it.jsonArray }) assertEquals(pair[1].jsonPrimitive.content, AIStackRepair.names(pair[0].jsonPrimitive.content))
     }
 
     private fun luminance(hex: String): Double {

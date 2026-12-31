@@ -327,7 +327,8 @@ object AIWidgetParser {
         val inventory = (obj["inventory"] as? JsonArray)?.mapNotNull { it.str() } ?: emptyList()
         val wiring = (obj["wiring"] as? JsonArray)?.mapNotNull { item -> item["element"].str()?.let { AutoWire.WiringEntry(it, item["shows"].str()) } } ?: emptyList()
         listOf("card", "palette", "category", "inventory", "wiring", "differences", "sizes").forEach { obj.remove(it) }
-        obj["layers"]?.let { obj["layers"] = withKnownColors(withKnownShapeKinds(withoutUnknownIcons(cleanedLayers(it)))) }
+        obj["layers"]?.let { obj["layers"] = withKnownColors(withKnownShapeKinds(withoutUnknownIcons(AIStackRepair.layers(cleanedLayers(it))))) }
+        obj["state"]?.let { obj["state"] = AIStackRepair.variables(it) }
         obj["fields"]?.let { obj["fields"] = withCleanFieldLabels(it) }
         obj.remove("specVersion")
         obj["schemaVersion"] = JsonPrimitive(if (version >= 2) WidgetSpec.CURRENT_VERSION else 1)

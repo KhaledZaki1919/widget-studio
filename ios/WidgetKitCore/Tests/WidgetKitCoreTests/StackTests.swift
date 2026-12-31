@@ -128,7 +128,7 @@ struct StackTests {
             return
         }
         let children = stack["properties"]?["children"]?["items"]?["anyOf"]
-        #expect(Set(types(children)) == ["text", "icon", "shape", "ring", "progressBar", "spacer", "stack"])
+        #expect(Set(types(children)) == ["text", "icon", "shape", "ring", "progressBar", "dotGrid", "spacer", "stack"])
         guard case .array(let childList)? = children,
               let nested = childList.first(where: { typeOf($0) == "stack" }) else { return }
         let nestedTypes = types(nested["properties"]?["children"]?["items"]?["anyOf"])

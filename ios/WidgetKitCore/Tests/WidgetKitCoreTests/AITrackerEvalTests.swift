@@ -42,7 +42,8 @@ extension AIEvalTests {
         try keys.save(key, for: kind)
         let defaults = testDefaults()
         AISettings(provider: kind, models: [kind.rawValue: model]).save(to: defaults)
-        let service = AIService(keyStore: keys, defaults: defaults)
+        let provider = RecordingProvider(real: kind.makeProvider(apiKey: key))
+        let service = AIService(keyStore: keys, defaults: defaults, provider: provider)
         service.structuredFirst = false
         let generator = WidgetGenerator(service: service)
         let water = try WidgetScenarioTests.design("water")
@@ -50,6 +51,7 @@ extension AIEvalTests {
         var failed: [String] = []
         for item in cases {
             print("=== \(item.name): \(item.words)")
+            await provider.start()
             do {
                 let widget: (spec: WidgetSpec, colors: [String: String], attempts: Int, parked: [String: WidgetSpec])
                 switch item.source {
@@ -88,10 +90,41 @@ extension AIEvalTests {
                 failed.append("\(item.name): \(error)")
                 if let diagnostic = AIDiagnosticsStore.load(from: defaults) { print(diagnostic.report()) }
             }
+            for (index, reply) in await provider.replies.enumerated() {
+                try reply.write(to: output.appendingPathComponent("\(item.name).reply\(index + 1).json"), atomically: true, encoding: .utf8)
+                print("REPLY \(item.name) \(index + 1) " + reply.replacingOccurrences(of: "\n", with: " "))
+            }
             try await Task.sleep(nanoseconds: UInt64((Double(environment["AI_EVAL_PAUSE"] ?? "") ?? 8) * 1_000_000_000))
         }
         print(lines.joined(separator: "\n"))
         try lines.joined(separator: "\n").write(to: output.appendingPathComponent("summary.md"), atomically: true, encoding: .utf8)
         #expect(failed.isEmpty, "\(failed.joined(separator: "\n"))")
     }
+}
+
+/// The real provider, keeping what it answered, so a refused reply can be read and turned into a test. A busy free model is asked
+/// again twice, half a minute apart.
+private actor RecordingProvider: AIProvider {
+    nonisolated let real: AIProvider
+    nonisolated var kind: AIProviderKind { real.kind }
+    private(set) var replies: [String] = []
+
+    init(real: AIProvider) { self.real = real }
+
+    func start() { replies = [] }
+
+    func complete(_ request: AIRequest, model: String, structured: Bool) async throws -> AIResponse {
+        for pause in [30, 45, 0] {
+            do {
+                let response = try await real.complete(request, model: model, structured: structured)
+                replies.append(response.text)
+                return response
+            } catch AIError.busy where pause > 0 {
+                try await Task.sleep(nanoseconds: UInt64(pause) * 1_000_000_000)
+            }
+        }
+        throw AIError.busy
+    }
+
+    func listModels() async throws -> [String] { try await real.listModels() }
 }

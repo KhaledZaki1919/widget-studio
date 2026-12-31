@@ -1,0 +1,409 @@
+{
+ "layers": [
+  {
+   "name": "dots in a row get the width they need",
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 200,
+      "h": 40
+     },
+     "children": [
+      {
+       "type": "dotGrid",
+       "rows": 1,
+       "cols": 6,
+       "dotSize": 8,
+       "gap": 4
+      }
+     ]
+    }
+   ],
+   "becomes": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 200,
+      "h": 40
+     },
+     "children": [
+      {
+       "type": "dotGrid",
+       "rows": 1,
+       "cols": 6,
+       "dotSize": 8,
+       "gap": 4,
+       "width": 68
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "dots in a column get their height",
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "children": [
+      {
+       "type": "dotGrid",
+       "rows": 1,
+       "cols": 6,
+       "dotSize": 8,
+       "gap": 4
+      }
+     ]
+    }
+   ],
+   "becomes": [
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "children": [
+      {
+       "type": "dotGrid",
+       "rows": 1,
+       "cols": 6,
+       "dotSize": 8,
+       "gap": 4,
+       "height": 8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a given size stays",
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "children": [
+      {
+       "type": "dotGrid",
+       "rows": 1,
+       "cols": 6,
+       "dotSize": 8,
+       "gap": 4,
+       "width": 90
+      }
+     ]
+    }
+   ],
+   "becomes": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "children": [
+      {
+       "type": "dotGrid",
+       "rows": 1,
+       "cols": 6,
+       "dotSize": 8,
+       "gap": 4,
+       "width": 90
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "numbers written as text",
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": "8",
+     "children": [
+      {
+       "type": "ring",
+       "width": "40",
+       "height": " 40 ",
+       "lineWidth": "4.5"
+      }
+     ]
+    }
+   ],
+   "becomes": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 8,
+     "children": [
+      {
+       "type": "ring",
+       "width": 40,
+       "height": 40,
+       "lineWidth": 4.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "auto and fill mean the natural size",
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "children": [
+      {
+       "type": "text",
+       "value": "Hi",
+       "width": "fill",
+       "height": "auto"
+      }
+     ]
+    }
+   ],
+   "becomes": [
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "children": [
+      {
+       "type": "text",
+       "value": "Hi"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a bar without a width in a row",
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "children": [
+      {
+       "type": "progressBar",
+       "progress": "{{state.a.progress}}",
+       "height": 6,
+       "width": "fill"
+      }
+     ]
+    }
+   ],
+   "becomes": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "children": [
+      {
+       "type": "progressBar",
+       "progress": "{{state.a.progress}}",
+       "height": 6,
+       "width": 60
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a ring takes the height of its row",
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "padding": 4,
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 200,
+      "h": 48
+     },
+     "children": [
+      {
+       "type": "ring"
+      }
+     ]
+    }
+   ],
+   "becomes": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "padding": 4,
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 200,
+      "h": 48
+     },
+     "children": [
+      {
+       "type": "ring",
+       "width": 40
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a divider stays one unit thick, a dot stays round",
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "children": [
+      {
+       "type": "shape",
+       "kind": "rect"
+      },
+      {
+       "type": "shape",
+       "kind": "circle",
+       "width": 10
+      }
+     ]
+    }
+   ],
+   "becomes": [
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "children": [
+      {
+       "type": "shape",
+       "kind": "rect",
+       "height": 1
+      },
+      {
+       "type": "shape",
+       "kind": "circle",
+       "width": 10,
+       "height": 10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a stack in a stack",
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "children": [
+      {
+       "type": "stack",
+       "axis": "horizontal",
+       "height": "24",
+       "children": [
+        {
+         "type": "dotGrid",
+         "rows": 1,
+         "cols": 6,
+         "dotSize": 8,
+         "gap": 4
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "becomes": [
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "children": [
+      {
+       "type": "stack",
+       "axis": "horizontal",
+       "height": 24,
+       "children": [
+        {
+         "type": "dotGrid",
+         "rows": 1,
+         "cols": 6,
+         "dotSize": 8,
+         "gap": 4,
+         "width": 68
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "state. in a command",
+   "layers": [
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "{{state.cups}} += 1 if state.walk == 1"
+    },
+    {
+     "type": "button",
+     "action": "app.open",
+     "arg": "state.cups"
+    }
+   ],
+   "becomes": [
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "cups += 1 if walk == 1"
+    },
+    {
+     "type": "button",
+     "action": "app.open",
+     "arg": "state.cups"
+    }
+   ]
+  },
+  {
+   "name": "a layer outside a stack keeps what it has",
+   "layers": [
+    {
+     "type": "ring",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 40,
+      "h": 40
+     }
+    }
+   ],
+   "becomes": [
+    {
+     "type": "ring",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 40,
+      "h": 40
+     }
+    }
+   ]
+  }
+ ],
+ "formulas": [
+  [
+   "sub 4 (add (add (add state.water state.walk) state.read) state.sleep)",
+   "sub 4 (add (add (add water walk) read) sleep)"
+  ],
+  [
+   "left {{state.water}} {{state.walk}}",
+   "left water walk"
+  ],
+  [
+   "max 0 (sub planned gym.weekDays)",
+   "max 0 (sub planned gym.weekDays)"
+  ],
+  [
+   "add my.state.x estate.y",
+   "add my.state.x estate.y"
+  ]
+ ]
+}

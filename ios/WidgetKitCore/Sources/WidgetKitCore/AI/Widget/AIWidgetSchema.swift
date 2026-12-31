@@ -192,12 +192,27 @@ public enum AIWidgetSchema {
         ]
     }
 
+    static var dotGridProperties: [String: JSONValue] {
+        [
+            "rows": JSONSchema.integer(minimum: 1, maximum: SpecValidator.maxGridSide),
+            "cols": JSONSchema.integer(minimum: 1, maximum: SpecValidator.maxGridSide),
+            "dotSize": JSONSchema.number(minimum: 0.5, maximum: 60), "gap": JSONSchema.number(minimum: 0, maximum: 60),
+            "onColor": JSONSchema.string, "offColor": JSONSchema.string, "values": JSONSchema.string,
+            "highlightColor": nullableString,
+            "levelColors": JSONSchema.nullable(JSONSchema.array(JSONSchema.string, minItems: 1, maxItems: 10)),
+            "mask": nullableEnum(DotGridLayer.DotMask.allCases.map(\.rawValue)),
+            "sizeByLevel": JSONSchema.nullable(JSONSchema.boolean),
+            "order": nullableEnum(DotGridLayer.DotOrder.allCases.map(\.rawValue)),
+            "fade": nullableEnum(DotGridLayer.DotFade.allCases.map(\.rawValue)),
+        ]
+    }
+
     /// What a stack holds: texts and small pieces, plus (one level down) another stack.
     static func childShapes(nested: Bool) -> [JSONValue] {
         var shapes = [
             child("text", textProperties), child("icon", iconProperties), child("shape", shapeProperties),
             child("ring", ringProperties), child("progressBar", progressBarProperties),
-            child("spacer", ["minLength": nullableNumber]),
+            child("dotGrid", dotGridProperties), child("spacer", ["minLength": nullableNumber]),
         ]
         if nested { shapes.append(child("stack", stackProperties(children: childShapes(nested: false)))) }
         return shapes
@@ -223,18 +238,7 @@ extension AIWidgetSchema {
                 "seconds": nullableEnum(AnalogClockLayer.Seconds.allCases.map(\.rawValue)),
                 "centerDot": JSONSchema.nullable(JSONSchema.boolean),
             ]),
-            layer("dotGrid", [
-                "rows": JSONSchema.integer(minimum: 1, maximum: SpecValidator.maxGridSide),
-                "cols": JSONSchema.integer(minimum: 1, maximum: SpecValidator.maxGridSide),
-                "dotSize": JSONSchema.number(minimum: 0.5, maximum: 60), "gap": JSONSchema.number(minimum: 0, maximum: 60),
-                "onColor": JSONSchema.string, "offColor": JSONSchema.string, "values": JSONSchema.string,
-                "highlightColor": nullableString,
-                "levelColors": JSONSchema.nullable(JSONSchema.array(JSONSchema.string, minItems: 1, maxItems: 10)),
-                "mask": nullableEnum(DotGridLayer.DotMask.allCases.map(\.rawValue)),
-                "sizeByLevel": JSONSchema.nullable(JSONSchema.boolean),
-                "order": nullableEnum(DotGridLayer.DotOrder.allCases.map(\.rawValue)),
-                "fade": nullableEnum(DotGridLayer.DotFade.allCases.map(\.rawValue)),
-            ]),
+            layer("dotGrid", dotGridProperties),
             layer("dotBars", [
                 "bars": JSONSchema.integer(minimum: 1, maximum: 31), "maxDots": JSONSchema.integer(minimum: 1, maximum: 24),
                 "values": JSONSchema.string,

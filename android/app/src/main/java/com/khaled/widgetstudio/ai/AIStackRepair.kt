@@ -1,0 +1,84 @@
+package com.khaled.widgetstudio.ai
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+
+/**
+ * Small slips that real models make in trackers and that have only one meaning (ADR-065, eval 2026-12-31): a size written as text,
+ * a ring or a row of dots in a stack without the size it needs there, and `state.` before a name in a formula or a command.
+ * Twin of AIStackRepair.swift; both run `reply-fixes.json`.
+ */
+internal object AIStackRepair {
+    private val numbers = listOf(
+        "width", "height", "size", "spacing", "padding", "cornerRadius", "lineWidth", "dotSize", "gap", "rows", "cols", "columns", "maxLines",
+        "minScale", "tracking", "opacity", "radius", "startAngle", "sweep", "minLength",
+    )
+    private val prefix = Regex("(?<![A-Za-z0-9._-])state\\.")
+
+    /** Across the parent's axis, when the reply gives it. */
+    private class Parent(val axis: String, val across: Double?)
+
+    fun layers(layers: JsonElement): JsonElement = repaired(layers, null)
+
+    /** `sub 4 state.water`, `{{state.water}} += 1` → the names alone. */
+    fun names(text: String): String = text.replace("{{", "").replace("}}", "").replace(prefix, "")
+
+    fun variables(state: JsonElement): JsonElement = (state as? JsonArray)?.let { entries ->
+        JsonArray(entries.map { entry ->
+            val fields = entry as? JsonObject ?: return@map entry
+            val formula = text(fields["formula"]) ?: return@map entry
+            JsonObject(fields + ("formula" to JsonPrimitive(names(formula))))
+        })
+    } ?: state
+
+    private fun text(value: JsonElement?): String? = (value as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+    private fun number(value: JsonElement?): Double? = (value as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
+    private fun written(value: Double) = if (value == Math.rint(value) && Math.abs(value) < 1e9) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
+
+    private fun repaired(layers: JsonElement, parent: Parent?): JsonElement {
+        val entries = layers as? JsonArray ?: return layers
+        return JsonArray(entries.map { entry ->
+            val fields = (entry as? JsonObject)?.toMutableMap() ?: return@map entry
+            for (key in numbers) {
+                val written = text(fields[key]) ?: continue
+                val value = written.trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+                if (value != null) fields[key] = written(value)
+                else if (key == "width" || key == "height") fields.remove(key)   // "auto", "fill", "100%": the natural size
+            }
+            if (parent != null && parent.axis in listOf("horizontal", "vertical", "grid")) size(fields, parent)
+            if (text(fields["type"]) == "button" && text(fields["action"]) == "state.run") text(fields["arg"])?.let { fields["arg"] = JsonPrimitive(names(it)) }
+            fields["children"]?.let { children ->
+                val axis = text(fields["axis"]) ?: "vertical"
+                val (side, short) = if (axis == "horizontal") "height" to "h" else "width" to "w"
+                val across = (number(fields[side]) ?: number((fields["frame"] as? JsonObject)?.get(short)))?.let { it - 2 * (number(fields["padding"]) ?: 0.0) }
+                fields["children"] = repaired(children, Parent(axis, across))
+            }
+            JsonObject(fields)
+        })
+    }
+
+    /** What fills the space it is given needs a size along the stack. */
+    private fun size(fields: MutableMap<String, JsonElement>, parent: Parent) {
+        val along = if (parent.axis == "horizontal") "width" else "height"
+        val other = if (parent.axis == "horizontal") "height" else "width"
+        if ((number(fields[along]) ?: 0.0) > 0) return
+        when (text(fields["type"])) {
+            "dotGrid" -> {
+                val dot = number(fields["dotSize"]) ?: return
+                val count = number(fields[if (along == "width") "cols" else "rows"]) ?: return
+                if (dot <= 0 || count !in 1.0..60.0) return
+                fields[along] = written(count * dot + (count - 1) * (number(fields["gap"]) ?: 0.0))
+            }
+            "ring", "analogClock" -> fields[along] = written(maxOf(number(fields[other]) ?: minOf(parent.across ?: 32.0, 64.0), 8.0))
+            "progressBar" -> fields[along] = JsonPrimitive(if (along == "width") 60 else 6)
+            "shape" -> {
+                val isRound = text(fields["kind"]) in listOf("circle", "capsule")
+                fields[along] = if (isRound) written(maxOf(number(fields[other]) ?: minOf(parent.across ?: 12.0, 12.0), 1.0)) else JsonPrimitive(1)
+            }
+        }
+    }
+}
