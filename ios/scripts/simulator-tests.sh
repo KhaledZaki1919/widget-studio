@@ -14,18 +14,6 @@ read -r -a REQUIRED <<< "${4:-}"
 
 UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "${SIMULATOR_OS:-}" "${SIMULATOR_NAME:-}")
 
-# A cold simulator on these machines can take longer to open an app than XCTest waits: boot it and open Files once first.
-# Waiting for the load to fall doesn't help on iOS 27: its own widgets and services keep three cores busy for good (run
-# 53022126070), and an app still opens in twenty seconds.
-warm_up() {
-  xcrun simctl boot "$UDID" || true
-  xcrun simctl bootstatus "$UDID"
-  xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
-  sleep 20
-  xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
-  echo "Load $(sysctl -n vm.loadavg) on $(sysctl -n hw.ncpu) cores"
-}
-
 # The machines have three cores: macOS indexing the new files and the simulator would take one of them for the whole run.
 if [ -n "${CI:-}" ]; then sudo mdutil -a -i off > /dev/null 2>&1 || true; fi
 
@@ -42,7 +30,7 @@ run_tests() {
     { grep --line-buffered -E "Test [Cc]ase.*(started|passed|failed|skipped)" || true; }
 }
 
-warm_up
+bash scripts/warm-simulator.sh "$UDID"
 status=0
 run_tests || status=$?
 # Once more only when the runner failed before any test case started. A failed test is never repeated.
@@ -53,7 +41,7 @@ if [[ "$status" != 0 && "$PART" == ui* ]] &&
   mv build/test.log build/test-first-attempt.log
   if [ -d build/TestResults.xcresult ]; then mv build/TestResults.xcresult build/TestResults-first-attempt.xcresult; fi
   xcrun simctl shutdown "$UDID" || true
-  warm_up
+  bash scripts/warm-simulator.sh "$UDID"
   status=0
   run_tests || status=$?
 fi

@@ -296,12 +296,7 @@ jobs:
           TEST_SELECTION: ${{ matrix.select }}
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
-          # A cold simulator on these machines can take longer to open an app than XCTest waits: boot it and open Files once first.
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID"
-          xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
-          sleep 20
-          xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
+          bash scripts/warm-simulator.sh "$UDID"
           RUN=$(ls build/Products/*.xctestrun)
           # The matrix already isolates each UI suite. Avoid additional simulator clones
           # competing for the accessibility service on the Intel runner.
@@ -333,11 +328,7 @@ jobs:
               mv build/TestResults.xcresult build/TestResults-first-attempt.xcresult
             fi
             xcrun simctl shutdown "$UDID" || true
-            xcrun simctl boot "$UDID"
-            xcrun simctl bootstatus "$UDID"
-            xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
-            sleep 20
-            xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
+            bash scripts/warm-simulator.sh "$UDID"
             status=0
             run_tests || status=$?
           fi
