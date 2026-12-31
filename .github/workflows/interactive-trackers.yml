@@ -6,6 +6,8 @@ on:
       - .github/workflows/interactive-trackers.yml
       - ios/WidgetKitCore/**
       - android/app/src/**
+      - docs/live-data/**
+      - scripts/live-data-inventory.mjs
 permissions:
   contents: read
 concurrency:
@@ -42,6 +44,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Every live value and action has a source, a policy and tests that exist (ADR-068)
+        run: node scripts/live-data-inventory.mjs --check
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

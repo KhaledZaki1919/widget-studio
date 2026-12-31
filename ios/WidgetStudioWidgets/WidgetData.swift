@@ -180,7 +180,7 @@ enum WidgetData {
         }
         inputs.measured.dates = dates
         if !groups.isDisjoint(with: [.weather, .prayer, .location]), inputs.location == nil {
-            inputs.measured.problem = WidgetProbes.mayLocate ? .unavailable : .permission
+            inputs.measured.problem = await WidgetProbes.mayLocate ? .unavailable : .permission
         } else if groups.contains(.weather), inputs.weather == nil {
             inputs.measured.problem = .unavailable
         } else if groups.contains(.tasks), inputs.device.noTasks {

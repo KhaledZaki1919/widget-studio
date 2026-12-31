@@ -148,6 +148,11 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 | `{{battery.charging}}` | Charging | Yes | Yes |  |  |  |
 | `{{battery.symbol}}` | Battery icon | Yes | Yes |  |  |  |
 | `{{battery.devices}}` | Earbuds and watch battery | No | No |  |  | iOS: No public API. Android: Needs a privileged permission. |
+| `{{battery.state}}` | Battery state | Yes | Yes |  |  |  |
+| `{{battery.plugged}}` | Charger connected | Yes | Yes |  |  |  |
+| `{{battery.lastUpdated}}` | Battery read at | Yes | Yes |  |  |  |
+| `{{battery.isStale}}` | Battery reading is old | Yes | Yes |  |  |  |
+| `{{battery.isExact}}` | Battery level is exact | Yes | Yes |  |  |  |
 
 ## Location
 
@@ -446,3 +451,12 @@ Generated from `capabilities.json` by `scripts/capabilities-table.mjs`. Do not e
 | `{{earbuds.left}}` | Left earbud | No | No |  |  | iOS: Not shared with apps. Android: Android shares one level per headset, not per earbud: use Earbuds battery. |
 | `{{earbuds.right}}` | Right earbud | No | No |  |  | iOS: Not shared with apps. Android: Android shares one level per headset, not per earbud: use Earbuds battery. |
 | `{{earbuds.case}}` | Earbuds case | No | No |  |  | iOS: Not shared with apps. Android: Android shares one level per headset, not per earbud: use Earbuds battery. |
+
+## Updates
+
+| Id | What | iOS | Android | iOS needs | Android needs | Notes |
+|---|---|---|---|---|---|---|
+| `{{data.lastUpdated}}` | Last updated | Yes | Yes |  |  |  |
+| `{{data.isStale}}` | Data is old | Yes | Yes |  |  |  |
+| `{{data.status}}` | Update result | Yes | Yes |  |  |  |
+| `widget.refresh` | Refresh this widget | Yes | Yes |  |  |  |
