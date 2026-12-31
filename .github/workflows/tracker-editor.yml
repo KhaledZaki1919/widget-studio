@@ -74,32 +74,71 @@ jobs:
           grep -E "error:" build/xcodebuild.log | sort -u | head -60 || true
           tail -n 25 build/xcodebuild.log | cut -c1-400
           ps -Ao etime,command | grep -E "swift-frontend|actool|ibtool" | grep -v grep | cut -c1-300 | head -10 || true
-      - name: A tracker from words, tried and edited (Simulator)
-        timeout-minutes: 45
-        run: |
-          UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" > /dev/null
-          # A cold simulator can take longer to open an app than XCTest waits: open Files once first, like ios.yml.
-          xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
-          sleep 20
-          xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
-          # Every step goes to the log as it happens: a stopped run must show how far it got.
-          set -o pipefail
-          status=0
-          xcodebuild test-without-building \
-            -xctestrun "$(ls build/DerivedData/Build/Products/*.xctestrun)" \
-            -destination "id=$UDID" -parallel-testing-enabled NO \
-            -only-testing:WidgetStudioUITests/TrackerUITests \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 -maximum-test-execution-time-allowance 1500 \
-            2>&1 | tee build/test.log \
-            | { grep --line-buffered -E "Test [Cc]ase|error:|exceeded|t = +[0-9.]+s (Tap|Press|Swipe|Type|Open|Launch|Waiting)|TEST " || true; } || status=$?
-          if [ "$status" -ne 0 ]; then tail -n 60 build/test.log | cut -c1-600; exit "$status"; fi
-          # A green run that ran nothing is not a pass.
-          grep -qE "testATrackerFromWordsCanBeTriedAndEdited.*passed" build/test.log
+      # Only what running the tests needs: Build/Products, like ios.yml.
+      - name: Pack the test build
+        run: tar -czf build/test-products.tgz -C build/DerivedData/Build Products
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tracker-test-products
+          path: ios/build/test-products.tgz
+          retention-days: 1
+          compression-level: 0
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: simulator-compiler-log
           path: ios/build/xcodebuild.log
           retention-days: 7
+
+  # A machine of its own: right after a build the simulator took seven minutes to start and accessibility timed out.
+  editor:
+    name: A tracker from words, tried and edited (Simulator)
+    needs: simulator
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: tracker-test-products
+          path: ios/build
+      - name: Unpack the test build
+        run: tar -xzf build/test-products.tgz -C build && rm build/test-products.tgz
+      - name: UI test
+        timeout-minutes: 45
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
+          RUN=$(ls build/Products/*.xctestrun)
+          warm() {
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" > /dev/null
+            xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
+            sleep 20
+            xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
+          }
+          # Every step goes to the log as it happens: a stopped run must show how far it got.
+          set -o pipefail
+          run_test() {
+            xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$UDID" -parallel-testing-enabled NO \
+              -only-testing:WidgetStudioUITests/TrackerUITests \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 -maximum-test-execution-time-allowance 1500 \
+              2>&1 | tee build/test.log \
+              | { grep --line-buffered -E "Test [Cc]ase|error:|exceeded|t = +[0-9.]+s (Tap|Press|Swipe|Type|Open|Launch|Waiting)|TEST " || true; }
+          }
+          warm
+          status=0
+          run_test || status=$?
+          # As in ios.yml: once more only when the runner failed before any test began. A failed assertion is never run again.
+          if [ "$status" -ne 0 ] && grep -qiE 'test runner failed to initialize.*(Accessibility|UI testing)|Timed out while loading Accessibility' build/test.log \
+             && ! grep -qE 'Test Case .* started' build/test.log; then
+            echo "::warning::Simulator accessibility failed before the test started; restarting once."
+            xcrun simctl shutdown "$UDID" || true
+            warm
+            status=0
+            run_test || status=$?
+          fi
+          if [ "$status" -ne 0 ]; then tail -n 60 build/test.log | cut -c1-900; exit "$status"; fi
+          # A green run that ran nothing is not a pass.
+          grep -qE "testATrackerFromWordsCanBeTriedAndEdited.*passed" build/test.log
