@@ -6,6 +6,7 @@ on:
       - ios/WidgetStudio/**
       - ios/WidgetStudioWidgets/**
       - ios/WidgetStudioUITests/TrackerUITests.swift
+      - ios/WidgetStudioUITests/LiveDataUITests.swift
       # The UI test goes through the whole flow from words to the editor.
       - ios/WidgetKitCore/Sources/WidgetKitCore/AI/**
       - .github/workflows/tracker-editor.yml
@@ -124,7 +125,7 @@ jobs:
           set -o pipefail
           run_test() {
             xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$UDID" -parallel-testing-enabled NO \
-              -only-testing:WidgetStudioUITests/TrackerUITests \
+              -only-testing:WidgetStudioUITests/TrackerUITests -only-testing:WidgetStudioUITests/LiveDataUITests \
               -test-timeouts-enabled YES -default-test-execution-time-allowance 1800 -maximum-test-execution-time-allowance 1800 \
               2>&1 | tee build/test.log \
               | { grep --line-buffered -E "Test [Cc]ase|error:|exceeded|t = +[0-9.]+s (Tap|Press|Swipe|Type|Open|Launch|Waiting)|TEST " || true; }
@@ -143,4 +144,6 @@ jobs:
           fi
           if [ "$status" -ne 0 ]; then grep -A150 -m1 'not in reach' build/test.log | cut -c1-260 || true; tail -n 40 build/test.log | cut -c1-600; exit "$status"; fi
           # A green run that ran nothing is not a pass.
-          grep -qE "testATrackerFromWordsCanBeTriedAndEdited.*passed" build/test.log
+          for name in testATrackerFromWordsCanBeTriedAndEdited testLiveDataSectionInEnglish testLiveDataSectionInArabic testPerformanceScreenOpensAndCanBeShared; do
+            grep -qE "$name.*passed" build/test.log || { echo "$name didn't run"; exit 1; }
+          done
