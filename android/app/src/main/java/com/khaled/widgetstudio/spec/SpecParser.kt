@@ -153,7 +153,7 @@ object SpecParser {
             o.int("days") ?: 5, o.str("color") ?: "#FFFFFF", o.str("mode"), font(o.obj("font")), o.str("iconStyle"), o.bool("showLow"),
             o.str("dividerColor"), o.str("labelColor"), o.bool("showIcons"),
         )
-        "button" -> LayerContent.Button(o.str("action") ?: "open.app", o.str("arg"))
+        "button" -> LayerContent.Button(o.str("action") ?: "open.app", o.str("arg"), o.ltext("label"))
         "calendarMonth" -> LayerContent.CalendarMonth(
             font(o.obj("font")) ?: FontSpec("system", 11.0, null), o.str("color") ?: "#FFFFFF", o.str("titleFormat"), o.str("titleCase"),
             font(o.obj("titleFont")), o.str("titleColor"), o.str("titleAlign"), o.str("weekdays"), font(o.obj("weekdayFont")),

@@ -170,7 +170,7 @@ object SpecWriter {
                 set("days", c.days); set("color", c.color); set("mode", c.mode); c.font?.let { set("font", font(it)) }; set("iconStyle", c.iconStyle)
                 set("showLow", c.showLow); set("dividerColor", c.dividerColor); set("labelColor", c.labelColor); set("showIcons", c.showIcons)
             }
-            is LayerContent.Button -> { set("action", c.action); set("arg", c.arg) }
+            is LayerContent.Button -> { set("action", c.action); set("arg", c.arg); c.label?.let { set("label", ltext(it)) } }
             is LayerContent.CalendarMonth -> {
                 set("font", font(c.font)); set("color", c.color); set("titleFormat", c.titleFormat); set("titleCase", c.titleCase)
                 c.titleFont?.let { set("titleFont", font(it)) }; set("titleColor", c.titleColor); set("titleAlign", c.titleAlign)

@@ -41,6 +41,8 @@ public enum AIWidgetSchema {
             "state": JSONSchema.array(JSONSchema.object([
                 "key": JSONSchema.string, "initial": nullableNumber, "min": nullableNumber, "max": nullableNumber,
                 "goal": nullableNumber, "formula": nullableString, "reset": nullableEnum(StateVariable.Reset.allCases.map(\.rawValue)),
+                "type": nullableEnum(StateVariable.Kind.allCases.map(\.rawValue)), "options": JSONSchema.nullable(JSONSchema.array(localized, maxItems: 12)),
+                "every": nullableNumber, "weekStart": nullableEnum(StateVariable.WeekStart.allCases.map(\.rawValue)),
             ]), maxItems: StateCheck.maxVariables),
             "fields": JSONSchema.array(JSONSchema.object([
                 "key": JSONSchema.string,
@@ -267,7 +269,7 @@ extension AIWidgetSchema {
 
     private static var controlShapes: [JSONValue] {
         [
-            layer("button", ["action": JSONSchema.enumeration(aiActions), "arg": nullableString]),
+            layer("button", ["action": JSONSchema.enumeration(aiActions), "arg": nullableString, "label": JSONSchema.nullable(localized)]),
             // ADR-028: built from the catalog, so a new set needs no schema edit.
             layer("states", [
                 "set": JSONSchema.enumeration(Capabilities.stateSets.map(\.id)), "value": nullableString,

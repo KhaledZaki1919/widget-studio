@@ -624,9 +624,12 @@ public struct ButtonLayer: Codable, Sendable, Equatable {
     public var action: Action
     /// e.g. `{{field.shortcut}}`.
     public var arg: String?
+    /// What VoiceOver and TalkBack say (ADR-059); nil = the action's name. May hold bindings, never shown.
+    public var label: LocalizedText?
 
-    public init(action: Action, arg: String? = nil) {
+    public init(action: Action, arg: String? = nil, label: LocalizedText? = nil) {
         self.action = action
         self.arg = arg
+        self.label = label
     }
 }

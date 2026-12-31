@@ -281,7 +281,8 @@ sealed class LayerContent {
         val showLow: Boolean? = null, val dividerColor: String? = null, val labelColor: String? = null, val showIcons: Boolean? = null,
     ) : LayerContent()
 
-    data class Button(val action: String, val arg: String?) : LayerContent()
+    /** [label]: what TalkBack says (ADR-059); null = the action's name. */
+    data class Button(val action: String, val arg: String?, val label: LText? = null) : LayerContent()
 
     data class CalendarMonth(
         val font: FontSpec, val color: String, val titleFormat: String?, val titleCase: String?, val titleFont: FontSpec?,

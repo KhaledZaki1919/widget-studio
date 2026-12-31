@@ -436,6 +436,17 @@ struct ButtonLayerView: View {
     @Environment(\.specActionButton) private var custom
 
     var body: some View {
+        control.accessibilityLabel(Text(verbatim: spoken))
+    }
+
+    /// The design's own words, else what the action is called in the app.
+    private var spoken: String {
+        let language = resolver.context.language
+        if let label = layer.label { return resolver.render(label.resolved(language: language)) }
+        return Capabilities.action(layer.action.rawValue)?.title.resolved(language: language) ?? ""
+    }
+
+    @ViewBuilder private var control: some View {
         if let custom, let button = custom(layer.action, resolver.argument(of: layer)) {
             button
         } else if let name = ShortcutLinks.fallback(action: layer.action.rawValue, argument: layer.arg.map(resolver.render)),

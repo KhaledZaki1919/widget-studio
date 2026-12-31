@@ -779,6 +779,10 @@ private struct Check {
 
     /// The action must be in the catalog (ADR-027); its `arg` rule says what it takes.
     mutating func checkButton(_ button: ButtonLayer, path: String) {
+        for value in button.label?.allValues ?? [] {
+            text(path: "\(path).label", value)
+            if value.count > 100 { fail("\(path).label", "at most 100 characters") }
+        }
         guard let capability = Capabilities.action(button.action.rawValue) else {
             fail("\(path).action", "unknown action \"\(button.action.rawValue)\"; use an id from the allowed list")
             return

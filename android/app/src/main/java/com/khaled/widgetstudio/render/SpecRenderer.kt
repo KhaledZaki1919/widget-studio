@@ -13,6 +13,7 @@ import android.graphics.Shader
 import com.khaled.widgetstudio.spec.Background
 import com.khaled.widgetstudio.spec.BindingResolver
 import com.khaled.widgetstudio.spec.Bindings
+import com.khaled.widgetstudio.spec.Capabilities
 import com.khaled.widgetstudio.spec.Layer
 import com.khaled.widgetstudio.spec.LayerContent
 import com.khaled.widgetstudio.spec.RenderContext
@@ -23,8 +24,8 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-/** A button's tap area in bitmap pixels (brief §4.4). */
-data class HitArea(val rect: RectF, val action: String, val arg: String?)
+/** A button's tap area in bitmap pixels (brief §4.4). [label]: what TalkBack says (ADR-059). */
+data class HitArea(val rect: RectF, val action: String, val arg: String?, val label: String = "")
 
 data class RenderResult(val bitmap: Bitmap, val buttons: List<HitArea>)
 
@@ -76,7 +77,7 @@ class SpecRenderer(context: Context) {
             }
             val content = layer.content
             if (content is LayerContent.Button) {
-                buttons += HitArea(RectF(rect).apply { offset(ox, oy) }, content.action, draw.resolver.argument(content))
+                buttons += HitArea(RectF(rect).apply { offset(ox, oy) }, content.action, draw.resolver.argument(content), draw.spoken(content))
                 continue
             }
             draw.layer(canvas, layer, rect, scale, mirrored)
@@ -129,6 +130,10 @@ internal class Drawing(val renderer: SpecRenderer, val spec: WidgetSpec, val con
     }
 
     fun withAlpha(color: Int, alpha: Double) = Color.argb((Color.alpha(color) * alpha).toInt().coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
+
+    /** The design's own words for a button, else what the action is called in the app. */
+    fun spoken(button: LayerContent.Button): String = button.label?.let { resolver.render(it.resolved(context.language)) }
+        ?: Capabilities.action(button.action)?.title?.resolved(context.language).orEmpty()
 
     // MARK: Background
 

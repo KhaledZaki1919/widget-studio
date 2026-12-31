@@ -636,6 +636,7 @@ class SpecValidator(private val ai: Boolean, private val checksTextOverlaps: Boo
                 color("$path.markerColor", c.markerColor)
             }
             is LayerContent.Button -> {
+                c.label?.allValues?.forEach { text("$path.label", it); if (it.length > 100) fail("$path.label", "at most 100 characters") }
                 val capability = Capabilities.action(c.action) ?: return fail("$path.action", "unknown action \"${c.action}\"; use an id from the allowed list")
                 if (ai && !capability.ai) return fail("$path.action", "${capability.id} is not allowed in AI output")
                 if (c.action == "state.run") return checkStateRun(c.arg ?: "", "$path.arg")

@@ -38,6 +38,8 @@ import androidx.glance.layout.absolutePadding
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
@@ -238,7 +240,7 @@ class SpecGlanceWidget : GlanceAppWidget() {
     private fun TapZone(context: Context, button: com.khaled.widgetstudio.render.HitArea, widthDp: Float, heightDp: Float, density: Float) {
         val inset = TapZones.insets(button.rect.left, button.rect.top, button.rect.right, button.rect.bottom, widthDp, heightDp, density)
         Box(modifier = GlanceModifier.fillMaxSize().absolutePadding(left = inset.left.dp, top = inset.top.dp, right = inset.right.dp, bottom = inset.bottom.dp)) {
-            Box(modifier = GlanceModifier.fillMaxSize().clickable(ActionRouter.glance(context, button.action, button.arg))) {}
+            Box(modifier = GlanceModifier.fillMaxSize().semantics { contentDescription = button.label }.clickable(ActionRouter.glance(context, button.action, button.arg))) {}
         }
     }
 
