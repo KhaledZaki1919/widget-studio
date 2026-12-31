@@ -1,0 +1,73 @@
+[
+ {
+  "name": "a habit leaves with its row, its name and its place in the totals",
+  "design": "daily-habits",
+  "remove": "walk",
+  "state": ["water", "read", "sleep", "pending", "share"],
+  "formulas": {"pending": "left water read sleep", "share": "div (count water read sleep) 3"},
+  "fields": ["waterName", "readName", "sleepName"],
+  "lists": {
+   "large": ["water", "read", "sleep"]
+  },
+  "gone": ["walk"],
+  "shows": {
+   "{{state.pending}}": "3"
+  }
+ },
+ {
+  "name": "a counter leaves with both its buttons",
+  "design": "water-coffee",
+  "remove": "coffee",
+  "state": ["water"],
+  "lists": {},
+  "gone": ["coffee"],
+  "buttons": 2,
+  "layers": 9,
+  "shows": {
+   "{{state.water}} / {{state.water.goal}}": "0 / 8"
+  }
+ },
+ {
+  "name": "a paged habit leaves its page",
+  "design": "six-habits",
+  "remove": "read",
+  "state": ["water", "walk", "sleep", "focus", "rest", "pending", "page", "half"],
+  "formulas": {"pending": "left water walk sleep focus rest"},
+  "gone": ["read", "readName"],
+  "shows": {
+   "{{state.pending}}": "5"
+  }
+ },
+ {
+  "name": "one more habit under the others",
+  "design": "daily-habits",
+  "add": "walk",
+  "key": "walk2",
+  "full": ["small", "medium"],
+  "state": ["water", "walk", "read", "sleep", "walk2", "pending", "share"],
+  "formulas": {"pending": "left water walk read sleep walk2", "share": "div (count water walk read sleep walk2) 5"},
+  "fields": ["waterName", "walkName", "readName", "sleepName", "walk2Name"],
+  "lists": {
+   "large": ["water", "walk", "read", "sleep", "walk2"]
+  },
+  "shows": {
+   "{{state.pending}}": "5",
+   "{{field.walk2Name}}": "Stretch"
+  },
+  "as": {"en": "Stretch", "ar": "تمارين"}
+ },
+ {
+  "name": "two habits change places",
+  "design": "daily-habits",
+  "swap": ["water", "walk"],
+  "state": ["water", "walk", "read", "sleep", "pending", "share"],
+  "lists": {
+   "large": ["walk", "water", "read", "sleep"],
+   "small": ["walk", "water", "read", "sleep"],
+   "medium": ["walk", "water", "read", "sleep"]
+  },
+  "shows": {
+   "{{state.pending}}": "4"
+  }
+ }
+]

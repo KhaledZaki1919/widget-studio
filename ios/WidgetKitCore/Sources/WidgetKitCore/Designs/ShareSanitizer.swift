@@ -44,6 +44,7 @@ public enum ShareSanitizer {
         review.cleared = cleared
         copy.logos = options.includePhotos ? design.logos : nil
         copy.imageFile = nil
+        copy.shelf = nil
         copy.spec.decorative = nil
         for key in (copy.parked ?? [:]).keys { copy.parked?[key]?.decorative = nil }
 

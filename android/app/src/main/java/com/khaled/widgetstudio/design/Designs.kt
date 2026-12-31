@@ -15,11 +15,13 @@ import com.khaled.widgetstudio.spec.LayerContent
 import com.khaled.widgetstudio.spec.RenderContext
 import com.khaled.widgetstudio.spec.SpecParser
 import com.khaled.widgetstudio.spec.SpecWriter
+import com.khaled.widgetstudio.spec.StateVariable
 import com.khaled.widgetstudio.spec.Theme
 import com.khaled.widgetstudio.spec.WidgetSpec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -50,6 +52,9 @@ enum class ClockFormat {
     }
 }
 
+/** A variable that was taken out of a design: what it was and what it was called. */
+data class ShelvedVariable(val variable: StateVariable, val name: LText)
+
 /**
  * A design the user saved (SavedDesign.swift, M3): a template's spec (edited freely in the layer
  * editor), field values, theme, color overrides, clock choice and a processed photo.
@@ -67,6 +72,11 @@ data class SavedDesign(
     val created: Long = System.currentTimeMillis(),
     val updated: Long = created,
     val linkedStateId: String? = null,
+    /**
+     * Variables taken out in the editor (ADR-062). Their saved days stay in the store under the same key, so putting one back
+     * brings them back. Never shared.
+     */
+    val shelf: List<ShelvedVariable> = emptyList(),
 ) {
     val stateScope: String get() = linkedStateId ?: id
     val effectiveTheme: Theme get() = theme ?: spec.theme
@@ -94,6 +104,7 @@ data class SavedDesign(
         put("colors", JsonObject(colors.mapValues { JsonPrimitive(it.value) }))
         imageFile?.let { put("imageFile", it) }
         clockFormat?.let { put("clockFormat", it.name.lowercase()) }
+        if (shelf.isNotEmpty()) put("shelf", JsonArray(shelf.map { JsonObject(mapOf("variable" to it.variable.toJson(), "name" to SpecWriter.ltext(it.name))) }))
         put("created", created)
         put("updated", updated)
     }
@@ -123,6 +134,9 @@ data class SavedDesign(
                 colors = (o["colors"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap(),
                 imageFile = o["imageFile"]?.jsonPrimitive?.content,
                 clockFormat = ClockFormat.of(o["clockFormat"]?.jsonPrimitive?.content),
+                shelf = (o["shelf"] as? JsonArray).orEmpty().mapNotNull { item ->
+                    runCatching { ShelvedVariable(StateVariable.parse(item.jsonObject.getValue("variable").jsonObject), SpecParser.ltext(item.jsonObject["name"])!!) }.getOrNull()
+                },
                 created = o["created"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0,
                 updated = o["updated"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0,
             )
@@ -265,7 +279,9 @@ class DesignStore private constructor(private val root: File) {
         }
         val now = System.currentTimeMillis()
         val scope = if (linked && design.spec.state.isNotEmpty()) design.stateScope else null
-        return save(design.copy(id = id, linkedStateId = scope, name = (design.name + copySuffix).take(SavedDesign.MAX_NAME_LENGTH), imageFile = image, created = now, updated = now))
+        return save(design.copy(id = id, linkedStateId = scope, name = (design.name + copySuffix).take(SavedDesign.MAX_NAME_LENGTH), imageFile = image, created = now, updated = now,
+            // What was taken out belongs to the days it counted.
+            shelf = if (scope == null) emptyList() else design.shelf))
     }
 
     fun image(design: SavedDesign): Bitmap? = design.imageFile?.let { BitmapFactory.decodeFile(File(imagesDir, it).path) }

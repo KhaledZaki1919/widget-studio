@@ -171,47 +171,33 @@
    "cornerRadius": 18
   },
   {
-   "type": "icon",
-   "symbol": "checkmark.circle.fill",
-   "size": 28,
-   "color": "@accent",
-   "frame": {
-    "x": 24,
-    "y": 95,
-    "w": 32,
-    "h": 32
-   },
-   "mirror": true,
-   "when": "{{state.water}}"
-  },
-  {
-   "type": "icon",
-   "symbol": "circle",
-   "size": 28,
-   "color": "@muted",
-   "frame": {
-    "x": 24,
-    "y": 95,
-    "w": 32,
-    "h": 32
-   },
-   "mirror": true,
-   "when": "!{{state.water}}"
-  },
-  {
    "type": "stack",
    "axis": "horizontal",
-   "spacing": 6,
+   "spacing": 12,
    "alignItems": "center",
    "justify": "start",
    "frame": {
-    "x": 66,
+    "x": 24,
     "y": 86,
-    "w": 130,
+    "w": 176,
     "h": 50
    },
    "mirror": true,
    "children": [
+    {
+     "type": "icon",
+     "symbol": "checkmark.circle.fill",
+     "size": 28,
+     "color": "@accent",
+     "when": "{{state.water}}"
+    },
+    {
+     "type": "icon",
+     "symbol": "circle",
+     "size": 28,
+     "color": "@muted",
+     "when": "!{{state.water}}"
+    },
     {
      "type": "text",
      "value": "{{field.waterName}}",
@@ -290,47 +276,33 @@
    "cornerRadius": 18
   },
   {
-   "type": "icon",
-   "symbol": "checkmark.circle.fill",
-   "size": 28,
-   "color": "@accent",
-   "frame": {
-    "x": 24,
-    "y": 169,
-    "w": 32,
-    "h": 32
-   },
-   "mirror": true,
-   "when": "{{state.walk}}"
-  },
-  {
-   "type": "icon",
-   "symbol": "circle",
-   "size": 28,
-   "color": "@muted",
-   "frame": {
-    "x": 24,
-    "y": 169,
-    "w": 32,
-    "h": 32
-   },
-   "mirror": true,
-   "when": "!{{state.walk}}"
-  },
-  {
    "type": "stack",
    "axis": "horizontal",
-   "spacing": 6,
+   "spacing": 12,
    "alignItems": "center",
    "justify": "start",
    "frame": {
-    "x": 66,
+    "x": 24,
     "y": 160,
-    "w": 130,
+    "w": 176,
     "h": 50
    },
    "mirror": true,
    "children": [
+    {
+     "type": "icon",
+     "symbol": "checkmark.circle.fill",
+     "size": 28,
+     "color": "@accent",
+     "when": "{{state.walk}}"
+    },
+    {
+     "type": "icon",
+     "symbol": "circle",
+     "size": 28,
+     "color": "@muted",
+     "when": "!{{state.walk}}"
+    },
     {
      "type": "text",
      "value": "{{field.walkName}}",
@@ -409,47 +381,33 @@
    "cornerRadius": 18
   },
   {
-   "type": "icon",
-   "symbol": "checkmark.circle.fill",
-   "size": 28,
-   "color": "@accent",
-   "frame": {
-    "x": 24,
-    "y": 243,
-    "w": 32,
-    "h": 32
-   },
-   "mirror": true,
-   "when": "{{state.read}}"
-  },
-  {
-   "type": "icon",
-   "symbol": "circle",
-   "size": 28,
-   "color": "@muted",
-   "frame": {
-    "x": 24,
-    "y": 243,
-    "w": 32,
-    "h": 32
-   },
-   "mirror": true,
-   "when": "!{{state.read}}"
-  },
-  {
    "type": "stack",
    "axis": "horizontal",
-   "spacing": 6,
+   "spacing": 12,
    "alignItems": "center",
    "justify": "start",
    "frame": {
-    "x": 66,
+    "x": 24,
     "y": 234,
-    "w": 130,
+    "w": 176,
     "h": 50
    },
    "mirror": true,
    "children": [
+    {
+     "type": "icon",
+     "symbol": "checkmark.circle.fill",
+     "size": 28,
+     "color": "@accent",
+     "when": "{{state.read}}"
+    },
+    {
+     "type": "icon",
+     "symbol": "circle",
+     "size": 28,
+     "color": "@muted",
+     "when": "!{{state.read}}"
+    },
     {
      "type": "text",
      "value": "{{field.readName}}",
@@ -528,47 +486,33 @@
    "cornerRadius": 18
   },
   {
-   "type": "icon",
-   "symbol": "checkmark.circle.fill",
-   "size": 28,
-   "color": "@accent",
-   "frame": {
-    "x": 24,
-    "y": 317,
-    "w": 32,
-    "h": 32
-   },
-   "mirror": true,
-   "when": "{{state.sleep}}"
-  },
-  {
-   "type": "icon",
-   "symbol": "circle",
-   "size": 28,
-   "color": "@muted",
-   "frame": {
-    "x": 24,
-    "y": 317,
-    "w": 32,
-    "h": 32
-   },
-   "mirror": true,
-   "when": "!{{state.sleep}}"
-  },
-  {
    "type": "stack",
    "axis": "horizontal",
-   "spacing": 6,
+   "spacing": 12,
    "alignItems": "center",
    "justify": "start",
    "frame": {
-    "x": 66,
+    "x": 24,
     "y": 308,
-    "w": 130,
+    "w": 176,
     "h": 50
    },
    "mirror": true,
    "children": [
+    {
+     "type": "icon",
+     "symbol": "checkmark.circle.fill",
+     "size": 28,
+     "color": "@accent",
+     "when": "{{state.sleep}}"
+    },
+    {
+     "type": "icon",
+     "symbol": "circle",
+     "size": 28,
+     "color": "@muted",
+     "when": "!{{state.sleep}}"
+    },
     {
      "type": "text",
      "value": "{{field.sleepName}}",

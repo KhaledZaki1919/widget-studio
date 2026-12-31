@@ -134,6 +134,8 @@ public struct SharedStore: Sendable {
         var copy = original
         copy.id = UUID().uuidString
         copy.linkedStateID = linked && original.spec.state?.isEmpty == false ? original.stateScope : nil
+        // What was taken out belongs to the days it counted.
+        if copy.linkedStateID == nil { copy.shelf = nil }
         copy.name = name
         copy.created = now
         if let file = original.imageFile, let data = try? Data(contentsOf: imagesFolder.appendingPathComponent(file)) {

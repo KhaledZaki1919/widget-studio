@@ -2975,5 +2975,199 @@
    "media.duration",
    "media.elapsed"
   ]
+ },
+ {
+  "name": "a counter's plus and minus are not the volume",
+  "spec": {
+   "schemaVersion": 1,
+   "id": "v.counter",
+   "name": {
+    "en": "Water",
+    "ar": "Water"
+   },
+   "family": "small",
+   "background": {
+    "type": "solid",
+    "color": "#0B1E33"
+   },
+   "fields": [],
+   "state": [
+    {
+     "key": "cups",
+     "initial": 0,
+     "min": 0,
+     "max": 20,
+     "goal": 8,
+     "reset": "daily"
+    }
+   ],
+   "layers": [
+    {
+     "type": "text",
+     "value": {
+      "en": "{{state.cups}}",
+      "ar": "{{state.cups}}"
+     },
+     "font": {
+      "family": "system",
+      "size": 20
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 20,
+      "y": 14,
+      "w": 130,
+      "h": 30
+     }
+    },
+    {
+     "type": "shape",
+     "kind": "roundedRect",
+     "fill": "#FFFFFF14",
+     "cornerRadius": 20,
+     "frame": {
+      "x": 10,
+      "y": 50,
+      "w": 150,
+      "h": 90
+     }
+    },
+    {
+     "type": "icon",
+     "symbol": "minus",
+     "size": 20,
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 34,
+      "y": 100,
+      "w": 24,
+      "h": 24
+     }
+    },
+    {
+     "type": "icon",
+     "symbol": "plus",
+     "size": 20,
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 112,
+      "y": 100,
+      "w": 24,
+      "h": 24
+     }
+    },
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "cups -= 1",
+     "frame": {
+      "x": 22,
+      "y": 88,
+      "w": 48,
+      "h": 48
+     }
+    },
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "cups += 1",
+     "frame": {
+      "x": 100,
+      "y": 88,
+      "w": 48,
+      "h": 48
+     }
+    }
+   ]
+  },
+  "wired": [
+   "state.run",
+   "state.cups"
+  ],
+  "notWired": [
+   "volume.up",
+   "volume.down",
+   "brightness.up",
+   "tasbeeh.add"
+  ]
+ },
+ {
+  "name": "a plus on a card that isn't about sound stays a drawing",
+  "spec": {
+   "schemaVersion": 1,
+   "id": "v.plus",
+   "name": {
+    "en": "Water",
+    "ar": "Water"
+   },
+   "family": "small",
+   "background": {
+    "type": "solid",
+    "color": "#0B1E33"
+   },
+   "fields": [],
+   "layers": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Water",
+      "ar": "Water"
+     },
+     "font": {
+      "family": "system",
+      "size": 20
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 20,
+      "y": 14,
+      "w": 130,
+      "h": 30
+     }
+    },
+    {
+     "type": "shape",
+     "kind": "roundedRect",
+     "fill": "#FFFFFF14",
+     "cornerRadius": 20,
+     "frame": {
+      "x": 10,
+      "y": 50,
+      "w": 150,
+      "h": 90
+     }
+    },
+    {
+     "type": "icon",
+     "symbol": "minus",
+     "size": 20,
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 34,
+      "y": 100,
+      "w": 24,
+      "h": 24
+     }
+    },
+    {
+     "type": "icon",
+     "symbol": "plus",
+     "size": 20,
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 112,
+      "y": 100,
+      "w": 24,
+      "h": 24
+     }
+    }
+   ]
+  },
+  "wired": [],
+  "notWired": [
+   "volume.up",
+   "volume.down",
+   "volume.level"
+  ]
  }
 ]

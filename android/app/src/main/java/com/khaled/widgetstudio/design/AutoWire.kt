@@ -71,9 +71,14 @@ object AutoWire {
     class Topics(corpus: String, icons: Set<String>) {
         val score = mutableMapOf<String, Int>()
 
+        /** Marks that say more or less, not of what: a plus on a card doesn't make it about the volume (ADR-062). */
+        private val generic = setOf("plus", "minus", "plus.circle.fill", "minus.circle.fill", "chevron.up", "chevron.down", "arrow.up", "arrow.down")
+
         init {
+            val telling = icons - generic
             for (capability in Capabilities.bindings + Capabilities.actions) {
-                val hits = capability.keywords.count { occurs(it, corpus) } + 2 * capability.icons.count { it in icons }
+                val shown = if (capability.prefix == "volume" || capability.prefix == "brightness") telling else icons
+                val hits = capability.keywords.count { occurs(it, corpus) } + 2 * capability.icons.count { it in shown }
                 if (hits > 0) score[capability.prefix] = (score[capability.prefix] ?: 0) + hits
             }
         }
@@ -843,6 +848,7 @@ object AutoWire {
                 val wordHit = label.isNotEmpty() && capability.keywords.any { occurs(it, label) }
                 if (!iconHit && !(wordHit && isTile)) continue
                 val topic = topics.value(prefix)
+                if ((prefix == "volume" || prefix == "brightness") && !wordHit && topic == 0) continue
                 if (!isTile && !(if (prefix == "system") systemIcons >= 3 else topic > 0)) continue
                 val score = (if (wordHit) 100 else 0) + (if (iconHit) 10 else 0) + min(topic, 9)
                 if (score > bestScore) {
@@ -872,7 +878,8 @@ object AutoWire {
             val seen = mutableListOf<Frame>()
             fun covered(frame: Frame) = buttons.any { it.second != "open.app" && inside(frame, it.first) }
             fun repeated(frame: Frame) = seen.any { inside(frame, it) && inside(it, frame) }
-            for (item in walk(spec.layers)) {
+            // What the reply already gave a button keeps only that one (ADR-062).
+            for (item in walk(spec.layers).filterNot { covered(it.frame) }) {
                 var symbol: String? = null
                 var glyphAction: Capability? = null
                 when (val c = item.layer.content) {

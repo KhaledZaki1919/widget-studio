@@ -114,6 +114,12 @@ struct WidgetScenarioTests {
             let widget = try ExternalAI.importWidget(String(contentsOf: file, encoding: .utf8))
             let read = try JSONDecoder().decode(WidgetSpec.self, from: JSONEncoder().encode(widget.spec))
             #expect(read == widget.spec, "\(file.lastPathComponent)")
+            // The import adds no tap area of its own: a hidden one would do something nobody asked for (ADR-062).
+            let written = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: file))
+            guard case .array(let layers)? = written["layers"] else { throw AIValidationError("no layers") }
+            let actions = layers.filter { $0["type"] == "button" }.compactMap { $0["action"]?.stringValue }
+            #expect(widget.spec.layers.compactMap { layer -> String? in if case .button(let button) = layer.content { button.action.rawValue } else { nil } } == actions,
+                    "\(file.lastPathComponent)")
             for spec in [widget.spec] + widget.parked.values {
                 if case .failure(let error) = SpecValidator().validate(spec) { Issue.record("\(file.lastPathComponent): \(error.issues)") }
             }

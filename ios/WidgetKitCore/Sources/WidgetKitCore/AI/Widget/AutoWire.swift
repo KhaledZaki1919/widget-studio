@@ -52,11 +52,15 @@ public enum AutoWire {
     public struct Topics: Sendable, Equatable {
         public private(set) var score: [String: Int] = [:]
 
+        /// Marks that say more or less, not of what: a plus on a card doesn't make it about the volume (ADR-062).
+        static let generic: Set<String> = ["plus", "minus", "plus.circle.fill", "minus.circle.fill", "chevron.up", "chevron.down", "arrow.up", "arrow.down"]
+
         public init(corpus: String, icons: Set<String>) {
+            let telling = icons.subtracting(Self.generic)
             for capability in Capabilities.bindings + Capabilities.actions {
                 let prefix = Self.prefix(capability.id)
                 let hits = capability.keywords.filter { Keyword.occurs($0, in: corpus) }.count
-                    + 2 * capability.icons.filter(icons.contains).count
+                    + 2 * capability.icons.filter((["volume", "brightness"].contains(prefix) ? telling : icons).contains).count
                 if hits > 0 { score[prefix, default: 0] += hits }
             }
         }
@@ -812,6 +816,7 @@ public enum AutoWire {
                 let wordHit = !label.isEmpty && capability.keywords.contains { Keyword.occurs($0, in: label) }
                 guard iconHit || (wordHit && isTile) else { continue }
                 let topic = topics.value(prefix)
+                if ["volume", "brightness"].contains(prefix), !wordHit, topic == 0 { continue }
                 // A lone status icon on a plain card is not a switch; a row of them is.
                 let allowed = isTile || (prefix == "system" ? systemIcons >= 3 : topic > 0)
                 guard allowed else { continue }
@@ -845,7 +850,9 @@ public enum AutoWire {
             func covered(_ frame: Frame, buttons: [(index: Int, frame: Frame, action: String)]) -> Bool {
                 buttons.contains { $0.action != "open.app" && Self.inside(frame, $0.frame) }
             }
-            for item in AutoWire.walk(spec.layers) {
+            // What the reply already gave a button keeps only that one (ADR-062).
+            let wired = buttons
+            for item in AutoWire.walk(spec.layers) where !covered(item.frame, buttons: wired) {
                 var symbol: String?
                 var glyphAction: Capability?
                 switch item.layer.content {

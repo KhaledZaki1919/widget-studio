@@ -153,6 +153,10 @@ class WidgetScenarioTest {
             val widget = ExternalAI.importWidget(file.readText())
             assertEquals(file.name, widget.spec, SpecParser.spec(SpecWriter.write(widget.spec)))
             assertEquals(file.name, emptyList<String>(), SpecValidator(ai = false).validate(widget.spec))
+            // The import adds no tap area of its own: a hidden one would do something nobody asked for (ADR-062).
+            val written = Json.parseToJsonElement(file.readText()).jsonObject.getValue("layers").jsonArray.map { it.jsonObject }
+                .filter { it["type"]?.jsonPrimitive?.content == "button" }.map { it.getValue("action").jsonPrimitive.content }
+            assertEquals(file.name, written, widget.spec.layers.mapNotNull { (it.content as? LayerContent.Button)?.action })
             for (family in listOf(Family.SMALL, Family.MEDIUM, Family.LARGE).filter { it in widget.spec.layoutFamilies }) for (language in listOf("ar", "en")) {
                 val spec = widget.spec.layout(family)
                 val image = renderer.render(spec, context(WidgetStates(), Instant.parse("2026-10-21T09:00:00Z"), language, widget),

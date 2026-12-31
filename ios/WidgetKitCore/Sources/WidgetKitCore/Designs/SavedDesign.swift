@@ -2,6 +2,12 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
+/// A variable that was taken out of a design: what it was and what it was called.
+public struct ShelvedVariable: Codable, Sendable, Equatable {
+    public var variable: StateVariable
+    public var name: LocalizedText
+}
+
 /// A template the user customized and saved (M3, ADR-015): a copy of the template spec at save
 /// time (later template updates don't change it), the user's field values, theme and color
 /// overrides, and the processed photo's file in `SharedStore`.
@@ -28,6 +34,9 @@ public struct SavedDesign: Codable, Sendable, Equatable, Identifiable {
     /// The user's own logo pictures by `app` field key: small PNGs, kept in the design itself so
     /// duplicates, the bin and backups carry them (ADR-042).
     public var logos: [String: Data]?
+    /// Variables taken out in the editor (ADR-062). Their saved days stay in the store under the same key, so putting one
+    /// back brings them back. Never shared.
+    public var shelf: [ShelvedVariable]?
     public var created: Date
     public var updated: Date
 
