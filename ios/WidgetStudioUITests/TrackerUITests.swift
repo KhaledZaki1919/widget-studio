@@ -41,7 +41,6 @@ final class TrackerUITests: XCTestCase {
         trial.tap()
         let preview = app.descendants(matching: .any).matching(identifier: "ax.editor.preview").firstMatch
         let more = app.buttons["One cup more"], less = app.buttons["One cup less"]
-        for _ in 0..<8 where !(more.exists && more.isHittable) { app.swipeDown() }
         XCTAssertTrue(more.waitForExistence(timeout: 5) && less.exists, "the widget's buttons can't be reached on the preview")
         let empty = preview.screenshot().pngRepresentation
         more.tap()
@@ -63,10 +62,13 @@ final class TrackerUITests: XCTestCase {
         let goal = app.descendants(matching: .any).matching(identifier: "ax.editor.var.goal").firstMatch
         XCTAssertTrue(goal.waitForExistence(timeout: 10), "no goal to change")
         let field = goal.elementType == .textField ? goal : goal.textFields.firstMatch
-        field.tap()
+        // At the end of the number, so that deleting takes it out.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "10\n")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(save.waitForExistence(timeout: 10), "didn't return to the editor")
+        XCTAssertTrue(cups.waitForExistence(timeout: 5), "the variable's row is gone")
+        XCTAssertTrue(cups.label.split { !$0.isNumber }.contains("10"), "the new goal isn't on the row: \(cups.label)")
         save.tap()
 
         let row = app.descendants(matching: .any).matching(identifier: "ax.mywidgets.design").firstMatch
@@ -74,9 +76,18 @@ final class TrackerUITests: XCTestCase {
         XCTAssertTrue(row.label.contains("Stub Water"), "row label is \(row.label)")
     }
 
+    /// Brings a row of the editor into reach with short, slow drags on the form, down and then back up. The picture above the form
+    /// stays where it is, so a swipe over the middle of the screen can start outside the form, and a fling can pass a row.
     @MainActor
     private func scroll(to element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<10 where !(element.exists && element.isHittable) { app.swipeUp() }
-        XCTAssertTrue(element.exists, "\(element) not found")
+        for step in 0..<36 where !(element.exists && element.isHittable) {
+            let down = step < 12
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.88 : 0.68))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.68 : 0.88))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        guard !(element.exists && element.isHittable) else { return }
+        let seen = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'ax.'")).allElementsBoundByIndex.map(\.identifier)
+        XCTFail("\(element) not in reach; on screen: \(Set(seen).sorted().joined(separator: ", "))")
     }
 }

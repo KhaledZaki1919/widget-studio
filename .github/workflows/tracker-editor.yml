@@ -5,6 +5,7 @@ on:
     paths:
       - ios/WidgetStudio/**
       - ios/WidgetStudioWidgets/**
+      - ios/WidgetStudioUITests/TrackerUITests.swift
       - .github/workflows/tracker-editor.yml
 permissions:
   contents: read
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   simulator:
     runs-on: macos-26-intel
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,6 +74,27 @@ jobs:
           grep -E "error:" build/xcodebuild.log | sort -u | head -60 || true
           tail -n 25 build/xcodebuild.log | cut -c1-400
           ps -Ao etime,command | grep -E "swift-frontend|actool|ibtool" | grep -v grep | cut -c1-300 | head -10 || true
+      - name: A tracker from words, tried and edited (Simulator)
+        timeout-minutes: 22
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" > /dev/null
+          # A cold simulator can take longer to open an app than XCTest waits: open Files once first, like ios.yml.
+          xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
+          sleep 20
+          xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
+          status=0
+          xcodebuild test-without-building \
+            -xctestrun "$(ls build/DerivedData/Build/Products/*.xctestrun)" \
+            -destination "id=$UDID" -parallel-testing-enabled NO \
+            -only-testing:WidgetStudioUITests/TrackerUITests \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 900 \
+            > build/test.log 2>&1 || status=$?
+          grep -E "Test [Cc]ase.*(started|passed|failed|skipped)|error:|exceeded" build/test.log | tail -40 || true
+          if [ "$status" -ne 0 ]; then tail -n 80 build/test.log | cut -c1-400; exit "$status"; fi
+          # A green run that ran nothing is not a pass.
+          grep -qE "testATrackerFromWordsCanBeTriedAndEdited.*passed" build/test.log
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
