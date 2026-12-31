@@ -32,6 +32,9 @@ warm_up() {
   done
 }
 
+# The machines have three cores: macOS indexing the new files and the simulator would take one of them for the whole run.
+if [ -n "${CI:-}" ]; then sudo mdutil -a -i off > /dev/null 2>&1 || true; fi
+
 PARALLEL=()
 if [[ "$PART" == ui* ]]; then PARALLEL=(-parallel-testing-enabled NO); fi
 RUN=$(ls build/Products/*.xctestrun)
@@ -39,7 +42,9 @@ run_tests() {
   xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$UDID" \
     ${PARALLEL[@]+"${PARALLEL[@]}"} "${SELECTORS[@]}" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1500 \
-    -resultBundlePath build/TestResults.xcresult > build/test.log 2>&1
+    -resultBundlePath build/TestResults.xcresult 2>&1 | tee build/test.log |
+    # Each test as it happens: a machine that dies leaves no other trace.
+    { grep --line-buffered -E "Test [Cc]ase.*(started|passed|failed|skipped)" || true; }
 }
 
 warm_up

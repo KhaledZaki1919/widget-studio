@@ -5,7 +5,7 @@ Branch [`feature/advanced-interactive-widget-engine`](https://github.com/KhaledZ
 - What it is and how to write one: [the format](interactive/spec.md) · [short guide in Arabic](interactive/guide-ar.md)
 - Why it is built this way: ADR-058 to ADR-066 in [decisions.md](decisions.md)
 - Live AI runs, with failures: [trackers-2026-12-31.md](ai-eval/results/trackers-2026-12-31.md)
-- Prompt: `ios/WidgetKitCore/Sources/WidgetKitCore/Prompts/generate_v12.md`, `describe_v1.md`, `edit_v1.md`; exported for other AIs in `Resources/Spec/ai/`
+- Prompt: `ios/WidgetKitCore/Sources/WidgetKitCore/Prompts/generate_v13.md`, `describe_v1.md`, `edit_v1.md`; exported for other AIs in `Resources/Spec/ai/`
 
 Status words: **VERIFIED** passed an automated check that reads the result · **IMPLEMENTED** built and compiled, no check of the result · **NOT TESTED** needs a device · **UNSUPPORTED** the system doesn't offer it.
 
@@ -111,6 +111,26 @@ Skipped tests are not counted as passed: `testTemplateSnapshots` (templates with
 **AI eval**: ten live runs, in [trackers-2026-12-31.md](ai-eval/results/trackers-2026-12-31.md).
 
 SwiftLint is not blocking and fails on `main` too (`BulkImport.swift`); the errors in new files were fixed.
+
+## iOS 27 SDK (Apple's warning ITMS-90725)
+
+Why and how: ADR-067 in [decisions.md](decisions.md). Workflows: `xcode27.yml` ("iOS 27 SDK"), and `ios.yml` for the IPA and the upload. **Nothing was uploaded, so whether Apple's warning is gone is NOT TESTED**: only an upload the owner approves can show that.
+
+| Part | State | Evidence |
+|---|---|---|
+| Toolchain on GitHub's free `xcode-27` machines | VERIFIED | Xcode 27.1 (27A9275), `iphoneos27.1`, `/Applications/Xcode_27.1.app` as the image's default; read in every run by `check-sdk.py toolchain` |
+| Archive of the App Store build, unsigned | VERIFIED | [run 52999692822](https://github.com/KhaledZaki1919/widget-studio/actions/runs/52999692822), commit a71e8df |
+| SDK of `WidgetStudio.app` and `WidgetStudioWidgets.appex` | VERIFIED | DTSDKName `iphoneos27.1`, DTXcode `2710`, the SDK in each binary 27.1, MinimumOSVersion 17.0 |
+| Store-mode app: entitlements, fonts, privacy manifests | VERIFIED | same run, `build-ipa.sh` |
+| Package tests with Swift 6.4 | VERIFIED | same run, 563 tests |
+| App and UI tests on iOS 27.0 | SDK27_TESTS |
+| The same build on iOS 26.5 and 17.5 | SDK27_OLDER |
+| Release refuses an old or beta SDK, before signing and in the archive | VERIFIED | `test-check-sdk.py` (13 cases), `test-require-tested-commit.py` (6 cases) |
+| Signing with Xcode 27 | **NOT TESTED** | `ios.yml` in `signcheck` mode: needs the owner's approval, uploads nothing |
+
+- Only two warnings came from our own code (an actor-isolated constant and an unused result); both are fixed. No dependency had to change.
+- Version, identifiers, certificates, profiles, entitlements, deployment protection, Firebase plan and ads are as they were. `main` still has the old workflow until this branch is merged.
+- GitHub is short of these machines: a job that gets none within 15 minutes is cancelled, and some lose their connection. "Re-run failed jobs" keeps the parts that passed.
 
 ## Known limits
 
