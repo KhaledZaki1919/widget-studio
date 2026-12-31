@@ -74,8 +74,13 @@ final class TrackerUITests: XCTestCase {
             let deadline = Date.now.addingTimeInterval(8)
             while !isFocused(), Date.now < deadline { RunLoop.current.run(until: Date.now.addingTimeInterval(0.5)) }
         }
-        // On whichever side of the number the tap put the cursor, both keys together take it out.
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + String(repeating: XCUIKeyboardKey.forwardDelete.rawValue, count: 3) + "10\n")
+        // As a person does it: to the end of the number, take it out, write the new one, return.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
+        field.typeText("10")
+        XCTAssertEqual(field.value as? String, "10", "the goal's field while typing")
+        field.typeText("\n")
+        XCTAssertEqual(field.value as? String, "10", "the goal's field after return")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(save.waitForExistence(timeout: 20), "didn't return to the editor")
         XCTAssertTrue(cups.waitForExistence(timeout: 20), "the variable's row is gone")
