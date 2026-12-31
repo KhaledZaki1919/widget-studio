@@ -324,7 +324,7 @@ object AIWidgetParser {
         }
         if (problems.isNotEmpty()) throw AIValidationError(problems.joinToString("; "))
         val validator = SpecValidator(ai = true)
-        var result = spec.copy(layers = spec.layers.map { it.copy(frame = validator.clamped(it.frame, spec.family)) })
+        var result = AIMirrorFix.fix(spec.copy(layers = spec.layers.map { it.copy(frame = validator.clamped(it.frame, spec.family)) }))
         var layout: LayoutRepair = LayoutRepair.Clean
         if (!enforceLayout) repaired(result).let { (s, l) -> result = s; layout = l }
         if (options.mode == GenerationMode.RECREATE) result = AIEdgeFit.fit(result, AIEdgeFit.ownCanvas(drawnCard, result.family))
@@ -490,19 +490,24 @@ object AIWidgetParser {
         })
     }
 
-    /** Invented icon symbols are dropped instead of failing the widget (eval run 5). */
+    /** Invented icon symbols take the closest allowed one (ADR-059); with none they are dropped instead of failing the widget (eval run 5). */
     private fun withoutUnknownIcons(layers: JsonElement): JsonElement {
         val items = layers as? JsonArray ?: return layers
         return JsonArray(items.mapNotNull { layer ->
             val fields = (layer as? JsonObject)?.toMutableMap() ?: return@mapNotNull layer
             val symbol = fields["symbol"].str()
-            if (fields["type"].str() == "icon" && symbol != null && !IconWhitelist.isAllowed(symbol) && Bindings.soleBinding(symbol) == null) return@mapNotNull null
+            if (fields["type"].str() == "icon" && symbol != null && !IconWhitelist.isAllowed(symbol) && Bindings.soleBinding(symbol) == null) {
+                fields["symbol"] = JsonPrimitive(IconWhitelist.closest(symbol) ?: return@mapNotNull null)
+            }
             fields["children"]?.let { fields["children"] = withoutUnknownIcons(it) }
             (fields["items"] as? JsonArray)?.let { rows ->
                 fields["items"] = JsonArray(rows.map { row ->
                     val cells = (row as? JsonObject)?.toMutableMap() ?: return@map row
                     val icon = cells["icon"].str()
-                    if (icon != null && !IconWhitelist.isAllowed(icon)) cells.remove("icon")
+                    if (icon != null && !IconWhitelist.isAllowed(icon)) {
+                        val closest = IconWhitelist.closest(icon)
+                        if (closest == null) cells.remove("icon") else cells["icon"] = JsonPrimitive(closest)
+                    }
                     JsonObject(cells)
                 })
             }
@@ -554,8 +559,38 @@ object AIWidgetParser {
     private fun tokenize(value: JsonElement, colors: MutableMap<String, String>): JsonElement {
         val palette = listOf("accent", "bg", "fg").mapNotNull { token -> colors[token]?.let(Drawing::parseHex)?.let { token to it } }
         if (colors["muted"] == null) secondaryColor(value, palette.map { it.second })?.let { colors["muted"] = it }
+        readableMuted(value, colors)
         val all = palette + listOfNotNull(colors["muted"]?.let(Drawing::parseHex)?.let { "muted" to it })
         return replace(value, all)
+    }
+
+    /**
+     * `@muted` without a color of its own is the main text color, faded toward this card as far as it stays readable
+     * (4.5:1): the theme's gray is made for black and white cards. A muted color from the image only changes when it is
+     * too faint to read (3:1), ADR-059.
+     */
+    private fun readableMuted(value: JsonElement, colors: MutableMap<String, String>) {
+        val bg = colors["bg"]?.let(Drawing::parseHex) ?: return
+        val fg = colors["fg"]?.let(Drawing::parseHex) ?: return
+        val own = colors["muted"]?.let(Drawing::parseHex)
+        if (own == null && !mentions("@muted", value)) return
+        val least = if (own == null) 4.5 else MIN_CONTRAST
+        val start = own ?: mix(fg, bg, 0.45)
+        if (own != null && contrast(start, bg) >= least) return
+        val color = (0..10).map { mix(start, fg, it / 10.0) }.firstOrNull { contrast(it, bg) >= least } ?: fg
+        colors["muted"] = "#%06X".format(java.util.Locale.US, color and 0xFFFFFF)
+    }
+
+    private fun mentions(token: String, value: JsonElement): Boolean = when (value) {
+        is JsonPrimitive -> value.isString && value.content == token
+        is JsonArray -> value.any { mentions(token, it) }
+        is JsonObject -> value.values.any { mentions(token, it) }
+    }
+
+    /** [share] of the way from one color to another, as whole channel values. */
+    private fun mix(from: Int, to: Int, share: Double): Int {
+        fun channel(a: Int, b: Int) = Math.round(a + (b - a) * share).toInt()
+        return Color.rgb(channel(Color.red(from), Color.red(to)), channel(Color.green(from), Color.green(to)), channel(Color.blue(from), Color.blue(to)))
     }
 
     private fun replace(value: JsonElement, palette: List<Pair<String, Int>>): JsonElement = when (value) {

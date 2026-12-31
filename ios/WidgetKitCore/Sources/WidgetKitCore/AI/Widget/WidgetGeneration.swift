@@ -390,6 +390,7 @@ public enum AIWidgetParser {
             if enforceLayout { problems += overlappingTexts(spec) }
             guard problems.isEmpty else { throw AIValidationError(problems.joined(separator: "; ")) }
             var layout = LayoutRepair.clean
+            spec = AIMirrorFix.fix(spec)
             if !enforceLayout { (spec, layout) = repaired(spec) }
             if options.mode == .recreate { spec = AIEdgeFit.fit(spec, drawnOn: AIEdgeFit.ownCanvas(drawnCard, family: spec.family)) }
             if !notes.isEmpty { spec.decorative = notes }
@@ -599,8 +600,8 @@ extension AIWidgetParser {
         return (spec, .needsEditing(before))
     }
 
-    /// Icon layers (and list row icons) with symbols outside the whitelist are dropped instead of
-    /// failing the widget: in JSON mode nothing stops a model from inventing "quote.opening"
+    /// Icon layers (and list row icons) with symbols outside the whitelist take the closest one on it (ADR-059),
+    /// and are dropped when there is none, instead of failing the widget: in JSON mode nothing stops a model from inventing "quote.opening"
     /// (eval run 5), and a missing decoration beats no widget.
     static func withoutUnknownIcons(_ layers: JSONValue) -> JSONValue {
         guard case .array(let items) = layers else { return layers }
@@ -608,13 +609,14 @@ extension AIWidgetParser {
             guard case .object(var fields) = layer else { return layer }
             if fields["type"] == "icon", let symbol = fields["symbol"]?.stringValue,
                !Icons.isAllowed(symbol), Bindings.soleBinding(symbol) == nil {
-                return nil
+                guard let closest = Icons.closest(symbol) else { return nil }
+                fields["symbol"] = .string(closest)
             }
             if let children = fields["children"] { fields["children"] = withoutUnknownIcons(children) }
             if case .array(let rows)? = fields["items"] {
                 fields["items"] = .array(rows.map { row in
                     guard case .object(var cells) = row, let icon = cells["icon"]?.stringValue, !Icons.isAllowed(icon) else { return row }
-                    cells["icon"] = nil
+                    cells["icon"] = Icons.closest(icon).map { .string($0) }
                     return .object(cells)
                 })
             }

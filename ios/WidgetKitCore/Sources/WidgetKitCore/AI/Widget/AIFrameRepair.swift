@@ -16,8 +16,7 @@ enum AIFrameRepair {
     static func symbol(_ raw: String) -> String {
         let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !Icons.isAllowed(name), Bindings.soleBinding(name) == nil else { return name }
-        let matches = Icons.whitelist.filter { $0.value == name }
-        return matches.count == 1 ? matches.keys.first ?? name : name
+        return Icons.closest(name) ?? name
     }
 
     private static func normalizeFrame(_ frame: inout [String: JSONValue]) throws {

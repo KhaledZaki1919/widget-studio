@@ -1,0 +1,235 @@
+{
+ "specVersion": 2,
+ "inventory": [],
+ "wiring": [],
+ "name": {
+  "en": "Weather and water",
+  "ar": "الطقس والمياه"
+ },
+ "family": "medium",
+ "theme": "dark",
+ "card": {
+  "shape": "roundedRect",
+  "cornerRadius": 28
+ },
+ "palette": {
+  "bg": "#0B1E33",
+  "fg": "#F1F6FB",
+  "accent": "#5CC8FF"
+ },
+ "background": {
+  "type": "solid",
+  "color": "@bg"
+ },
+ "fields": [],
+ "state": [
+  {
+   "key": "cups",
+   "min": 0,
+   "goal": 8,
+   "max": 20,
+   "reset": "daily"
+  }
+ ],
+ "layers": [
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 10,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 16,
+    "y": 14,
+    "w": 150,
+    "h": 60
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{weather.temp}}°",
+     "font": {
+      "family": "system",
+      "size": 44,
+      "weight": "bold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    },
+    {
+     "type": "icon",
+     "symbol": "{{weather.symbol}}",
+     "size": 30,
+     "color": "@accent"
+    }
+   ]
+  },
+  {
+   "type": "stack",
+   "axis": "vertical",
+   "spacing": 2,
+   "alignItems": "start",
+   "justify": "start",
+   "frame": {
+    "x": 16,
+    "y": 78,
+    "w": 150,
+    "h": 44
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{weather.city}}",
+     "font": {
+      "family": "system",
+      "size": 15,
+      "weight": "medium"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    },
+    {
+     "type": "text",
+     "value": "{{weather.cond}}",
+     "font": {
+      "family": "system",
+      "size": 13,
+      "weight": "regular"
+     },
+     "color": "@muted",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "shape",
+   "kind": "roundedRect",
+   "fill": "#FFFFFF14",
+   "frame": {
+    "x": 180,
+    "y": 14,
+    "w": 170,
+    "h": 142
+   },
+   "mirror": true,
+   "cornerRadius": 20
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "center",
+   "frame": {
+    "x": 194,
+    "y": 22,
+    "w": 142,
+    "h": 40
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{state.cups}} / {{state.cups.goal}}",
+     "font": {
+      "family": "system",
+      "size": 26,
+      "weight": "bold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "progressBar",
+   "progress": "{{state.cups.progress}}",
+   "color": "@accent",
+   "trackColor": "@dim",
+   "cornerRadius": 4.0,
+   "frame": {
+    "x": 196,
+    "y": 68,
+    "w": 138,
+    "h": 8
+   },
+   "mirror": true
+  },
+  {
+   "type": "icon",
+   "symbol": "minus",
+   "size": 20,
+   "color": "@fg",
+   "frame": {
+    "x": 218,
+    "y": 100,
+    "w": 24,
+    "h": 24
+   },
+   "mirror": true
+  },
+  {
+   "type": "icon",
+   "symbol": "plus",
+   "size": 20,
+   "color": "@accent",
+   "frame": {
+    "x": 288,
+    "y": 100,
+    "w": 24,
+    "h": 24
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "cups -= 1",
+   "label": {
+    "en": "One cup less",
+    "ar": "نقّص كوب"
+   },
+   "frame": {
+    "x": 190,
+    "y": 88,
+    "w": 74,
+    "h": 58
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "cups += 1",
+   "label": {
+    "en": "One cup more",
+    "ar": "زوّد كوب"
+   },
+   "frame": {
+    "x": 266,
+    "y": 88,
+    "w": 74,
+    "h": 58
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "weather.open",
+   "arg": null,
+   "label": {
+    "en": "Open the weather",
+    "ar": "افتح الطقس"
+   },
+   "frame": {
+    "x": 8,
+    "y": 8,
+    "w": 160,
+    "h": 154
+   },
+   "mirror": true
+  }
+ ]
+}

@@ -1,0 +1,237 @@
+{
+ "specVersion": 2,
+ "inventory": [],
+ "wiring": [],
+ "name": {
+  "en": "Focus",
+  "ar": "تركيز"
+ },
+ "family": "small",
+ "theme": "dark",
+ "card": {
+  "shape": "roundedRect",
+  "cornerRadius": 28
+ },
+ "palette": {
+  "bg": "#1E1630",
+  "fg": "#F5F1FC",
+  "accent": "#B79BFF"
+ },
+ "background": {
+  "type": "solid",
+  "color": "@bg"
+ },
+ "fields": [],
+ "state": [
+  {
+   "key": "focus",
+   "type": "timer",
+   "goal": 1500
+  },
+  {
+   "key": "rounds",
+   "min": 0,
+   "max": 99,
+   "goal": 4,
+   "reset": "daily"
+  }
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "progress": "{{state.focus.progress}}",
+   "color": "@accent",
+   "trackColor": "@dim",
+   "lineWidth": 9,
+   "frame": {
+    "x": 20,
+    "y": 10,
+    "w": 130,
+    "h": 130
+   },
+   "mirror": true
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "center",
+   "frame": {
+    "x": 36,
+    "y": 52,
+    "w": 98,
+    "h": 34
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{state.focus.time}}",
+     "font": {
+      "family": "system-rounded",
+      "size": 28,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ],
+   "when": "!{{state.focus.running}}"
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "center",
+   "frame": {
+    "x": 36,
+    "y": 52,
+    "w": 98,
+    "h": 34
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{state.focus.time}}",
+     "live": {
+      "kind": "timer",
+      "target": "{{state.focus.clock}}"
+     },
+     "font": {
+      "family": "system-rounded",
+      "size": 28,
+      "weight": "semibold"
+     },
+     "color": "@accent",
+     "align": "center",
+     "maxLines": 1
+    }
+   ],
+   "when": "{{state.focus.running}}"
+  },
+  {
+   "type": "icon",
+   "symbol": "play.fill",
+   "size": 18,
+   "color": "@fg",
+   "frame": {
+    "x": 73,
+    "y": 88,
+    "w": 24,
+    "h": 24
+   },
+   "mirror": true,
+   "when": "!{{state.focus.running}}"
+  },
+  {
+   "type": "icon",
+   "symbol": "pause.fill",
+   "size": 18,
+   "color": "@accent",
+   "frame": {
+    "x": 73,
+    "y": 88,
+    "w": 24,
+    "h": 24
+   },
+   "mirror": true,
+   "when": "{{state.focus.running}}"
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 14,
+    "y": 144,
+    "w": 90,
+    "h": 20
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Round {{state.rounds}} of {{state.rounds.goal}}",
+      "ar": "جولة {{state.rounds}} من {{state.rounds.goal}}"
+     },
+     "font": {
+      "family": "system",
+      "size": 12,
+      "weight": "regular"
+     },
+     "color": "@muted",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "icon",
+   "symbol": "arrow.counterclockwise",
+   "size": 16,
+   "color": "@muted",
+   "frame": {
+    "x": 130,
+    "y": 134,
+    "w": 24,
+    "h": 24
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "toggle focus",
+   "label": {
+    "en": "Start or pause",
+    "ar": "ابدأ أو وقّف"
+   },
+   "frame": {
+    "x": 35,
+    "y": 24,
+    "w": 100,
+    "h": 96
+   },
+   "mirror": true,
+   "when": "{{state.focus.progress}} < 1"
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "rounds += 1; reset focus",
+   "label": {
+    "en": "Finish the round",
+    "ar": "خلّص الجولة"
+   },
+   "frame": {
+    "x": 35,
+    "y": 24,
+    "w": 100,
+    "h": 96
+   },
+   "mirror": true,
+   "when": "{{state.focus.progress}} >= 1"
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "reset focus",
+   "label": {
+    "en": "Start over",
+    "ar": "من الأول"
+   },
+   "frame": {
+    "x": 120,
+    "y": 124,
+    "w": 44,
+    "h": 44
+   },
+   "mirror": true
+  }
+ ]
+}

@@ -1,0 +1,471 @@
+{
+ "specVersion": 2,
+ "inventory": [],
+ "wiring": [],
+ "name": {
+  "en": "Water",
+  "ar": "المياه"
+ },
+ "family": "small",
+ "theme": "dark",
+ "card": {
+  "shape": "roundedRect",
+  "cornerRadius": 28
+ },
+ "palette": {
+  "bg": "#0B1E33",
+  "fg": "#F1F6FB",
+  "accent": "#5CC8FF"
+ },
+ "background": {
+  "type": "solid",
+  "color": "@bg"
+ },
+ "fields": [],
+ "state": [
+  {
+   "key": "cups",
+   "initial": 0,
+   "min": 0,
+   "goal": 8,
+   "max": 20,
+   "reset": "daily"
+  }
+ ],
+ "layers": [
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "center",
+   "frame": {
+    "x": 14,
+    "y": 14,
+    "w": 142,
+    "h": 40
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{state.cups}} / {{state.cups.goal}}",
+     "font": {
+      "family": "system",
+      "size": 32,
+      "weight": "bold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "center",
+   "frame": {
+    "x": 14,
+    "y": 54,
+    "w": 142,
+    "h": 22
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "{{state.cups.remaining}} left",
+      "ar": "فاضل {{state.cups.remaining}}"
+     },
+     "font": {
+      "family": "system",
+      "size": 15,
+      "weight": "medium"
+     },
+     "color": "@accent",
+     "maxLines": 1
+    }
+   ],
+   "when": "{{state.cups.remaining}} > 0"
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "center",
+   "frame": {
+    "x": 14,
+    "y": 54,
+    "w": 142,
+    "h": 22
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Goal reached",
+      "ar": "كملت هدفك"
+     },
+     "font": {
+      "family": "system",
+      "size": 15,
+      "weight": "semibold"
+     },
+     "color": "@accent",
+     "maxLines": 1
+    }
+   ],
+   "when": "{{state.cups.remaining}} == 0"
+  },
+  {
+   "type": "progressBar",
+   "progress": "{{state.cups.progress}}",
+   "color": "@accent",
+   "trackColor": "@dim",
+   "cornerRadius": 5.0,
+   "frame": {
+    "x": 18,
+    "y": 84,
+    "w": 134,
+    "h": 10
+   },
+   "mirror": true
+  },
+  {
+   "type": "shape",
+   "kind": "capsule",
+   "fill": "#FFFFFF14",
+   "frame": {
+    "x": 18,
+    "y": 106,
+    "w": 62,
+    "h": 48
+   },
+   "mirror": true
+  },
+  {
+   "type": "shape",
+   "kind": "capsule",
+   "fill": "@accent",
+   "frame": {
+    "x": 90,
+    "y": 106,
+    "w": 62,
+    "h": 48
+   },
+   "mirror": true
+  },
+  {
+   "type": "icon",
+   "symbol": "minus",
+   "size": 20,
+   "color": "@fg",
+   "frame": {
+    "x": 38,
+    "y": 119,
+    "w": 22,
+    "h": 22
+   },
+   "mirror": true
+  },
+  {
+   "type": "icon",
+   "symbol": "plus",
+   "size": 20,
+   "color": "@onAccent",
+   "frame": {
+    "x": 110,
+    "y": 119,
+    "w": 22,
+    "h": 22
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "cups -= 1",
+   "label": {
+    "en": "One cup less",
+    "ar": "نقّص كوب"
+   },
+   "frame": {
+    "x": 18,
+    "y": 106,
+    "w": 62,
+    "h": 48
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "cups += 1",
+   "label": {
+    "en": "One cup more",
+    "ar": "زوّد كوب"
+   },
+   "frame": {
+    "x": 90,
+    "y": 106,
+    "w": 62,
+    "h": 48
+   },
+   "mirror": true
+  }
+ ],
+ "sizes": {
+  "medium": {
+   "layers": [
+    {
+     "type": "ring",
+     "progress": "{{state.cups.progress}}",
+     "color": "@accent",
+     "trackColor": "@dim",
+     "lineWidth": 12,
+     "frame": {
+      "x": 18,
+      "y": 20,
+      "w": 130,
+      "h": 130
+     },
+     "mirror": true
+    },
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "spacing": 0,
+     "alignItems": "center",
+     "justify": "center",
+     "frame": {
+      "x": 38,
+      "y": 52,
+      "w": 90,
+      "h": 66
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{state.cups}}",
+       "font": {
+        "family": "system",
+        "size": 36,
+        "weight": "bold"
+       },
+       "color": "@fg",
+       "maxLines": 1
+      },
+      {
+       "type": "text",
+       "value": {
+        "en": "of {{state.cups.goal}}",
+        "ar": "من {{state.cups.goal}}"
+       },
+       "font": {
+        "family": "system",
+        "size": 14,
+        "weight": "regular"
+       },
+       "color": "@muted",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "spacing": 4,
+     "alignItems": "start",
+     "justify": "start",
+     "frame": {
+      "x": 172,
+      "y": 20,
+      "w": 176,
+      "h": 54
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": {
+        "en": "Water",
+        "ar": "المياه"
+       },
+       "font": {
+        "family": "system",
+        "size": 15,
+        "weight": "medium"
+       },
+       "color": "@muted",
+       "maxLines": 1
+      },
+      {
+       "type": "text",
+       "value": {
+        "en": "Average {{state.cups.average}}",
+        "ar": "المتوسط {{state.cups.average}}"
+       },
+       "font": {
+        "family": "system",
+        "size": 17,
+        "weight": "semibold"
+       },
+       "color": "@fg",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "type": "dotGrid",
+     "rows": 1,
+     "cols": 6,
+     "dotSize": 14,
+     "gap": 8,
+     "onColor": "@accent",
+     "offColor": "@dim",
+     "values": "{{state.cups.history}}",
+     "frame": {
+      "x": 172,
+      "y": 82,
+      "w": 130,
+      "h": 14
+     },
+     "mirror": true
+    },
+    {
+     "type": "shape",
+     "kind": "capsule",
+     "fill": "#FFFFFF14",
+     "frame": {
+      "x": 172,
+      "y": 106,
+      "w": 82,
+      "h": 48
+     },
+     "mirror": true
+    },
+    {
+     "type": "shape",
+     "kind": "capsule",
+     "fill": "@accent",
+     "frame": {
+      "x": 264,
+      "y": 106,
+      "w": 82,
+      "h": 48
+     },
+     "mirror": true
+    },
+    {
+     "type": "icon",
+     "symbol": "minus",
+     "size": 20,
+     "color": "@fg",
+     "frame": {
+      "x": 202,
+      "y": 119,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true
+    },
+    {
+     "type": "icon",
+     "symbol": "plus",
+     "size": 20,
+     "color": "@onAccent",
+     "frame": {
+      "x": 294,
+      "y": 119,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true
+    },
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "cups -= 1",
+     "label": {
+      "en": "One cup less",
+      "ar": "نقّص كوب"
+     },
+     "frame": {
+      "x": 172,
+      "y": 106,
+      "w": 82,
+      "h": 48
+     },
+     "mirror": true
+    },
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "cups += 1",
+     "label": {
+      "en": "One cup more",
+      "ar": "زوّد كوب"
+     },
+     "frame": {
+      "x": 264,
+      "y": 106,
+      "w": 82,
+      "h": 48
+     },
+     "mirror": true
+    }
+   ]
+  },
+  "circular": {
+   "layers": [
+    {
+     "type": "ring",
+     "progress": "{{state.cups.progress}}",
+     "color": "#FFFFFF",
+     "trackColor": "#FFFFFF40",
+     "lineWidth": 6,
+     "frame": {
+      "x": 4,
+      "y": 4,
+      "w": 68,
+      "h": 68
+     },
+     "mirror": true
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 6,
+     "alignItems": "center",
+     "justify": "center",
+     "frame": {
+      "x": 16,
+      "y": 18,
+      "w": 44,
+      "h": 40
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{state.cups}}",
+       "font": {
+        "family": "system",
+        "size": 26,
+        "weight": "bold"
+       },
+       "color": "#FFFFFF",
+       "maxLines": 1
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

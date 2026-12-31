@@ -25,6 +25,21 @@ object IconWhitelist {
     @Volatile var names: Map<String, String> = emptyMap()
     fun isAllowed(symbol: String) = names.containsKey(symbol)
 
+    /**
+     * The allowed symbol nearest to a name: itself, its filled form, its parent (`cup.and.saucer` → `cup.and.saucer.fill`), or
+     * the one with that Material name (`shopping_cart` → `cart.fill`). Null when nothing on the list is close (Icons.swift).
+     */
+    fun closest(symbol: String): String? {
+        var parts = symbol.split(".").filter { it.isNotEmpty() }
+        while (parts.isNotEmpty()) {
+            val name = parts.joinToString(".")
+            if (isAllowed(name)) return name
+            if (isAllowed("$name.fill")) return "$name.fill"
+            parts = parts.dropLast(1)
+        }
+        return names.filterValues { it == symbol }.keys.singleOrNull()
+    }
+
     /** ADR-029: any SF Symbol name (lower-case words and digits joined by dots, at most 60 characters). */
     fun isSymbolName(symbol: String) = symbol.isNotEmpty() && symbol.length <= 60 && !symbol.startsWith(".") && !symbol.endsWith(".") &&
         !symbol.contains("..") && symbol.all { it in 'a'..'z' || it in '0'..'9' || it == '.' }

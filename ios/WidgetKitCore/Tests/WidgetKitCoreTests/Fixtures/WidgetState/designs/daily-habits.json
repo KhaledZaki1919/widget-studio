@@ -1,0 +1,1710 @@
+{
+ "specVersion": 2,
+ "inventory": [],
+ "wiring": [],
+ "name": {
+  "en": "Daily habits",
+  "ar": "عادات يومية"
+ },
+ "family": "large",
+ "theme": "dark",
+ "card": {
+  "shape": "roundedRect",
+  "cornerRadius": 28
+ },
+ "palette": {
+  "bg": "#0F2A22",
+  "fg": "#F2F7EC",
+  "accent": "#C8F169"
+ },
+ "background": {
+  "type": "solid",
+  "color": "@bg"
+ },
+ "fields": [
+  {
+   "key": "waterName",
+   "type": "text",
+   "label": {
+    "en": "Water",
+    "ar": "المياه"
+   },
+   "default": {
+    "en": "Water",
+    "ar": "المياه"
+   }
+  },
+  {
+   "key": "walkName",
+   "type": "text",
+   "label": {
+    "en": "Walk",
+    "ar": "المشي"
+   },
+   "default": {
+    "en": "Walk",
+    "ar": "المشي"
+   }
+  },
+  {
+   "key": "readName",
+   "type": "text",
+   "label": {
+    "en": "Read",
+    "ar": "القراية"
+   },
+   "default": {
+    "en": "Read",
+    "ar": "القراية"
+   }
+  },
+  {
+   "key": "sleepName",
+   "type": "text",
+   "label": {
+    "en": "Early sleep",
+    "ar": "النوم بدري"
+   },
+   "default": {
+    "en": "Early sleep",
+    "ar": "النوم بدري"
+   }
+  }
+ ],
+ "state": [
+  {
+   "key": "water",
+   "type": "flag",
+   "reset": "daily"
+  },
+  {
+   "key": "walk",
+   "type": "flag",
+   "reset": "daily"
+  },
+  {
+   "key": "read",
+   "type": "flag",
+   "reset": "daily"
+  },
+  {
+   "key": "sleep",
+   "type": "flag",
+   "reset": "daily"
+  },
+  {
+   "key": "pending",
+   "formula": "left water walk read sleep"
+  },
+  {
+   "key": "share",
+   "formula": "div (count water walk read sleep) 4"
+  }
+ ],
+ "layers": [
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 8,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 20,
+    "y": 14,
+    "w": 240,
+    "h": 52
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{state.pending}}",
+     "font": {
+      "family": "system",
+      "size": 40,
+      "weight": "bold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "left today",
+      "ar": "فاضل النهارده"
+     },
+     "font": {
+      "family": "system",
+      "size": 15,
+      "weight": "medium"
+     },
+     "color": "@muted",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "ring",
+   "progress": "{{state.share}}",
+   "color": "@accent",
+   "trackColor": "@dim",
+   "lineWidth": 6,
+   "frame": {
+    "x": 300,
+    "y": 16,
+    "w": 44,
+    "h": 44
+   },
+   "mirror": true
+  },
+  {
+   "type": "shape",
+   "kind": "roundedRect",
+   "fill": "#FFFFFF14",
+   "frame": {
+    "x": 14,
+    "y": 78,
+    "w": 336,
+    "h": 66
+   },
+   "mirror": true,
+   "cornerRadius": 18
+  },
+  {
+   "type": "icon",
+   "symbol": "checkmark.circle.fill",
+   "size": 28,
+   "color": "@accent",
+   "frame": {
+    "x": 24,
+    "y": 95,
+    "w": 32,
+    "h": 32
+   },
+   "mirror": true,
+   "when": "{{state.water}}"
+  },
+  {
+   "type": "icon",
+   "symbol": "circle",
+   "size": 28,
+   "color": "@muted",
+   "frame": {
+    "x": 24,
+    "y": 95,
+    "w": 32,
+    "h": 32
+   },
+   "mirror": true,
+   "when": "!{{state.water}}"
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 66,
+    "y": 86,
+    "w": 130,
+    "h": 50
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{field.waterName}}",
+     "font": {
+      "family": "system",
+      "size": 17,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1,
+     "minScale": 0.6
+    }
+   ]
+  },
+  {
+   "type": "dotGrid",
+   "rows": 1,
+   "cols": 6,
+   "dotSize": 10,
+   "gap": 4.8,
+   "onColor": "@accent",
+   "offColor": "@dim",
+   "values": "{{state.water.history}}",
+   "frame": {
+    "x": 200,
+    "y": 105,
+    "w": 84,
+    "h": 12
+   },
+   "mirror": true
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 3,
+   "alignItems": "center",
+   "justify": "end",
+   "frame": {
+    "x": 292,
+    "y": 86,
+    "w": 50,
+    "h": 50
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "icon",
+     "symbol": "flame.fill",
+     "size": 14,
+     "color": "@accent"
+    },
+    {
+     "type": "text",
+     "value": "{{state.water.streak}}",
+     "font": {
+      "family": "system",
+      "size": 15,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "shape",
+   "kind": "roundedRect",
+   "fill": "#FFFFFF14",
+   "frame": {
+    "x": 14,
+    "y": 152,
+    "w": 336,
+    "h": 66
+   },
+   "mirror": true,
+   "cornerRadius": 18
+  },
+  {
+   "type": "icon",
+   "symbol": "checkmark.circle.fill",
+   "size": 28,
+   "color": "@accent",
+   "frame": {
+    "x": 24,
+    "y": 169,
+    "w": 32,
+    "h": 32
+   },
+   "mirror": true,
+   "when": "{{state.walk}}"
+  },
+  {
+   "type": "icon",
+   "symbol": "circle",
+   "size": 28,
+   "color": "@muted",
+   "frame": {
+    "x": 24,
+    "y": 169,
+    "w": 32,
+    "h": 32
+   },
+   "mirror": true,
+   "when": "!{{state.walk}}"
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 66,
+    "y": 160,
+    "w": 130,
+    "h": 50
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{field.walkName}}",
+     "font": {
+      "family": "system",
+      "size": 17,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1,
+     "minScale": 0.6
+    }
+   ]
+  },
+  {
+   "type": "dotGrid",
+   "rows": 1,
+   "cols": 6,
+   "dotSize": 10,
+   "gap": 4.8,
+   "onColor": "@accent",
+   "offColor": "@dim",
+   "values": "{{state.walk.history}}",
+   "frame": {
+    "x": 200,
+    "y": 179,
+    "w": 84,
+    "h": 12
+   },
+   "mirror": true
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 3,
+   "alignItems": "center",
+   "justify": "end",
+   "frame": {
+    "x": 292,
+    "y": 160,
+    "w": 50,
+    "h": 50
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "icon",
+     "symbol": "flame.fill",
+     "size": 14,
+     "color": "@accent"
+    },
+    {
+     "type": "text",
+     "value": "{{state.walk.streak}}",
+     "font": {
+      "family": "system",
+      "size": 15,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "shape",
+   "kind": "roundedRect",
+   "fill": "#FFFFFF14",
+   "frame": {
+    "x": 14,
+    "y": 226,
+    "w": 336,
+    "h": 66
+   },
+   "mirror": true,
+   "cornerRadius": 18
+  },
+  {
+   "type": "icon",
+   "symbol": "checkmark.circle.fill",
+   "size": 28,
+   "color": "@accent",
+   "frame": {
+    "x": 24,
+    "y": 243,
+    "w": 32,
+    "h": 32
+   },
+   "mirror": true,
+   "when": "{{state.read}}"
+  },
+  {
+   "type": "icon",
+   "symbol": "circle",
+   "size": 28,
+   "color": "@muted",
+   "frame": {
+    "x": 24,
+    "y": 243,
+    "w": 32,
+    "h": 32
+   },
+   "mirror": true,
+   "when": "!{{state.read}}"
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 66,
+    "y": 234,
+    "w": 130,
+    "h": 50
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{field.readName}}",
+     "font": {
+      "family": "system",
+      "size": 17,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1,
+     "minScale": 0.6
+    }
+   ]
+  },
+  {
+   "type": "dotGrid",
+   "rows": 1,
+   "cols": 6,
+   "dotSize": 10,
+   "gap": 4.8,
+   "onColor": "@accent",
+   "offColor": "@dim",
+   "values": "{{state.read.history}}",
+   "frame": {
+    "x": 200,
+    "y": 253,
+    "w": 84,
+    "h": 12
+   },
+   "mirror": true
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 3,
+   "alignItems": "center",
+   "justify": "end",
+   "frame": {
+    "x": 292,
+    "y": 234,
+    "w": 50,
+    "h": 50
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "icon",
+     "symbol": "flame.fill",
+     "size": 14,
+     "color": "@accent"
+    },
+    {
+     "type": "text",
+     "value": "{{state.read.streak}}",
+     "font": {
+      "family": "system",
+      "size": 15,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "shape",
+   "kind": "roundedRect",
+   "fill": "#FFFFFF14",
+   "frame": {
+    "x": 14,
+    "y": 300,
+    "w": 336,
+    "h": 66
+   },
+   "mirror": true,
+   "cornerRadius": 18
+  },
+  {
+   "type": "icon",
+   "symbol": "checkmark.circle.fill",
+   "size": 28,
+   "color": "@accent",
+   "frame": {
+    "x": 24,
+    "y": 317,
+    "w": 32,
+    "h": 32
+   },
+   "mirror": true,
+   "when": "{{state.sleep}}"
+  },
+  {
+   "type": "icon",
+   "symbol": "circle",
+   "size": 28,
+   "color": "@muted",
+   "frame": {
+    "x": 24,
+    "y": 317,
+    "w": 32,
+    "h": 32
+   },
+   "mirror": true,
+   "when": "!{{state.sleep}}"
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 66,
+    "y": 308,
+    "w": 130,
+    "h": 50
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{field.sleepName}}",
+     "font": {
+      "family": "system",
+      "size": 17,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1,
+     "minScale": 0.6
+    }
+   ]
+  },
+  {
+   "type": "dotGrid",
+   "rows": 1,
+   "cols": 6,
+   "dotSize": 10,
+   "gap": 4.8,
+   "onColor": "@accent",
+   "offColor": "@dim",
+   "values": "{{state.sleep.history}}",
+   "frame": {
+    "x": 200,
+    "y": 327,
+    "w": 84,
+    "h": 12
+   },
+   "mirror": true
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 3,
+   "alignItems": "center",
+   "justify": "end",
+   "frame": {
+    "x": 292,
+    "y": 308,
+    "w": 50,
+    "h": 50
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "icon",
+     "symbol": "flame.fill",
+     "size": 14,
+     "color": "@accent"
+    },
+    {
+     "type": "text",
+     "value": "{{state.sleep.streak}}",
+     "font": {
+      "family": "system",
+      "size": 15,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "toggle water",
+   "label": "{{field.waterName}}",
+   "frame": {
+    "x": 14,
+    "y": 78,
+    "w": 336,
+    "h": 66
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "toggle walk",
+   "label": "{{field.walkName}}",
+   "frame": {
+    "x": 14,
+    "y": 152,
+    "w": 336,
+    "h": 66
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "toggle read",
+   "label": "{{field.readName}}",
+   "frame": {
+    "x": 14,
+    "y": 226,
+    "w": 336,
+    "h": 66
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "toggle sleep",
+   "label": "{{field.sleepName}}",
+   "frame": {
+    "x": 14,
+    "y": 300,
+    "w": 336,
+    "h": 66
+   },
+   "mirror": true
+  }
+ ],
+ "sizes": {
+  "medium": {
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "spacing": 0,
+     "alignItems": "start",
+     "justify": "start",
+     "frame": {
+      "x": 16,
+      "y": 30,
+      "w": 92,
+      "h": 76
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{state.pending}}",
+       "font": {
+        "family": "system",
+        "size": 44,
+        "weight": "bold"
+       },
+       "color": "@fg",
+       "maxLines": 1
+      },
+      {
+       "type": "text",
+       "value": {
+        "en": "left today",
+        "ar": "فاضل النهارده"
+       },
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "regular"
+       },
+       "color": "@muted",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "type": "progressBar",
+     "progress": "{{state.share}}",
+     "color": "@accent",
+     "trackColor": "@dim",
+     "cornerRadius": 4.0,
+     "frame": {
+      "x": 16,
+      "y": 122,
+      "w": 84,
+      "h": 8
+     },
+     "mirror": true
+    },
+    {
+     "type": "shape",
+     "kind": "roundedRect",
+     "fill": "#FFFFFF14",
+     "frame": {
+      "x": 118,
+      "y": 12,
+      "w": 114,
+      "h": 70
+     },
+     "mirror": true,
+     "cornerRadius": 14
+    },
+    {
+     "type": "icon",
+     "symbol": "checkmark.circle.fill",
+     "size": 20,
+     "color": "@accent",
+     "frame": {
+      "x": 126,
+      "y": 20,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "{{state.water}}"
+    },
+    {
+     "type": "icon",
+     "symbol": "circle",
+     "size": 20,
+     "color": "@muted",
+     "frame": {
+      "x": 126,
+      "y": 20,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "!{{state.water}}"
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 6,
+     "alignItems": "center",
+     "justify": "start",
+     "frame": {
+      "x": 126,
+      "y": 56,
+      "w": 98,
+      "h": 20
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{field.waterName}}",
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "semibold"
+       },
+       "color": "@fg",
+       "maxLines": 1,
+       "minScale": 0.6
+      }
+     ]
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 2,
+     "alignItems": "center",
+     "justify": "end",
+     "frame": {
+      "x": 186,
+      "y": 20,
+      "w": 38,
+      "h": 22
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "icon",
+       "symbol": "flame.fill",
+       "size": 12,
+       "color": "@accent"
+      },
+      {
+       "type": "text",
+       "value": "{{state.water.streak}}",
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "regular"
+       },
+       "color": "@fg",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "type": "shape",
+     "kind": "roundedRect",
+     "fill": "#FFFFFF14",
+     "frame": {
+      "x": 238,
+      "y": 12,
+      "w": 114,
+      "h": 70
+     },
+     "mirror": true,
+     "cornerRadius": 14
+    },
+    {
+     "type": "icon",
+     "symbol": "checkmark.circle.fill",
+     "size": 20,
+     "color": "@accent",
+     "frame": {
+      "x": 246,
+      "y": 20,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "{{state.walk}}"
+    },
+    {
+     "type": "icon",
+     "symbol": "circle",
+     "size": 20,
+     "color": "@muted",
+     "frame": {
+      "x": 246,
+      "y": 20,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "!{{state.walk}}"
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 6,
+     "alignItems": "center",
+     "justify": "start",
+     "frame": {
+      "x": 246,
+      "y": 56,
+      "w": 98,
+      "h": 20
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{field.walkName}}",
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "semibold"
+       },
+       "color": "@fg",
+       "maxLines": 1,
+       "minScale": 0.6
+      }
+     ]
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 2,
+     "alignItems": "center",
+     "justify": "end",
+     "frame": {
+      "x": 306,
+      "y": 20,
+      "w": 38,
+      "h": 22
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "icon",
+       "symbol": "flame.fill",
+       "size": 12,
+       "color": "@accent"
+      },
+      {
+       "type": "text",
+       "value": "{{state.walk.streak}}",
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "regular"
+       },
+       "color": "@fg",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "type": "shape",
+     "kind": "roundedRect",
+     "fill": "#FFFFFF14",
+     "frame": {
+      "x": 118,
+      "y": 87,
+      "w": 114,
+      "h": 70
+     },
+     "mirror": true,
+     "cornerRadius": 14
+    },
+    {
+     "type": "icon",
+     "symbol": "checkmark.circle.fill",
+     "size": 20,
+     "color": "@accent",
+     "frame": {
+      "x": 126,
+      "y": 95,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "{{state.read}}"
+    },
+    {
+     "type": "icon",
+     "symbol": "circle",
+     "size": 20,
+     "color": "@muted",
+     "frame": {
+      "x": 126,
+      "y": 95,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "!{{state.read}}"
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 6,
+     "alignItems": "center",
+     "justify": "start",
+     "frame": {
+      "x": 126,
+      "y": 131,
+      "w": 98,
+      "h": 20
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{field.readName}}",
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "semibold"
+       },
+       "color": "@fg",
+       "maxLines": 1,
+       "minScale": 0.6
+      }
+     ]
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 2,
+     "alignItems": "center",
+     "justify": "end",
+     "frame": {
+      "x": 186,
+      "y": 95,
+      "w": 38,
+      "h": 22
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "icon",
+       "symbol": "flame.fill",
+       "size": 12,
+       "color": "@accent"
+      },
+      {
+       "type": "text",
+       "value": "{{state.read.streak}}",
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "regular"
+       },
+       "color": "@fg",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "type": "shape",
+     "kind": "roundedRect",
+     "fill": "#FFFFFF14",
+     "frame": {
+      "x": 238,
+      "y": 87,
+      "w": 114,
+      "h": 70
+     },
+     "mirror": true,
+     "cornerRadius": 14
+    },
+    {
+     "type": "icon",
+     "symbol": "checkmark.circle.fill",
+     "size": 20,
+     "color": "@accent",
+     "frame": {
+      "x": 246,
+      "y": 95,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "{{state.sleep}}"
+    },
+    {
+     "type": "icon",
+     "symbol": "circle",
+     "size": 20,
+     "color": "@muted",
+     "frame": {
+      "x": 246,
+      "y": 95,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "!{{state.sleep}}"
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 6,
+     "alignItems": "center",
+     "justify": "start",
+     "frame": {
+      "x": 246,
+      "y": 131,
+      "w": 98,
+      "h": 20
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{field.sleepName}}",
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "semibold"
+       },
+       "color": "@fg",
+       "maxLines": 1,
+       "minScale": 0.6
+      }
+     ]
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 2,
+     "alignItems": "center",
+     "justify": "end",
+     "frame": {
+      "x": 306,
+      "y": 95,
+      "w": 38,
+      "h": 22
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "icon",
+       "symbol": "flame.fill",
+       "size": 12,
+       "color": "@accent"
+      },
+      {
+       "type": "text",
+       "value": "{{state.sleep.streak}}",
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "regular"
+       },
+       "color": "@fg",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "toggle water",
+     "label": "{{field.waterName}}",
+     "frame": {
+      "x": 118,
+      "y": 12,
+      "w": 114,
+      "h": 70
+     },
+     "mirror": true
+    },
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "toggle walk",
+     "label": "{{field.walkName}}",
+     "frame": {
+      "x": 238,
+      "y": 12,
+      "w": 114,
+      "h": 70
+     },
+     "mirror": true
+    },
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "toggle read",
+     "label": "{{field.readName}}",
+     "frame": {
+      "x": 118,
+      "y": 87,
+      "w": 114,
+      "h": 70
+     },
+     "mirror": true
+    },
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "toggle sleep",
+     "label": "{{field.sleepName}}",
+     "frame": {
+      "x": 238,
+      "y": 87,
+      "w": 114,
+      "h": 70
+     },
+     "mirror": true
+    }
+   ]
+  },
+  "small": {
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 5,
+     "alignItems": "center",
+     "justify": "start",
+     "frame": {
+      "x": 14,
+      "y": 8,
+      "w": 142,
+      "h": 30
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{state.pending}}",
+       "font": {
+        "family": "system",
+        "size": 22,
+        "weight": "bold"
+       },
+       "color": "@fg",
+       "maxLines": 1
+      },
+      {
+       "type": "text",
+       "value": {
+        "en": "left",
+        "ar": "فاضل"
+       },
+       "font": {
+        "family": "system",
+        "size": 14,
+        "weight": "regular"
+       },
+       "color": "@muted",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "type": "shape",
+     "kind": "roundedRect",
+     "fill": "#FFFFFF14",
+     "frame": {
+      "x": 10,
+      "y": 42,
+      "w": 73,
+      "h": 58
+     },
+     "mirror": true,
+     "cornerRadius": 14
+    },
+    {
+     "type": "icon",
+     "symbol": "checkmark.circle.fill",
+     "size": 20,
+     "color": "@accent",
+     "frame": {
+      "x": 18,
+      "y": 50,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "{{state.water}}"
+    },
+    {
+     "type": "icon",
+     "symbol": "circle",
+     "size": 20,
+     "color": "@muted",
+     "frame": {
+      "x": 18,
+      "y": 50,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "!{{state.water}}"
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 6,
+     "alignItems": "center",
+     "justify": "start",
+     "frame": {
+      "x": 18,
+      "y": 74,
+      "w": 57,
+      "h": 20
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{field.waterName}}",
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "semibold"
+       },
+       "color": "@fg",
+       "maxLines": 1,
+       "minScale": 0.6
+      }
+     ]
+    },
+    {
+     "type": "shape",
+     "kind": "roundedRect",
+     "fill": "#FFFFFF14",
+     "frame": {
+      "x": 87,
+      "y": 42,
+      "w": 73,
+      "h": 58
+     },
+     "mirror": true,
+     "cornerRadius": 14
+    },
+    {
+     "type": "icon",
+     "symbol": "checkmark.circle.fill",
+     "size": 20,
+     "color": "@accent",
+     "frame": {
+      "x": 95,
+      "y": 50,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "{{state.walk}}"
+    },
+    {
+     "type": "icon",
+     "symbol": "circle",
+     "size": 20,
+     "color": "@muted",
+     "frame": {
+      "x": 95,
+      "y": 50,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "!{{state.walk}}"
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 6,
+     "alignItems": "center",
+     "justify": "start",
+     "frame": {
+      "x": 95,
+      "y": 74,
+      "w": 57,
+      "h": 20
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{field.walkName}}",
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "semibold"
+       },
+       "color": "@fg",
+       "maxLines": 1,
+       "minScale": 0.6
+      }
+     ]
+    },
+    {
+     "type": "shape",
+     "kind": "roundedRect",
+     "fill": "#FFFFFF14",
+     "frame": {
+      "x": 10,
+      "y": 104,
+      "w": 73,
+      "h": 58
+     },
+     "mirror": true,
+     "cornerRadius": 14
+    },
+    {
+     "type": "icon",
+     "symbol": "checkmark.circle.fill",
+     "size": 20,
+     "color": "@accent",
+     "frame": {
+      "x": 18,
+      "y": 112,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "{{state.read}}"
+    },
+    {
+     "type": "icon",
+     "symbol": "circle",
+     "size": 20,
+     "color": "@muted",
+     "frame": {
+      "x": 18,
+      "y": 112,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "!{{state.read}}"
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 6,
+     "alignItems": "center",
+     "justify": "start",
+     "frame": {
+      "x": 18,
+      "y": 136,
+      "w": 57,
+      "h": 20
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{field.readName}}",
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "semibold"
+       },
+       "color": "@fg",
+       "maxLines": 1,
+       "minScale": 0.6
+      }
+     ]
+    },
+    {
+     "type": "shape",
+     "kind": "roundedRect",
+     "fill": "#FFFFFF14",
+     "frame": {
+      "x": 87,
+      "y": 104,
+      "w": 73,
+      "h": 58
+     },
+     "mirror": true,
+     "cornerRadius": 14
+    },
+    {
+     "type": "icon",
+     "symbol": "checkmark.circle.fill",
+     "size": 20,
+     "color": "@accent",
+     "frame": {
+      "x": 95,
+      "y": 112,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "{{state.sleep}}"
+    },
+    {
+     "type": "icon",
+     "symbol": "circle",
+     "size": 20,
+     "color": "@muted",
+     "frame": {
+      "x": 95,
+      "y": 112,
+      "w": 22,
+      "h": 22
+     },
+     "mirror": true,
+     "when": "!{{state.sleep}}"
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 6,
+     "alignItems": "center",
+     "justify": "start",
+     "frame": {
+      "x": 95,
+      "y": 136,
+      "w": 57,
+      "h": 20
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{field.sleepName}}",
+       "font": {
+        "family": "system",
+        "size": 13,
+        "weight": "semibold"
+       },
+       "color": "@fg",
+       "maxLines": 1,
+       "minScale": 0.6
+      }
+     ]
+    },
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "toggle water",
+     "label": "{{field.waterName}}",
+     "frame": {
+      "x": 10,
+      "y": 42,
+      "w": 73,
+      "h": 58
+     },
+     "mirror": true
+    },
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "toggle walk",
+     "label": "{{field.walkName}}",
+     "frame": {
+      "x": 87,
+      "y": 42,
+      "w": 73,
+      "h": 58
+     },
+     "mirror": true
+    },
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "toggle read",
+     "label": "{{field.readName}}",
+     "frame": {
+      "x": 10,
+      "y": 104,
+      "w": 73,
+      "h": 58
+     },
+     "mirror": true
+    },
+    {
+     "type": "button",
+     "action": "state.run",
+     "arg": "toggle sleep",
+     "label": "{{field.sleepName}}",
+     "frame": {
+      "x": 87,
+      "y": 104,
+      "w": 73,
+      "h": 58
+     },
+     "mirror": true
+    }
+   ]
+  },
+  "inline": {
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 6,
+     "alignItems": "center",
+     "justify": "center",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 24
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": {
+        "en": "{{state.pending}} habits left",
+        "ar": "العادات الباقية: {{state.pending}}"
+       },
+       "font": {
+        "family": "system",
+        "size": 15,
+        "weight": "medium"
+       },
+       "color": "#FFFFFF",
+       "maxLines": 1
+      }
+     ]
+    }
+   ]
+  },
+  "circular": {
+   "layers": [
+    {
+     "type": "ring",
+     "progress": "{{state.share}}",
+     "color": "#FFFFFF",
+     "trackColor": "#FFFFFF40",
+     "lineWidth": 6,
+     "frame": {
+      "x": 4,
+      "y": 4,
+      "w": 68,
+      "h": 68
+     },
+     "mirror": true
+    },
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 6,
+     "alignItems": "center",
+     "justify": "center",
+     "frame": {
+      "x": 16,
+      "y": 18,
+      "w": 44,
+      "h": 40
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": "{{state.pending}}",
+       "font": {
+        "family": "system",
+        "size": 26,
+        "weight": "bold"
+       },
+       "color": "#FFFFFF",
+       "maxLines": 1
+      }
+     ]
+    }
+   ]
+  },
+  "rectangular": {
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "spacing": 6,
+     "alignItems": "center",
+     "justify": "start",
+     "frame": {
+      "x": 4,
+      "y": 6,
+      "w": 164,
+      "h": 30
+     },
+     "mirror": true,
+     "children": [
+      {
+       "type": "text",
+       "value": {
+        "en": "{{state.pending}} habits left",
+        "ar": "فاضل {{state.pending}} عادات"
+       },
+       "font": {
+        "family": "system",
+        "size": 17,
+        "weight": "semibold"
+       },
+       "color": "#FFFFFF",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "type": "progressBar",
+     "progress": "{{state.share}}",
+     "color": "#FFFFFF",
+     "trackColor": "#FFFFFF40",
+     "cornerRadius": 5.0,
+     "frame": {
+      "x": 4,
+      "y": 46,
+      "w": 164,
+      "h": 10
+     },
+     "mirror": true
+    }
+   ]
+  }
+ }
+}

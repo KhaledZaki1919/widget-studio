@@ -1,0 +1,247 @@
+{
+ "specVersion": 2,
+ "inventory": [],
+ "wiring": [],
+ "name": {
+  "en": "Mood and plant",
+  "ar": "المزاج والزرعة"
+ },
+ "family": "small",
+ "theme": "dark",
+ "card": {
+  "shape": "roundedRect",
+  "cornerRadius": 28
+ },
+ "palette": {
+  "bg": "#0F2A22",
+  "fg": "#F2F7EC",
+  "accent": "#C8F169"
+ },
+ "background": {
+  "type": "solid",
+  "color": "@bg"
+ },
+ "fields": [],
+ "state": [
+  {
+   "key": "mood",
+   "type": "choice",
+   "options": [
+    {
+     "en": "Great",
+     "ar": "ممتاز"
+    },
+    {
+     "en": "Good",
+     "ar": "كويس"
+    },
+    {
+     "en": "Okay",
+     "ar": "عادي"
+    },
+    {
+     "en": "Tired",
+     "ar": "تعبان"
+    }
+   ],
+   "initial": 1
+  },
+  {
+   "key": "plant",
+   "type": "date"
+  }
+ ],
+ "layers": [
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 14,
+    "y": 14,
+    "w": 142,
+    "h": 22
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Mood",
+      "ar": "المزاج"
+     },
+     "font": {
+      "family": "system",
+      "size": 14,
+      "weight": "medium"
+     },
+     "color": "@muted",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 14,
+    "y": 38,
+    "w": 142,
+    "h": 38
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{state.mood.label}}",
+     "font": {
+      "family": "system",
+      "size": 28,
+      "weight": "bold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "shape",
+   "kind": "roundedRect",
+   "fill": "#FFFFFF14",
+   "frame": {
+    "x": 14,
+    "y": 92,
+    "w": 142,
+    "h": 64
+   },
+   "mirror": true,
+   "cornerRadius": 18
+  },
+  {
+   "type": "icon",
+   "symbol": "leaf.fill",
+   "size": 20,
+   "color": "@accent",
+   "frame": {
+    "x": 24,
+    "y": 112,
+    "w": 24,
+    "h": 24
+   },
+   "mirror": true
+  },
+  {
+   "type": "stack",
+   "axis": "vertical",
+   "spacing": 2,
+   "alignItems": "start",
+   "justify": "start",
+   "frame": {
+    "x": 54,
+    "y": 98,
+    "w": 96,
+    "h": 52
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Watered",
+      "ar": "اترويت"
+     },
+     "font": {
+      "family": "system",
+      "size": 13,
+      "weight": "regular"
+     },
+     "color": "@muted",
+     "maxLines": 1
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "{{state.plant.days}} days ago",
+      "ar": "من {{state.plant.days}} يوم"
+     },
+     "font": {
+      "family": "system",
+      "size": 15,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ],
+   "when": "{{state.plant.days}} >= 0"
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 54,
+    "y": 98,
+    "w": 96,
+    "h": 52
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Water me",
+      "ar": "اسقيني"
+     },
+     "font": {
+      "family": "system",
+      "size": 15,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ],
+   "when": "!{{state.plant.last}}"
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "next mood",
+   "label": {
+    "en": "Next mood",
+    "ar": "المزاج اللي بعده"
+   },
+   "frame": {
+    "x": 8,
+    "y": 8,
+    "w": 154,
+    "h": 76
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "plant = now",
+   "label": {
+    "en": "Watered now",
+    "ar": "سقيتها دلوقتي"
+   },
+   "frame": {
+    "x": 14,
+    "y": 92,
+    "w": 142,
+    "h": 64
+   },
+   "mirror": true
+  }
+ ]
+}

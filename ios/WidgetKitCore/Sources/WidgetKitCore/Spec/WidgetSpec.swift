@@ -69,7 +69,9 @@ public struct WidgetSpec: Codable, Sendable, Equatable {
         decorative = try container.decodeIfPresent([DecorativeNote].self, forKey: .decorative)
         card = try container.decodeIfPresent(CardSpec.self, forKey: .card)
         sizes = try container.decodeIfPresent([String: SizeLayout].self, forKey: .sizes)
-        state = try container.decodeIfPresent([StateVariable].self, forKey: .state)
+        // An empty list is the same as none, so a design reads back as it was saved.
+        let variables = try container.decodeIfPresent([StateVariable].self, forKey: .state) ?? []
+        state = variables.isEmpty ? nil : variables
     }
 
     public func encode(to encoder: Encoder) throws {

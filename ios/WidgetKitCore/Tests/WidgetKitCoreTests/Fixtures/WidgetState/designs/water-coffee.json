@@ -1,0 +1,353 @@
+{
+ "specVersion": 2,
+ "inventory": [],
+ "wiring": [],
+ "name": {
+  "en": "Water and coffee",
+  "ar": "مياه وقهوة"
+ },
+ "family": "medium",
+ "theme": "dark",
+ "card": {
+  "shape": "roundedRect",
+  "cornerRadius": 28
+ },
+ "palette": {
+  "bg": "#241A14",
+  "fg": "#FAF3EC",
+  "accent": "#F2B36B"
+ },
+ "background": {
+  "type": "solid",
+  "color": "@bg"
+ },
+ "fields": [],
+ "state": [
+  {
+   "key": "water",
+   "min": 0,
+   "goal": 8,
+   "max": 20,
+   "reset": "daily"
+  },
+  {
+   "key": "coffee",
+   "min": 0,
+   "goal": 3,
+   "max": 10,
+   "reset": "daily"
+  }
+ ],
+ "layers": [
+  {
+   "type": "shape",
+   "kind": "roundedRect",
+   "fill": "#FFFFFF14",
+   "frame": {
+    "x": 12,
+    "y": 12,
+    "w": 166,
+    "h": 146
+   },
+   "mirror": true,
+   "cornerRadius": 20
+  },
+  {
+   "type": "icon",
+   "symbol": "drop.fill",
+   "size": 20,
+   "color": "#5CC8FF",
+   "frame": {
+    "x": 24,
+    "y": 22,
+    "w": 24,
+    "h": 24
+   },
+   "mirror": true
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 54,
+    "y": 20,
+    "w": 112,
+    "h": 28
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Water",
+      "ar": "مياه"
+     },
+     "font": {
+      "family": "system",
+      "size": 16,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 24,
+    "y": 50,
+    "w": 142,
+    "h": 38
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{state.water}} / {{state.water.goal}}",
+     "font": {
+      "family": "system",
+      "size": 28,
+      "weight": "bold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "progressBar",
+   "progress": "{{state.water.progress}}",
+   "color": "#5CC8FF",
+   "trackColor": "@dim",
+   "cornerRadius": 3.5,
+   "frame": {
+    "x": 24,
+    "y": 92,
+    "w": 142,
+    "h": 7
+   },
+   "mirror": true
+  },
+  {
+   "type": "icon",
+   "symbol": "minus",
+   "size": 20,
+   "color": "@fg",
+   "frame": {
+    "x": 42,
+    "y": 113,
+    "w": 24,
+    "h": 24
+   },
+   "mirror": true
+  },
+  {
+   "type": "icon",
+   "symbol": "plus",
+   "size": 20,
+   "color": "#5CC8FF",
+   "frame": {
+    "x": 124,
+    "y": 113,
+    "w": 24,
+    "h": 24
+   },
+   "mirror": true
+  },
+  {
+   "type": "shape",
+   "kind": "roundedRect",
+   "fill": "#FFFFFF14",
+   "frame": {
+    "x": 186,
+    "y": 12,
+    "w": 166,
+    "h": 146
+   },
+   "mirror": true,
+   "cornerRadius": 20
+  },
+  {
+   "type": "icon",
+   "symbol": "cup.and.saucer.fill",
+   "size": 20,
+   "color": "@accent",
+   "frame": {
+    "x": 198,
+    "y": 22,
+    "w": 24,
+    "h": 24
+   },
+   "mirror": true
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 228,
+    "y": 20,
+    "w": 112,
+    "h": 28
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Coffee",
+      "ar": "قهوة"
+     },
+     "font": {
+      "family": "system",
+      "size": 16,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 198,
+    "y": 50,
+    "w": 142,
+    "h": 38
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{state.coffee}} / {{state.coffee.goal}}",
+     "font": {
+      "family": "system",
+      "size": 28,
+      "weight": "bold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "progressBar",
+   "progress": "{{state.coffee.progress}}",
+   "color": "@accent",
+   "trackColor": "@dim",
+   "cornerRadius": 3.5,
+   "frame": {
+    "x": 198,
+    "y": 92,
+    "w": 142,
+    "h": 7
+   },
+   "mirror": true
+  },
+  {
+   "type": "icon",
+   "symbol": "minus",
+   "size": 20,
+   "color": "@fg",
+   "frame": {
+    "x": 216,
+    "y": 113,
+    "w": 24,
+    "h": 24
+   },
+   "mirror": true
+  },
+  {
+   "type": "icon",
+   "symbol": "plus",
+   "size": 20,
+   "color": "@accent",
+   "frame": {
+    "x": 298,
+    "y": 113,
+    "w": 24,
+    "h": 24
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "water -= 1",
+   "label": {
+    "en": "Less water",
+    "ar": "نقّص مياه"
+   },
+   "frame": {
+    "x": 20,
+    "y": 104,
+    "w": 72,
+    "h": 46
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "water += 1",
+   "label": {
+    "en": "More water",
+    "ar": "زوّد مياه"
+   },
+   "frame": {
+    "x": 98,
+    "y": 104,
+    "w": 72,
+    "h": 46
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "coffee -= 1",
+   "label": {
+    "en": "Less coffee",
+    "ar": "نقّص قهوة"
+   },
+   "frame": {
+    "x": 194,
+    "y": 104,
+    "w": 72,
+    "h": 46
+   },
+   "mirror": true
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "coffee += 1",
+   "label": {
+    "en": "More coffee",
+    "ar": "زوّد قهوة"
+   },
+   "frame": {
+    "x": 272,
+    "y": 104,
+    "w": 72,
+    "h": 46
+   },
+   "mirror": true
+  }
+ ]
+}

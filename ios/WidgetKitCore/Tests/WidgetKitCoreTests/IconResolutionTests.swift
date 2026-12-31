@@ -12,4 +12,11 @@ struct IconResolutionTests {
         #expect(IconRendering.resolve("--", binding: "{{battery.symbol}}") == nil)
         #expect(IconRendering.resolve("bluetooth", binding: "bluetooth") == "bluetooth")
     }
+
+    /// A name on the list that the system doesn't know would draw nothing, or only its parent (ADR-059).
+    @Test func everyAllowedSymbolExists() {
+        for name in Icons.whitelist.keys.sorted() where name != "bluetooth" {
+            #expect(IconRendering.exists(name), "\(name)")
+        }
+    }
 }

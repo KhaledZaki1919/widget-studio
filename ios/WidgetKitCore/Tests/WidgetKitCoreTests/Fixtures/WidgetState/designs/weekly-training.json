@@ -1,0 +1,399 @@
+{
+ "specVersion": 2,
+ "inventory": [],
+ "wiring": [],
+ "name": {
+  "en": "Weekly training",
+  "ar": "متابع أسبوعي"
+ },
+ "family": "medium",
+ "theme": "dark",
+ "card": {
+  "shape": "roundedRect",
+  "cornerRadius": 28
+ },
+ "palette": {
+  "bg": "#14171C",
+  "fg": "#F4F6F8",
+  "accent": "#FF8A5C"
+ },
+ "background": {
+  "type": "solid",
+  "color": "@bg"
+ },
+ "fields": [],
+ "state": [
+  {
+   "key": "gym",
+   "type": "flag",
+   "reset": "daily",
+   "weekStart": "saturday"
+  },
+  {
+   "key": "planned",
+   "initial": 4,
+   "min": 1,
+   "max": 7
+  },
+  {
+   "key": "leftDays",
+   "formula": "max 0 (sub planned gym.weekDays)"
+  },
+  {
+   "key": "share",
+   "formula": "min 1 (div gym.weekDays planned)"
+  }
+ ],
+ "layers": [
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 16,
+    "y": 12,
+    "w": 220,
+    "h": 28
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Training this week",
+      "ar": "تمرين الأسبوع"
+     },
+     "font": {
+      "family": "system",
+      "size": 17,
+      "weight": "semibold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 10,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 16,
+    "y": 40,
+    "w": 220,
+    "h": 40
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{state.gym.weekDays}} / {{state.planned}}",
+     "font": {
+      "family": "system",
+      "size": 28,
+      "weight": "bold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "{{state.leftDays}} to go",
+      "ar": "فاضل {{state.leftDays}}"
+     },
+     "font": {
+      "family": "system",
+      "size": 14,
+      "weight": "regular"
+     },
+     "color": "@muted",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 0,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 16,
+    "y": 92,
+    "w": 236,
+    "h": 18
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Sa",
+      "ar": "س"
+     },
+     "font": {
+      "family": "system",
+      "size": 12,
+      "weight": "medium"
+     },
+     "color": "@muted",
+     "align": "center",
+     "width": 33.7,
+     "maxLines": 1
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "Su",
+      "ar": "ح"
+     },
+     "font": {
+      "family": "system",
+      "size": 12,
+      "weight": "medium"
+     },
+     "color": "@muted",
+     "align": "center",
+     "width": 33.7,
+     "maxLines": 1
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "Mo",
+      "ar": "ن"
+     },
+     "font": {
+      "family": "system",
+      "size": 12,
+      "weight": "medium"
+     },
+     "color": "@muted",
+     "align": "center",
+     "width": 33.7,
+     "maxLines": 1
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "Tu",
+      "ar": "ث"
+     },
+     "font": {
+      "family": "system",
+      "size": 12,
+      "weight": "medium"
+     },
+     "color": "@muted",
+     "align": "center",
+     "width": 33.7,
+     "maxLines": 1
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "We",
+      "ar": "ر"
+     },
+     "font": {
+      "family": "system",
+      "size": 12,
+      "weight": "medium"
+     },
+     "color": "@muted",
+     "align": "center",
+     "width": 33.7,
+     "maxLines": 1
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "Th",
+      "ar": "خ"
+     },
+     "font": {
+      "family": "system",
+      "size": 12,
+      "weight": "medium"
+     },
+     "color": "@muted",
+     "align": "center",
+     "width": 33.7,
+     "maxLines": 1
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "Fr",
+      "ar": "ج"
+     },
+     "font": {
+      "family": "system",
+      "size": 12,
+      "weight": "medium"
+     },
+     "color": "@muted",
+     "align": "center",
+     "width": 33.7,
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "dotGrid",
+   "rows": 1,
+   "cols": 7,
+   "dotSize": 22,
+   "gap": 13.6,
+   "onColor": "@accent",
+   "offColor": "@dim",
+   "values": "{{state.gym.weekHistory}}",
+   "frame": {
+    "x": 16,
+    "y": 116,
+    "w": 236,
+    "h": 26
+   },
+   "mirror": true
+  },
+  {
+   "type": "shape",
+   "kind": "roundedRect",
+   "fill": "@accent",
+   "frame": {
+    "x": 266,
+    "y": 20,
+    "w": 82,
+    "h": 130
+   },
+   "mirror": true,
+   "cornerRadius": 22,
+   "when": "{{state.gym}}"
+  },
+  {
+   "type": "shape",
+   "kind": "roundedRect",
+   "fill": "#FFFFFF14",
+   "frame": {
+    "x": 266,
+    "y": 20,
+    "w": 82,
+    "h": 130
+   },
+   "mirror": true,
+   "cornerRadius": 22,
+   "when": "!{{state.gym}}"
+  },
+  {
+   "type": "icon",
+   "symbol": "checkmark",
+   "size": 30,
+   "color": "@onAccent",
+   "frame": {
+    "x": 289,
+    "y": 50,
+    "w": 36,
+    "h": 36
+   },
+   "mirror": true,
+   "when": "{{state.gym}}"
+  },
+  {
+   "type": "icon",
+   "symbol": "plus",
+   "size": 28,
+   "color": "@fg",
+   "frame": {
+    "x": 289,
+    "y": 50,
+    "w": 36,
+    "h": 36
+   },
+   "mirror": true,
+   "when": "!{{state.gym}}"
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "center",
+   "frame": {
+    "x": 270,
+    "y": 100,
+    "w": 74,
+    "h": 24
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Done",
+      "ar": "تمّت"
+     },
+     "font": {
+      "family": "system",
+      "size": 14,
+      "weight": "semibold"
+     },
+     "color": "@onAccent",
+     "maxLines": 1
+    }
+   ],
+   "when": "{{state.gym}}"
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "center",
+   "frame": {
+    "x": 270,
+    "y": 100,
+    "w": 74,
+    "h": 24
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "Today",
+      "ar": "النهارده"
+     },
+     "font": {
+      "family": "system",
+      "size": 14,
+      "weight": "medium"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ],
+   "when": "!{{state.gym}}"
+  },
+  {
+   "type": "button",
+   "action": "state.run",
+   "arg": "toggle gym",
+   "label": {
+    "en": "Trained today",
+    "ar": "اتمرنت النهارده"
+   },
+   "frame": {
+    "x": 266,
+    "y": 20,
+    "w": 82,
+    "h": 130
+   },
+   "mirror": true
+  }
+ ]
+}

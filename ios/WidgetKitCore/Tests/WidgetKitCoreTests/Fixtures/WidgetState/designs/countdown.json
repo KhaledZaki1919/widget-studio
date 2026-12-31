@@ -1,0 +1,149 @@
+{
+ "specVersion": 2,
+ "inventory": [],
+ "wiring": [],
+ "name": {
+  "en": "Countdown",
+  "ar": "عد تنازلي"
+ },
+ "family": "small",
+ "theme": "dark",
+ "card": {
+  "shape": "roundedRect",
+  "cornerRadius": 28
+ },
+ "palette": {
+  "bg": "#1E1630",
+  "fg": "#F5F1FC",
+  "accent": "#B79BFF"
+ },
+ "background": {
+  "type": "solid",
+  "color": "@bg"
+ },
+ "fields": [
+  {
+   "key": "title",
+   "type": "text",
+   "label": {
+    "en": "Title",
+    "ar": "العنوان"
+   },
+   "default": {
+    "en": "My trip",
+    "ar": "رحلتي"
+   }
+  },
+  {
+   "key": "event",
+   "type": "date",
+   "label": {
+    "en": "Date",
+    "ar": "التاريخ"
+   },
+   "default": "2027-03-01"
+  }
+ ],
+ "state": [],
+ "layers": [
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 16,
+    "y": 14,
+    "w": 138,
+    "h": 24
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{field.title}}",
+     "font": {
+      "family": "system",
+      "size": 15,
+      "weight": "medium"
+     },
+     "color": "@muted",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 16,
+    "y": 40,
+    "w": 138,
+    "h": 72
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": "{{days.event}}",
+     "font": {
+      "family": "system",
+      "size": 64,
+      "weight": "bold"
+     },
+     "color": "@fg",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "stack",
+   "axis": "horizontal",
+   "spacing": 6,
+   "alignItems": "center",
+   "justify": "start",
+   "frame": {
+    "x": 16,
+    "y": 118,
+    "w": 138,
+    "h": 28
+   },
+   "mirror": true,
+   "children": [
+    {
+     "type": "text",
+     "value": {
+      "en": "days left",
+      "ar": "يوم فاضل"
+     },
+     "font": {
+      "family": "system",
+      "size": 17,
+      "weight": "semibold"
+     },
+     "color": "@accent",
+     "maxLines": 1
+    }
+   ]
+  },
+  {
+   "type": "button",
+   "action": "calendar.open",
+   "arg": null,
+   "label": {
+    "en": "Open the calendar",
+    "ar": "افتح التقويم"
+   },
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 170
+   }
+  }
+ ]
+}

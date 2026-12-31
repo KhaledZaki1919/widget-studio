@@ -1,0 +1,485 @@
+[
+ {
+  "id": "W01 one cup and back",
+  "design": "water",
+  "start": "2026-10-21T09:00:00Z",
+  "steps": [
+   {
+    "shows": {
+     "{{state.cups}} / {{state.cups.goal}}": "0 / 8",
+     "{{state.cups.remaining}}": "8",
+     "{{state.cups.progress}}": "0"
+    },
+    "numbers": {
+     "{{state.cups.progress}}": 0.0
+    },
+    "texts": ["0 / 8", "8 left"]
+   },
+   {
+    "tap": "cups += 1",
+    "shows": {
+     "{{state.cups}} / {{state.cups.goal}}": "1 / 8",
+     "{{state.cups.remaining}}": "7",
+     "{{state.cups.progress}}": "13"
+    },
+    "numbers": {
+     "{{state.cups.progress}}": 0.125
+    },
+    "texts": ["1 / 8", "7 left"],
+    "hidden": ["0 / 8", "8 left"]
+   },
+   {
+    "tap": "cups -= 1",
+    "shows": {
+     "{{state.cups}} / {{state.cups.goal}}": "0 / 8",
+     "{{state.cups.remaining}}": "8",
+     "{{state.cups.progress}}": "0"
+    },
+    "numbers": {
+     "{{state.cups.progress}}": 0.0
+    },
+    "texts": ["0 / 8", "8 left"]
+   }
+  ]
+ },
+ {
+  "id": "W02 limits",
+  "design": "water",
+  "start": "2026-10-21T09:00:00Z",
+  "steps": [
+   {
+    "tap": "cups -= 1",
+    "times": 3,
+    "shows": {
+     "{{state.cups}} / {{state.cups.goal}}": "0 / 8",
+     "{{state.cups.remaining}}": "8",
+     "{{state.cups.progress}}": "0"
+    },
+    "numbers": {
+     "{{state.cups.progress}}": 0.0
+    }
+   },
+   {
+    "tap": "cups += 1",
+    "times": 7,
+    "shows": {
+     "{{state.cups}} / {{state.cups.goal}}": "7 / 8",
+     "{{state.cups.remaining}}": "1",
+     "{{state.cups.progress}}": "88"
+    },
+    "numbers": {
+     "{{state.cups.progress}}": 0.875
+    },
+    "texts": ["1 left"]
+   },
+   {
+    "tap": "cups += 1",
+    "shows": {
+     "{{state.cups}} / {{state.cups.goal}}": "8 / 8",
+     "{{state.cups.remaining}}": "0",
+     "{{state.cups.progress}}": "100"
+    },
+    "numbers": {
+     "{{state.cups.progress}}": 1.0
+    },
+    "texts": ["Goal reached"],
+    "hidden": ["0 left"]
+   },
+   {
+    "tap": "cups += 1",
+    "shows": {
+     "{{state.cups}} / {{state.cups.goal}}": "9 / 8",
+     "{{state.cups.remaining}}": "0",
+     "{{state.cups.progress}}": "100"
+    },
+    "numbers": {
+     "{{state.cups.progress}}": 1.0
+    },
+    "texts": ["9 / 8", "Goal reached"]
+   },
+   {
+    "tap": "cups += 1",
+    "times": 30,
+    "shows": {
+     "{{state.cups}} / {{state.cups.goal}}": "20 / 8",
+     "{{state.cups.remaining}}": "0",
+     "{{state.cups.progress}}": "100"
+    },
+    "numbers": {
+     "{{state.cups.progress}}": 1.0
+    }
+   },
+   {
+    "tap": "cups -= 1",
+    "shows": {
+     "{{state.cups}} / {{state.cups.goal}}": "19 / 8",
+     "{{state.cups.remaining}}": "0",
+     "{{state.cups.progress}}": "100"
+    },
+    "numbers": {
+     "{{state.cups.progress}}": 1.0
+    }
+   },
+   {
+    "size": "medium",
+    "texts": ["19", "of 8"]
+   },
+   {
+    "size": "medium",
+    "language": "ar",
+    "texts": ["19", "من 8"]
+   }
+  ]
+ },
+ {
+  "id": "H01 mark and unmark",
+  "design": "daily-habits",
+  "start": "2026-10-21T09:00:00Z",
+  "steps": [
+   {
+    "shows": {
+     "{{state.pending}}": "4",
+     "{{state.walk}}": "0",
+     "{{state.walk.streak}}": "0",
+     "{{state.share}}": "0"
+    },
+    "levels": {
+     "{{state.walk.history}}": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    }
+   },
+   {
+    "tap": "toggle walk",
+    "shows": {
+     "{{state.pending}}": "3",
+     "{{state.walk}}": "1",
+     "{{state.walk.streak}}": "1",
+     "{{state.share}}": "0.25"
+    },
+    "levels": {
+     "{{state.walk.history}}": [0.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+    },
+    "lockScreen": "3 habits left"
+   },
+   {
+    "tap": "toggle walk",
+    "size": "small",
+    "shows": {
+     "{{state.pending}}": "4",
+     "{{state.walk}}": "0",
+     "{{state.walk.streak}}": "0"
+    },
+    "levels": {
+     "{{state.walk.history}}": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    },
+    "texts": ["4", "left"],
+    "lockScreen": "4 habits left"
+   }
+  ]
+ },
+ {
+  "id": "H02 streak over days",
+  "design": "daily-habits",
+  "start": "2026-10-21T09:00:00Z",
+  "steps": [
+   {
+    "tap": "toggle water",
+    "shows": {
+     "{{state.water.streak}}": "1"
+    }
+   },
+   {
+    "after": 86400,
+    "tap": "toggle water",
+    "shows": {
+     "{{state.water.streak}}": "2"
+    }
+   },
+   {
+    "after": 86400,
+    "shows": {
+     "{{state.water}}": "0",
+     "{{state.water.streak}}": "2",
+     "{{state.pending}}": "4"
+    },
+    "levels": {
+     "{{state.water.history}}": [0.0, 0.0, 0.0, 1.0, 1.0, 0.0]
+    }
+   },
+   {
+    "tap": "toggle water",
+    "shows": {
+     "{{state.water.streak}}": "3"
+    },
+    "levels": {
+     "{{state.water.history}}": [0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+    }
+   },
+   {
+    "after": 172800,
+    "shows": {
+     "{{state.water.streak}}": "0",
+     "{{state.water.best}}": "3"
+    },
+    "levels": {
+     "{{state.water.history}}": [0.0, 1.0, 1.0, 1.0, 0.0, 0.0]
+    }
+   }
+  ]
+ },
+ {
+  "id": "H04 six habits by pages",
+  "design": "six-habits",
+  "start": "2026-10-21T09:00:00Z",
+  "steps": [
+   {
+    "texts": ["6", "Water", "Walk", "1 / 3"],
+    "hidden": ["Rest"]
+   },
+   {
+    "tap": "toggle water",
+    "shows": {
+     "{{state.pending}}": "5"
+    }
+   },
+   {
+    "tap": "next page",
+    "language": "ar",
+    "texts": ["5", "قراية عشر صفحات من كتاب مفيد قبل النوم", "النوم بدري", "2 / 3"],
+    "hidden": ["المياه"]
+   },
+   {
+    "tap": "toggle read",
+    "shows": {
+     "{{state.pending}}": "4"
+    }
+   },
+   {
+    "tap": "next page",
+    "texts": ["Focus", "Rest", "3 / 3"]
+   },
+   {
+    "tap": "toggle rest",
+    "shows": {
+     "{{state.pending}}": "3"
+    }
+   },
+   {
+    "tap": "next page",
+    "texts": ["Water", "Walk", "1 / 3"]
+   },
+   {
+    "tap": "next half",
+    "size": "medium",
+    "texts": ["3", "Early sleep", "Focus", "Rest", "2 / 2"],
+    "hidden": ["Water"]
+   },
+   {
+    "tap": "toggle sleep",
+    "size": "medium",
+    "shows": {
+     "{{state.pending}}": "2"
+    },
+    "levels": {
+     "{{state.sleep.history}}": [0.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+    }
+   }
+  ]
+ },
+ {
+  "id": "R01 two counters",
+  "design": "water-coffee",
+  "start": "2026-10-21T09:00:00Z",
+  "steps": [
+   {
+    "tap": "water += 1",
+    "times": 5,
+    "shows": {
+     "{{state.water}}": "5",
+     "{{state.coffee}}": "0"
+    }
+   },
+   {
+    "tap": "coffee += 1",
+    "times": 2,
+    "texts": ["5 / 8", "2 / 3"]
+   },
+   {
+    "tap": "water -= 1",
+    "shows": {
+     "{{state.water.progress}}": "50",
+     "{{state.coffee.remaining}}": "1"
+    },
+    "numbers": {
+     "{{state.water.progress}}": 0.5
+    }
+   },
+   {
+    "after": 86400,
+    "shows": {
+     "{{state.water}}": "0",
+     "{{state.coffee}}": "0",
+     "{{state.water.average}}": "2"
+    },
+    "levels": {
+     "{{state.water.chart}}": [0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0]
+    }
+   }
+  ]
+ },
+ {
+  "id": "R01 focus timer",
+  "design": "focus-timer",
+  "start": "2026-10-21T09:00:00Z",
+  "steps": [
+   {
+    "texts": ["25:00", "Round 0 of 4"]
+   },
+   {
+    "tap": "toggle focus",
+    "shows": {
+     "{{state.focus.running}}": "1"
+    }
+   },
+   {
+    "after": 300,
+    "shows": {
+     "{{state.focus.progress}}": "20",
+     "{{state.focus.time}}": "20:00"
+    },
+    "numbers": {
+     "{{state.focus.progress}}": 0.2
+    }
+   },
+   {
+    "tap": "toggle focus",
+    "shows": {
+     "{{state.focus.running}}": "0"
+    }
+   },
+   {
+    "after": 600,
+    "texts": ["20:00"]
+   },
+   {
+    "tap": "toggle focus"
+   },
+   {
+    "after": 1200,
+    "shows": {
+     "{{state.focus.running}}": "0",
+     "{{state.focus.progress}}": "100"
+    },
+    "numbers": {
+     "{{state.focus.progress}}": 1.0
+    },
+    "texts": ["0:00"]
+   },
+   {
+    "tap": "rounds += 1; reset focus",
+    "shows": {
+     "{{state.rounds}}": "1",
+     "{{state.focus.progress}}": "0"
+    },
+    "numbers": {
+     "{{state.focus.progress}}": 0.0
+    },
+    "texts": ["25:00", "Round 1 of 4"]
+   }
+  ]
+ },
+ {
+  "id": "R01 weekly tracker",
+  "design": "weekly-training",
+  "start": "2026-10-21T09:00:00Z",
+  "steps": [
+   {
+    "tap": "toggle gym",
+    "texts": ["1 / 4", "3 to go", "Done"]
+   },
+   {
+    "after": 86400,
+    "texts": ["1 / 4", "Today"]
+   },
+   {
+    "tap": "toggle gym",
+    "texts": ["2 / 4", "2 to go"]
+   },
+   {
+    "after": 172800,
+    "language": "ar",
+    "levels": {
+     "{{state.gym.weekHistory}}": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    },
+    "texts": ["0 / 4", "فاضل 4"]
+   }
+  ]
+ },
+ {
+  "id": "R01 countdown",
+  "design": "countdown",
+  "start": "2026-10-21T09:00:00Z",
+  "steps": [
+   {
+    "texts": ["My trip", "131", "days left"]
+   },
+   {
+    "after": 86400,
+    "texts": ["130"]
+   },
+   {
+    "language": "ar",
+    "texts": ["رحلتي", "130", "يوم فاضل"]
+   }
+  ]
+ },
+ {
+  "id": "R01 network source without data",
+  "design": "weather-water",
+  "start": "2026-10-21T09:00:00Z",
+  "steps": [
+   {
+    "texts": ["0 / 8"]
+   },
+   {
+    "tap": "cups += 1",
+    "times": 6,
+    "shows": {
+     "{{state.cups.progress}}": "75"
+    },
+    "numbers": {
+     "{{state.cups.progress}}": 0.75
+    },
+    "texts": ["6 / 8"]
+   }
+  ]
+ },
+ {
+  "id": "R01 choice and date",
+  "design": "mood-plant",
+  "start": "2026-10-21T09:00:00Z",
+  "steps": [
+   {
+    "texts": ["Good", "Water me"]
+   },
+   {
+    "tap": "next mood",
+    "texts": ["Okay"]
+   },
+   {
+    "tap": "next mood",
+    "times": 2,
+    "texts": ["Great"]
+   },
+   {
+    "tap": "plant = now",
+    "texts": ["Watered", "0 days ago"],
+    "hidden": ["Water me"]
+   },
+   {
+    "after": 259200,
+    "language": "ar",
+    "texts": ["من 3 يوم", "ممتاز"]
+   }
+  ]
+ }
+]

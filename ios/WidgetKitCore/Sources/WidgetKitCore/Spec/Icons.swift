@@ -60,6 +60,23 @@ public enum Icons {
         "photo.fill": "image", "xmark": "close", "ellipsis": "more_horiz", "info.circle": "info", "alarm": "alarm",
         "exclamationmark.triangle.fill": "warning", "umbrella.fill": "umbrella", "aqi.medium": "airwave",
         "wifi.slash": "wifi_off", "battery.0": "battery_0_bar",
+        // Habits and everyday life (ADR-059): each name has one Material twin of its own
+        "cup.and.saucer.fill": "local_cafe", "waterbottle.fill": "water_bottle", "fork.knife": "restaurant",
+        "carrot.fill": "nutrition", "birthday.cake.fill": "cake", "pills.fill": "pill", "cross.case.fill": "medical_services",
+        "moon.zzz.fill": "nightlight", "zzz": "snooze", "face.smiling": "mood", "lungs.fill": "pulmonology",
+        "dumbbell.fill": "fitness_center", "bicycle": "pedal_bike", "figure.pool.swim": "pool",
+        "figure.mind.and.body": "self_improvement", "figure.stairs": "stairs", "soccerball": "sports_soccer",
+        "sportscourt.fill": "stadium", "book.fill": "menu_book", "book.closed.fill": "book",
+        "books.vertical.fill": "library_books", "graduationcap.fill": "school", "pencil": "edit",
+        "doc.text.fill": "description", "folder.fill": "folder", "checklist": "checklist", "target": "target",
+        "flag.fill": "flag", "trophy.fill": "trophy", "rosette": "workspace_premium", "arrow.uturn.backward": "undo",
+        "checkmark.seal.fill": "verified", "briefcase.fill": "work", "laptopcomputer": "laptop_mac",
+        "desktopcomputer": "desktop_windows", "gamecontroller.fill": "sports_esports", "paintbrush.fill": "brush",
+        "hammer.fill": "construction", "wrench.and.screwdriver.fill": "build", "gift.fill": "redeem",
+        "banknote.fill": "payments", "trash.fill": "delete", "washer.fill": "local_laundry_service", "shower.fill": "shower",
+        "hands.sparkles.fill": "clean_hands", "pawprint.fill": "pets", "tree.fill": "park", "nosign": "block",
+        "person.2.fill": "group", "suitcase.fill": "luggage", "bus.fill": "directions_bus", "eye.fill": "visibility",
+        "key.fill": "key", "bookmark.fill": "bookmark", "pianokeys": "piano",
         // Outline weather, for `style: outline` and the hourly forecast (ADR-029)
         "cloud": "cloud", "sun.max": "sunny", "moon": "dark_mode", "cloud.sun": "partly_cloudy_day",
         "cloud.moon": "partly_cloudy_night", "cloud.rain": "rainy", "cloud.drizzle": "rainy_light",
@@ -68,6 +85,20 @@ public enum Icons {
 
     public static func isAllowed(_ symbol: String) -> Bool {
         whitelist[symbol] != nil
+    }
+
+    /// The allowed symbol nearest to a name: itself, its filled form, its parent (`cup.and.saucer` → `cup.and.saucer.fill`), or
+    /// the one with that Material name (`shopping_cart` → `cart.fill`). Nil when nothing on the list is close.
+    public static func closest(_ symbol: String) -> String? {
+        var parts = symbol.split(separator: ".").map(String.init)
+        while !parts.isEmpty {
+            let name = parts.joined(separator: ".")
+            if isAllowed(name) { return name }
+            if isAllowed(name + ".fill") { return name + ".fill" }
+            parts.removeLast()
+        }
+        let twins = whitelist.filter { $0.value == symbol }
+        return twins.count == 1 ? twins.keys.first : nil
     }
 
     /// ADR-029: any SF Symbol name may be used: lower-case words and digits joined by dots, at most 60
