@@ -269,7 +269,8 @@ jobs:
       contains(github.event.head_commit.message, '[testflight]'))
     runs-on: macos-26-intel
     timeout-minutes: 120
-    # Every test runs, in four independent parts at the same time; a failure in one doesn't stop the others.
+    # Every test runs, in five independent parts at the same time (GitHub runs five Macs at once); a failure in one doesn't stop
+    # the others. The two long editor tests have a machine of their own: at the end of ui-rest, after 80 minutes, they timed out.
     # Purchase tests need an iOS 26.2 simulator and run in storekit.yml (ADR-048).
     strategy:
       fail-fast: false
@@ -277,7 +278,7 @@ jobs:
         # Swift Testing: select whole suites. A single test's name is matched differently by each Xcode, and a wrong one runs
         # nothing without an error; `require` names the tests that must have run and passed (ADR-056).
         include: >-
-          ${{ fromJSON(inputs.mode == 'repair' && '[{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests/testShareSheetShowsTheCard","minTests":1,"require":"testShareSheetShowsTheCard"}]' || '[{"part":"app","select":"-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests","minTests":4,"require":"aLargeDesignTravelsInThePictureAlone"},{"part":"ui-smoke","select":"-only-testing:WidgetStudioUITests/SmokeUITests","minTests":4,"require":""},{"part":"ui-rest","select":"-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests","minTests":4,"require":""},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway","minTests":4,"require":"testMembershipBoth testMembershipFree testShareSheetShowsTheCard"}]') }}
+          ${{ fromJSON(inputs.mode == 'repair' && '[{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests/testShareSheetShowsTheCard","minTests":1,"require":"testShareSheetShowsTheCard"}]' || '[{"part":"app","select":"-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests","minTests":4,"require":"aLargeDesignTravelsInThePictureAlone"},{"part":"ui-smoke","select":"-only-testing:WidgetStudioUITests/SmokeUITests","minTests":4,"require":""},{"part":"ui-rest","select":"-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/TrackerUITests -skip-testing:WidgetStudioUITests/LiveDataUITests","minTests":4,"require":""},{"part":"ui-editor","select":"-only-testing:WidgetStudioUITests/TrackerUITests -only-testing:WidgetStudioUITests/LiveDataUITests","minTests":4,"require":"testATrackerFromWordsCanBeTriedAndEdited testLiveDataSectionInEnglish testLiveDataSectionInArabic testPerformanceScreenOpensAndCanBeShared"},{"part":"ui-pro","select":"-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway","minTests":4,"require":"testMembershipBoth testMembershipFree testShareSheetShowsTheCard"}]') }}
     steps:
       - uses: actions/checkout@v4
 

@@ -167,7 +167,10 @@ jobs:
           - part: ui-smoke
             select: "-only-testing:WidgetStudioUITests/SmokeUITests"
           - part: ui-rest
-            select: "-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests"
+            select: "-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/TrackerUITests -skip-testing:WidgetStudioUITests/LiveDataUITests"
+          - part: ui-editor
+            select: "-only-testing:WidgetStudioUITests/TrackerUITests -only-testing:WidgetStudioUITests/LiveDataUITests"
+            require: testATrackerFromWordsCanBeTriedAndEdited testLiveDataSectionInEnglish testLiveDataSectionInArabic testPerformanceScreenOpensAndCanBeShared
           - part: ui-pro
             select: "-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway"
             require: testMembershipBoth testMembershipFree testShareSheetShowsTheCard

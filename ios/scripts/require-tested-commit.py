@@ -16,14 +16,15 @@ import subprocess
 import sys
 
 BUILDS = {"Compile (Simulator)", "Unit tests (WidgetKitCore)", "App Store build (device, unsigned)"}
-TESTS = {f"App and UI tests ({part})" for part in ("app", "ui-smoke", "ui-rest", "ui-pro")}
-SDK27 = {"iOS 27 SDK build"} | {f"Tests on iOS 27 ({part})" for part in ("app", "ui-smoke", "ui-rest", "ui-pro")}
+PARTS = ("app", "ui-smoke", "ui-rest", "ui-editor", "ui-pro")
+TESTS = {f"App and UI tests ({part})" for part in PARTS}
+SDK27 = {"iOS 27 SDK build"} | {f"Tests on iOS 27 ({part})" for part in PARTS}
 GOOD = {"Passed", "Skipped", "Expected Failure"}
 # Everything under ios/ is the app, except the tests and the scripts that only run or judge them. The paths start at the top
 # of the repository: CI runs this inside ios/, where a plain "ios" matches nothing and every commit would look the same.
 APP = [":(top)ios"] + [f":(top,exclude)ios/{path}" for path in (
     "WidgetStudioTests", "WidgetStudioUITests", "WidgetKitCore/Tests",
-    "scripts/check-test-results.py", "scripts/require-tested-commit.py", "scripts/check-sdk.py", "scripts/simulator-tests.sh",
+    "scripts/check-test-results.py", "scripts/require-tested-commit.py", "scripts/check-sdk.py", "scripts/simulator-tests.sh", "scripts/warm-simulator.sh",
     "scripts/pick-simulator.py", "scripts/test-check-sdk.py", "scripts/test-require-tested-commit.py")]
 
 
