@@ -183,8 +183,13 @@ public struct AIRequest: Sendable, Equatable {
     }
 
     /// The one retry after an invalid answer.
-    public func withRetryNote(_ problem: String) -> AIRequest {
+    /// With the reply itself: a request stands alone, so a model that is only told what was wrong writes a new widget and makes new mistakes
+    /// (eval 2026-12-31, ADR-066).
+    public func withRetryNote(_ problem: String, previous reply: String? = nil) -> AIRequest {
         var copy = self
+        if let reply = reply?.trimmingCharacters(in: .whitespacesAndNewlines), reply.hasPrefix("{") || reply.hasPrefix("```"), reply.utf8.count <= 60_000 {
+            copy.userText += "\n\n<previous_reply>\(reply)</previous_reply>\nThis is your previous reply. Change only what the error below names and copy the rest unchanged."
+        }
         copy.userText += "\n\n<validation_error>Your previous reply was not valid: \(problem). "
             + "Preserve working layers and stable state keys. Reply again with only the corrected JSON object.</validation_error>"
         return copy

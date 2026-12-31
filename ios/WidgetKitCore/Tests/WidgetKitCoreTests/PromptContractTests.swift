@@ -33,7 +33,7 @@ struct PromptContractTests {
             let whole = text.replacingOccurrences(of: ", …]", with: ", {\"en\": \"Okay\", \"ar\": \"عادي\"}]")
             return try JSONDecoder().decode(StateVariable.self, from: Data(whole.utf8))
         }
-        #expect(variables.map(\.key) == ["cups", "walk", "mood", "focus", "watered", "pending"])
+        #expect(variables.map(\.key) == ["cups", "walk", "mood", "focus", "watered", "pending", "doneShare"])
         let commands = code.filter { text in
             [" += ", " -= ", " = "].contains { text.contains($0) } || ["toggle ", "next ", "previous ", "start ", "stop ", "reset "].contains { text.hasPrefix($0) } || text == "undo"
         }

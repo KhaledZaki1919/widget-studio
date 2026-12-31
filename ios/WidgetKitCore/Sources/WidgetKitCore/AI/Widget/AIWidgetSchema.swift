@@ -22,6 +22,8 @@ public enum AIWidgetSchema {
             "name": JSONSchema.object(["en": JSONSchema.string, "ar": JSONSchema.string]),
             "family": JSONSchema.enumeration(SpecFamily.allCases.map(\.rawValue)),
             "theme": JSONSchema.enumeration(SpecTheme.allCases.map(\.rawValue)),
+            // ADR-066: positions are copied as seen; an Arabic image is turned around by the app.
+            "imageDirection": nullableEnum(["ltr", "rtl"]),
             "palette": JSONSchema.object(["bg": JSONSchema.string, "fg": JSONSchema.string, "accent": JSONSchema.string]),
             // ADR-029: the card's own shape, ratio and corners; layer frames are in its canvas.
             "card": JSONSchema.object([

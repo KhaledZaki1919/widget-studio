@@ -25,7 +25,7 @@ internal object AIStackRepair {
     fun layers(layers: JsonElement): JsonElement = repaired(layers, null)
 
     /** `sub 4 state.water`, `{{state.water}} += 1` → the names alone. */
-    fun names(text: String): String = text.replace("{{", "").replace("}}", "").replace(prefix, "")
+    fun names(text: String): String = text.replace("{", "").replace("}", "").replace(prefix, "")
 
     fun variables(state: JsonElement): JsonElement = (state as? JsonArray)?.let { entries ->
         JsonArray(entries.map { entry ->
@@ -49,6 +49,8 @@ internal object AIStackRepair {
                 if (value != null) fields[key] = written(value)
                 else if (key == "width" || key == "height") fields.remove(key)   // "auto", "fill", "100%": the natural size
             }
+            // A text on an arc stands alone; inside a stack an arc without a size bends plain words (eval 2026-12-31).
+            if (parent != null && text(fields["type"]) == "text" && (number((fields["path"] as? JsonObject)?.get("arc")) ?: 0.0) == 0.0) fields.remove("path")
             if (parent != null && parent.axis in listOf("horizontal", "vertical", "grid")) size(fields, parent)
             if (text(fields["type"]) == "button" && text(fields["action"]) == "state.run") text(fields["arg"])?.let { fields["arg"] = JsonPrimitive(names(it)) }
             fields["children"]?.let { children ->

@@ -405,5 +405,439 @@
    "add my.state.x estate.y",
    "add my.state.x estate.y"
   ]
+ ],
+ "calculations": [
+  {
+   "name": "a formula where a share belongs",
+   "in": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     }
+    ],
+    "layers": [
+     {
+      "type": "ring",
+      "progress": "{{div (sub 2 {{state.pending}}) 2}}"
+     }
+    ]
+   },
+   "out": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     },
+     {
+      "key": "calc1",
+      "formula": "div (sub 2 pending) 2"
+     }
+    ],
+    "layers": [
+     {
+      "type": "ring",
+      "progress": "{{state.calc1}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "without braces, with one missing",
+   "in": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     }
+    ],
+    "layers": [
+     {
+      "type": "ring",
+      "progress": "div (add {{state.water}} {{state.walk}) 2"
+     }
+    ]
+   },
+   "out": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     },
+     {
+      "key": "calc1",
+      "formula": "div (add water walk) 2"
+     }
+    ],
+    "layers": [
+     {
+      "type": "ring",
+      "progress": "{{state.calc1}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the same one twice is one variable, a known one is used",
+   "in": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     }
+    ],
+    "layers": [
+     {
+      "type": "text",
+      "value": {
+       "en": "{{add water walk}} of 2",
+       "ar": "{{add water walk}} من 2"
+      }
+     },
+     {
+      "type": "text",
+      "value": "{{left water walk}}"
+     }
+    ]
+   },
+   "out": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     },
+     {
+      "key": "calc1",
+      "formula": "add water walk"
+     }
+    ],
+    "layers": [
+     {
+      "type": "text",
+      "value": {
+       "en": "{{state.calc1}} of 2",
+       "ar": "{{state.calc1}} من 2"
+      }
+     },
+     {
+      "type": "text",
+      "value": "{{state.pending}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "every size reads the same variable",
+   "in": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     }
+    ],
+    "layers": [
+     {
+      "type": "stack",
+      "children": [
+       {
+        "type": "text",
+        "value": "{{add water walk}}"
+       }
+      ]
+     }
+    ],
+    "sizes": {
+     "small": {
+      "layers": [
+       {
+        "type": "text",
+        "value": "{{add water walk}}"
+       }
+      ]
+     }
+    }
+   },
+   "out": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     },
+     {
+      "key": "calc1",
+      "formula": "add water walk"
+     }
+    ],
+    "layers": [
+     {
+      "type": "stack",
+      "children": [
+       {
+        "type": "text",
+        "value": "{{state.calc1}}"
+       }
+      ]
+     }
+    ],
+    "sizes": {
+     "small": {
+      "layers": [
+       {
+        "type": "text",
+        "value": "{{state.calc1}}"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "a name the widget doesn't have stays for the check to report",
+   "in": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     }
+    ],
+    "layers": [
+     {
+      "type": "ring",
+      "progress": "div steps 100"
+     }
+    ]
+   },
+   "out": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     }
+    ],
+    "layers": [
+     {
+      "type": "ring",
+      "progress": "div steps 100"
+     }
+    ]
+   }
+  },
+  {
+   "name": "commands and readings stay",
+   "in": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     }
+    ],
+    "layers": [
+     {
+      "type": "button",
+      "arg": "toggle walk"
+     },
+     {
+      "type": "dotGrid",
+      "values": "{{state.walk.history}}"
+     }
+    ]
+   },
+   "out": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     }
+    ],
+    "layers": [
+     {
+      "type": "button",
+      "arg": "toggle walk"
+     },
+     {
+      "type": "dotGrid",
+      "values": "{{state.walk.history}}"
+     }
+    ]
+   }
+  }
+ ],
+ "words": [
+  [
+   "{{state.a}} left",
+   "باقي {{state.a}}"
+  ],
+  [
+   "{{state.a.remaining}} cups left",
+   "باقي {{state.a.remaining}} كوب"
+  ],
+  [
+   "{{state.a}} / {{state.a.goal}} cups",
+   "{{state.a}} / {{state.a.goal}} كوب"
+  ],
+  [
+   "Done today",
+   "تم اليوم"
+  ],
+  [
+   "{{state.a.streak}} day streak",
+   "{{state.a.streak}} يوم على التوالي"
+  ],
+  [
+   "Spotify",
+   null
+  ],
+  [
+   "{{time.hh}}:{{time.mm}}",
+   null
+  ],
+  [
+   "8 km left",
+   null
+  ],
+  [
+   "فاضل 3 cups",
+   null
+  ],
+  [
+   "{{state.left}}",
+   null
+  ],
+  [
+   "/ {{state.a.goal}}",
+   "{{state.a.goal}} /"
+  ],
+  [
+   "{{state.a}} /",
+   "/ {{state.a}}"
+  ],
+  [
+   "{{state.a}} / {{state.a.goal}}",
+   null
+  ],
+  [
+   "/ {{state.a.goal}} cups",
+   "/ {{state.a.goal}} كوب"
+  ]
  ]
 }

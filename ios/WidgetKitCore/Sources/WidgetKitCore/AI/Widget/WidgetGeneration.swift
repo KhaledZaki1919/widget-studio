@@ -390,6 +390,7 @@ public enum AIWidgetParser {
             throw AIValidationError("no JSON object found")
         }
         if ReferenceFormat.matches(root) { root = try ReferenceFormat.convert(root) }
+        root = AIReplyRepair.calculations(root)
         // ADR-043: one reply may hold a layout for every size.
         if case .object(let sizes)? = root["sizes"], !sizes.isEmpty {
             return try parseSizes(sizes, of: root, options: options, id: id, enforceLayout: enforceLayout, autoWire: autoWire, reply: text)
@@ -420,10 +421,10 @@ public enum AIWidgetParser {
             if enforceLayout, let asked = options.size.family, asked != spec.family {
                 problems.append("family: must be \"\(asked.rawValue)\"; compose the layout again for its \(Int(asked.canvas.width)) x \(Int(asked.canvas.height)) canvas")
             }
-            if enforceLayout { problems += overlappingTexts(spec) }
+            if enforceLayout { problems += overlappingTexts(spec) + TrackerRequest.problems(spec, instructions: options.instructions) }
             guard problems.isEmpty else { throw AIValidationError(problems.joined(separator: "; ")) }
             var layout = LayoutRepair.clean
-            spec = AIMirrorFix.fix(spec)
+            spec = AIMirrorFix.fix(spec, options.mode == .describe ? .described : object["imageDirection"] == "rtl" ? .arabicImage : .asWritten)
             if !enforceLayout { (spec, layout) = repaired(spec) }
             if options.mode == .recreate { spec = AIEdgeFit.fit(spec, drawnOn: AIEdgeFit.ownCanvas(drawnCard, family: spec.family)) }
             if !notes.isEmpty { spec.decorative = notes }
@@ -471,7 +472,7 @@ public enum AIWidgetParser {
             throw AIValidationError("Unsupported specVersion. Use version 1 or 2.")
         }
         if let layers = object["layers"] {
-            object["layers"] = AIStackRepair.layers(try AIFrameRepair.normalize(layers))
+            object["layers"] = AIReplyRepair.words(AIStackRepair.layers(try AIFrameRepair.normalize(layers)))
         }
         object["state"] = object["state"].map(AIStackRepair.variables)
         AIFrameRepair.background(&object)
@@ -498,6 +499,7 @@ public enum AIWidgetParser {
         object["wiring"] = nil
         object["differences"] = nil
         object["sizes"] = nil
+        object["imageDirection"] = nil
         object["layers"] = object["layers"].map(withoutUnknownIcons).map(withKnownShapeKinds).map(withKnownColors)
         object["fields"] = object["fields"].map(withCleanFieldLabels)
         object["specVersion"] = nil

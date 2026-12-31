@@ -134,7 +134,7 @@ public struct StructuredAI: Sendable {
                 if response.text.contains("\"state\"") || response.text.contains("state.run") { limit = 4 }
                 let step: AIDiagnostic.Step = error is DecodingError || Self.extractJSON(response.text) == nil ? .json : .validation
                 state.failure = Failure(step: step, message: lastProblem, reply: response.text)
-                current = request.withRetryNote(lastProblem)
+                current = request.withRetryNote(lastProblem, previous: response.text)
             }
         }
         throw AIError.invalidOutput(lastProblem)

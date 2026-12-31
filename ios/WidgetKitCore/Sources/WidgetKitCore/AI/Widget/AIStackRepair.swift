@@ -13,7 +13,7 @@ enum AIStackRepair {
 
     /// `sub 4 state.water`, `{{state.water}} += 1` → the names alone.
     static func names(_ text: String) -> String {
-        text.replacingOccurrences(of: "{{", with: "").replacingOccurrences(of: "}}", with: "")
+        text.replacingOccurrences(of: "{", with: "").replacingOccurrences(of: "}", with: "")
             .replacingOccurrences(of: #"(?<![A-Za-z0-9._-])state\."#, with: "", options: .regularExpression)
     }
 
@@ -54,6 +54,8 @@ enum AIStackRepair {
                     fields[key] = nil   // "auto", "fill", "100%": the natural size
                 }
             }
+            // A text on an arc stands alone; inside a stack an arc without a size bends plain words (eval 2026-12-31).
+            if parent != nil, fields["type"] == "text", (number(fields["path"]?["arc"]) ?? 0) == 0 { fields["path"] = nil }
             if let parent, parent.axis == "horizontal" || parent.axis == "vertical" || parent.axis == "grid" { size(&fields, in: parent) }
             if fields["type"] == "button", fields["action"] == "state.run", let run = fields["arg"]?.stringValue { fields["arg"] = .string(names(run)) }
             if let children = fields["children"] {

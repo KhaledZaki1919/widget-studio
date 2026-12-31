@@ -1,0 +1,161 @@
+import Foundation
+
+/// Bigger slips with one meaning (ADR-066, eval 2026-12-31): a calculation written where its result belongs, and a text that was left in
+/// English. Twin of `AIReplyRepair.kt`; both run `stack-repair.json`.
+enum AIReplyRepair {
+    // MARK: Calculations
+
+    /// `"progress": "div (sub 4 pending) 4"` or `{{gte cups 8}}` → a variable of its own and `{{state.calc1}}`. The whole reply at once, so
+    /// every size reads the same variables.
+    static func calculations(_ root: [String: JSONValue]) -> [String: JSONValue] {
+        guard case .array(let entries)? = root["state"], !entries.isEmpty else { return root }
+        var made = Calculations(entries)
+        var result = root
+        result["layers"] = root["layers"].map { made.read($0) }
+        if case .object(let sizes)? = root["sizes"] {
+            var changed = sizes
+            for key in sizes.keys.sorted() {
+                guard case .object(var layout)? = sizes[key] else { continue }
+                layout["layers"] = layout["layers"].map { made.read($0) }
+                changed[key] = .object(layout)
+            }
+            result["sizes"] = .object(changed)
+        }
+        if !made.added.isEmpty { result["state"] = .array(entries + made.added) }
+        return result
+    }
+
+    private struct Calculations {
+        private let keys: Set<String>
+        private var known: [String: String] = [:]
+        private(set) var added: [JSONValue] = []
+
+        init(_ entries: [JSONValue]) {
+            keys = Set(entries.compactMap { $0["key"]?.stringValue })
+            for entry in entries {
+                if let key = entry["key"]?.stringValue, let formula = entry["formula"]?.stringValue { known[AIStackRepair.names(formula)] = key }
+            }
+        }
+
+        mutating func read(_ value: JSONValue) -> JSONValue {
+            switch value {
+            case .array(let items):
+                var changed: [JSONValue] = []
+                for item in items { changed.append(read(item)) }
+                return .array(changed)
+            case .object(var fields):
+                for key in fields.keys.sorted() where key != "arg" {
+                    guard let old = fields[key] else { continue }
+                    if let text = old.stringValue {
+                        // These two hold one value, with or without the braces.
+                        if key == "progress" || key == "values", let variable = variable(for: text) {
+                            fields[key] = .string("{{state.\(variable)}}")
+                        } else if text.contains("{{") {
+                            fields[key] = .string(inline(text))
+                        }
+                    } else {
+                        fields[key] = read(old)
+                    }
+                }
+                return .object(fields)
+            default:
+                return value
+            }
+        }
+
+        /// Each `{{…}}` of a text, counting the braces inside it.
+        private mutating func inline(_ text: String) -> String {
+            var result = "", rest = Substring(text)
+            while let start = rest.range(of: "{{") {
+                result += rest[..<start.lowerBound]
+                var depth = 1, index = start.upperBound
+                while index < rest.endIndex, depth > 0 {
+                    if rest[index...].hasPrefix("{{") { depth += 1; index = rest.index(index, offsetBy: 2) }
+                    else if rest[index...].hasPrefix("}}") { depth -= 1; index = rest.index(index, offsetBy: 2) }
+                    else { index = rest.index(after: index) }
+                }
+                let whole = String(rest[start.lowerBound..<index])
+                result += variable(for: whole).map { "{{state.\($0)}}" } ?? whole
+                rest = rest[index...]
+            }
+            return result + rest
+        }
+
+        /// The key of the calculation in `text`, made when it is new; nil when it isn't one or names something the widget doesn't have.
+        private mutating func variable(for text: String) -> String? {
+            let formula = AIStackRepair.names(text).trimmingCharacters(in: .whitespaces)
+            guard formula.contains(" "), StateMath.parse(formula) != nil else { return nil }
+            let words = formula.split { " ()".contains($0) }.map(String.init)
+            guard words.allSatisfy({ StateMath.operations[$0] != nil || StateMath.number($0) != nil || keys.contains(String($0.prefix { $0 != "." })) }) else { return nil }
+            if let key = known[formula] { return key }
+            let key = (1...99).lazy.map { "calc\($0)" }.first { name in !keys.contains(name) && !known.values.contains(name) } ?? "calc"
+            known[formula] = key
+            added.append(["key": .string(key), "formula": .string(formula)])
+            return key
+        }
+    }
+
+    // MARK: Words
+
+    /// Words a tracker uses beside a number. A text of only these, written once for both languages, gets its Arabic here; a name or any
+    /// other word stays as written.
+    private static let arabic = [
+        "cup": "كوب", "cups": "كوب", "glass": "كوب", "glasses": "كوب", "day": "يوم", "days": "يوم", "today": "اليوم", "week": "الأسبوع", "month": "الشهر",
+        "done": "تم", "completed": "تم", "of": "من", "goal": "الهدف", "total": "المجموع", "best": "الأفضل", "streak": "على التوالي", "minute": "دقيقة",
+        "minutes": "دقيقة", "min": "دقيقة", "hour": "ساعة", "hours": "ساعة", "step": "خطوة", "steps": "خطوة", "page": "صفحة", "pages": "صفحة",
+        "habit": "عادة", "habits": "عادة", "time": "مرة", "times": "مرة", "left": "", "remaining": "",
+    ]
+
+    /// "{{state.cups.remaining}} cups left" → "باقي {{state.cups.remaining}} كوب"; nil when a word isn't known or there is none.
+    static func arabic(_ text: String) -> String? {
+        var result = "", word = "", words = 0, isLeft = false, depth = 0
+        func flush() -> Bool {
+            guard !word.isEmpty else { return true }
+            guard let known = arabic[word.lowercased()] else { return false }
+            if known.isEmpty { isLeft = true }
+            result += known
+            words += 1
+            word = ""
+            return true
+        }
+        for character in text {
+            if depth == 0, character.isASCII, character.isLetter {
+                word.append(character)
+                continue
+            }
+            guard flush() else { return nil }
+            if character == "{" { depth += 1 } else if character == "}" { depth = max(depth - 1, 0) }
+            if depth == 0, character.isLetter { return nil }
+            result.append(character)
+        }
+        guard flush() else { return nil }
+        if words == 0 { return fraction(text) }
+        let line = result.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+        return isLeft ? ("باقي " + line).trimmingCharacters(in: .whitespaces) : line
+    }
+
+    /// Half of "3 / 8" in a text of its own: beside its number on the other side, the stroke has to change ends. Digits alone are drawn
+    /// from the left in both languages (ADR-010).
+    private static func fraction(_ text: String) -> String? {
+        let line = text.trimmingCharacters(in: .whitespaces)
+        guard line.count > 1, line.filter({ $0 == "/" }).count == 1 else { return nil }
+        if line.hasPrefix("/") { return line.dropFirst().trimmingCharacters(in: .whitespaces) + " /" }
+        return line.hasSuffix("/") ? "/ " + line.dropLast().trimmingCharacters(in: .whitespaces) : nil
+    }
+
+    /// The texts of a layer and its children, in both languages.
+    static func words(_ layers: JSONValue) -> JSONValue {
+        switch layers {
+        case .array(let items): return .array(items.map(words))
+        case .object(var fields):
+            for key in ["value", "text"] {
+                guard let value = fields[key], let english = value.stringValue ?? value["en"]?.stringValue else { continue }
+                if let written = value["ar"]?.stringValue, written != english { continue }
+                if let translated = arabic(english) { fields[key] = ["en": .string(english), "ar": .string(translated)] }
+            }
+            for key in ["children", "spans"] { fields[key] = fields[key].map(words) }
+            return .object(fields)
+        default: return layers
+        }
+    }
+}

@@ -34,7 +34,9 @@ Every tap needs a visible effect and a way back: a plus has a minus or an `undo`
   {"type": "dotGrid", "rows": 1, "cols": 6, "dotSize": 8, "gap": 4, "onColor": "@accent", "offColor": "@dim", "values": "{{state.walk.history}}", "width": 68, "height": 8}]},
  {"type": "button", "action": "state.run", "arg": "toggle walk", "label": {"en": "Walking done", "ar": "تم المشي"}, "mirror": true, "frame": {"x": 14, "y": 80, "w": 336, "h": 60}}]
 ```
-- A counter: a big number, a ring or bar with `.progress`, and two buttons of at least 48 × 48, minus then plus, each over its own drawn shape and icon.
+- A counter: a big number, a ring or bar with `.progress`, and two buttons of at least 48 × 48, minus then plus. A tap area is invisible, so each stands exactly over a shape and an icon you draw: `{"type": "shape", "kind": "roundedRect", "cornerRadius": 14, "fill": "#FFFFFF14", …}`, `{"type": "icon", "symbol": "minus", "size": 18, …}` and the button. In a list of habits a counted one (water) has its name over `{{state.cups}} / {{state.cups.goal}}` on one side, and the two buttons on the other; its dots go under the name or are left out, never under the buttons.
+- **A calculation lives in `state`, never where it is shown.** A ring for "done out of 4" needs `{"key": "doneShare", "formula": "div (count water walk read sleep) 4"}` and `"progress": "{{state.doneShare}}"`.
+- **The user's words add to the image.** What they ask for and the image doesn't show (how many are left, the last six days, a goal) is still drawn, and what the image shows as a count of left things is this calculation, never a date binding such as `month.daysLeft`.
 - "How many are left" is a `left` calculation, next to a bar or ring with `div (count water walk read sleep) 4`.
 - More things than fit: pages. A choice `page`, rows with `"when": "{{state.page}} == 0"`, a button `next page` and its `{{state.page.label}}` ("1 / 3"). Never shrink rows below 44 high.
 - `"mirror": true` on every layer of a row or side by side group, also on its rings, icons, shapes, dots and buttons, so they stay together in Arabic.
@@ -46,13 +48,14 @@ Then walk through it: empty, one tap, the goal, one more, undo, the next morning
 - Reply with exactly one JSON object that matches the schema you are given. No prose, no markdown, no code fences.
 - Write `"specVersion": 2`.
 - Optional properties may be `null` or left out.
-- A visible text is either one string (when it is the same in both languages: a time, a number, a symbol such as `"°C"` or `"⌘"`, a binding like `"{{time.hh}}:{{time.mm}}"`) or an object with both `en` (English) and `ar` (Egyptian-friendly Modern Standard Arabic). Translate words; never leave a language empty.
+- A visible text is either one string (when it is the same in both languages: a time, a number, a symbol such as `"°C"` or `"⌘"`, a binding like `"{{time.hh}}:{{time.mm}}"`) or an object with both `en` (English) and `ar` (Egyptian-friendly Modern Standard Arabic). Translate words; never leave a language empty. A text with a binding and a word needs both: `{"en": "{{state.pending}} left", "ar": "باقي {{state.pending}}"}`, never `"{{state.pending}} left"` alone.
 - `name` is a short widget name (1–3 words) in both languages.
 
 # The widget in the image
 When the task has no image, skip this section and design the widget yourself.
 - The image may show the widget on a home screen, over a wallpaper, next to app icons or other widgets, with a drop shadow. Design only the content inside the widget's own card. Ignore everything outside it: the wallpaper, icons, other widgets, labels under widgets.
 - The widget background is the card's own fill (or frosted glass), never the wallpaper. Never draw the widget's outer corners, its border, its shadow or the wallpaper around it as layers.
+- Copy every position as you see it. `imageDirection` is `rtl` when the widget in the image reads from the right (Arabic: the names or titles start at the right edge), else `ltr`. The app turns an `rtl` layout around for English by itself, so never swap sides yourself.
 - When the image holds several widgets, recreate the biggest or most central one, unless the task asks for all of them (then see "Several widgets").
 
 # Card and canvas

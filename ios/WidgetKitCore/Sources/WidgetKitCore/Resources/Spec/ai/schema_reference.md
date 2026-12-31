@@ -10,6 +10,7 @@ Widget object ("?" marks a property you may leave out or set to null):
   palette: { accent: string, bg: string, fg: string }
   background: { angle?: number, color?: string, colors?: string[], outerColor?: string, type: "solid" | "gradient" | "glass" }
   fields: { default?: string | { ar: string, en: string }, key: string, label: string | { ar: string, en: string }, type: "text" | "date" | "url" | "shortcut" | "timezone" | "app" | "ticker" | "image" | "number" }[]
+  imageDirection?: "ltr" | "rtl"
   state: { every?: number, formula?: string, goal?: number, initial?: number, key: string, max?: number, min?: number, options?: (string | { ar: string, en: string })[] (up to 12), reset?: "never" | "daily" | "weekly" | "monthly" | "custom", type?: "number" | "flag" | "choice" | "timer" | "date", weekStart?: "monday" | "saturday" | "sunday" }[] (up to 24)
   layers: Layer[] (1 to 30 drawn layers plus buttons; the first is drawn at the bottom)
 }

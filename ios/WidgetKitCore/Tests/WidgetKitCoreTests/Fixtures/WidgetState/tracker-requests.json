@@ -1,0 +1,76 @@
+[
+ {
+  "name": "the owner's words, everything there",
+  "design": "daily-habits",
+  "words": "عايز أتابع شرب المياه والمشي والقراية والنوم بدري، وكل يوم أعرف فاضلي كام وآخر ست أيام",
+  "problems": []
+ },
+ {
+  "name": "no count of what is left",
+  "design": "daily-habits",
+  "replace": [
+   "{{state.pending",
+   "{{state.water.streak"
+  ],
+  "words": "عايز أتابع شرب المياه والمشي والقراية والنوم بدري، وكل يوم أعرف فاضلي كام وآخر ست أيام",
+  "problems": [
+   "how many are left"
+  ]
+ },
+ {
+  "name": "no past days",
+  "design": "daily-habits",
+  "replace": [
+   ".history}}",
+   ".progress}}"
+  ],
+  "words": "عايز أتابع شرب المياه والمشي والقراية والنوم بدري، وكل يوم أعرف فاضلي كام وآخر ست أيام",
+  "problems": [
+   "the last days"
+  ]
+ },
+ {
+  "name": "nothing asked, nothing missing",
+  "design": "daily-habits",
+  "replace": [
+   "{{state.pending",
+   "{{state.water.streak"
+  ],
+  "words": "خلي اللون أخضر",
+  "problems": []
+ },
+ {
+  "name": "in English",
+  "design": "water",
+  "replace": [
+   "{{state.cups.remaining}}",
+   "{{state.cups}}"
+  ],
+  "words": "8 cups a day, how many are left, and the last seven days",
+  "problems": [
+   "how many are left"
+  ]
+ },
+ {
+  "name": "the left side is a place",
+  "design": "water",
+  "replace": [
+   "{{state.cups.remaining}}",
+   "{{state.cups}}"
+  ],
+  "words": "Put the number on the left side",
+  "problems": []
+ },
+ {
+  "name": "a minus nobody can see",
+  "design": "water",
+  "replace": [
+   "\"symbol\": \"minus\"",
+   "\"symbol\": \"drop.fill\""
+  ],
+  "words": "",
+  "problems": [
+   "`minus` icon"
+  ]
+ }
+]

@@ -168,9 +168,17 @@ class WidgetPrompt(assets: AssetManager) {
             return lines.joinToString("\n\n")
         }
 
-        fun retry(request: AIRequest, problem: String) = request.copy(
-            userText = request.userText + "\n\n<validation_error>Your previous reply was not valid: $problem. Preserve working layers and stable state keys. Reply again with only the corrected JSON object.</validation_error>",
-        )
+        /**
+         * With the reply itself: a request stands alone, so a model that is only told what was wrong writes a new widget and makes new mistakes
+         * (eval 2026-12-31, ADR-066).
+         */
+        fun retry(request: AIRequest, problem: String, previous: String? = null): AIRequest {
+            val reply = previous?.trim()?.takeIf { (it.startsWith("{") || it.startsWith("```")) && it.toByteArray().size <= 60_000 }
+            val shown = if (reply == null) "" else
+                "\n\n<previous_reply>$reply</previous_reply>\nThis is your previous reply. Change only what the error below names and copy the rest unchanged."
+            return request.copy(userText = request.userText + shown + "\n\n<validation_error>Your previous reply was not valid: $problem. Preserve working layers and stable state keys. " +
+                "Reply again with only the corrected JSON object.</validation_error>")
+        }
     }
 }
 
@@ -219,6 +227,7 @@ object AIWidgetParser {
         val raw = extractJSON(text)?.let(::dayNames) ?: throw AIValidationError("no JSON object found")
         var parsed = runCatching { json.parseToJsonElement(raw) }.getOrNull() as? JsonObject ?: throw AIValidationError("no JSON object found")
         if (ReferenceFormat.matches(parsed)) parsed = ReferenceFormat.convert(parsed)
+        parsed = AIReplyRepair.calculations(parsed)
         val sizes = (parsed["sizes"] as? JsonObject)?.takeIf { it.isNotEmpty() } ?: return parseLayout(parsed, options, id, enforceLayout)
         return parseSizes(sizes, parsed, options, id, enforceLayout)
     }
@@ -256,7 +265,8 @@ object AIWidgetParser {
             // A requested size the reply doesn't have stays missing: the main layout keeps its own size, and only a
             // strict round asks for it again (ADR-047).
             val size = if (enforceLayout && family == main && asked != null && asked !in layouts) options.size else family.raw
-            val own = options.copy(size = size, detectedCard = options.detectedCard.takeIf { family == written })
+            // What the user asked for may be in any size: checked once below (ADR-066).
+            val own = options.copy(size = size, instructions = "", detectedCard = options.detectedCard.takeIf { family == written })
             return parseLayout(JsonObject(obj), own, id, enforceLayout, shared)
         }
 
@@ -278,6 +288,7 @@ object AIWidgetParser {
             fields = (first.spec.fields + others.flatMap { it.second.spec.fields }).distinctBy { it.key },
             refresh = listOf("minute", "hourly", "daily").firstOrNull { it in refreshes } ?: spec.refresh,
         )
+        if (enforceLayout) TrackerRequest.missing(spec, options.instructions).takeIf { it.isNotEmpty() }?.let { throw AIValidationError(it.joinToString("; ")) }
         val left = (listOf("" to first) + others.map { "sizes.${it.first.raw}: " to it.second })
             .flatMap { (prefix, parsed) -> (parsed.layout as? LayoutRepair.NeedsEditing)?.problems?.map { prefix + it } ?: emptyList() }
         val layout = when {
@@ -323,11 +334,16 @@ object AIWidgetParser {
             if (made != null) cardSpec = made else if (rawShape != "scallop") applyCard(card, obj, colors, options.wallpaperColor)
         }
         val drawnCard = obj["card"]
+        val source = when {
+            options.mode == GenerationMode.DESCRIBE -> AIMirrorFix.Source.DESCRIBED
+            obj["imageDirection"].str() == "rtl" -> AIMirrorFix.Source.ARABIC_IMAGE
+            else -> AIMirrorFix.Source.AS_WRITTEN
+        }
         val notes = decorativeNotes(obj["wiring"])
         val inventory = (obj["inventory"] as? JsonArray)?.mapNotNull { it.str() } ?: emptyList()
         val wiring = (obj["wiring"] as? JsonArray)?.mapNotNull { item -> item["element"].str()?.let { AutoWire.WiringEntry(it, item["shows"].str()) } } ?: emptyList()
-        listOf("card", "palette", "category", "inventory", "wiring", "differences", "sizes").forEach { obj.remove(it) }
-        obj["layers"]?.let { obj["layers"] = withKnownColors(withKnownShapeKinds(withoutUnknownIcons(AIStackRepair.layers(cleanedLayers(it))))) }
+        listOf("card", "palette", "category", "inventory", "wiring", "differences", "sizes", "imageDirection").forEach { obj.remove(it) }
+        obj["layers"]?.let { obj["layers"] = withKnownColors(withKnownShapeKinds(withoutUnknownIcons(AIReplyRepair.words(AIStackRepair.layers(cleanedLayers(it)))))) }
         obj["state"]?.let { obj["state"] = AIStackRepair.variables(it) }
         obj["fields"]?.let { obj["fields"] = withCleanFieldLabels(it) }
         obj.remove("specVersion")
@@ -347,14 +363,14 @@ object AIWidgetParser {
             throw AIValidationError(problems.joinToString("; "))
         }
         problems += modeProblems(spec, options.mode)
-        if (enforceLayout) problems += overlappingTexts(spec)
+        if (enforceLayout) problems += overlappingTexts(spec) + TrackerRequest.problems(spec, options.instructions)
         val asked = options.family?.let(Family::ofOrNull)
         if (enforceLayout && asked != null && asked != spec.family) {
             problems += "family: must be \"${asked.raw}\"; compose the layout again for its ${asked.width.toInt()} x ${asked.height.toInt()} canvas"
         }
         if (problems.isNotEmpty()) throw AIValidationError(problems.joinToString("; "))
         val validator = SpecValidator(ai = true)
-        var result = AIMirrorFix.fix(spec.copy(layers = spec.layers.map { it.copy(frame = validator.clamped(it.frame, spec.family)) }))
+        var result = AIMirrorFix.fix(spec.copy(layers = spec.layers.map { it.copy(frame = validator.clamped(it.frame, spec.family)) }), source)
         var layout: LayoutRepair = LayoutRepair.Clean
         if (!enforceLayout) repaired(result).let { (s, l) -> result = s; layout = l }
         if (options.mode == GenerationMode.RECREATE) result = AIEdgeFit.fit(result, AIEdgeFit.ownCanvas(drawnCard, result.family))
@@ -771,7 +787,7 @@ class WidgetGenerator(private val prompt: WidgetPrompt, private val settings: Ge
                         // Interactive designs can need a sequence of independent repairs: three at most.
                         if ("\"state\"" in reply || "state.run" in reply) limit = 4
                         if (attempts >= limit) throw AIError.InvalidOutput(reason)
-                        reply = gemini.complete(WidgetPrompt.retry(request, reason), model)
+                        reply = gemini.complete(WidgetPrompt.retry(request, reason, reply), model)
                         attempts++
                     }
                 }

@@ -41,6 +41,8 @@ extension AIWidgetParser {
             if family != main || !enforceLayout || layouts[options.size.family ?? main] != nil {
                 own.size = SizeChoice(rawValue: family.rawValue) ?? .auto
             }
+            // What the user asked for may be in any size: checked once below (ADR-066).
+            own.instructions = ""
             // What the app saw in the image is about the layout that follows the image.
             if family != written { own.detectedCard = nil }
             return try parseLayout(object, options: own, id: id, enforceLayout: enforceLayout, autoWire: autoWire, reply: reply, shared: shared)
@@ -57,7 +59,10 @@ extension AIWidgetParser {
             }
         }
         guard problems.isEmpty, let first else { throw AIValidationError(problems.joined(separator: "; ")) }
-        return assemble(first, others)
+        let whole = assemble(first, others)
+        let missing = enforceLayout ? TrackerRequest.missing(whole.spec, options.instructions) : []
+        guard missing.isEmpty else { throw AIValidationError(missing.joined(separator: "; ")) }
+        return whole
     }
 
     private static func assemble(_ first: Parsed, _ others: [(family: SpecFamily, parsed: Parsed)]) -> Parsed {

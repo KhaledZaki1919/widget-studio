@@ -1063,3 +1063,12 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - `AIStackRepair` (Swift and Kotlin, `stack-repair.json`) puts right what has one meaning: numbers written as text, "auto" and "fill" sizes, a missing size along the stack, and `state.` or braces around a name in a formula or a command. Anything else still goes back to the model.
 - The prompt shows one whole habit row to copy instead of describing it; `PromptContractTests` imports that row and presses it.
 - "wrong type" now says what is needed.
+
+## ADR-066: One answer should be enough (2026-12-31)
+**Context:** the second live run made three working trackers, but looking at them showed what no check had: the retry lost the calculation the first answer had right, because the model was told what was wrong without being shown its own reply; a formula written straight into a ring's `progress` was refused; "how many are left" became the days left in the month; a widget copied from an Arabic image read from the left; "left" and "cups" stayed English in Arabic; words were bent by an arc without a size; and the water row had a plus and a minus nobody could see.
+**Decision:**
+- A retry carries the previous reply and asks for one change (`withRetryNote(previous:)`).
+- `AIReplyRepair` moves a calculation from where it is shown into a variable of its own, and gives texts of known words their Arabic. `AIStackRepair` drops an arc without a size inside a stack.
+- `imageDirection` in the reply says which side the image reads from. The app turns an `rtl` layout around (`AIMirrorFix`), unless its rows already start at the left. A widget from words is mirrored as a whole.
+- `TrackerRequest` sends the first answer back when the user's words ask for what is left or for past days and nothing shows them, or when a small plus or minus button has nothing drawn on it. The next answer is taken as it is.
+- The real replies are fixtures (`Fixtures/WidgetState/replies`): the two the importer refused now come in at the first try, on both platforms.
