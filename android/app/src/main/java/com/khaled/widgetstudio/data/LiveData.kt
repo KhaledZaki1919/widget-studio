@@ -326,7 +326,8 @@ class LiveRepository(private val context: Context) {
     /** Location, weather and health, each best effort; returns when done. */
     suspend fun refresh() = withContext(Dispatchers.IO) {
         refreshLocation()
-        location?.let { runCatching { fetchWeather(it) } }
+        // ADR-064: after the permission is taken away, the place stays on the phone (prayer times are worked out here) and is never sent.
+        if (hasLocationPermission()) location?.let { runCatching { fetchWeather(it) } }
         runCatching { refreshHealth() }
         runCatching { Markets.refresh(context) }
         runCatching { Feeds.refresh(context) }
@@ -386,6 +387,8 @@ class LiveRepository(private val context: Context) {
 
     fun weather(): DataSnapshot.Weather? {
         val stored = weatherJson?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return null
+        // ADR-064: "now" is only true for a while (WeatherReport.usableAge).
+        if (System.currentTimeMillis() - stored.optLong("fetched") !in 0 until USABLE_WEATHER_MS) return null
         return runCatching {
             val body = stored.getJSONObject("body")
             val current = body.getJSONObject("current")
@@ -457,6 +460,7 @@ class LiveRepository(private val context: Context) {
         val client = HealthConnectClient.getOrCreate(context)
         if (!client.permissionController.getGrantedPermissions().containsAll(healthPermissions)) {
             healthIssue = "permission"
+            healthJson = null   // ADR-064: no longer allowed, and an old copy would count today as 0
             return
         }
         val zone = ZoneId.systemDefault()
@@ -535,6 +539,9 @@ class LiveRepository(private val context: Context) {
     }
 
     companion object {
+        /** How old the weather may be and still be shown, as on iPhone. */
+        const val USABLE_WEATHER_MS = 6 * 3_600_000L
+
         private val stateLock = Any()
         val prayerNames = listOf(
             "fajr" to LText.Localized("Fajr", "الفجر"), "dhuhr" to LText.Localized("Dhuhr", "الظهر"), "asr" to LText.Localized("Asr", "العصر"),
@@ -588,9 +595,11 @@ object DataRequirements {
     fun bindingGroups(spec: WidgetSpec): Set<String> = com.khaled.widgetstudio.spec.BindingNames.names(spec).mapNotNull { name -> com.khaled.widgetstudio.spec.Capabilities.binding(name)?.group }.toSet()
 
     fun gap(spec: WidgetSpec, live: LiveRepository, data: DataSnapshot): DataGap? {
+        // A widget with a record of its own keeps counting offline and without a permission; what is missing shows "--" (ADR-064).
+        if (spec.state.isNotEmpty()) return null
         val groups = groups(spec)
         if ((groups intersect setOf("weather", "prayer", "location")).isNotEmpty() && live.location == null) return DataGap.NO_LOCATION
-        if ("weather" in groups && data.weather == null) return DataGap.NO_WEATHER
+        if ("weather" in groups && data.weather == null) return if (live.hasLocationPermission()) DataGap.NO_WEATHER else DataGap.NO_LOCATION
         if ("health" in groups && data.stepsToday == null && data.sleepWeek == null) return DataGap.NO_HEALTH
         if ("device" in groups && data.batteryLevel == null) return DataGap.NO_BATTERY
         return null

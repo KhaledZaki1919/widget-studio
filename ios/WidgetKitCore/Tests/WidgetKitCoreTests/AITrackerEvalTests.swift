@@ -5,7 +5,7 @@ import Testing
 
 /// Trackers made by a real model (ADR-059, ADR-061): from an image, from Arabic and English words, and by changing a saved one.
 /// Part of the manual **AI eval** workflow only (`cases` = `trackers`, or names from the list). Every widget is pressed
-/// afterwards, button by button. The replies go to the log as well, because that is all some machines can download.
+/// afterwards, button by button. The specs are part of the test log, so a failure can be read where it is reported.
 extension AIEvalTests {
     struct TrackerCase {
         enum Source { case image, words, edit }

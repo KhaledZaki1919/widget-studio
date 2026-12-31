@@ -173,6 +173,8 @@ public enum LiveData {
 
     /// The first group the spec needs that has no real data, if any.
     public static func gap(for spec: WidgetSpec, _ inputs: LiveInputs) -> DataGap? {
+        // A widget with a record of its own keeps counting offline and without a permission; what is missing shows "--" (ADR-064).
+        if spec.state?.isEmpty == false { return nil }
         let groups = DataRequirements.groups(for: spec)
         // Without music the design still draws, with "--"; a widget made of weather or health data has nothing to show.
         if !groups.isDisjoint(with: inputs.paused.intersection([.weather, .health])) { return .paused }

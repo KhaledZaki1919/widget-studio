@@ -1,0 +1,14 @@
+[
+  {"name": "a calculation that needs itself", "add": [{"key": "a", "formula": "b"}, {"key": "b", "formula": "a"}], "path": "state"},
+  {"name": "a goal of zero", "from": "\"goal\": 8", "to": "\"goal\": 0", "path": "state[0].goal"},
+  {"name": "a goal below zero", "from": "\"goal\": 8", "to": "\"goal\": -8", "path": "state[0].goal"},
+  {"name": "limits the wrong way round", "from": "\"max\": 20", "to": "\"max\": -1", "path": "state[0]"},
+  {"name": "a number too big to hold", "from": "\"max\": 20", "to": "\"max\": 1e400", "path": null},
+  {"name": "a command that isn't one of ours", "from": "cups += 1", "to": "alert(1)", "path": "layers[9].arg"},
+  {"name": "a command that opens a link", "from": "cups += 1", "to": "open https://example.com", "path": "layers[9].arg"},
+  {"name": "a command on a variable that isn't there", "from": "cups += 1", "to": "missing += 1", "path": "layers[9].arg"},
+  {"name": "an action that isn't on the list", "from": "\"state.run\"", "to": "\"shell.run\"", "path": "layers[8].action"},
+  {"name": "a reading that isn't there", "from": "{{state.cups.progress}}", "to": "{{state.cups.speed}}", "path": "layers[3].progress"},
+  {"name": "a reset that isn't one of ours", "from": "\"reset\": \"daily\"", "to": "\"reset\": \"hourly\"", "path": null},
+  {"name": "two variables with one name", "add": [{"key": "cups"}], "path": "state[1].key"}
+]

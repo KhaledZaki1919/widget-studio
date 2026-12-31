@@ -1048,3 +1048,10 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **Linked or apart:** widgets of one design share its record (`stateScope`); a duplicate starts its own, or stays linked when the user asks. On Android a placed widget can also be set to count on its own (`WidgetStore.scope`); widgets placed before stay linked, and removing the widget removes only its own record. On iPhone that choice needs a configurable widget, so there a separate record means duplicating the design.
 
 **Limits:** the system decides when a control or a tile redraws. A chosen button is the same for every control the user adds.
+
+## ADR-064: Offline, refused, and taken away later (2026-12-31)
+**Context:** a widget that shows weather beside a water counter was replaced by "No weather yet" when offline, so the water couldn't be counted. On Android, taking the location permission away didn't stop the weather requests with the last place, old weather was shown as now for ever, and steps read 0 after Health Connect was switched off.
+**Decision:**
+- A design with variables of its own never shows a whole-widget `DataGap`: the missing part shows "--" and the rest works. Designs without variables keep the message.
+- **Android:** weather is only asked for while location is allowed; the last place stays on the phone for prayer times and is never sent. Weather older than six hours isn't shown as now (as on iPhone). Without the health permission the stored health copy is deleted.
+- Everything comes back by itself with the network or the permission.

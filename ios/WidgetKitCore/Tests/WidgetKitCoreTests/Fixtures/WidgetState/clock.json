@@ -1,0 +1,39 @@
+[
+  {"name": "midnight passes while the app is closed", "steps": [
+    {"at": "2026-12-30T20:00:00Z", "zone": "Africa/Cairo", "tap": "walk = !walk", "expect": {"walk": 1, "walk.streak": 1}},
+    {"at": "2026-12-30T21:59:59Z", "zone": "Africa/Cairo", "expect": {"walk": 1, "walk.streak": 1}},
+    {"at": "2026-12-30T22:00:00Z", "zone": "Africa/Cairo", "expect": {"walk": 0, "walk.day1": 1, "walk.streak": 1}},
+    {"at": "2026-12-31T22:00:00Z", "zone": "Africa/Cairo", "expect": {"walk": 0, "walk.day1": 0, "walk.day2": 1, "walk.streak": 0, "walk.best": 1}}
+  ]},
+  {"name": "the phone's clock is set three days ahead, then back", "steps": [
+    {"at": "2026-12-30T10:00:00Z", "zone": "Africa/Cairo", "tap": "cups += 2", "expect": {"cups": 2}},
+    {"at": "2027-01-02T10:00:00Z", "zone": "Africa/Cairo", "expect": {"cups": 0, "cups.day3": 0}},
+    {"at": "2027-01-02T10:01:00Z", "zone": "Africa/Cairo", "tap": "cups += 1", "expect": {"cups": 1, "cups.total": 3}},
+    {"at": "2026-12-30T11:00:00Z", "zone": "Africa/Cairo", "expect": {"cups": 2}},
+    {"at": "2026-12-30T11:01:00Z", "zone": "Africa/Cairo", "tap": "cups += 1", "expect": {"cups": 3}},
+    {"at": "2027-01-02T12:00:00Z", "zone": "Africa/Cairo", "expect": {"cups": 1, "cups.total": 4}}
+  ]},
+  {"name": "summer time ends: 23:30 comes twice on one day", "steps": [
+    {"at": "2026-10-29T20:30:00Z", "zone": "Africa/Cairo", "tap": "cups += 1", "expect": {"cups": 1}},
+    {"at": "2026-10-29T21:30:00Z", "zone": "Africa/Cairo", "tap": "cups += 1", "expect": {"cups": 2, "cups.total": 2}},
+    {"at": "2026-10-29T22:00:00Z", "zone": "Africa/Cairo", "expect": {"cups": 0, "cups.total": 2}}
+  ]},
+  {"name": "summer time starts: the day has no midnight", "steps": [
+    {"at": "2026-04-23T21:59:59Z", "zone": "Africa/Cairo", "tap": "walk = !walk", "expect": {"walk": 1}},
+    {"at": "2026-04-23T22:00:00Z", "zone": "Africa/Cairo", "expect": {"walk": 0, "walk.streak": 1}},
+    {"at": "2026-04-24T09:00:00Z", "zone": "Africa/Cairo", "tap": "walk = !walk", "expect": {"walk": 1, "walk.streak": 2}},
+    {"at": "2026-04-25T09:00:00Z", "zone": "Africa/Cairo", "expect": {"walk": 0, "walk.streak": 2}}
+  ]},
+  {"name": "across the date line and home again", "steps": [
+    {"at": "2026-06-10T09:00:00Z", "zone": "Pacific/Auckland", "tap": "walk = !walk", "expect": {"walk": 1}},
+    {"at": "2026-06-10T18:00:00Z", "zone": "Pacific/Honolulu", "expect": {"walk": 1, "walk.streak": 1}},
+    {"at": "2026-06-11T18:00:00Z", "zone": "Pacific/Honolulu", "tap": "walk = !walk", "expect": {"walk": 1, "walk.streak": 2}},
+    {"at": "2026-06-11T18:00:00Z", "zone": "Pacific/Auckland", "expect": {"walk": 0, "walk.streak": 2, "walk.total": 2}}
+  ]},
+  {"name": "a week and a month start again only when they start", "steps": [
+    {"at": "2026-12-27T20:00:00Z", "zone": "Africa/Cairo", "tap": "week += 1; month += 1", "expect": {"week": 1, "month": 1}},
+    {"at": "2026-12-27T22:30:00Z", "zone": "Africa/Cairo", "expect": {"week": 0, "month": 1}},
+    {"at": "2026-12-31T21:59:00Z", "zone": "Africa/Cairo", "tap": "week += 1; month += 1", "expect": {"week": 1, "month": 2}},
+    {"at": "2026-12-31T22:00:00Z", "zone": "Africa/Cairo", "expect": {"week": 1, "month": 0}}
+  ]}
+]

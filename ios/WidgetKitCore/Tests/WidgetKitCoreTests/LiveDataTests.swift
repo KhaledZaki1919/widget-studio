@@ -183,6 +183,23 @@ struct LiveDataTests {
         #expect(LiveData.gap(for: clock, LiveInputs()) == nil)
     }
 
+    /// Water and weather in one widget (ADR-064): offline the weather says it isn't there, and the water still counts.
+    @Test func aCounterWorksWithoutTheWeatherBesideIt() throws {
+        let widget = try WidgetScenarioTests.design("weather-water")
+        #expect(LiveData.gap(for: widget.spec, LiveInputs()) == nil)
+        var inputs = LiveInputs()
+        inputs.states.run(StateTap(scope: "mine", variables: widget.spec.state ?? [], run: "cups += 1"), at: wednesday, zone: utcCalendar.timeZone)
+        var context = RenderContext(date: wednesday, language: "en", timeZone: utcCalendar.timeZone, data: LiveData.snapshot(inputs, now: wednesday, calendar: utcCalendar))
+        context.stateScope = "mine"
+        let resolver = BindingResolver(spec: widget.spec, context: context)
+        #expect(resolver.render("{{weather.temp}}") == BindingResolver.missing && resolver.render("{{weather.city}}") == BindingResolver.missing)
+        #expect(resolver.render("{{state.cups}} / {{state.cups.goal}}") == "1 / 8")
+        // Without a record of its own there is nothing else to show, so the message stays.
+        var plain = widget.spec
+        plain.state = nil
+        #expect(LiveData.gap(for: plain, LiveInputs()) == .noLocation)
+    }
+
     @Test func snapshotUsesOnlyRealInputs() {
         let empty = LiveData.snapshot(LiveInputs(), now: wednesday, calendar: utcCalendar)
         #expect(empty.weather == nil && empty.prayer == nil && empty.stepsToday == nil && empty.batteryLevel == nil)
