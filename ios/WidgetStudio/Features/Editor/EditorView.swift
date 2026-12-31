@@ -214,8 +214,10 @@ struct EditorView: View {
                 }
             }
         }
-        InteractiveSection(model: model)
+        // Above the list of what is live and can be tapped: a refresh piece adds a row there, and its switch would move away under
+        // the finger.
         LiveDataSection(model: model)
+        InteractiveSection(model: model)
     }
 
     /// Preview requests, this size's layout, delete.

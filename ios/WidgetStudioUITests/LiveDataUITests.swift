@@ -144,20 +144,26 @@ final class LiveDataUITests: XCTestCase {
             }
         }
         scrollEditor(to: toggle, in: app, down: 14)
-        for place in ["where it came into reach", "one drag higher"] {
-            note("before, \(place)")
-            toggle.switches.firstMatch.tap()
-            note("tapped")
-            sleep(10)
-            note("10 s later")
-            sleep(20)
-            note("30 s later")
-            rows()
-            if toggle.exists, toggle.value as? String == "1" { return }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.975, dy: 0.80))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.975, dy: 0.62)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        note("in reach")
+        let knob = toggle.switches.firstMatch
+        let ways: [(String, () -> Void)] = [
+            ("tap", { knob.tap() }),
+            ("press 0.15 s", { knob.press(forDuration: 0.15) }),
+            ("drag", {
+                let from = toggle.value as? String == "1" ? 0.8 : 0.2, to = 1 - from
+                let left = knob.coordinate(withNormalizedOffset: CGVector(dx: language == "ar" ? to : from, dy: 0.5))
+                left.press(forDuration: 0.1, thenDragTo: knob.coordinate(withNormalizedOffset: CGVector(dx: language == "ar" ? from : to, dy: 0.5)))
+            }),
+        ]
+        for round in 1...4 {
+            for (name, act) in ways {
+                let before = toggle.value as? String
+                act()
+                note("round \(round), \(name), was \(before ?? "-")")
+                if toggle.value as? String == before { sleep(8); note("  8 s later") }
+            }
         }
-        note("end")
+        rows()
     }
 
     @MainActor
