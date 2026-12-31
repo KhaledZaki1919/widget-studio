@@ -215,7 +215,7 @@ struct EditorView: View {
             }
         }
         InteractiveSection(model: model)
-        BatteryAccuracySection(model: model)
+        LiveDataSection(model: model)
     }
 
     /// Preview requests, this size's layout, delete.

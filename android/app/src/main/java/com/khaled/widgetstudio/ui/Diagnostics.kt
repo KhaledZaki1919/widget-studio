@@ -66,7 +66,7 @@ fun DiagnosticsScreen(onClose: () -> Unit) {
     val sessions = MediaHub.sessions(context)
     val entries = TapLog.entries(context)
     val placed = Widgets.placedIds(context)
-    Scaffold(topBar = { TopAppBar(title = { Text(tr("Diagnostics", "التشخيص")) }, navigationIcon = { TextButton(onClick = onClose) { Text(tr("Close", "إغلاق")) } }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(tr("Widget Diagnostics & Performance", "تشخيص الويدجت والأداء")) }, navigationIcon = { TextButton(onClick = onClose) { Text(tr("Close", "إغلاق")) } }) }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             SectionTitle(tr("Music", "الموسيقى"))
             SectionCard {
@@ -114,6 +114,11 @@ fun DiagnosticsScreen(onClose: () -> Unit) {
             }
             SectionTitle(tr("Last widget taps", "آخر ضغطات الويدجت"))
             SectionCard {
+                fun shown(sum: Triple<Long, Long, Int>?) = sum?.let { "${it.first} ms · max ${it.second} ms" } ?: "—"
+                Row1(tr("Tap to saved", "من الضغطة إلى الحفظ"), shown(TapLog.summary(entries) { it.ran }))
+                Row1(tr("Tap to new picture sent", "من الضغطة إلى إرسال الصورة الجديدة"), shown(TapLog.summary(entries) { it.answered }))
+                Row1(tr("Failed taps", "ضغطات فشلت"), entries.count { it.error != null }.toString())
+                Footnote(tr("The middle and the slowest of the last 40 taps. The launcher tells no app when the new picture is on the screen.", "القيمة الوسطى والأبطأ من آخر 40 ضغطة. لا يخبر المشغّل أي تطبيق بلحظة ظهور الصورة الجديدة على الشاشة."))
                 if (entries.isEmpty()) {
                     Footnote(tr("No tap has reached the app yet. Tap a control on a widget, then Refresh.", "لم تصل أي ضغطة إلى التطبيق بعد. اضغط عنصرًا في الويدجت ثم اضغط تحديث."))
                 }
@@ -153,18 +158,28 @@ private fun Row1(title: String, value: String) {
 private fun line(entry: TapLog.Entry): String {
     val time = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(entry.time))
     return "$time ${entry.action}" + (if (entry.arg.isEmpty()) "" else " (${entry.arg})") + (if (entry.widget != 0) " #${entry.widget}" else "") +
-        " → ${entry.result}" + (entry.error?.let { " · $it" } ?: "")
+        " → ${entry.result}" + (entry.ran?.let { " · $it ms" } ?: "") + (entry.answered?.let { " / $it ms" } ?: "") + (entry.error?.let { " · $it" } ?: "")
 }
+
+/** For the report: what an error is called, never its text, which can name a number or a link (ADR-068). */
+private fun reported(entry: TapLog.Entry): String = line(entry.copy(arg = "", error = entry.error?.substringBefore(":")))
 
 private fun report(context: Context): String = buildString {
     appendLine("Android ${Build.VERSION.SDK_INT} ${Build.MANUFACTURER} ${Build.MODEL}")
     appendLine("Notification access: ${MediaHub.isEnabled(context)}")
-    appendLine("Sessions: " + MediaHub.sessions(context).joinToString(" | "))
+    appendLine("Media sessions: ${MediaHub.sessions(context).size}")
     context.getSystemService(AudioManager::class.java)?.let { appendLine("Media volume: ${it.getStreamVolume(AudioManager.STREAM_MUSIC)}/${it.getStreamMaxVolume(AudioManager.STREAM_MUSIC)}") }
     appendLine("Widgets: " + Widgets.placedIds(context).joinToString())
     appendLine("Live updates: " + com.khaled.widgetstudio.widget.LiveUpdates.isListening + ", service " + com.khaled.widgetstudio.widget.LiveWidgetsService.isEnabled(context))
     appendLine("Update delays: " + com.khaled.widgetstudio.widget.UpdateLatency.summary(context).replace("\n", "; "))
-    TapLog.entries(context).forEach { appendLine(line(it)) }
+    val placed = Widgets.placedIds(context)
+    placed.forEach { id -> appendLine("Widget $id reads: " + (Widgets.reads(context, id)?.groups?.sorted()?.joinToString(",") ?: "unknown")) }
+    val battery = com.khaled.widgetstudio.data.DeviceState.battery(context)
+    appendLine("Battery: " + if (battery == null) "no reading" else battery.state?.name?.lowercase() ?: "charger unknown")
+    val taps = TapLog.entries(context)
+    TapLog.summary(taps) { it.ran }?.let { appendLine("Tap to saved: median ${it.first} ms, slowest ${it.second} ms, of ${it.third}") }
+    TapLog.summary(taps) { it.answered }?.let { appendLine("Tap to new picture sent: median ${it.first} ms, slowest ${it.second} ms, of ${it.third}") }
+    taps.forEach { appendLine(reported(it)) }
 }
 
 private fun copy(context: Context, text: String) {

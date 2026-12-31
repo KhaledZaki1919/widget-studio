@@ -31,7 +31,7 @@ object Feeds {
     suspend fun refresh(context: Context, asked: Boolean = false): Boolean =
         Downloads.refresh(context, context.getSharedPreferences("feeds", Context.MODE_PRIVATE), urls(context), asked) { url ->
             val parts = url.split("#", limit = 2)
-            parse(Extras.get(parts[0]), parts.getOrNull(1))?.let { feed -> JSONObject().put("value", feed.value).put("titles", JSONArray(feed.titles)) }
+            Extras.get(parts[0])?.let { body -> parse(body, parts.getOrNull(1)) }?.let { feed -> JSONObject().put("value", feed.value).put("titles", JSONArray(feed.titles)) }
         }
 
     fun values(context: Context, now: Instant = Instant.now()): Map<String, Value> =

@@ -210,6 +210,12 @@ public enum Capabilities {
         return catalog.actions.first { $0.shortcut.map { TileSetupState.key($0.name) == key } ?? false }
     }
 
+    /// The sources whose values a spec shows, in catalog order: what the editor explains (ADR-068).
+    public static func sources(of spec: WidgetSpec) -> [Named] {
+        let ids = RefreshEngine.sources(of: spec).subtracting(["field", "open", "refresh"])
+        return groups.filter { ids.contains($0.id) }
+    }
+
     /// Permissions a spec needs on `platform`, in catalog order.
     public static func permissions(for spec: WidgetSpec, on platform: CapabilityPlatform) -> [Named] {
         var ids = Set<String>()

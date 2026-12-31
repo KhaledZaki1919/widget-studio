@@ -34,15 +34,18 @@ public struct SpecView: View {
             let across = edges?.width ?? scale
             let down = edges?.height ?? scale
             let resolver = BindingResolver(spec: spec, context: context)
+            // ADR-068: small tap areas grow to a fingertip.
+            let taps = TapAreas.areas(in: spec, resolver: resolver, arabic: context.isArabic,
+                                      least: CGSize(width: TapAreas.least / max(across, 0.1), height: TapAreas.least / max(down, 0.1)))
             ZStack {
                 if drawsBackground {
                     SpecBackground(spec: spec)
                 }
                 ZStack(alignment: .topLeading) {
-                    ForEach(Array(spec.layers.enumerated()), id: \.offset) { _, layer in
+                    ForEach(Array(spec.layers.enumerated()), id: \.offset) { index, layer in
                         if layer.when.map(resolver.isSatisfied) ?? true {
                             let mirrored = context.isArabic && layer.mirror == true
-                            let frame = mirrored ? layer.frame.mirrored(canvasWidth: canvas.width) : layer.frame
+                            let frame = taps[index] ?? (mirrored ? layer.frame.mirrored(canvasWidth: canvas.width) : layer.frame)
                             LayerView(layer: layer, resolver: resolver, scale: scale, mirrored: mirrored)
                                 .modifier(TapFeedback(isChanging: TapFeedback.changes(layer)))
                                 .frame(width: frame.w * (layer.keepsShape ? scale : across), height: frame.h * (layer.keepsShape ? scale : down))
@@ -215,6 +218,8 @@ struct LayerView: View {
 
     var body: some View {
         content.modifier(LayerEffectsModifier(layer: layer, scale: scale))
+            // A picture drawn over a tap area took the tap (ADR-068).
+            .allowsHitTesting(layer.content.takesTaps)
     }
 
     @ViewBuilder private var content: some View {

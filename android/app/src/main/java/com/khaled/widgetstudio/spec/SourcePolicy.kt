@@ -53,7 +53,17 @@ enum class RefreshOutcome(private val en: String, private val ar: String) {
 enum class RefreshMode(val id: String) {
     SMART("smart"), SAVER("saver"), MANUAL("manual");
 
+    /** Whether the background may ask for new data now; `sinceMillis`: since it last did for this widget, null = never. */
+    fun isDue(sinceMillis: Long?): Boolean = when (this) {
+        SMART -> true
+        SAVER -> sinceMillis == null || sinceMillis < 0 || sinceMillis >= SAVER_MILLIS
+        MANUAL -> false
+    }
+
     companion object {
+        /** Four of the worker's 15 minutes, less its slack. */
+        const val SAVER_MILLIS = 55 * 60_000L
+
         fun of(id: String?): RefreshMode? = entries.firstOrNull { it.id == id }
     }
 }

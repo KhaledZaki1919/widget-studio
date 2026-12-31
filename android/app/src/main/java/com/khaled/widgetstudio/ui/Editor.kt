@@ -453,6 +453,8 @@ private fun MainForm(state: EditorState, layout: LayoutRepair?, onRegenerate: ((
         SectionCard { fields.forEach { FieldEditor(state, it) } }
     }
 
+    LiveDataSection(state)
+
     SectionTitle(tr("Layers", "الطبقات"))
     SectionCard {
         val overlaps = com.khaled.widgetstudio.design.SpecLayout.overlapping(design.spec.layers)

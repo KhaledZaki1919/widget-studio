@@ -286,7 +286,8 @@ struct IconLayerView: View {
                                                                                    lineJoin: .round))
                     .frame(width: layer.size * scale * 0.55, height: layer.size * scale)
             } else if Bindings.soleBinding(layer.symbol)?.trimmingCharacters(in: .whitespaces) == "battery.symbol", let level = batteryLevel {
-                BatteryIcon(level: level, charging: resolver.isSatisfied("{{battery.charging}}"), color: layer.color, style: layer.style,
+                // The bolt means a connected charger, also on a full battery, as in the status bar (ADR-068).
+                BatteryIcon(level: level, charging: resolver.isSatisfied("{{battery.plugged}}") || resolver.isSatisfied("{{battery.charging}}"), color: layer.color, style: layer.style,
                             size: layer.size * scale)
             } else if let symbol {
                 StyledSymbol(name: symbol, color: layer.color, style: layer.style)

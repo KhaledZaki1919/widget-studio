@@ -108,6 +108,9 @@ public struct BatteryReading: Codable, Equatable, Sendable {
         return (BatteryReading(level: stored.level, state: state, measured: stored.measured, exact: stored.exact, sampled: stored.sampled), true)
     }
 
+    /// The last reading kept, whatever its age: for Diagnostics only.
+    static func stored(_ cache: DataCache) -> BatteryReading? { cache.read(BatteryReading.self, cacheName) }
+
     /// What became of a level an automation sent.
     public enum Received: String, Codable, Sendable {
         case saved

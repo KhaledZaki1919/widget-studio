@@ -20,6 +20,10 @@ struct DiagnosticsView: View {
                 Text("diag.testSpecs.footer")
             }
             #endif
+            Section {
+                NavigationLink { WidgetPerformanceView() } label: { Label("diag.performance.title", systemImage: "gauge.with.needle") }
+                    .accessibilityIdentifier("ax.diag.performance.open")
+            }
             dataSection
             Section("control.diag") {
                 let remote = RemoteModel.shared

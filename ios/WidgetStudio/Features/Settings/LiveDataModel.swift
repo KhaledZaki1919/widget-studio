@@ -307,6 +307,19 @@ final class LiveDataModel: NSObject, CLLocationManagerDelegate {
         status = SourceStatus.load(cache: cache, name: Self.appStatusName) ?? SourceStatus(entries: updates)
     }
 
+    /// When the app last read a source (catalog group); nil when it couldn't.
+    func measured(_ source: String) -> Date? {
+        switch source {
+        case "weather": inputs.weather?.fetched
+        case "location": inputs.location?.updated
+        case "device": inputs.device.battery?.levelMeasured
+        case "health": if case .success(let health)? = inputs.health { health.fetched } else { nil }
+        case "prayer": inputs.location == nil ? nil : .now
+        case "time", "app": .now
+        default: status.entries[.battery]?.checked
+        }
+    }
+
     /// The widget's own status: readable only when app and widget share a container (App Group).
     var widgetStatus: SourceStatus? {
         SourceStatus.load(cache: cache)

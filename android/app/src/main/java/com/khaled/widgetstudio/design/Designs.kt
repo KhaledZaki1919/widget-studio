@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.text.format.DateFormat
+import com.khaled.widgetstudio.spec.RefreshMode
 import com.khaled.widgetstudio.spec.DataSnapshot
 import com.khaled.widgetstudio.spec.Frame
 import com.khaled.widgetstudio.spec.LText
@@ -69,6 +70,8 @@ data class SavedDesign(
     val colors: Map<String, String> = emptyMap(),
     val imageFile: String? = null,
     val clockFormat: ClockFormat? = null,
+    /** How often its widgets ask for new data (ADR-068); null = smart. */
+    val refresh: RefreshMode? = null,
     val created: Long = System.currentTimeMillis(),
     val updated: Long = created,
     val linkedStateId: String? = null,
@@ -104,6 +107,7 @@ data class SavedDesign(
         put("colors", JsonObject(colors.mapValues { JsonPrimitive(it.value) }))
         imageFile?.let { put("imageFile", it) }
         clockFormat?.let { put("clockFormat", it.name.lowercase()) }
+        refresh?.let { put("refresh", it.id) }
         if (shelf.isNotEmpty()) put("shelf", JsonArray(shelf.map { JsonObject(mapOf("variable" to it.variable.toJson(), "name" to SpecWriter.ltext(it.name))) }))
         put("created", created)
         put("updated", updated)
@@ -134,6 +138,7 @@ data class SavedDesign(
                 colors = (o["colors"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap(),
                 imageFile = o["imageFile"]?.jsonPrimitive?.content,
                 clockFormat = ClockFormat.of(o["clockFormat"]?.jsonPrimitive?.content),
+                refresh = RefreshMode.of(o["refresh"]?.jsonPrimitive?.content),
                 shelf = (o["shelf"] as? JsonArray).orEmpty().mapNotNull { item ->
                     runCatching { ShelvedVariable(StateVariable.parse(item.jsonObject.getValue("variable").jsonObject), SpecParser.ltext(item.jsonObject["name"])!!) }.getOrNull()
                 },

@@ -21,13 +21,15 @@ object TapLog {
 
     private const val KEY = "entries"
     private const val LIMIT = 40
+    /** Only these say nothing about the user: a number to call, a message, a link or a habit's name stays out of the log. */
+    private val plain = listOf("counter.", "timer.", "stopwatch.", "volume.", "brightness.", "system.", "media.")
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("tap_log", Context.MODE_PRIVATE)
 
     @Synchronized
     fun add(context: Context, action: String, arg: String, widget: Int, result: String, error: String? = null, ran: Long? = null, answered: Long? = null) {
         val list = entries(context).toMutableList()
-        list.add(0, Entry(System.currentTimeMillis(), action, arg, widget, result, error, ran, answered))
+        list.add(0, Entry(System.currentTimeMillis(), action, if (plain.any { action.startsWith(it) }) arg else "", widget, result, error, ran, answered))
         val array = JSONArray()
         list.take(LIMIT).forEach { entry ->
             array.put(JSONObject().put("t", entry.time).put("a", entry.action).put("g", entry.arg).put("w", entry.widget).put("r", entry.result).put("e", entry.error ?: "")
@@ -43,6 +45,12 @@ object TapLog {
             Entry(item.optLong("t"), item.optString("a"), item.optString("g"), item.optInt("w"), item.optString("r"), item.optString("e").ifEmpty { null },
                 item.optLong("m", -1).takeIf { it >= 0 }, item.optLong("d", -1).takeIf { it >= 0 })
         }
+    }
+
+    /** Median and slowest of a part, in milliseconds. */
+    fun summary(entries: List<Entry>, part: (Entry) -> Long?): Triple<Long, Long, Int>? {
+        val values = entries.mapNotNull(part).sorted()
+        return if (values.isEmpty()) null else Triple(values[values.size / 2], values.last(), values.size)
     }
 
     fun clear(context: Context) {

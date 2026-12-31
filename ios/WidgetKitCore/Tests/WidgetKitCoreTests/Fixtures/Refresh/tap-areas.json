@@ -1,0 +1,13 @@
+{
+  "canvas": [170, 170],
+  "cases": [
+    { "id": "a small one alone grows from its middle", "frames": [[60, 60, 24, 24]], "expected": [[50, 50, 44, 44]] },
+    { "id": "a big one stays", "frames": [[10, 10, 80, 50]], "expected": [[10, 10, 80, 50]] },
+    { "id": "in the corner it stays inside the widget", "frames": [[146, 0, 24, 24]], "expected": [[126, 0, 44, 44]] },
+    { "id": "two neighbours share the gap", "frames": [[40, 60, 24, 44], [72, 60, 24, 44]], "expected": [[30, 60, 38, 44], [68, 60, 38, 44]] },
+    { "id": "touching ones don't grow into each other", "frames": [[40, 60, 30, 44], [70, 60, 30, 44]], "expected": [[33, 60, 37, 44], [70, 60, 37, 44]] },
+    { "id": "a short row under another", "frames": [[0, 0, 170, 20], [0, 30, 170, 20]], "expected": [[0, 0, 170, 25], [0, 25, 170, 37]] },
+    { "id": "a small button on a whole-widget tap", "frames": [[0, 0, 170, 170], [100, 100, 20, 20]], "expected": [[0, 0, 170, 170], [88, 88, 44, 44]] },
+    { "id": "on a slant only the wider gap is shared", "frames": [[20, 20, 20, 20], [60, 44, 20, 20]], "expected": [[8, 8, 42, 44], [50, 32, 42, 44]] }
+  ]
+}

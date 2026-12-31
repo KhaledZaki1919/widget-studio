@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.graphics.RectF
 import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
@@ -50,7 +51,11 @@ import com.khaled.widgetstudio.data.DataRequirements
 import com.khaled.widgetstudio.data.LiveRepository
 import com.khaled.widgetstudio.data.MediaHub
 import com.khaled.widgetstudio.design.DesignStore
+import com.khaled.widgetstudio.render.HitArea
 import com.khaled.widgetstudio.render.SpecRenderer
+import com.khaled.widgetstudio.render.TapAreas
+import com.khaled.widgetstudio.spec.Frame
+import com.khaled.widgetstudio.spec.RefreshMode
 import com.khaled.widgetstudio.spec.RenderContext
 import com.khaled.widgetstudio.spec.TemplateLibrary
 import com.khaled.widgetstudio.spec.Theme
@@ -142,12 +147,21 @@ object Widgets {
 
     /** What the placed widgets read is refreshed, by the worker or on request, and then they are redrawn. */
     suspend fun refreshPlaced(context: Context) {
-        val groups = placedIds(context).mapNotNull { reads(context, it)?.groups }.flatten().toSet()
+        val now = System.currentTimeMillis()
+        val prefs = context.applicationContext.getSharedPreferences("refresh-times", Context.MODE_PRIVATE)
+        val due = placedIds(context).filter { id -> mode(context, id).isDue(prefs.getLong("$id", 0).takeIf { it > 0 }?.let { now - it }) }
+        val groups = due.mapNotNull { reads(context, it)?.groups }.flatten().toSet()
         if (groups.isEmpty()) return
         WidgetEnvironment.live(context).refresh(groups)
+        prefs.edit().apply { due.forEach { putLong("$it", now) } }.apply()
         UpdateLatency.changed(context, LiveUpdates.Source.WORKER)
-        updateReading(context, groups - setOf("field", "open", "refresh", "app"))
+        val shown = groups - setOf("field", "open", "refresh", "app")
+        updateEach(context, due.filter { id -> reads(context, id)?.groups?.any { it in shown } ?: true })
     }
+
+    /** The design's own choice of how often to ask (ADR-068); templates are smart. */
+    private fun mode(context: Context, appWidgetId: Int): RefreshMode =
+        WidgetStore(context).choice(appWidgetId)?.takeIf { it.startsWith("design:") }?.let { DesignStore.get(context).design(it.removePrefix("design:")) }?.refresh ?: RefreshMode.SMART
 
     private val receivers = listOf(SpecWidgetReceiver::class.java, SmallWidgetReceiver::class.java, MediumWidgetReceiver::class.java, LargeWidgetReceiver::class.java,
         ExtraLargeWidgetReceiver::class.java)
@@ -290,7 +304,7 @@ class SpecGlanceWidget : GlanceAppWidget() {
         Box(modifier = modifier) {
             Image(ImageProvider(result.bitmap), contentDescription = spec.name.resolved(language), modifier = GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             // Glance keeps only the first 10 children of a Box, so tap areas go in groups.
-            for (group in TapZones.groups(result.buttons)) {
+            for (group in TapZones.groups(TapZones.grown(result.buttons, result.bitmap.width, result.bitmap.height, density))) {
                 Box(modifier = GlanceModifier.fillMaxSize()) {
                     for (button in group) TapZone(context, button, size.width.value, size.height.value, density)
                 }
@@ -341,6 +355,14 @@ object TapZones {
     const val perBox = 10
 
     fun <T> groups(buttons: List<T>): List<List<T>> = buttons.chunked(perBox)
+
+    /** Small areas reach 48 dp where there is room (ADR-068). */
+    fun grown(buttons: List<HitArea>, widthPx: Int, heightPx: Int, density: Float): List<HitArea> {
+        val frames = buttons.map { Frame(it.rect.left.toDouble(), it.rect.top.toDouble(), it.rect.width().toDouble(), it.rect.height().toDouble()) }
+        return TapAreas.grown(frames, widthPx.toDouble(), heightPx.toDouble(), TapAreas.LEAST_DP * density).mapIndexed { index, frame ->
+            buttons[index].copy(rect = RectF(frame.x.toFloat(), frame.y.toFloat(), (frame.x + frame.w).toFloat(), (frame.y + frame.h).toFloat()))
+        }
+    }
 
     fun insets(leftPx: Float, topPx: Float, rightPx: Float, bottomPx: Float, widthDp: Float, heightDp: Float, density: Float) = Insets(
         left = (leftPx / density).coerceAtLeast(0f),

@@ -351,6 +351,21 @@ final class EditorModel {
         set { design.clockFormat = ClockFormat(rawValue: newValue) }
     }
 
+    /// How often its widgets ask for new data (ADR-068); smart is what a design without a choice does.
+    var refreshMode: RefreshMode {
+        get { design.refresh ?? .smart }
+        set { design.refresh = newValue == .smart ? nil : newValue }
+    }
+
+    /// Puts a refresh piece on the edited size, or takes it off; false when there is no free place for the button.
+    func set(_ piece: RefreshPiece, on: Bool) -> Bool {
+        guard let next = on ? piece.added(to: design.spec) : piece.removed(from: design.spec) else { return false }
+        commitStep()
+        design.spec = next
+        commitStep()
+        return true
+    }
+
     /// A color override, shown with the theme's value when not overridden.
     func color(_ token: String) -> Binding<Color> {
         Binding(

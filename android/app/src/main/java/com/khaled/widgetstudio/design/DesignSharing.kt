@@ -1,5 +1,6 @@
 package com.khaled.widgetstudio.design
 
+import com.khaled.widgetstudio.spec.RefreshMode
 import com.khaled.widgetstudio.spec.LText
 import com.khaled.widgetstudio.spec.SpecParser
 import com.khaled.widgetstudio.spec.SpecWriter
@@ -58,6 +59,7 @@ object DesignSharing {
         design.theme?.let { put("theme", it.name.lowercase()) }
         if (design.colors.isNotEmpty()) put("colors", JsonObject(design.colors.mapValues { JsonPrimitive(it.value) }))
         design.clockFormat?.let { put("clockFormat", it.name.lowercase()) }
+        design.refresh?.let { put("refresh", it.id) }
         image?.let { put("image", Base64.getEncoder().encodeToString(it)) }
     }
 
@@ -91,6 +93,7 @@ object DesignSharing {
             theme = when (o["theme"]?.jsonPrimitive?.contentOrNull) { "light" -> Theme.LIGHT; "dark" -> Theme.DARK; else -> null },
             colors = (o["colors"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap(),
             clockFormat = ClockFormat.of(o["clockFormat"]?.jsonPrimitive?.contentOrNull),
+            refresh = RefreshMode.of(o["refresh"]?.jsonPrimitive?.contentOrNull),
             created = now, updated = now,
         )
         val image = o["image"]?.jsonPrimitive?.contentOrNull?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }

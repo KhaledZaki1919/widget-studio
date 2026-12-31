@@ -44,8 +44,10 @@ final class SmokeUITests: XCTestCase {
             cards.element(boundBy: 0).tap()
             cards.element(boundBy: 1).tap()
             app.buttons["ax.mywidgets.deleteMany"].tap()
-            // iOS 26 exposes the sheet control and its nested button with the same identifier.
-            let confirm = app.sheets.firstMatch.buttons.matching(identifier: "ax.mywidgets.deleteMany.confirm").firstMatch
+            // iOS 26 exposes the sheet control and its nested button with the same identifier; iOS 17 gives a dialog's
+            // button no identifier at all, only its words.
+            let named = NSPredicate(format: "identifier == %@ OR label == %@", "ax.mywidgets.deleteMany.confirm", "Delete design")
+            let confirm = app.sheets.firstMatch.buttons.matching(named).firstMatch
             XCTAssertTrue(confirm.waitForExistence(timeout: 5))
             confirm.tap()
             XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))

@@ -6529,23 +6529,6 @@
         }
       }
     },
-    "editor.battery.footer": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يعطي iOS التطبيقات نسبة البطارية مقرّبة إلى 5%. فعّل النسبة الدقيقة من هنا مرة واحدة."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iOS gives apps the battery rounded to 5%. Set up the exact level here once."
-          }
-        }
-      }
-    },
     "editor.icon.picture": {
       "extractionState": "manual",
       "localizations": {
@@ -12683,40 +12666,6 @@
         }
       }
     },
-    "settings.battery.exact": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "آخر نسبة دقيقة من الاختصارات"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last exact level from Shortcuts"
-          }
-        }
-      }
-    },
-    "settings.battery.never": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم تصل بعد"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "None yet"
-          }
-        }
-      }
-    },
     "settings.battery.why": {
       "extractionState": "manual",
       "localizations": {
@@ -12740,13 +12689,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أرسل النسبة الدقيقة تلقائيًا"
+            "value": "النسبة الدقيقة"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Send the exact level automatically"
+            "value": "The exact level"
           }
         }
       }
@@ -12825,13 +12774,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "كرر ذلك مع «الشاحن» (متصل ومفصول) ليتغير الويدجت عند الشحن."
+            "value": "فعّل «تشغيل فورًا» حتى لا يسألك عن شيء."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Do the same with Charger (connected and disconnected) so the widget changes when you charge."
+            "value": "Turn on Run Immediately, so it asks for nothing."
           }
         }
       }
@@ -12893,13 +12842,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يأخذ النسبة من إجراء «الحصول على مستوى البطارية» ويعرضها في الويدجت."
+            "value": "يقرأ البطارية من جديد ويحدّث الويدجت من غير فتح التطبيق. أعطه النسبة من «الحصول على مستوى البطارية» لرقم دقيق."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Takes the level from the Get Battery Level action and shows it in your widgets."
+            "value": "Reads the battery again and updates your widgets, without opening the app. Give it the level from Get Battery Level for an exact number."
           }
         }
       }
@@ -19190,6 +19139,1145 @@
           "stringUnit": {
             "state": "translated",
             "value": "Run ${button}"
+          }
+        }
+      }
+    },
+    "settings.battery.state": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشاحن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charger"
+          }
+        }
+      }
+    },
+    "settings.battery.state.charging": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بيشحن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charging"
+          }
+        }
+      }
+    },
+    "settings.battery.state.full": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوصل والبطارية ممتلئة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected, battery full"
+          }
+        }
+      }
+    },
+    "settings.battery.state.unplugged": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مش متوصل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected"
+          }
+        }
+      }
+    },
+    "settings.battery.state.notCharging": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوصل من غير شحن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected, not charging"
+          }
+        }
+      }
+    },
+    "settings.battery.state.unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS لم يحدد"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS doesn't say"
+          }
+        }
+      }
+    },
+    "settings.battery.source": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مصدر الرقم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where the number comes from"
+          }
+        }
+      }
+    },
+    "settings.battery.source.exact": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاختصارات، دقيق لأقرب 1%"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcuts, exact to 1%"
+          }
+        }
+      }
+    },
+    "settings.battery.source.native": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS، مقرّب لأقرب 5%"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS, rounded to 5%"
+          }
+        }
+      }
+    },
+    "settings.battery.source.cached": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر قراءة محفوظة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last stored reading"
+          }
+        }
+      }
+    },
+    "settings.battery.automation": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ما أرسلته الأتمتة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What your automation sent"
+          }
+        }
+      }
+    },
+    "settings.battery.automation.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تعمل أي أتمتة بعد. لو أضفت واحدة، وصّل الشاحن ثم اسحب الصفحة للتحديث."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No automation has run yet. If you made one, connect the charger and pull to refresh this page."
+          }
+        }
+      }
+    },
+    "settings.battery.automation.last": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر تشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last run"
+          }
+        }
+      }
+    },
+    "settings.battery.automation.sent": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النسبة التي أرسلتها"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level it sent"
+          }
+        }
+      }
+    },
+    "settings.battery.automation.native": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ما قاله iOS في نفس اللحظة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS said at that moment"
+          }
+        }
+      }
+    },
+    "settings.battery.automation.charger": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشاحن في نفس اللحظة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charger at that moment"
+          }
+        }
+      }
+    },
+    "settings.battery.automation.result": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النتيجة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Result"
+          }
+        }
+      }
+    },
+    "settings.battery.automation.runs": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عدد مرات التشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs so far"
+          }
+        }
+      }
+    },
+    "settings.battery.result.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حُفظت النسبة الدقيقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exact level saved"
+          }
+        }
+      }
+    },
+    "settings.battery.result.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ليست نسبة من 0 إلى 100"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a level from 0 to 100"
+          }
+        }
+      }
+    },
+    "settings.battery.result.mismatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تطابق قراءة الهاتف نفسه"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doesn't match the phone's own reading"
+          }
+        }
+      }
+    },
+    "settings.battery.result.notSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر حفظها"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't be saved"
+          }
+        }
+      }
+    },
+    "settings.battery.result.noLevel": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُعيدت قراءة البطارية من غير نسبة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery read again, no level sent"
+          }
+        }
+      }
+    },
+    "settings.battery.power": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشاحن ووضع توفير الطاقة فورًا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charger and Low Power Mode, at once"
+          }
+        }
+      }
+    },
+    "settings.battery.power.step1": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح «الاختصارات» ثم تبويب «الأتمتة» واضغط +."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Shortcuts, go to the Automation tab and tap +."
+          }
+        }
+      }
+    },
+    "settings.battery.power.step2": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر «الشاحن» وحدد «متصل» و«مفصول»، ثم «تشغيل فورًا»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Charger, tick Is Connected and Is Disconnected, then Run Immediately."
+          }
+        }
+      }
+    },
+    "settings.battery.power.step3": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أضف إجراءً واحدًا: «تحديث البطارية في الويدجت» من Widget Studio، واترك النسبة فارغة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add one action: Update battery in widgets, from Widget Studio. Leave its level empty."
+          }
+        }
+      }
+    },
+    "settings.battery.power.step4": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كررها مع «وضع الطاقة المنخفضة» (تشغيل وإيقاف)، ومع «مستوى البطارية» لو أردت نسبة معينة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeat it with Low Power Mode (turned on and off), and with Battery Level if you want a certain level."
+          }
+        }
+      }
+    },
+    "settings.battery.power.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التطبيق يفضل مقفول. من غير هذه الأتمتة لا يخبر iOS الويدجت بأي شيء عن الشاحن: يعرف عند تحديثه التالي أو عند فتح التطبيق."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app stays closed. Without this automation iOS tells a widget nothing about the charger: it finds out at its next reload, or when you open the app."
+          }
+        }
+      }
+    },
+    "settings.battery.test": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "للتجربة: وصّل الشاحن ثم انظر إلى «آخر تشغيل» بالأعلى. هذا هو الدليل الوحيد المتاح للتطبيق."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To test it, connect the charger and look at the last run above. It is the only proof an app can get."
+          }
+        }
+      }
+    },
+    "settings.battery.cannotInstall": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يسمح iOS لأي تطبيق بإنشاء أتمتة نيابةً عنك، ولا بمعرفة الأتمتات الموجودة عندك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS lets no app create an automation for you or see which ones you have."
+          }
+        }
+      }
+    },
+    "settings.battery.intent.mismatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه النسبة بعيدة عمّا يقوله الهاتف. اختر «مستوى البطارية» من إجراء «الحصول على مستوى البطارية»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This level is far from what the phone says. Choose Battery Level from the Get Battery Level action."
+          }
+        }
+      }
+    },
+    "editor.refresh.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البيانات المباشرة والتحديث"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Data & Refresh"
+          }
+        }
+      }
+    },
+    "editor.refresh.mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التحديث"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates"
+          }
+        }
+      }
+    },
+    "editor.refresh.smart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذكي (مقترح)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart (recommended)"
+          }
+        }
+      }
+    },
+    "editor.refresh.saver": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توفير الطاقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energy saving"
+          }
+        }
+      }
+    },
+    "editor.refresh.manual": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يدوي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual"
+          }
+        }
+      }
+    },
+    "editor.refresh.smart.about": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يطلب بيانات جديدة بقدر ما يتغير كل مصدر. iOS هو من يحدد اللحظة ويسمح بعدد محدود من التحديثات في اليوم، فلا يمكن لأي ويدجت أن يضمن تحديثًا كل بضع ثوانٍ."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asks for new data as often as each source can have some. iOS decides the exact moment and allows a limited number of updates a day, so no widget can promise one every few seconds."
+          }
+        }
+      }
+    },
+    "editor.refresh.saver.about": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يطلب أقل بأربع مرات. الساعات والضغطات تظل بنفس السرعة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asks four times less often. Clocks and taps stay as fast."
+          }
+        }
+      }
+    },
+    "editor.refresh.manual.about": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بيانات جديدة فقط عندما تضغط تحديث أو تفتح التطبيق. الساعات والضغطات تعمل كالمعتاد."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New data only when you tap refresh or open the app. Clocks and taps go on as usual."
+          }
+        }
+      }
+    },
+    "editor.refresh.button": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زر تحديث"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh button"
+          }
+        }
+      }
+    },
+    "editor.refresh.updated": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقت آخر تحديث"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time of the last update"
+          }
+        }
+      }
+    },
+    "editor.refresh.stale": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "علامة عندما تكون البيانات قديمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign when data is old"
+          }
+        }
+      }
+    },
+    "editor.refresh.noRoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد ركن فاضي في هذا المقاس لزر. انقل زرًا أو احذفه أولًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No free corner on this size for a button. Move or remove one first."
+          }
+        }
+      }
+    },
+    "editor.refresh.sources": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مصادر البيانات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data sources"
+          }
+        }
+      }
+    },
+    "editor.refresh.permissions": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأذونات المطلوبة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permissions it needs"
+          }
+        }
+      }
+    },
+    "editor.refresh.read %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قُرئت الساعة %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read at %@"
+          }
+        }
+      }
+    },
+    "editor.refresh.limits": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "من غير إنترنت تبقى آخر قيمة بوقتها، وتظهر كقديمة بعد فترة. لا نخترع أي قيمة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline, the last value stays with its own time, and shows as old after a while. Nothing is made up."
+          }
+        }
+      }
+    },
+    "editor.refresh.how.system": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يرسمها iOS بنفسه، صحيحة دائمًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drawn by iOS itself, always right."
+          }
+        }
+      }
+    },
+    "editor.refresh.how.calculated": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُحسب على الهاتف، والويدجت يجهّز التغييرات القادمة مسبقًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worked out on the phone; the widget prepares the next changes in advance."
+          }
+        }
+      }
+    },
+    "editor.refresh.how.event": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فورًا والتطبيق مفتوح، وعند التحديث التالي غير ذلك. أتمتة من الاختصارات تقدر تبلّغ الويدجت أسرع."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At once while the app is open, at the next reload otherwise. A Shortcuts automation can tell the widget sooner."
+          }
+        }
+      }
+    },
+    "editor.refresh.how.poll": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُقرأ من الهاتف عند كل تحديث."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read from the phone at each reload."
+          }
+        }
+      }
+    },
+    "editor.refresh.how.network": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُنزَّل عندما تصبح الأخيرة قديمة، وعندما تضغط تحديث."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloaded when the last one is old enough, and when you tap refresh."
+          }
+        }
+      }
+    },
+    "editor.refresh.how.user": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تتغير بضغطتك فورًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes with your tap, at once."
+          }
+        }
+      }
+    },
+    "editor.refresh.how.static": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نصك أنت، يتغير من المحرر."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own text; changes in the editor."
+          }
+        }
+      }
+    },
+    "diag.performance.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تشخيص الويدجت والأداء"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget Diagnostics & Performance"
+          }
+        }
+      }
+    },
+    "diag.performance.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر الضغطات على الويدجت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last taps on widgets"
+          }
+        }
+      }
+    },
+    "diag.performance.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "من الضغطة إلى الحفظ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to saved"
+          }
+        }
+      }
+    },
+    "diag.performance.returned": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "من الضغطة إلى الرد على iOS"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to handed back to iOS"
+          }
+        }
+      }
+    },
+    "diag.performance.ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "من الضغطة إلى تجهيز الصورة الجديدة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to new picture ready"
+          }
+        }
+      }
+    },
+    "diag.performance.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضغطات فشلت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed taps"
+          }
+        }
+      }
+    },
+    "diag.performance.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "القيمة الوسطى والأبطأ من آخر 30 ضغطة. لا يخبر iOS أي تطبيق بلحظة ظهور الصورة الجديدة على الشاشة، لذلك هذه الخطوة الأخيرة خارج الأرقام."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The middle and the slowest of the last 30 taps. iOS tells no app when the new picture reaches the screen, so that last step is not in these numbers."
+          }
+        }
+      }
+    },
+    "diag.performance.notShared": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا التثبيت لا يشارك البيانات بين التطبيق والويدجت، فلا يمكن قراءة ضغطات الويدجت هنا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This install shares no data between the app and the widget, so the widget's taps can't be read here."
+          }
+        }
+      }
+    },
+    "diag.performance.taps": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الضغطات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taps"
+          }
+        }
+      }
+    },
+    "diag.performance.noTaps": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد ضغطات بعد."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No taps yet."
+          }
+        }
+      }
+    },
+    "diag.performance.widgets": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الويدجت على شاشاتك وما تقرؤه"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets on your screens and what they read"
+          }
+        }
+      }
+    },
+    "diag.performance.privacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التقرير فيه أوقات وأعداد وأسماء تقنية فقط، بدون قيم أو نصوص أو أماكن أو بيانات صحية أو مفاتيح."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The report has times, counts and technical names only: no values, texts, places, health data or keys."
           }
         }
       }

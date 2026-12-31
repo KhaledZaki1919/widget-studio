@@ -314,7 +314,8 @@ internal class Drawing(val renderer: SpecRenderer, val spec: WidgetSpec, val con
     fun icon(canvas: Canvas, icon: LayerContent.Icon, rect: RectF, scale: Float) {
         if (Bindings.soleBinding(icon.symbol)?.trim() == "battery.symbol") {
             resolver.number("{{battery.level}}")?.let { level ->
-                batteryIcon(canvas, icon, rect, scale, level, resolver.isSatisfied("{{battery.charging}}"))
+                // The bolt means a connected charger, also on a full battery (ADR-068).
+                batteryIcon(canvas, icon, rect, scale, level, resolver.isSatisfied("{{battery.plugged}}") || resolver.isSatisfied("{{battery.charging}}"))
                 return
             }
         }

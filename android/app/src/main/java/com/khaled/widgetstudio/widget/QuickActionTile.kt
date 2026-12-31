@@ -10,6 +10,9 @@ import com.khaled.widgetstudio.design.DesignStore
 import com.khaled.widgetstudio.design.QuickAction
 import com.khaled.widgetstudio.design.QuickActions
 import com.khaled.widgetstudio.ui.MainActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * The Quick Settings tile (ADR-063), Android's counterpart of the iPhone control: one button of a saved widget, picked in
@@ -33,7 +36,7 @@ class QuickActionTile : TileService() {
         WidgetEnvironment.live(this).runState(tap)
         show()
         val app = applicationContext
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch { Widgets.afterTap(app, 0, "state.run", tap.scope) }
+        CoroutineScope(Dispatchers.Default).launch { Widgets.afterTap(app, 0, "state.run", tap.scope) }
     }
 
     private fun show() {

@@ -1,0 +1,24 @@
+{
+  "cases": [
+    { "id": "empty small widget", "family": "small", "layers": [],
+      "button": [124, 2, 44, 44], "updated": [30, 144, 110, 14], "stale": [144, 12, 14, 14] },
+    { "id": "a photo behind everything is no obstacle", "family": "small",
+      "layers": [{ "type": "shape", "kind": "rect", "fill": "@card", "frame": { "x": 0, "y": 0, "w": 170, "h": 170 } }],
+      "button": [124, 2, 44, 44], "updated": [30, 144, 110, 14], "stale": [144, 12, 14, 14] },
+    { "id": "a title at the top and a bar at the bottom", "family": "medium",
+      "layers": [
+        { "type": "text", "value": "Weather", "font": { "family": "system", "size": 16 }, "color": "@fg", "mirror": true, "frame": { "x": 14, "y": 10, "w": 336, "h": 24 } },
+        { "type": "progressBar", "progress": "0.5", "color": "@fg", "mirror": true, "frame": { "x": 80, "y": 140, "w": 204, "h": 14 } }],
+      "button": [318, 124, 44, 44], "updated": [12, 144, 110, 14], "stale": [338, 144, 14, 14] },
+    { "id": "a fixed button on the left is in the way of the right corner in Arabic", "family": "small",
+      "layers": [{ "type": "button", "action": "counter.increment", "frame": { "x": 0, "y": 0, "w": 60, "h": 60 } }],
+      "button": [124, 124, 44, 44], "updated": [30, 144, 110, 14], "stale": [144, 144, 14, 14] },
+    { "id": "buttons in every corner leave no room", "family": "small",
+      "layers": [
+        { "type": "button", "action": "counter.increment", "mirror": true, "frame": { "x": 0, "y": 0, "w": 80, "h": 80 } },
+        { "type": "button", "action": "counter.increment", "mirror": true, "frame": { "x": 90, "y": 0, "w": 80, "h": 80 } },
+        { "type": "button", "action": "counter.increment", "mirror": true, "frame": { "x": 0, "y": 90, "w": 80, "h": 80 } },
+        { "type": "button", "action": "counter.increment", "mirror": true, "frame": { "x": 90, "y": 90, "w": 80, "h": 80 } }],
+      "button": null, "updated": [30, 144, 110, 14], "stale": [144, 12, 14, 14] }
+  ]
+}
