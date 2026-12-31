@@ -43,6 +43,13 @@ struct DesignRevisionTests {
         #expect(result.attempts == 1)
     }
 
+    /// What the UI test gets for its description works and needs no second answer.
+    @Test func theStubTrackerWorks() throws {
+        let words = "Count my water, 8 cups a day, how many are left"
+        let widget = try AIWidgetParser.parseWidget(UITestingAIProvider.trackerSpec, options: GenerationOptions(mode: .describe, instructions: words), id: "gen.stub")
+        #expect(TrackerPress.pressed(widget.spec, language: "en", taps: 2, history: false).problems.isEmpty)
+    }
+
     /// A long request keeps its end; an image's extra wishes stay short.
     @Test func longDescriptionsFit() {
         let long = String(repeating: "كوب ", count: 200) + "النهاية"

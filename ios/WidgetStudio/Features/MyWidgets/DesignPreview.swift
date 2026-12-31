@@ -21,6 +21,14 @@ struct DesignPreview: View {
         var tap: (String) -> Void
     }
     var trial: Trial?
+    /// What VoiceOver says for the picture, when it isn't the design's name. Not set from outside: there it would also name the
+    /// buttons of a trial.
+    struct Spoken {
+        var label: Text
+        var hint: Text
+        var identifier: String
+    }
+    var spoken: Spoken?
     /// Example data and no network: designs that aren't the user's yet (ADR-048).
     var sample = false
 
@@ -54,8 +62,9 @@ struct DesignPreview: View {
         .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: design.name))
+        .accessibilityLabel(spoken?.label ?? Text(verbatim: design.name))
         .accessibilityAddTraits(.isImage)
+        .modifier(SpokenDetails(spoken: spoken))
         .overlay {
             if let trial, !drawn.family.isLockScreen { buttons(of: drawn, trial) }
         }
@@ -77,6 +86,18 @@ struct DesignPreview: View {
             }
         }
         .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+private struct SpokenDetails: ViewModifier {
+    let spoken: DesignPreview.Spoken?
+
+    func body(content: Content) -> some View {
+        if let spoken {
+            content.accessibilityHint(spoken.hint).accessibilityIdentifier(spoken.identifier)
+        } else {
+            content
+        }
     }
 }
 

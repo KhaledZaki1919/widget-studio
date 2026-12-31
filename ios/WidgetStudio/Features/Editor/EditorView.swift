@@ -259,13 +259,12 @@ struct EditorView: View {
         return VStack(spacing: 12) {
             DesignPreview(design: model.design, image: model.newPhoto ?? designs.image(for: model.design),
                           language: model.previewLanguage,
-                          trial: model.isTrying ? DesignPreview.Trial(states: model.trial, scope: EditorModel.trialScope, date: model.trialDate, tap: model.tryTap) : nil)
+                          trial: model.isTrying ? DesignPreview.Trial(states: model.trial, scope: EditorModel.trialScope, date: model.trialDate, tap: model.tryTap) : nil,
+                          spoken: DesignPreview.Spoken(label: Text("detail.preview.label \(model.design.name)"), hint: Text("editor.preview.footer"),
+                                                       identifier: "ax.editor.preview"))
                 .frame(maxWidth: canvas.width, maxHeight: min(canvas.height, 220))
                 .frame(maxWidth: .infinity)
                 .id("\(model.previewLanguage).\(model.editingSize.rawValue)")
-                .accessibilityLabel(Text("detail.preview.label \(model.design.name)"))
-                .accessibilityHint(Text("editor.preview.footer"))
-                .accessibilityIdentifier("ax.editor.preview")
             placePicker
             HStack(spacing: 10) {
                 if model.isLockScreen {

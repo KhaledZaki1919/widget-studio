@@ -17,7 +17,7 @@ public struct UITestingAIProvider: AIProvider {
         // A short pause so the generating state is visible.
         try await Task.sleep(nanoseconds: 300_000_000)
         let photo = request.userText.contains("\"source\": \"user_image\"")
-        let spec = photo ? Self.photoSpec : calendar ? Self.calendarSpec : Self.recreateSpec
+        let spec = request.images.isEmpty ? Self.trackerSpec : photo ? Self.photoSpec : calendar ? Self.calendarSpec : Self.recreateSpec
         return AIResponse(text: spec, usage: AIUsage(inputTokens: 1500, outputTokens: 600),
                           model: "stub-model")
     }
@@ -58,5 +58,23 @@ extension UITestingAIProvider {
     "titleAlign":"leading","weekdays":"narrow","weekdayFont":null,"weekdayColor":null,"weekStart":"monday",\
     "weekendDays":["sun"],"weekendColor":"@accent","todayStyle":"filled","todayColor":"@fg","todayTextColor":"#FFFFFF",\
     "otherDays":"hidden","frame":{"x":10,"y":8,"w":150,"h":154},"opacity":null,"mirror":true}]}
+    """
+}
+
+extension UITestingAIProvider {
+    /// A water counter: the answer to a widget described in words (ADR-061).
+    static let trackerSpec = """
+    {"specVersion":2,"name":{"en":"Stub Water","ar":"مياه تجريبية"},"family":"small","theme":"dark","card":{"shape":"roundedRect"},\
+    "palette":{"bg":"#0B1E33","fg":"#F1F6FB","accent":"#5CC8FF"},"background":{"type":"solid","color":"@bg"},"fields":[],\
+    "state":[{"key":"cups","min":0,"goal":8,"max":20,"reset":"daily"}],"layers":[\
+    {"type":"stack","axis":"vertical","alignItems":"center","frame":{"x":14,"y":16,"w":142,"h":70},"children":[\
+    {"type":"text","value":"{{state.cups}} / {{state.cups.goal}}","font":{"family":"system","size":30,"weight":"bold"},"color":"@fg","maxLines":1},\
+    {"type":"text","value":{"en":"{{state.cups.remaining}} left","ar":"باقي {{state.cups.remaining}}"},"font":{"family":"system","size":14},"color":"@accent","maxLines":1}]},\
+    {"type":"shape","kind":"roundedRect","cornerRadius":16,"fill":"#FFFFFF14","frame":{"x":16,"y":100,"w":64,"h":54}},\
+    {"type":"icon","symbol":"minus","size":20,"color":"@fg","frame":{"x":38,"y":117,"w":20,"h":20}},\
+    {"type":"button","action":"state.run","arg":"cups -= 1","label":{"en":"One cup less","ar":"نقّص كوب"},"frame":{"x":16,"y":100,"w":64,"h":54}},\
+    {"type":"shape","kind":"roundedRect","cornerRadius":16,"fill":"#FFFFFF14","frame":{"x":90,"y":100,"w":64,"h":54}},\
+    {"type":"icon","symbol":"plus","size":20,"color":"@fg","frame":{"x":112,"y":117,"w":20,"h":20}},\
+    {"type":"button","action":"state.run","arg":"cups += 1","label":{"en":"One cup more","ar":"زوّد كوب"},"frame":{"x":90,"y":100,"w":64,"h":54}}]}
     """
 }
