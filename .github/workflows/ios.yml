@@ -4,8 +4,10 @@
 # UI tests (also with [testflight]). With [ipa] only: the unsigned IPA. SwiftLint runs in parallel and never blocks.
 # Docs-only commits skip the workflow; superseded runs are cancelled. A manual run takes a mode:
 # "full" (app and UI tests, no IPA), "ipa" (default: tests, then the IPA and TestFlight), "testflight" (only the upload,
-# for app code whose tests all passed; checked) or "repair" (only the tests of the last repair).
-# Everything runs with Xcode 26 on Intel, which Apple accepts until April 2027 (ADR-056). The iOS 27 SDK: xcode27.yml.
+# for app code whose tests all passed; checked), "signcheck" (signs and exports like an upload, and uploads nothing) or
+# "repair" (only the tests of the last repair).
+# The daily checks run with Xcode 26 on Intel, which always has a machine. Everything that leaves GitHub (the IPA, the upload)
+# is made with the iOS 27 SDK on "xcode-27" and refused with an older one (ADR-067); its tests are xcode27.yml.
 name: iOS
 
 on:
@@ -17,9 +19,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "ipa = tests, then the IPA and TestFlight; full = app and UI tests only; testflight = only the upload, for app code whose tests all passed; repair = only what failed last: the share sheet test and the developer compile"
+        description: "ipa = tests, then the IPA and TestFlight; full = app and UI tests only; testflight = only the upload, for app code whose tests all passed; signcheck = sign and export with the iOS 27 SDK, upload nothing; repair = only what failed last: the share sheet test and the developer compile"
         type: choice
-        options: [ipa, full, testflight, repair]
+        options: [ipa, full, testflight, signcheck, repair]
         default: ipa
 
 concurrency:
@@ -37,7 +39,7 @@ permissions:
 jobs:
   build:
     name: Compile (Simulator)
-    if: inputs.mode != 'testflight'
+    if: inputs.mode != 'testflight' && inputs.mode != 'signcheck'
     # Intel: it starts in seconds, while the arm64 runners (macos-15, macos-26, xcode-27) queue until GitHub cancels the job (ADR-045).
     runs-on: macos-26-intel
     timeout-minutes: 45
@@ -115,7 +117,7 @@ jobs:
 
   developer:
     name: Compile developer mode (Simulator)
-    if: inputs.mode != 'testflight'
+    if: inputs.mode != 'testflight' && inputs.mode != 'signcheck'
     runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
@@ -165,7 +167,7 @@ jobs:
 
   lint:
     name: SwiftLint (non-blocking)
-    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
+    if: inputs.mode != 'testflight' && inputs.mode != 'signcheck' && inputs.mode != 'repair'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
@@ -178,7 +180,7 @@ jobs:
   # Every push: package unit tests, in parallel with the compile job.
   unit:
     name: Unit tests (WidgetKitCore)
-    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
+    if: inputs.mode != 'testflight' && inputs.mode != 'signcheck' && inputs.mode != 'repair'
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
@@ -204,10 +206,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # What TestFlight gets, unsigned: a compile error or a missing privacy answer shows here, not after the approval (ADR-056).
+  # The App Store configuration, unsigned: a compile error or a missing privacy answer shows here, on a machine that always
+  # starts, not after the approval (ADR-056). What is uploaded is built with the iOS 27 SDK, in ios27 and testflight.
   release:
     name: App Store build (device, unsigned)
-    if: inputs.mode != 'testflight' && inputs.mode != 'repair'
+    if: inputs.mode != 'testflight' && inputs.mode != 'signcheck' && inputs.mode != 'repair'
     runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
@@ -260,7 +263,7 @@ jobs:
     if: >-
       !cancelled() && needs.build.result == 'success' &&
       (needs.unit.result == 'success' || (inputs.mode == 'repair' && needs.unit.result == 'skipped')) &&
-      ((github.event_name == 'workflow_dispatch' && inputs.mode != 'testflight') ||
+      ((github.event_name == 'workflow_dispatch' && inputs.mode != 'testflight' && inputs.mode != 'signcheck') ||
       contains(github.event.head_commit.message, '[full]') ||
       contains(github.event.head_commit.message, '[ipa]') ||
       contains(github.event.head_commit.message, '[testflight]'))
@@ -390,21 +393,35 @@ jobs:
             ios/build/tests.json
           retention-days: 7
 
+  # What leaves GitHub is made with the iOS 27 SDK, so that build is what has to pass: archive, SDK check, package, app and
+  # UI tests on iOS 27, and the UI on older versions (ADR-067).
+  ios27:
+    name: iOS 27 SDK
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'ipa') ||
+      (github.event_name == 'push' && (contains(github.event.head_commit.message, '[ipa]') || contains(github.event.head_commit.message, '[testflight]')))
+    uses: ./.github/workflows/xcode27.yml
+    with:
+      parts: all
+
   # Build rule (CLAUDE.md): one IPA, only with [ipa] (or a manual run), after every test is green.
   ipa:
     name: Unsigned IPA
-    needs: [build, developer, unit, test, release]
+    needs: [build, developer, unit, test, release, ios27]
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.mode == 'ipa') ||
       (github.event_name == 'push' && contains(github.event.head_commit.message, '[ipa]'))
-    # With Xcode 26 the 4 x 6 widget (systemExtraLargePortrait, iOS 27 SDK) isn't in the IPA (ADR-056).
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
-      - name: Toolchain
-        run: xcodebuild -version
+      - name: Toolchain (iOS 27 SDK or later, not a beta)
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcode-select -p
+          python3 scripts/check-sdk.py toolchain
 
       - name: Install XcodeGen
         # Homebrew has no Intel build of XcodeGen and compiled it for ten minutes; the release is pinned by checksum.
@@ -431,6 +448,7 @@ jobs:
         run: |
           APP=build/DerivedData/Build/Products/Release-iphoneos/WidgetStudio.app
           bash scripts/build-ipa.sh "$APP" build/ipa/WidgetStudio.ipa
+          python3 scripts/check-sdk.py bundle build/ipa/WidgetStudio.ipa
 
       - uses: actions/upload-artifact@v4
         with:
@@ -440,7 +458,8 @@ jobs:
           retention-days: 30
 
   # A manual "testflight" run skips the tests, so it first checks that every build and test passed on this app code, in the
-  # last full run or, for what failed there, in a later run of that part alone (ADR-056).
+  # last full run or, for what failed there, in a later run of that part alone (ADR-056), and that the same code passed with
+  # the iOS 27 SDK, which is what the upload is made with (ADR-067).
   tested:
     name: This app code passed every test
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'testflight'
@@ -462,18 +481,20 @@ jobs:
   # manually with an Apple Distribution certificate and two App Store profiles, uploaded with an App Store Connect
   # API key that has only the Developer role (upload). No Admin key, no -allowProvisioningUpdates.
   # Everything secret lives in the "app-store" environment, which needs the owner's approval before this job starts.
-  # Runs with [testflight] in the head commit message, or a manual run in "ipa" mode.
+  # Runs with [testflight] in the head commit message, or a manual run in "ipa" mode. "signcheck" takes the same steps with
+  # the same approval and ends with a signed file on this machine: it proves the signing and uploads nothing.
   testflight:
-    name: TestFlight upload (App Store build, needs approval)
-    needs: [build, developer, unit, release, test, tested]
+    name: ${{ inputs.mode == 'signcheck' && 'Signing check (nothing is uploaded, needs approval)' || 'TestFlight upload (App Store build, needs approval)' }}
+    needs: [build, developer, unit, release, test, ios27, tested]
     # Nothing untested is uploaded: either every job above passed in this run, or "testflight" mode found the runs that did.
     if: >-
       !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.mode == 'testflight' && needs.tested.result == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'signcheck') ||
       (needs.build.result == 'success' && needs.developer.result == 'success' && needs.unit.result == 'success' &&
-      needs.release.result == 'success' && needs.test.result == 'success' &&
+      needs.release.result == 'success' && needs.test.result == 'success' && needs.ios27.result == 'success' &&
       ((github.event_name == 'workflow_dispatch' && inputs.mode == 'ipa') ||
       (github.event_name == 'push' && contains(github.event.head_commit.message, '[testflight]')))))
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 90
     environment: app-store
     permissions:
@@ -506,9 +527,14 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Toolchain
+      # Before anything is signed: Apple refuses an older SDK from April 2027 (ITMS-90725, ADR-067).
+      - name: Toolchain (iOS 27 SDK or later, not a beta)
         if: steps.secrets.outputs.ready == 'true'
-        run: xcodebuild -version
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcode-select -p
+          python3 scripts/check-sdk.py toolchain
 
       - name: Install XcodeGen
         if: steps.secrets.outputs.ready == 'true'
@@ -591,15 +617,22 @@ jobs:
           done
           python3 scripts/release-report.py "$app" build/release-report.md
 
-      - name: Export and upload to App Store Connect
+      # The archive itself, the app and every extension: an older SDK ends the job here, before the upload.
+      - name: SDK of the archive
         if: steps.secrets.outputs.ready == 'true'
+        run: python3 scripts/check-sdk.py bundle build/WidgetStudio.xcarchive
+
+      - name: Export options
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DESTINATION: ${{ inputs.mode == 'signcheck' && 'export' || 'upload' }}
         run: |
           cat > build/ExportOptions.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>${DESTINATION}</string>
             <key>signingStyle</key><string>manual</string>
             <key>signingCertificate</key><string>Apple Distribution</string>
             <key>teamID</key><string>${APPLE_TEAM_ID}</string>
@@ -611,6 +644,31 @@ jobs:
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           PLIST
+
+      # No App Store Connect key in this step: it can't upload.
+      - name: Export the signed app here, without uploading
+        if: steps.secrets.outputs.ready == 'true' && inputs.mode == 'signcheck'
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath build/WidgetStudio.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/signed" \
+            2>&1 | tee build/export.log | tail -20
+          ipa=$(ls "$RUNNER_TEMP"/signed/*.ipa)
+          python3 scripts/check-sdk.py bundle "$ipa"
+          unzip -q "$ipa" -d "$RUNNER_TEMP/signed/app"
+          for bundle in "$RUNNER_TEMP"/signed/app/Payload/*.app "$RUNNER_TEMP"/signed/app/Payload/*.app/PlugIns/*.appex; do
+            codesign --verify --strict "$bundle" && echo "$(basename "$bundle"): signature valid"
+            # The names of what it may do, never the values: those carry the team's ID.
+            codesign -d --entitlements - --xml "$bundle" 2>/dev/null | plutil -convert xml1 -o - - | grep -oE "<key>[^<]+</key>" | sort
+          done
+          rm -rf "$RUNNER_TEMP/signed"
+          echo "Signed and exported with the iOS 27 SDK. Nothing was uploaded."
+
+      - name: Upload to App Store Connect
+        if: steps.secrets.outputs.ready == 'true' && inputs.mode != 'signcheck'
+        run: |
           set -o pipefail
           xcodebuild -exportArchive \
             -archivePath build/WidgetStudio.xcarchive \

@@ -4,9 +4,15 @@
 #
 # "xcode-27" is GitHub's free Apple Silicon image. GitHub is short of these machines and cancels a job that got none after
 # 15 minutes ("The job was not acquired by Runner"): use "Re-run failed jobs", which keeps every part that already passed.
+# ios.yml calls it before an IPA or an upload.
 name: iOS 27 SDK
 
 on:
+  workflow_call:
+    inputs:
+      parts:
+        type: string
+        default: all
   workflow_dispatch:
     inputs:
       parts:
@@ -55,6 +61,7 @@ jobs:
       - name: Generate project
         run: |
           python3 scripts/test-check-sdk.py
+          python3 scripts/test-require-tested-commit.py
           xcodegen generate && mkdir -p build
           defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
 

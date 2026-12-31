@@ -11,6 +11,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
 
+# Apple refuses uploads made with an SDK older than iOS 27 from April 2027 (ITMS-90725, ADR-067): stop before anything is signed.
+python3 scripts/check-sdk.py toolchain
+
 SIGNING="${WS_SIGNING_DIR:-$HOME/Documents/WidgetStudio-signing}"
 XCODEGEN="$HOME/.local/xcodegen/bin/xcodegen"
 [ -x "$XCODEGEN" ] || XCODEGEN="$(command -v xcodegen)"
@@ -87,6 +90,7 @@ xcodebuild archive -project WidgetStudio.xcodeproj -scheme WidgetStudio -configu
   CODE_SIGN_IDENTITY="Apple Distribution" OTHER_CODE_SIGN_FLAGS="$SIGN_FLAGS" \
   WS_APP_PROFILE="$APP_PROFILE" WS_WIDGET_PROFILE="$WIDGET_PROFILE" CURRENT_PROJECT_VERSION="$BUILD" \
   > build/archive.log 2>&1 || { grep -E "error:" build/archive.log | sort -u; echo "Archive failed: ios/build/archive.log" >&2; exit 1; }
+python3 scripts/check-sdk.py bundle "$ARCHIVE"
 echo "Archive signed. Uploading…"
 
 cat > "$TMP/ExportOptions.plist" <<PLIST

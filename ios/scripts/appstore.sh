@@ -16,6 +16,8 @@ if [ -z "$TEAM" ]; then
 fi
 
 command -v xcodebuild >/dev/null || { echo "Install Xcode from the Mac App Store first." >&2; exit 1; }
+# Apple refuses uploads made with an SDK older than iOS 27 from April 2027 (ITMS-90725, ADR-067).
+python3 scripts/check-sdk.py toolchain
 if ! command -v xcodegen >/dev/null; then
   command -v brew >/dev/null || { echo "Install Homebrew (https://brew.sh), then run this again." >&2; exit 1; }
   brew install xcodegen
@@ -48,5 +50,6 @@ if [ ! -d "$ARCHIVE" ]; then
   exit 1
 fi
 
+python3 scripts/check-sdk.py bundle "$ARCHIVE"
 echo "Done: $ARCHIVE. Opening the Organizer → Distribute App → App Store Connect → Upload."
 open "$ARCHIVE"
