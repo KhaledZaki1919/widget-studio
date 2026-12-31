@@ -37,7 +37,7 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(tabs.waitForExistence(timeout: 15))
         tabs.buttons.element(boundBy: 1).tap()
         let cards = app.buttons.matching(identifier: "ax.mywidgets.design")
-        for _ in 0..<2 {
+        for round in 1...2 {
             let select = app.buttons["ax.mywidgets.select"]
             XCTAssertTrue(select.waitForExistence(timeout: 5))
             select.tap()
@@ -48,7 +48,11 @@ final class SmokeUITests: XCTestCase {
             // button no identifier at all, only its words.
             let named = NSPredicate(format: "identifier == %@ OR label == %@", "ax.mywidgets.deleteMany.confirm", "Delete design")
             let confirm = app.sheets.firstMatch.buttons.matching(named).firstMatch
-            XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+            guard confirm.waitForExistence(timeout: 5) else {
+                let tree = app.debugDescription.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+                let shown = tree.filter { ["Sheet", "Alert", "Popover", "Window", "Button", "Dialog"].contains(where: $0.hasPrefix) || $0.contains("Delete") }
+                return XCTFail("round \(round): no delete dialog among the sheets (\(app.sheets.count));\n" + shown.prefix(60).joined(separator: "\n"))
+            }
             confirm.tap()
             XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
             XCTAssertTrue(app.buttons["ax.mywidgets.undo"].waitForExistence(timeout: 5))
