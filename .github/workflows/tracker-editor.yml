@@ -46,6 +46,7 @@ jobs:
         run: xcodegen generate
 
       - name: Build app, extension and test bundles (no tests)
+        timeout-minutes: 32
         run: |
           mkdir -p build
           # Keep compiling other files after the first error so one run shows them all.
@@ -56,6 +57,7 @@ jobs:
             -project WidgetStudio.xcodeproj -scheme WidgetStudio \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/DerivedData \
+            OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=2000 -Xfrontend -warn-long-function-bodies=4000 -Xfrontend -solver-expression-time-threshold=60' \
             > build/xcodebuild.log 2>&1 || status=$?
           grep -E '\*\* (TEST )?BUILD (SUCCEEDED|FAILED) \*\*' build/xcodebuild.log || tail -n 40 build/xcodebuild.log
           if [ "$status" -ne 0 ]; then
@@ -64,6 +66,13 @@ jobs:
             echo "::endgroup::"
             exit "$status"
           fi
+      - name: Slow expressions, and where a build that was stopped had got to
+        if: always()
+        run: |
+          grep -E "warning: (expression|instance method|global function|static method|getter|initializer|closure).* took" build/xcodebuild.log | sort -u | head -40 || true
+          grep -E "error:" build/xcodebuild.log | sort -u | head -60 || true
+          tail -n 25 build/xcodebuild.log | cut -c1-400
+          ps -Ao etime,command | grep -E "swift-frontend|actool|ibtool" | grep -v grep | cut -c1-300 | head -10 || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
