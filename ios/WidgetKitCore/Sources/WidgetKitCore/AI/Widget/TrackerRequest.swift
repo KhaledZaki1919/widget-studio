@@ -11,6 +11,24 @@ enum TrackerRequest {
         }
     }
 
+    /// A review looks at a picture, and a picture doesn't show what a widget remembers. Its answer may only replace a tracker that keeps
+    /// every variable, still changes each of them, and shows no less of what the words ask for; otherwise the first answer stays.
+    static func keeps(_ first: WidgetSpec, in next: WidgetSpec, instructions: String) -> Bool {
+        guard let variables = first.state, !variables.isEmpty else { return true }
+        func changed(_ spec: WidgetSpec) -> [Set<String>] {
+            spec.allLayouts.map { layout in
+                layout.layers.reduce(into: []) { keys, layer in
+                    guard case .button(let button) = layer.content, button.action.rawValue == "state.run", let run = button.arg.flatMap(StateProgram.init) else { return }
+                    keys.formUnion(run.targets)
+                }
+            }
+        }
+        let needed = changed(first).reduce(into: Set<String>()) { $0.formUnion($1) }
+        return StateVariable.lost(from: variables, to: next.state ?? []).isEmpty
+            && changed(next).allSatisfy { $0.isSuperset(of: needed) }
+            && problems(next, instructions: instructions).count <= problems(first, instructions: instructions).count
+    }
+
     private static let remaining = ["فاضل", "فاضلي", "باقي", "الباقي", "باقيلي", "متبقي", "المتبقي", "ناقص", "ناقصني", "remaining"]
     private static let days = ["ايام", "أيام", "يوم", "اسبوع", "أسبوع", "days", "week"]
     private static let last = ["اخر", "آخر", "last", "past"]

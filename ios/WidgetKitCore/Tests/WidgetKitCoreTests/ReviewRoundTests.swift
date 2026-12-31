@@ -94,6 +94,39 @@ struct ReviewRoundTests {
         #expect(provider.calls == 3)
     }
 
+    /// On by default in the app (ADR-042). The UI test found it: the review of a water counter answered with a clock, and the counter was gone.
+    @Test func aReviewCannotTakeATrackerApart() async throws {
+        let options = GenerationOptions(mode: .describe, instructions: "Count my water, 8 cups a day")
+        let good = UITestingAIProvider.trackerSpec
+        func review(with answer: String) async throws -> GeneratedWidget {
+            let provider = ScriptedProvider([.success(good), .success(answer), .success(answer)])
+            return try await generator(provider).generate(image: nil, options: options, review: { _, _ in render })
+        }
+        // A picture of something else, without a variable.
+        let clock = try await review(with: reply("spec-recreate"))
+        #expect(!clock.reviewed && clock.spec.state?.map(\.key) == ["cups"])
+        // Counted for ever instead of by the day: the days would be lost.
+        #expect(good.contains("\"reset\":\"daily\""))
+        let forever = try await review(with: good.replacingOccurrences(of: "\"reset\":\"daily\"", with: "\"reset\":\"never\""))
+        #expect(!forever.reviewed && forever.spec.state?.first?.reset == .daily)
+        // A better picture of the same tracker is taken.
+        let better = try await review(with: good.replacingOccurrences(of: "\"size\":30", with: "\"size\":34").replacingOccurrences(of: "Stub Water", with: "Better Water"))
+        #expect(better.reviewed && better.spec.name.resolved(language: "en") == "Better Water" && better.spec.state?.map(\.key) == ["cups"])
+    }
+
+    /// Each habit keeps its button.
+    @Test func aReviewKeepsEveryButton() throws {
+        let habits = try WidgetScenarioTests.design("daily-habits").spec
+        #expect(TrackerRequest.keeps(habits, in: habits, instructions: ""))
+        var fewer = habits
+        let button = try #require(fewer.layers.lastIndex { $0.content.typeName == "button" })
+        fewer.layers.remove(at: button)
+        #expect(!TrackerRequest.keeps(habits, in: fewer, instructions: ""))
+        // A widget without variables is reviewed as before.
+        let clock = try AIWidgetParser.parse(try reply("spec-recreate"), options: GenerationOptions(), id: "gen.review").spec
+        #expect(TrackerRequest.keeps(clock, in: clock, instructions: ""))
+    }
+
     @Test func noRendererMeansOneRequest() async throws {
         let provider = ScriptedProvider([.success(try reply("spec-recreate"))])
         let result = try await generator(provider).generate(image: image, options: GenerationOptions(), review: { _, _ in nil })

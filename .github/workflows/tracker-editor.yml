@@ -6,6 +6,8 @@ on:
       - ios/WidgetStudio/**
       - ios/WidgetStudioWidgets/**
       - ios/WidgetStudioUITests/TrackerUITests.swift
+      # The UI test goes through the whole flow from words to the editor.
+      - ios/WidgetKitCore/Sources/WidgetKitCore/AI/**
       - .github/workflows/tracker-editor.yml
 permissions:
   contents: read

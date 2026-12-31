@@ -76,7 +76,18 @@ extension AIEvalTests {
                         image = try #require(AIImage.prepare(image: drawn))
                     }
                     let mode: GenerationMode = item.source == .image ? .recreate : .describe
-                    let made = try await generator.generate(image: image, options: GenerationOptions(mode: mode, size: item.size, instructions: item.words))
+                    // The app reviews by default (ADR-042), so a run without it leaves out the last step of the real flow.
+                    var review: SpecRenderer?
+                    if environment["AI_EVAL_REVIEW"] == "1" {
+                        review = { spec, colors in
+                            await MainActor.run { () -> PreparedImage? in
+                                guard let image = SpecSnapshot.render(spec, colors: colors, language: "en") else { return nil }
+                                return AIImage.prepare(image: image)
+                            }
+                        }
+                    }
+                    let made = try await generator.generate(image: image, options: GenerationOptions(mode: mode, size: item.size, instructions: item.words), review: review)
+                    print("REVIEW \(item.name) \(review == nil ? "off" : made.reviewed ? "taken: \(made.differences)" : "not taken")")
                     widget = Made(spec: made.spec, colors: made.colors, attempts: made.attempts)
                 }
                 let encoder = JSONEncoder()

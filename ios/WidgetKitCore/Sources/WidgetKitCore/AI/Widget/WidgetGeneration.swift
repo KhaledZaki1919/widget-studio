@@ -844,6 +844,7 @@ public struct WidgetGenerator: Sendable {
             }
             // A review that still needs editing doesn't replace a first round that didn't.
             if case .needsEditing = reviewed.value.0.layout, !first.needsEditing { return first }
+            guard TrackerRequest.keeps(first.spec, in: reviewed.value.0.spec, instructions: options.instructions) else { return first }
             return GeneratedWidget(spec: reviewed.value.0.spec, colors: reviewed.value.0.colors, model: reviewed.model,
                                    attempts: first.attempts + reviewed.attempts, reviewed: true, differences: reviewed.value.1,
                                    layout: reviewed.value.0.layout, autoWired: reviewed.value.0.autoWired, reply: reviewed.value.0.reply,
