@@ -124,4 +124,45 @@ final class LiveDataUITests: XCTestCase {
         XCTAssertTrue(app.collectionViews["ax.diag.performance"].waitForExistence(timeout: 10), "the performance screen didn't open")
         reach(app.buttons["ax.diag.performance.share"], in: app, "the report can't be shared")
     }
+
+    // PROBE: what a tap on the switch does, near the bottom of the screen and in the middle. Removed when that is known.
+    @MainActor
+    private func probeSwitch(_ language: String) {
+        let app = launch(language)
+        openBatteryDesign(app)
+        let toggle = app.switches["ax.editor.refresh.button"].firstMatch, undo = app.buttons["ax.editor.undo"]
+        let began = Date()
+        // An activity is written to the log at once, with the time.
+        func say(_ text: String) { XCTContext.runActivity(named: text) { _ in } }
+        func note(_ step: String) {
+            let seen = toggle.exists
+            say("PROBE \(language) \(Int(Date().timeIntervalSince(began)))s \(step): \(seen ? "value \(toggle.value ?? "-"), row \(toggle.frame)" : "gone"), undo \(undo.isEnabled)")
+        }
+        func rows() {
+            for line in app.debugDescription.split(separator: "\n") where line.contains("ax.editor.") || line.contains("Switch") || line.contains("Sheet") || line.contains("Alert") {
+                say("PROBE   \(line.trimmingCharacters(in: .whitespaces).prefix(170))")
+            }
+        }
+        scrollEditor(to: toggle, in: app, down: 14)
+        for place in ["where it came into reach", "one drag higher"] {
+            note("before, \(place)")
+            toggle.switches.firstMatch.tap()
+            note("tapped")
+            sleep(10)
+            note("10 s later")
+            sleep(20)
+            note("30 s later")
+            rows()
+            if toggle.exists, toggle.value as? String == "1" { return }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.975, dy: 0.80))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.975, dy: 0.62)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        note("end")
+    }
+
+    @MainActor
+    func testProbeSwitchInArabic() { probeSwitch("ar") }
+
+    @MainActor
+    func testProbeSwitchInEnglish() { probeSwitch("en") }
 }
