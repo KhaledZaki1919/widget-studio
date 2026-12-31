@@ -132,8 +132,16 @@ object SpecLayout {
         return texts.flatMapIndexed { position, first -> texts.drop(position + 1).filter { collide(layers[first].frame, layers[it].frame) }.map { first to it } }
     }
 
+    /**
+     * The plus of a counter: an icon inside the tap area of the widget's own button. It belongs there, also over the empty end of a
+     * row whose frame is wider than its words; moved away, it would leave a button nobody sees (ADR-066).
+     */
+    private fun isSign(icon: Layer, layers: List<Layer>) = layers.any { layer ->
+        (layer.content as? LayerContent.Button)?.action == "state.run" && maxOf(layer.frame.w, layer.frame.h) <= 120 && share(icon.frame, layer.frame) >= 0.9
+    }
+
     fun iconOverlaps(layers: List<Layer>): List<Pair<Int, Int>> {
-        val icons = layers.indices.filter { layers[it].content is LayerContent.Icon && layers[it].condition == null }
+        val icons = layers.indices.filter { layers[it].content is LayerContent.Icon && layers[it].condition == null && !isSign(layers[it], layers) }
         val texts = texts(layers)
         return icons.flatMap { icon -> texts.filter { collide(layers[icon].frame, layers[it].frame) }.map { icon to it } }
     }

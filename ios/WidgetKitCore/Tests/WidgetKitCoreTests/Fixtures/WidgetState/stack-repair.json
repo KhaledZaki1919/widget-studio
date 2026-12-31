@@ -450,6 +450,85 @@
      "offColor": "#FFFFFF20"
     }
    ]
+  },
+  {
+   "name": "an empty optional list is none",
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "children": [
+      {
+       "type": "text",
+       "value": "Hi",
+       "spans": []
+      },
+      {
+       "type": "text",
+       "value": "Hi",
+       "spans": [
+        {
+         "text": "a"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "becomes": [
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "children": [
+      {
+       "type": "text",
+       "value": "Hi"
+      },
+      {
+       "type": "text",
+       "value": "Hi",
+       "spans": [
+        {
+         "text": "a"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "other names of a side",
+   "layers": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "alignItems": "baseline",
+     "justify": "trailing",
+     "children": []
+    },
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "alignItems": "start",
+     "children": []
+    }
+   ],
+   "becomes": [
+    {
+     "type": "stack",
+     "axis": "horizontal",
+     "alignItems": "center",
+     "justify": "end",
+     "children": []
+    },
+    {
+     "type": "stack",
+     "axis": "vertical",
+     "alignItems": "start",
+     "children": []
+    }
+   ]
   }
  ],
  "formulas": [
@@ -1016,6 +1095,133 @@
      }
     ]
    }
+  },
+  {
+   "name": "dots without values are the days of their row",
+   "in": {
+    "state": [
+     {
+      "key": "water",
+      "goal": 8,
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "all"
+     }
+    ],
+    "layers": [
+     {
+      "type": "stack",
+      "children": [
+       {
+        "type": "text",
+        "value": "{{state.water}} / {{state.water.goal}}"
+       },
+       {
+        "type": "dotGrid",
+        "rows": 1,
+        "cols": 6
+       }
+      ]
+     },
+     {
+      "type": "stack",
+      "children": [
+       {
+        "type": "text",
+        "value": "{{field.walkName}}"
+       },
+       {
+        "type": "dotGrid",
+        "rows": 1,
+        "cols": 7
+       }
+      ]
+     },
+     {
+      "type": "stack",
+      "children": [
+       {
+        "type": "text",
+        "value": "{{state.all}}"
+       },
+       {
+        "type": "dotGrid",
+        "rows": 1,
+        "cols": 6
+       }
+      ]
+     }
+    ]
+   },
+   "out": {
+    "state": [
+     {
+      "key": "water",
+      "goal": 8,
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "all"
+     }
+    ],
+    "layers": [
+     {
+      "type": "stack",
+      "children": [
+       {
+        "type": "text",
+        "value": "{{state.water}} / {{state.water.goal}}"
+       },
+       {
+        "type": "dotGrid",
+        "rows": 1,
+        "cols": 6,
+        "values": "{{state.water.history}}"
+       }
+      ]
+     },
+     {
+      "type": "stack",
+      "children": [
+       {
+        "type": "text",
+        "value": "{{field.walkName}}"
+       },
+       {
+        "type": "dotGrid",
+        "rows": 1,
+        "cols": 7,
+        "values": "{{state.walk.weekHistory}}"
+       }
+      ]
+     },
+     {
+      "type": "stack",
+      "children": [
+       {
+        "type": "text",
+        "value": "{{state.all}}"
+       },
+       {
+        "type": "dotGrid",
+        "rows": 1,
+        "cols": 6
+       }
+      ]
+     }
+    ]
+   }
   }
  ],
  "words": [
@@ -1075,5 +1281,47 @@
    "/ {{state.a.goal}} cups",
    "/ {{state.a.goal}} كوب"
   ]
+ ],
+ "variables": [
+  {
+   "name": "no names on a count",
+   "in": [
+    {
+     "key": "a",
+     "options": []
+    },
+    {
+     "key": "b",
+     "type": "choice",
+     "options": []
+    },
+    {
+     "key": "c",
+     "type": "flag",
+     "options": [
+      "x",
+      "y"
+     ]
+    }
+   ],
+   "out": [
+    {
+     "key": "a"
+    },
+    {
+     "key": "b",
+     "type": "choice",
+     "options": []
+    },
+    {
+     "key": "c",
+     "type": "flag",
+     "options": [
+      "x",
+      "y"
+     ]
+    }
+   ]
+  }
  ]
 }

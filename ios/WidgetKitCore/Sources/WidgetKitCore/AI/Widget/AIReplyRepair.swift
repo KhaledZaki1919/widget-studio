@@ -39,11 +39,13 @@ enum AIReplyRepair {
         private var formulas: [String: String] = [:]
         private var goals: Set<String> = []
         private var flags: Set<String> = []
+        private var daily: Set<String> = []
 
         init(_ entries: [JSONValue]) {
             keys = Set(entries.compactMap { $0["key"]?.stringValue })
             for entry in entries {
                 guard let key = entry["key"]?.stringValue else { continue }
+                if entry["reset"] == "daily" { daily.insert(key) }
                 if let formula = entry["formula"]?.stringValue {
                     formulas[key] = AIStackRepair.names(formula)
                     known[AIStackRepair.names(formula)] = key
@@ -62,6 +64,7 @@ enum AIReplyRepair {
                 for item in items where !isBareFlag(item) { changed.append(read(item)) }
                 return .array(changed.isEmpty ? items : changed)
             case .object(var fields):
+                if let children = fields["children"] { fields["children"] = withHistory(children) }
                 for key in fields.keys.sorted() where key != "arg" {
                     guard let old = fields[key] else { continue }
                     if let text = old.stringValue {
@@ -81,6 +84,20 @@ enum AIReplyRepair {
             default:
                 return value
             }
+        }
+
+        /// A row of 5 to 7 dots without values, beside what one daily variable shows, is that variable's days (twice in the live runs).
+        private func withHistory(_ children: JSONValue) -> JSONValue {
+            guard case .array(let items) = children, let written = String(data: (try? JSONEncoder().encode(children)) ?? Data(), encoding: .utf8) else { return children }
+            let named = daily.filter { key in written.contains("{{state.\(key)}}") || written.contains("{{state.\(key).") || written.contains("{{field.\(key)Name}}") }
+            guard named.count == 1, let key = named.first else { return children }
+            return .array(items.map { item in
+                guard case .object(var fields) = item, fields["type"] == "dotGrid", (fields["values"] ?? .null) == .null, (fields["mask"] ?? .null) == .null,
+                      fields["rows"] == .int(1) else { return item }
+                guard case .int(let columns)? = fields["cols"], (5...7).contains(columns) else { return item }
+                fields["values"] = .string(columns == 7 ? "{{state.\(key).weekHistory}}" : "{{state.\(key).history}}")
+                return .object(fields)
+            })
         }
 
         /// The 0 or 1 of a habit written beside its own check mark says nothing.

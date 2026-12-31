@@ -1,9 +1,12 @@
 package com.khaled.widgetstudio.ai
 
 import com.khaled.widgetstudio.design.SpecLayout
+import com.khaled.widgetstudio.design.SpecValidator
 import com.khaled.widgetstudio.spec.BindingNames
+import com.khaled.widgetstudio.spec.Frame
 import com.khaled.widgetstudio.spec.LayerContent
 import com.khaled.widgetstudio.spec.StateProgram
+import com.khaled.widgetstudio.spec.Theme
 import com.khaled.widgetstudio.spec.WidgetSpec
 
 /**
@@ -47,8 +50,8 @@ internal object TrackerRequest {
 
     private val signs = listOf("plus", "minus", "add", "remove", "chevron", "arrow", "circle", "checkmark")
 
-    /** A plus or a minus nobody can see is no button. */
-    private fun unmarked(spec: WidgetSpec): List<String> = spec.layers.mapIndexedNotNull { index, layer ->
+    /** The small plus and minus buttons with nothing drawn on them: a plus or a minus nobody can see is no button. */
+    private fun bare(spec: WidgetSpec): List<Pair<Int, String>> = spec.layers.mapIndexedNotNull { index, layer ->
         val button = layer.content as? LayerContent.Button
         if (button == null || button.action != "state.run" || minOf(layer.frame.w, layer.frame.h) > 70 || maxOf(layer.frame.w, layer.frame.h) > 120) return@mapIndexedNotNull null
         val effect = button.arg?.let(StateProgram::parse)?.commands?.firstOrNull()?.effect as? StateProgram.Effect.Assign
@@ -62,7 +65,30 @@ internal object TrackerRequest {
                 }
             }
         }
-        if (isMarked) null
-        else "layers[$index]: nothing drawn says that this is a button: put a small shape and a `${if (effect.symbol == "+=") "plus" else "minus"}` icon inside its frame, in free space beside the texts and dots"
+        if (isMarked) null else index to (if (effect.symbol == "+=") "plus" else "minus")
+    }
+
+    private fun unmarked(spec: WidgetSpec): List<String> = bare(spec).map { (index, icon) ->
+        "layers[$index]: nothing drawn says that this is a button: put a small shape and a `$icon` icon inside its frame, in free space beside the texts and dots"
+    }
+
+    /** Draws the missing signs where the button stands on nothing but a card, so the answer needn't go back. */
+    fun signed(spec: WidgetSpec): WidgetSpec {
+        if (spec.state.isEmpty() || spec.family.isLockScreen) return spec
+        val layers = spec.layers.toMutableList()
+        for ((index, icon) in bare(spec).reversed()) {
+            if (layers.count { it.content !is LayerContent.Button } + 2 > SpecValidator.MAX_LAYERS) break
+            val button = spec.layers[index]
+            val frame = button.frame
+            val isFree = spec.layers.none { other ->
+                other.content !is LayerContent.Shape && other.content !is LayerContent.Button && other.frame.x < frame.x + frame.w && frame.x < other.frame.x + other.frame.w &&
+                    other.frame.y < frame.y + frame.h && frame.y < other.frame.y + other.frame.h
+            }
+            if (!isFree) continue
+            val card = LayerContent.Shape("roundedRect", if (spec.theme == Theme.LIGHT) "#0000000D" else "#FFFFFF14", null, minOf(frame.w, frame.h) * 0.3, null)
+            layers.add(index, button.copy(content = card))
+            layers.add(index + 1, button.copy(frame = Frame(frame.x + frame.w / 2 - 10, frame.y + frame.h / 2 - 10, 20.0, 20.0), content = LayerContent.Icon(icon, 18.0, "@fg")))
+        }
+        return spec.copy(layers = layers)
     }
 }

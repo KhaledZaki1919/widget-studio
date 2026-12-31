@@ -9,6 +9,12 @@ enum AIStackRepair {
         "minScale", "tracking", "opacity", "radius", "startAngle", "sweep", "minLength",
     ]
 
+    /// Other names of `start`, `center` and `end`.
+    private static let sides = [
+        "leading": "start", "left": "start", "top": "start", "flex-start": "start", "trailing": "end", "right": "end", "bottom": "end", "flex-end": "end",
+        "middle": "center", "baseline": "center", "firstTextBaseline": "center", "stretch": "center",
+    ]
+
     static func layers(_ layers: JSONValue) -> JSONValue { repaired(layers, parent: nil) }
 
     /// `sub 4 state.water`, `{{state.water}} += 1` → the names alone.
@@ -20,8 +26,10 @@ enum AIStackRepair {
     static func variables(_ state: JSONValue) -> JSONValue {
         guard case .array(let entries) = state else { return state }
         return .array(entries.map { entry in
-            guard case .object(var fields) = entry, let formula = fields["formula"]?.stringValue else { return entry }
-            fields["formula"] = .string(names(formula))
+            guard case .object(var fields) = entry else { return entry }
+            if let formula = fields["formula"]?.stringValue { fields["formula"] = .string(names(formula)) }
+            // Names belong to a choice; an empty list on anything else says that there are none.
+            if fields["options"] == .array([]), fields["type"] != "choice" { fields["options"] = nil }
             return .object(fields)
         })
     }
@@ -61,6 +69,11 @@ enum AIStackRepair {
                     fields[key] = nil   // "auto", "fill", "100%": the natural size
                 }
             }
+            if fields["type"] == "stack" {
+                for key in ["alignItems", "justify"] { fields[key] = fields[key]?.stringValue.map { .string(sides[$0] ?? $0) } }
+            }
+            // An empty optional list means that there is none (eval 2026-12-31: four answers in a row kept `"spans": []`).
+            for key in ["spans", "levelColors", "colors", "points"] where fields[key] == .array([]) { fields[key] = nil }
             // What is on and what is off in (almost) one color shows nothing.
             for (on, off) in [("color", "trackColor"), ("onColor", "offColor")] {
                 if let first = fields[on]?.stringValue, let second = fields[off]?.stringValue, first != "@accent", isOneColor(first, second) { fields[on] = "@accent" }

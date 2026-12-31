@@ -3,6 +3,7 @@ package com.khaled.widgetstudio
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.khaled.widgetstudio.ai.AIReplyRepair
+import com.khaled.widgetstudio.ai.AIStackRepair
 import com.khaled.widgetstudio.ai.AIWidgetParser
 import com.khaled.widgetstudio.ai.ExternalAI
 import com.khaled.widgetstudio.ai.GenerationMode
@@ -51,6 +52,12 @@ class ReplyRepairTest {
     }
 
     @Test
+    fun namesBelongToAChoice() {
+        for (item in file("stack-repair.json").jsonObject.getValue("variables").jsonArray.map { it.jsonObject })
+            assertEquals(item.getValue("name").jsonPrimitive.content, item.getValue("out"), AIStackRepair.variables(item.getValue("in")))
+    }
+
+    @Test
     fun commonWordsGetTheirArabic() {
         val cases = file("stack-repair.json").jsonObject.getValue("words").jsonArray.map { it.jsonArray }
         assertTrue(cases.size >= 10)
@@ -80,6 +87,7 @@ class ReplyRepairTest {
     fun realFirstAnswersWork() {
         val cases = listOf(Triple("image-ar-1", GenerationMode.RECREATE, "large"), Triple("image-ar-2", GenerationMode.RECREATE, "large"),
             Triple("image-ar-3", GenerationMode.RECREATE, "large"), Triple("image-ar-4", GenerationMode.RECREATE, "large"), Triple("words-ar-2", GenerationMode.DESCRIBE, "large"),
+            Triple("image-ar-5", GenerationMode.RECREATE, "large"), Triple("words-ar-3", GenerationMode.DESCRIBE, "large"), Triple("words-en-2", GenerationMode.DESCRIBE, "medium"),
             Triple("words-ar", GenerationMode.DESCRIBE, "large"), Triple("words-en", GenerationMode.DESCRIBE, "medium"))
         for ((name, mode, size) in cases) {
             val spec = AIWidgetParser.parseWidget(File(folder, "replies/$name.json").readText(), GenerationOptions(mode = mode, size = size), "t", enforceLayout = false).spec

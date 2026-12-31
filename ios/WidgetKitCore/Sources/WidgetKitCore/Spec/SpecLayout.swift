@@ -26,9 +26,18 @@ public enum SpecLayout {
         return pairs
     }
 
+    /// The plus of a counter: an icon inside the tap area of the widget's own button. It belongs there, also over the empty end of a
+    /// row whose frame is wider than its words; moved away, it would leave a button nobody sees (ADR-066).
+    static func isSign(_ icon: Layer, in layers: [Layer]) -> Bool {
+        layers.contains { layer in
+            guard case .button(let button) = layer.content, button.action.rawValue == "state.run" else { return false }
+            return max(layer.frame.w, layer.frame.h) <= 120 && share(of: icon.frame, inside: layer.frame) >= 0.9
+        }
+    }
+
     /// Pairs (icon, text) of top-level layers where an icon covers text.
     public static func iconOverlaps(in layers: [Layer]) -> [(Int, Int)] {
-        let icons = layers.indices.filter { if case .icon = layers[$0].content { layers[$0].when == nil } else { false } }
+        let icons = layers.indices.filter { if case .icon = layers[$0].content { layers[$0].when == nil && !isSign(layers[$0], in: layers) } else { false } }
         let texts = layers.indices.filter { layers[$0].showsText && layers[$0].when == nil }
         return icons.flatMap { icon in
             texts.filter { collide(layers[icon].frame, layers[$0].frame) }.map { (icon, $0) }

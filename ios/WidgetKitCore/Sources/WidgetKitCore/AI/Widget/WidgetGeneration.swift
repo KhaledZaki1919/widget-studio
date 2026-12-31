@@ -420,7 +420,7 @@ public enum AIWidgetParser {
             throw AIValidationError(problems.joined(separator: "; "))
         case .success(var spec):
             problems += modeProblems(spec, mode: options.mode)
-            spec = withWholeTap(spec)
+            spec = TrackerRequest.signed(withWholeTap(spec))
             problems += accessoryProblems(spec)
             if enforceLayout, let asked = options.size.family, asked != spec.family {
                 problems.append("family: must be \"\(asked.rawValue)\"; compose the layout again for its \(Int(asked.canvas.width)) x \(Int(asked.canvas.height)) canvas")

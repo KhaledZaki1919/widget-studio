@@ -351,17 +351,18 @@ object AIWidgetParser {
         if (cardSpec != null) obj["card"] = cardSpec
         obj["id"] = JsonPrimitive(id)
         val cleaned = tokenize(removingNulls(JsonObject(obj)), colors) as JsonObject
-        val spec = try {
+        val written = try {
             SpecParser.spec(cleaned)
         } catch (error: Exception) {
             problems += (error.message ?: "not a valid spec")
             throw AIValidationError(problems.joinToString("; "))
         }
-        val issues = SpecValidator(ai = true, checksTextOverlaps = enforceLayout).validate(spec)
+        val issues = SpecValidator(ai = true, checksTextOverlaps = enforceLayout).validate(written)
         if (issues.isNotEmpty()) {
             problems += issues.take(60)
             throw AIValidationError(problems.joinToString("; "))
         }
+        val spec = TrackerRequest.signed(written)
         problems += modeProblems(spec, options.mode)
         if (enforceLayout) problems += overlappingTexts(spec) + TrackerRequest.problems(spec, options.instructions)
         val asked = options.family?.let(Family::ofOrNull)

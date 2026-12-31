@@ -18,6 +18,11 @@ internal object AIStackRepair {
         "width", "height", "size", "spacing", "padding", "cornerRadius", "lineWidth", "dotSize", "gap", "rows", "cols", "columns", "maxLines",
         "minScale", "tracking", "opacity", "radius", "startAngle", "sweep", "minLength",
     )
+    /** Other names of `start`, `center` and `end`. */
+    private val sides = mapOf(
+        "leading" to "start", "left" to "start", "top" to "start", "flex-start" to "start", "trailing" to "end", "right" to "end", "bottom" to "end", "flex-end" to "end",
+        "middle" to "center", "baseline" to "center", "firstTextBaseline" to "center", "stretch" to "center",
+    )
     private val prefix = Regex("(?<![A-Za-z0-9._-])state\\.")
 
     /** Across the parent's axis, when the reply gives it. */
@@ -31,8 +36,11 @@ internal object AIStackRepair {
     fun variables(state: JsonElement): JsonElement = (state as? JsonArray)?.let { entries ->
         JsonArray(entries.map { entry ->
             val fields = entry as? JsonObject ?: return@map entry
-            val formula = text(fields["formula"]) ?: return@map entry
-            JsonObject(fields + ("formula" to JsonPrimitive(names(formula))))
+            val changed = fields.toMutableMap()
+            text(fields["formula"])?.let { changed["formula"] = JsonPrimitive(names(it)) }
+            // Names belong to a choice; an empty list on anything else says that there are none.
+            if ((fields["options"] as? JsonArray)?.isEmpty() == true && text(fields["type"]) != "choice") changed.remove("options")
+            JsonObject(changed)
         })
     } ?: state
 
@@ -57,6 +65,12 @@ internal object AIStackRepair {
                 if (value != null) fields[key] = written(value)
                 else if (key == "width" || key == "height") fields.remove(key)   // "auto", "fill", "100%": the natural size
             }
+            if (text(fields["type"]) == "stack") for (key in listOf("alignItems", "justify")) {
+                val side = text(fields[key])
+                if (side != null) fields[key] = JsonPrimitive(sides[side] ?: side) else fields.remove(key)
+            }
+            // An empty optional list means that there is none (eval 2026-12-31: four answers in a row kept `"spans": []`).
+            for (key in listOf("spans", "levelColors", "colors", "points")) if ((fields[key] as? JsonArray)?.isEmpty() == true) fields.remove(key)
             // What is on and what is off in (almost) one color shows nothing.
             for ((on, off) in listOf("color" to "trackColor", "onColor" to "offColor")) {
                 val first = text(fields[on]) ?: continue

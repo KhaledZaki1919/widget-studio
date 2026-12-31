@@ -51,8 +51,8 @@ enum TrackerRequest {
 
     private static let signs = ["plus", "minus", "add", "remove", "chevron", "arrow", "circle", "checkmark"]
 
-    /// A plus or a minus nobody can see is no button.
-    private static func unmarked(_ spec: WidgetSpec) -> [String] {
+    /// The small plus and minus buttons with nothing drawn on them: a plus or a minus nobody can see is no button.
+    private static func bare(_ spec: WidgetSpec) -> [(index: Int, icon: String)] {
         spec.layers.enumerated().compactMap { index, layer in
             guard case .button(let button) = layer.content, button.action.rawValue == "state.run", min(layer.frame.w, layer.frame.h) <= 70,
                   max(layer.frame.w, layer.frame.h) <= 120, let first = button.arg.flatMap(StateProgram.init)?.commands.first,
@@ -67,9 +67,37 @@ enum TrackerRequest {
                     }
                 }
             }
-            if isMarked { return nil }
-            let icon = symbol == "+=" ? "plus" : "minus"
-            return "layers[\(index)]: nothing drawn says that this is a button: put a small shape and a `\(icon)` icon inside its frame, in free space beside the texts and dots"
+            return isMarked ? nil : (index, symbol == "+=" ? "plus" : "minus")
         }
+    }
+
+    private static func unmarked(_ spec: WidgetSpec) -> [String] {
+        bare(spec).map { index, icon in
+            "layers[\(index)]: nothing drawn says that this is a button: put a small shape and a `\(icon)` icon inside its frame, in free space beside the texts and dots"
+        }
+    }
+
+    /// Draws the missing signs where the button stands on nothing but a card, so the answer needn't go back.
+    static func signed(_ spec: WidgetSpec) -> WidgetSpec {
+        guard spec.state?.isEmpty == false, !spec.family.isLockScreen else { return spec }
+        var result = spec
+        for (index, icon) in bare(spec).reversed() where result.layers.filter({ $0.content.typeName != "button" }).count + 2 <= SpecValidator.maxLayers {
+            let button = spec.layers[index]
+            let isFree = !spec.layers.contains { other in
+                switch other.content {
+                case .shape, .button: false
+                default: other.frame.x < button.frame.x + button.frame.w && button.frame.x < other.frame.x + other.frame.w
+                    && other.frame.y < button.frame.y + button.frame.h && button.frame.y < other.frame.y + other.frame.h
+                }
+            }
+            guard isFree else { continue }
+            let frame = button.frame, middle = Frame(x: frame.x + frame.w / 2 - 10, y: frame.y + frame.h / 2 - 10, w: 20, h: 20)
+            let card = ShapeLayer(kind: .roundedRect, fill: spec.theme == .light ? "#0000000D" : "#FFFFFF14", cornerRadius: min(frame.w, frame.h) * 0.3)
+            result.layers.insert(contentsOf: [
+                Layer(frame: frame, mirror: button.mirror, when: button.when, content: .shape(card)),
+                Layer(frame: middle, mirror: button.mirror, when: button.when, content: .icon(IconLayer(symbol: icon, size: 18, color: "@fg"))),
+            ], at: index)
+        }
+        return result
     }
 }

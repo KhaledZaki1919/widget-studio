@@ -55,10 +55,12 @@ internal object AIReplyRepair {
         private val formulas = mutableMapOf<String, String>()
         private val goals = mutableSetOf<String>()
         private val flags = mutableSetOf<String>()
+        private val daily = mutableSetOf<String>()
 
         init {
             for (entry in entries.mapNotNull { it as? JsonObject }) {
                 val key = text(entry["key"]) ?: continue
+                if (text(entry["reset"]) == "daily") daily += key
                 val formula = text(entry["formula"])?.let(AIStackRepair::names)
                 if (formula != null) {
                     formulas[key] = formula
@@ -72,9 +74,10 @@ internal object AIReplyRepair {
             is JsonArray -> JsonArray(value.filterNot(::isBareFlag).ifEmpty { return value }.map(::read))
             is JsonObject -> {
                 val fields = value.toMutableMap()
+                (value["children"] as? JsonArray)?.let { fields["children"] = withHistory(it) }
                 for (key in value.keys.sorted()) {
                     if (key == "arg") continue
-                    val old = value.getValue(key)
+                    val old = fields.getValue(key)
                     val written = text(old)
                     if (written == null) {
                         fields[key] = read(old)
@@ -90,6 +93,19 @@ internal object AIReplyRepair {
                 JsonObject(fields)
             }
             else -> value
+        }
+
+        /** A row of 5 to 7 dots without values, beside what one daily variable shows, is that variable's days (twice in the live runs). */
+        private fun withHistory(children: JsonArray): JsonArray {
+            val written = children.toString()
+            val key = daily.filter { "{{state.$it}}" in written || "{{state.$it." in written || "{{field.${it}Name}}" in written }.singleOrNull() ?: return children
+            return JsonArray(children.map { item ->
+                val fields = item as? JsonObject ?: return@map item
+                fun isNone(name: String) = fields[name] == null || fields[name] is JsonNull
+                val columns = (fields["cols"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0
+                if (text(fields["type"]) != "dotGrid" || !isNone("values") || !isNone("mask") || (fields["rows"] as? JsonPrimitive)?.content != "1" || columns !in 5..7) return@map item
+                JsonObject(fields + ("values" to JsonPrimitive(if (columns == 7) "{{state.$key.weekHistory}}" else "{{state.$key.history}}")))
+            })
         }
 
         /** The 0 or 1 of a habit written beside its own check mark says nothing. */
