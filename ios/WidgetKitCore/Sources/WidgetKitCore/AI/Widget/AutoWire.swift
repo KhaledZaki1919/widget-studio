@@ -38,6 +38,7 @@ public enum AutoWire {
         run.symbols()
         run.stateSets()
         run.progress()
+        run.charging()
         run.correctShares()
         run.toggles()
         run.controls()

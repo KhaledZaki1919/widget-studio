@@ -99,6 +99,7 @@ object DesignRules {
             return
         }
         val names = AutoWire.names(english)
+        if (run.frozenCharging(item) != null) tally.fail(Rule.ALIVE, item, english, oneLook)
         if (names.isEmpty()) {
             if (looksChanging(english)) tally.fail(Rule.LIVE, item, english, frozen)
             return
@@ -170,6 +171,8 @@ object DesignRules {
         val bound = Bindings.soleBinding(icon.symbol)
         if (bound != null) {
             tally.pass(Rule.ALIVE)
+        } else if (run.frozenCharging(item) != null) {
+            tally.fail(Rule.ALIVE, item, icon.symbol, oneLook)
         } else {
             // Only on a card that shows that topic: a sun beside a prayer time isn't the weather.
             val state = Capabilities.bindings.firstOrNull { it.type == "symbol" && !it.id.startsWith("forecast.") && icon.symbol in it.icons && run.showsTopic(it.prefix) }

@@ -39,6 +39,7 @@ object AutoWire {
         run.symbols()
         run.stateSets()
         run.progress()
+        run.charging()
         run.correctShares()
         run.toggles()
         run.controls()
@@ -242,6 +243,10 @@ object AutoWire {
         val y = inner.y + inner.h / 2
         return x >= outer.x && x <= outer.x + outer.w && y >= outer.y && y <= outer.y + outer.h
     }
+
+    private val chargingIcons = setOf("bolt.fill", "bolt", "bolt.circle.fill", "bolt.circle", "powerplug.fill", "powerplug")
+    private val chargingWords = setOf("charging", "charging now", "يشحن", "بيشحن", "جاري الشحن", "جارٍ الشحن", "قيد الشحن")
+    private val chargedWords = setOf("charged", "fully charged", "تم الشحن", "اكتمل الشحن", "مشحونة بالكامل")
 
     internal data class Planned(val frame: Frame, val action: Capability, val mirror: Boolean?, val element: String)
 
@@ -493,6 +498,35 @@ object AutoWire {
                 insertDrawn(listOf(Layer(item.frame, null, item.mirror, null, null, states)))
             }
             log("frozen $topic", id)
+        }
+
+        /** A sign of charging on a battery card shows only while it is true (ADR-068). */
+        fun charging() {
+            for (item in walk(spec.layers)) {
+                val condition = frozenCharging(item) ?: continue
+                update(item.path) { it.copy(condition = condition) }
+                log("charging sign", condition)
+            }
+        }
+
+        /** The condition a sign of charging needs and doesn't have (AutoWireRules.swift). A bolt on a tile or a button is that button's icon. */
+        fun frozenCharging(item: Found): String? {
+            if (item.layer.condition != null || !showsTopic("battery")) return null
+            val condition = when (val c = item.layer.content) {
+                is LayerContent.Icon -> if (c.symbol in chargingIcons) "{{battery.charging}}" else return null
+                is LayerContent.Text -> {
+                    val words = c.value.allValues.map { it.lowercase().trim(' ', '.', '…', '•', '⚡', '\uFE0E', '\uFE0F') }
+                    when {
+                        words.any { it in chargingWords } -> "{{battery.charging}}"
+                        words.any { it in chargedWords } -> "{{battery.state}} == full"
+                        else -> return null
+                    }
+                }
+                else -> return null
+            }
+            for (end in 1 until item.path.size) if (LayerEditing.layer(item.path.take(end), spec.layers)?.condition != null) return null
+            val isButton = walk(spec.layers).any { it.layer.content is LayerContent.Button && inside(item.frame, it.frame) && it.frame.w * it.frame.h < width * height * 0.6 }
+            return if (isButton || tile(item.frame) != null) null else condition
         }
 
         /** A round head with small round eyes, drawn from shapes, on a battery card. */

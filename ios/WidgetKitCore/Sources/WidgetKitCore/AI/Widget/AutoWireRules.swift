@@ -276,6 +276,42 @@ extension AutoWire.Run {
         log("frozen \(set.topic ?? "")", set.id)
     }
 
+    /// A sign of charging on a battery card shows only while it is true (ADR-068).
+    mutating func charging() {
+        for item in AutoWire.walk(spec.layers) {
+            guard let condition = frozenCharging(item) else { continue }
+            update(item.path) { $0.when = condition }
+            log("charging sign", condition)
+        }
+    }
+
+    /// The condition a sign of charging needs and doesn't have: a bolt or a plug, or the words, that would say "charging" on a
+    /// phone that isn't. A bolt on a tile or a button is that button's icon.
+    func frozenCharging(_ item: AutoWire.Found) -> String? {
+        guard item.layer.when == nil, showsTopic("battery") else { return nil }
+        let condition: String
+        switch item.layer.content {
+        case .icon(let icon) where ["bolt.fill", "bolt", "bolt.circle.fill", "bolt.circle", "powerplug.fill", "powerplug"].contains(icon.symbol):
+            condition = "{{battery.charging}}"
+        case .text(let text):
+            let words = text.value.allValues.map { $0.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " .…•⚡\u{FE0E}\u{FE0F}")) }
+            if words.contains(where: ["charging", "charging now", "يشحن", "بيشحن", "جاري الشحن", "جارٍ الشحن", "قيد الشحن"].contains) {
+                condition = "{{battery.charging}}"
+            } else if words.contains(where: ["charged", "fully charged", "تم الشحن", "اكتمل الشحن", "مشحونة بالكامل"].contains) {
+                condition = "{{battery.state}} == full"
+            } else {
+                return nil
+            }
+        default: return nil
+        }
+        for end in 1..<max(item.path.count, 1) where LayerEditing.layer(at: Array(item.path.prefix(end)), in: spec.layers)?.when != nil { return nil }
+        let isButton = AutoWire.walk(spec.layers).contains { other in
+            guard case .button = other.layer.content else { return false }
+            return AutoWire.Run.inside(item.frame, other.frame) && other.frame.w * other.frame.h < canvas.width * canvas.height * 0.6
+        }
+        return isButton || tile(around: item.frame) != nil ? nil : condition
+    }
+
     /// A round head with small round eyes, drawn from shapes, on a battery card.
     private mutating func faces() {
         guard topics.has("battery"), let set = Capabilities.stateSet("battery.mood") else { return }

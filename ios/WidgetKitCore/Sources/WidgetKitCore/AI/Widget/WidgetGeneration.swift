@@ -127,7 +127,7 @@ public struct GeneratedWidget: Sendable, Equatable {
 /// text with mode, size and the user's instructions, the image, and the AI schema. Also the one
 /// self-review request (`Prompts/review_v1.md`).
 public enum WidgetPrompt {
-    public static let version = "generate_v12"
+    public static let version = "generate_v13"
     public static let reviewVersion = "review_v2"
     /// Room for 30 layers with their nulls; thinking providers get extra on top.
     public static let maxOutputTokens = 16000

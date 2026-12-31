@@ -396,5 +396,130 @@
    ]
   },
   "findings": []
+ },
+ {
+  "name": "a bolt that is always there beside the battery",
+  "spec": {
+   "schemaVersion": 1,
+   "id": "v.bolt",
+   "name": {
+    "en": "Battery",
+    "ar": "Battery"
+   },
+   "family": "small",
+   "background": {
+    "type": "solid",
+    "color": "#111111"
+   },
+   "layers": [
+    {
+     "type": "icon",
+     "symbol": "{{battery.symbol}}",
+     "size": 16,
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 14,
+      "y": 14,
+      "w": 30,
+      "h": 24
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "{{battery.level}}%",
+      "ar": "{{battery.level}}%"
+     },
+     "font": {
+      "family": "system",
+      "size": 16
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 50,
+      "y": 14,
+      "w": 70,
+      "h": 24
+     }
+    },
+    {
+     "type": "icon",
+     "symbol": "bolt.fill",
+     "size": 16,
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 130,
+      "y": 16,
+      "w": 20,
+      "h": 20
+     }
+    }
+   ]
+  },
+  "findings": [
+   "alive"
+  ]
+ },
+ {
+  "name": "a bolt that follows the charger",
+  "spec": {
+   "schemaVersion": 1,
+   "id": "v.live",
+   "name": {
+    "en": "Battery",
+    "ar": "Battery"
+   },
+   "family": "small",
+   "background": {
+    "type": "solid",
+    "color": "#111111"
+   },
+   "layers": [
+    {
+     "type": "icon",
+     "symbol": "{{battery.symbol}}",
+     "size": 16,
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 14,
+      "y": 14,
+      "w": 30,
+      "h": 24
+     }
+    },
+    {
+     "type": "text",
+     "value": {
+      "en": "{{battery.level}}%",
+      "ar": "{{battery.level}}%"
+     },
+     "font": {
+      "family": "system",
+      "size": 16
+     },
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 50,
+      "y": 14,
+      "w": 70,
+      "h": 24
+     }
+    },
+    {
+     "type": "icon",
+     "symbol": "bolt.fill",
+     "size": 16,
+     "color": "#FFFFFF",
+     "frame": {
+      "x": 130,
+      "y": 16,
+      "w": 20,
+      "h": 20
+     },
+     "when": "{{battery.charging}}"
+    }
+   ]
+  },
+  "findings": []
  }
 ]

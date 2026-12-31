@@ -116,6 +116,7 @@ public enum DesignRules {
             return
         }
         let names = Bindings.names(in: english)
+        if run.frozenCharging(item) != nil { tally.fail(.alive, item, english, Say.oneLook) }
         if names.isEmpty {
             if looksChanging(english) { tally.fail(.live, item, english, Say.frozen) }
             return
@@ -191,6 +192,8 @@ public enum DesignRules {
         let bound = Bindings.soleBinding(icon.symbol)
         if bound != nil {
             tally.pass(.alive)
+        } else if run.frozenCharging(item) != nil {
+            tally.fail(.alive, item, icon.symbol, Say.oneLook)
         } else if let state = Capabilities.bindings.first(where: { capability in
             // Only on a card that shows that topic: a sun beside a prayer time isn't the weather.
             capability.type == "symbol" && !capability.id.hasPrefix("forecast.") && capability.icons.contains(icon.symbol)

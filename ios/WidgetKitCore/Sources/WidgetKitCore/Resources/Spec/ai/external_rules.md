@@ -52,7 +52,7 @@ Test every file before you give the answer. If you can run code, write a script 
 3. Every frame has x, y, w and h, is inside that size's canvas, and no two texts overlap. Edge artwork starts at 0 and ends exactly at the canvas width and height.
 4. Every tappable-looking element has its button, every button has a real action, and every `{{field.…}}` has its field.
 5. Draw each layout (rectangles and text at their frames, with sample values, both an empty and a full one) and compare the main one with the image. Fix clipped text, empty areas and wrong proportions.
-6. Read each state: 0% and 100%, playing and paused, day and night, a long song title.
+6. Read each state: 0% and 100%, charging and not charging, playing and paused, day and night, a long song title. No percentage, bolt or icon stays the same in all of them.
 7. Walk through each tracker: empty, one tap, the goal, one more, the way back, the next morning. Every number, ring, dot and check that depends on a tap changes with it, and every button does something in at least one of these moments.
 Fix what fails and test again until everything passes. Then say in one short line which checks you ran and how (with code or by hand). Never claim a test you did not run.
 

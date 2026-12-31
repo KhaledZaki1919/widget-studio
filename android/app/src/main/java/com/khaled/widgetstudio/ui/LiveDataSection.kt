@@ -72,8 +72,9 @@ fun LiveDataSection(state: EditorState) {
                     Text(source.title.resolved(appLanguage()), style = MaterialTheme.typography.titleSmall)
                     Footnote(how(SourcePolicy.of(source.id)?.strategy))
                 }
-                val permissions = Capabilities.permissions(design.spec)
-                if (permissions.isNotEmpty()) Footnote(tr("Permissions it needs: ", "الأذونات المطلوبة: ") + permissions.joinToString(tr(", ", "، ")) { it.title.resolved(appLanguage()) })
+                val language = appLanguage()
+                val permissions = Capabilities.permissions(design.spec).joinToString(tr(", ", "، ")) { it.title.resolved(language) }
+                if (permissions.isNotEmpty()) Footnote(tr("Permissions it needs: ", "الأذونات المطلوبة: ") + permissions)
                 Footnote(tr("Offline, the last value stays with its own time, and shows as old after a while. Nothing is made up.", "من غير إنترنت تبقى آخر قيمة بوقتها، وتظهر كقديمة بعد فترة. لا نخترع أي قيمة."))
             }
         },
