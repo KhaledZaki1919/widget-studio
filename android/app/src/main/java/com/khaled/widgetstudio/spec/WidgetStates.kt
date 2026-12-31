@@ -208,6 +208,9 @@ data class WidgetStates(
 
     // MARK: File
 
+    /** Without the scopes that start with [prefix]: the records of a widget that counted on its own and was removed (ADR-063). */
+    fun forgetting(prefix: String) = WidgetStates(scopes.filterKeys { !it.startsWith(prefix) }, journal.filterKeys { !it.startsWith(prefix) })
+
     fun toJson(): String = buildJsonObject {
         for ((scope, values) in scopes) put(scope, JsonObject(values.mapValues { (_, stored) -> stored.json() }))
         // Shaped like a scope, so an app from before ADR-059 still reads the rest.

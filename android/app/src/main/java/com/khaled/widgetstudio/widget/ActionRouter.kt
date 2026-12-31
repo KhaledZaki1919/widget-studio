@@ -195,7 +195,7 @@ object ActionRouter {
             "timer.toggle" -> { live.timer = live.timer.toggle(arg.toIntOrNull()); "done" }
             "timer.add" -> { live.timer = live.timer.add(arg.toIntOrNull() ?: 5); "done" }
             "timer.reset" -> { live.timer = live.timer.reset(); "done" }
-            "state.run" -> StateTap.parse(arg)?.let { live.runState(it); "done" } ?: "unreadable tap"
+            "state.run" -> StateTap.parse(arg)?.let { live.runState(it); QuickActionTile.refresh(context); "done" } ?: "unreadable tap"
             "task.toggle" -> com.khaled.widgetstudio.data.TaskStore.get(context).toggle(arg)
             "media.playPause", "media.next", "media.previous" -> MediaHub.perform(context, id) ?: "no session: media key sent".also { MediaHub.mediaKey(context, id) }
             "volume.up" -> adjust(context, AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE)

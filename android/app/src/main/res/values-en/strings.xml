@@ -16,4 +16,6 @@
     <string name="widget_xlarge">Extra large</string>
     <string name="widget_xlarge_description">4×6 extra large: tall designs</string>
     <string name="widget_large_description">4×4 large: your large designs and the control center</string>
+    <string name="tile_name">Widget button</string>
+    <string name="tile_empty">Pick a button in the app</string>
 </resources>

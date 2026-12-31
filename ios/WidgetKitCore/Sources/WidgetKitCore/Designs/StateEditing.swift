@@ -219,7 +219,7 @@ public enum StateEditing {
     }
 
     private static func fieldsUsed(_ spec: WidgetSpec) -> Set<String> {
-        Set(spec.allLayers.flatMap { DataRequirements.bindingNames(in: $0) + buttonLabel($0) }.compactMap { raw in
+        Set(spec.allLayouts.flatMap(\.allLayers).flatMap { DataRequirements.bindingNames(in: $0) + buttonLabel($0) }.compactMap { raw in
             guard case .field(let key)? = Bindings.Name(raw) else { return nil }
             return key
         })

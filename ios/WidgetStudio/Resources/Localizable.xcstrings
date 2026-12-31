@@ -18938,6 +18938,244 @@
           }
         }
       }
+    },
+    "settings.control.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مركز التحكم وزر الإجراء"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control Center and Action Button"
+          }
+        }
+      }
+    },
+    "settings.control.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر زرًا واحدًا من ويدجتاتك. يعمل دون فتح التطبيق، ويُحسب في الويدجت نفسه."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick one button from your widgets. It runs without opening the app and counts in the same widget."
+          }
+        }
+      }
+    },
+    "settings.control.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "settings.control.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد عندك ويدجت فيه أزرار تعدّ أو تتابع بعد."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of your widgets has a button that counts or tracks yet."
+          }
+        }
+      }
+    },
+    "settings.control.how": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كيف تضيفه"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to add it"
+          }
+        }
+      }
+    },
+    "settings.control.how.center": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مركز التحكم: اسحب من أعلى يمين الشاشة، ثم اضغط +، ثم «إضافة عنصر تحكم»، وابحث عن ستوديو الويدجت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control Center: swipe down from the top right, tap +, then Add a Control, and look for Widget Studio."
+          }
+        }
+      }
+    },
+    "settings.control.how.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زر الإجراء: الإعدادات ← زر الإجراء ← عناصر التحكم أو اختصار، ثم اختر «زر الويدجت»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action Button: Settings → Action Button → Controls or Shortcut, then pick Widget button."
+          }
+        }
+      }
+    },
+    "settings.control.how.old": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عنصر التحكم يحتاج iOS 18. على هذا الإصدار استخدم إجراء «زر الويدجت» من تطبيق الاختصارات."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The control needs iOS 18. On this version use the Widget button action in the Shortcuts app."
+          }
+        }
+      }
+    },
+    "settings.control.group": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مساحة التخزين المشتركة غير متاحة في هذه النسخة، لذلك لن يصل اختيارك إلى مركز التحكم. إجراء الاختصارات يعمل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This install has no shared storage, so your choice can't reach Control Center. The Shortcuts action works."
+          }
+        }
+      }
+    },
+    "settings.control.intent": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زر الويدجت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget button"
+          }
+        }
+      }
+    },
+    "settings.control.intent.about": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يشغّل زرًا من ويدجت محفوظ دون فتح التطبيق. اتركه فارغًا لتشغيل الزر المختار في الإعدادات."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs a button of a saved widget without opening the app. Leave it empty to run the one picked in Settings."
+          }
+        }
+      }
+    },
+    "settings.control.intent.button": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الزر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Button"
+          }
+        }
+      }
+    },
+    "settings.control.intent.missing": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر زرًا من ستوديو الويدجت ← الإعدادات ← مركز التحكم وزر الإجراء."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a button in Widget Studio → Settings → Control Center and Action Button."
+          }
+        }
+      }
+    },
+    "settings.control.intent ${button}": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شغّل ${button}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run ${button}"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

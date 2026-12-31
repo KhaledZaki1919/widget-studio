@@ -212,6 +212,8 @@ struct StateRunIntent: AppIntent {
         guard let tap = StateTap(payload: payload) else { return .result() }
         try DataCache().modify(WidgetStates.cacheName, initial: WidgetStates()) { $0.run(tap) }
         WidgetLog.add("intent state \(tap.run)")
+        // The control shows the same number (ADR-063).
+        if #available(iOS 18.0, *) { ControlCenter.shared.reloadControls(ofKind: QuickActionControl.kind) }
         await RefreshEngine.changed([.app], reason: String(describing: Self.self))
         return .result()
     }

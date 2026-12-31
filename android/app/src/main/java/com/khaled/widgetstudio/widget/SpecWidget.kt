@@ -85,11 +85,22 @@ class WidgetStore(context: Context) {
         ?: prefs.getString("template.$appWidgetId", null)?.let { "template:$it" }   // A1 widgets
     fun theme(appWidgetId: Int): Theme? = prefs.getString("theme.$appWidgetId", null)?.let { if (it == "light") Theme.LIGHT else Theme.DARK }
 
-    fun set(appWidgetId: Int, choice: String, theme: Theme?) = prefs.edit()
-        .putString("choice.$appWidgetId", choice).remove("template.$appWidgetId")
+    /** Counts on its own instead of with the other widgets of its design (ADR-063). Off for widgets placed before. */
+    fun ownRecord(appWidgetId: Int): Boolean = prefs.getBoolean("own.$appWidgetId", false)
+
+    /** Whose values the widget shows and changes: its design's, or its own; null for the design's. Its size doesn't matter. */
+    fun scope(appWidgetId: Int): String? = if (ownRecord(appWidgetId)) recordPrefix(appWidgetId) + choice(appWidgetId) else null
+
+    fun set(appWidgetId: Int, choice: String, theme: Theme?, own: Boolean = false) = prefs.edit()
+        .putString("choice.$appWidgetId", choice).remove("template.$appWidgetId").putBoolean("own.$appWidgetId", own)
         .putString("theme.$appWidgetId", theme?.name?.lowercase()).apply()
 
-    fun remove(appWidgetId: Int) = prefs.edit().remove("choice.$appWidgetId").remove("theme.$appWidgetId").remove("template.$appWidgetId").apply()
+    fun remove(appWidgetId: Int) = prefs.edit().remove("own.$appWidgetId").remove("choice.$appWidgetId").remove("theme.$appWidgetId").remove("template.$appWidgetId").apply()
+
+    companion object {
+        /** Starts every record a widget keeps for itself; the design follows, so changing the design and back keeps both. */
+        fun recordPrefix(appWidgetId: Int) = "widget.$appWidgetId."
+    }
 }
 
 object Widgets {
@@ -207,8 +218,9 @@ class SpecGlanceWidget : GlanceAppWidget() {
             Message(context, appWidgetId, gapText(language, gap), MainActivity.intent(context, MainActivity.OPEN_SETTINGS))
             return
         }
-        val renderContext = design?.renderContext(context, now, language, data, DesignStore.get(context).image(design), live.settings.clockFormat)
-            ?: RenderContext(now = now, language = language, zone = ZoneId.systemDefault(), data = data, uses24Hour = live.settings.clockFormat.uses24Hour(context), theme = store.theme(appWidgetId))
+        val renderContext = (design?.renderContext(context, now, language, data, DesignStore.get(context).image(design), live.settings.clockFormat)
+            ?: RenderContext(now = now, language = language, zone = ZoneId.systemDefault(), data = data, uses24Hour = live.settings.clockFormat.uses24Hour(context), theme = store.theme(appWidgetId)))
+            .let { drawn -> store.scope(appWidgetId)?.let { drawn.copy(stateScope = it) } ?: drawn }
         val artwork = if ("media" in DataRequirements.bindingGroups(spec)) MediaHub.artwork(context) else null
         val size = LocalSize.current
         val density = context.resources.displayMetrics.density
@@ -353,7 +365,10 @@ open class SpecWidgetReceiver : GlanceAppWidgetReceiver() {
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         super.onDeleted(context, appWidgetIds)
         val store = WidgetStore(context)
-        appWidgetIds.forEach(store::remove)
+        for (id in appWidgetIds) {
+            store.remove(id)
+            WidgetEnvironment.live(context).forgetStates(WidgetStore.recordPrefix(id))
+        }
     }
 }
 

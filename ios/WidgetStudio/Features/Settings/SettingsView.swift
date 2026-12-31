@@ -111,6 +111,10 @@ struct SettingsView: View {
                     SettingsIcon(symbol: "square.grid.2x2.fill", color: .orange) { Text("tiles.list.title") }
                 }
                 .accessibilityIdentifier("ax.settings.tiles")
+                NavigationLink { QuickActionView() } label: {
+                    SettingsIcon(symbol: "switch.2", color: .gray) { Text("settings.control.title") }
+                }
+                .accessibilityIdentifier("ax.settings.control")
                 NavigationLink { BatteryAccuracyView() } label: {
                     SettingsIcon(symbol: "battery.75percent", color: .green) { Text("settings.battery.title") }
                 }

@@ -69,8 +69,8 @@ class ConfigureActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             StudioTheme {
-                Picker(Widgets.family(this, appWidgetId)) { choice, theme ->
-                    WidgetStore(this).set(appWidgetId, choice, theme)
+                Picker(Widgets.family(this, appWidgetId), WidgetStore(this).ownRecord(appWidgetId)) { choice, theme, own ->
+                    WidgetStore(this).set(appWidgetId, choice, theme, own)
                     lifecycleScope.launch {
                         SpecGlanceWidget().update(this@ConfigureActivity, GlanceAppWidgetManager(this@ConfigureActivity).getGlanceIdBy(appWidgetId))
                         MinuteTicker.schedule(this@ConfigureActivity)
@@ -92,13 +92,14 @@ class ConfigureActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Picker(family: String?, onPick: (String, Theme?) -> Unit) {
+private fun Picker(family: String?, ownRecord: Boolean, onPick: (String, Theme?, Boolean) -> Unit) {
     val context = LocalContext.current
     val language = appLanguage()
     val designs by DesignStore.get(context).designs.collectAsState()
     val templates = remember { WidgetEnvironment.library(context).all }
     var query by rememberSaveable { mutableStateOf("") }
     var theme by rememberSaveable { mutableStateOf<String?>(null) }
+    var own by rememberSaveable { mutableStateOf(ownRecord) }
     fun matches(vararg names: String) = query.isBlank() || names.any { it.contains(query.trim(), ignoreCase = true) }
     /** A size widget lists only that size (ADR-027); the original widget lists everything. */
     fun fits(spec: com.khaled.widgetstudio.spec.WidgetSpec) = family == null || spec.hasLayout(com.khaled.widgetstudio.spec.Family.of(family))
@@ -114,12 +115,18 @@ private fun Picker(family: String?, onPick: (String, Theme?) -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(query, { query = it }, label = { Text(tr("Search", "بحث")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Segmented(listOf(null to tr("Template", "حسب القالب"), "light" to tr("Light", "فاتح"), "dark" to tr("Dark", "داكن")), theme, { theme = it })
+                    // ADR-063: two widgets of one design can count together or apart.
+                    if (designs.any { it.spec.state.isNotEmpty() } || templates.any { it.state.isNotEmpty() }) {
+                        Segmented(listOf(false to tr("Counts with the others", "يعدّ مع الباقي"), true to tr("Counts on its own", "يعدّ وحده")), own, { own = it })
+                        Text(tr("For counters and habits: with the others, every widget of the same design shows the same record. On its own, this widget starts a record of its own.",
+                            "للعدّادات والعادات: «مع الباقي» كل ويدجت من التصميم نفسه يعرض السجل نفسه. «وحده» يبدأ هذا الويدجت سجلًا خاصًا به."), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
             if (shownDesigns.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) { Text(tr("My widgets", "ودجاتي"), style = MaterialTheme.typography.titleMedium) }
                 items(shownDesigns, key = { "d" + it.id }, span = { GridItemSpan(if (it.spec.family.width > 200) maxLineSpan else 1) }) { design ->
-                    Choice(design.name, { onPick("design:${design.id}", null) }) {
+                    Choice(design.name, { onPick("design:${design.id}", null, own) }) {
                         DesignPreview(design, language, DesignStore.get(context).image(design), Modifier.fillMaxWidth())
                     }
                 }
@@ -127,7 +134,7 @@ private fun Picker(family: String?, onPick: (String, Theme?) -> Unit) {
             item(span = { GridItemSpan(maxLineSpan) }) { Text(tr("Templates", "القوالب"), style = MaterialTheme.typography.titleMedium) }
             items(shownTemplates, key = { "t" + it.id }, span = { GridItemSpan(if (it.family.width > 200) maxLineSpan else 1) }) { spec ->
                 val chosenTheme = theme?.let { if (it == "light") Theme.LIGHT else Theme.DARK }
-                Choice(spec.name.resolved(language), { onPick("template:${spec.id}", chosenTheme) }) {
+                Choice(spec.name.resolved(language), { onPick("template:${spec.id}", chosenTheme, own) }) {
                     SpecPreview(spec, spec.id + theme + language, Modifier.fillMaxWidth()) {
                         val now = Instant.now()
                         RenderContext(now = now, language = language, zone = ZoneId.systemDefault(), data = WidgetEnvironment.live(context).previewSnapshot(now), theme = chosenTheme)

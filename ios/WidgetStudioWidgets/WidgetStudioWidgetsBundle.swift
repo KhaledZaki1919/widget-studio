@@ -35,6 +35,9 @@ struct WidgetStudioWidgetsBundle: WidgetBundle {
         CounterTemplateWidgets().body
         SurfaceWidgets().body
         #endif
+        if #available(iOS 18.0, *) {
+            QuickActionControl()
+        }
         #if DEBUG || (WS_DEVELOPER && !WS_APPSTORE)
         // Install checks (Diagnostics, ADR-005); large shows the widget step log. Not in release
         // builds (M6) nor in the App Store build (WS_APPSTORE, ADR-040): the gallery shows only real widgets.

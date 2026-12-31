@@ -36,6 +36,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -137,6 +138,8 @@ fun SettingsScreen(onQibla: () -> Unit, onIntroduction: () -> Unit, onDiagnostic
                     label = { Text(tr("Daily step goal", "هدف الخطوات اليومي")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
 
+            QuickActionSection()
+
             SectionTitle(tr("Tasbeeh", "التسبيح"))
             SectionCard {
                 OutlinedTextField(dhikrs, { dhikrs = it; settings.dhikrs = it.split("\n"); Widgets.updateAllAsync(context) }, label = { Text(tr("Adhkar, one per line", "الأذكار، ذكر في كل سطر")) }, modifier = Modifier.fillMaxWidth(), minLines = 4)
@@ -172,6 +175,25 @@ fun SettingsScreen(onQibla: () -> Unit, onIntroduction: () -> Unit, onDiagnostic
             Text(tr("Widget Studio", "ستوديو الويدجت") + " " + BuildConfig.VERSION_NAME + " · " + tr("No accounts, no ads, no tracking.", "بلا حسابات ولا إعلانات ولا تتبّع."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 24.dp))
         }
+    }
+}
+
+/** Which button of the saved widgets the Quick Settings tile runs (ADR-063). */
+@Composable
+private fun QuickActionSection() {
+    val context = LocalContext.current
+    val language = appLanguage()
+    val designs by com.khaled.widgetstudio.design.DesignStore.get(context).designs.collectAsState()
+    val actions = com.khaled.widgetstudio.design.QuickActions.all(designs)
+    var chosen by remember { mutableStateOf(com.khaled.widgetstudio.widget.QuickActionTile.chosen(context)) }
+    SectionTitle(tr("Quick Settings button", "زر الإعدادات السريعة"))
+    SectionCard {
+        if (actions.isEmpty()) Text(tr("None of your widgets has a button that counts or tracks yet.", "لا يوجد عندك ويدجت فيه أزرار تعدّ أو تتابع بعد."))
+        else Dropdown(tr("Runs", "يشغّل"), listOf(null to tr("None", "بدون")) + actions.map { it.id to it.title.resolved(language) + " · " + it.design }, chosen?.id) { id ->
+            chosen = actions.firstOrNull { it.id == id }
+            com.khaled.widgetstudio.widget.QuickActionTile.choose(context, chosen)
+        }
+        Footnote(tr("Pull down the quick settings, tap edit, and add “Widget button”. It runs without opening the app and counts in the same widget.", "اسحب لوحة الإعدادات السريعة، ثم اضغط تعديل، وأضف «زر الويدجت». يعمل دون فتح التطبيق، ويُحسب في الويدجت نفسه."))
     }
 }
 

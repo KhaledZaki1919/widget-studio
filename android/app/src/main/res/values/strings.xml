@@ -17,4 +17,6 @@
     <string name="widget_xlarge">كبير جدًا</string>
     <string name="widget_xlarge_description">كبير جدًا 4×6: التصاميم الطويلة</string>
     <string name="widget_large_description">كبير 4×4: تصاميمك الكبيرة ومركز التحكم</string>
+    <string name="tile_name">زر الويدجت</string>
+    <string name="tile_empty">اختر زرًا من التطبيق</string>
 </resources>

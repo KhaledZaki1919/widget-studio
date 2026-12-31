@@ -173,6 +173,18 @@
                 android:value="Redraws the user's home-screen widgets when battery, volume, connectivity or time change" />
         </service>
 
+        <!-- ADR-063: one button of a saved widget in Quick Settings. -->
+        <service
+            android:name=".widget.QuickActionTile"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_monochrome"
+            android:label="@string/tile_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Now playing from any player: Android shows media sessions only to a notification listener. -->
         <service
             android:name=".data.MediaListener"

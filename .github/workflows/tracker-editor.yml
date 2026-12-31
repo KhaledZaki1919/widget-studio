@@ -3,7 +3,8 @@ on:
   push:
     branches: [feature/advanced-interactive-widget-engine]
     paths:
-      - ios/WidgetStudio/Features/Editor/**
+      - ios/WidgetStudio/**
+      - ios/WidgetStudioWidgets/**
       - .github/workflows/tracker-editor.yml
 permissions:
   contents: read

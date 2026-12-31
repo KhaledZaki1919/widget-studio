@@ -952,6 +952,57 @@
           }
         }
       }
+    },
+    "widget.control.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زر الويدجت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget button"
+          }
+        }
+      }
+    },
+    "widget.control.action.about": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يشغّل الزر الذي اخترته من إعدادات ستوديو الويدجت، ويُحسب في الويدجت نفسه."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs the button you picked in Widget Studio's settings; it counts in the same widget."
+          }
+        }
+      }
+    },
+    "widget.control.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر زرًا من التطبيق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a button in the app"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

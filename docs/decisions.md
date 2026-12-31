@@ -1030,3 +1030,21 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - An edit is a `DesignRevision`: a proposal with the same id. It keeps the photo, logos, links, values the reply didn't touch, the other screen's layouts and the sizes the reply left out, and names the variables whose history would no longer show. Nothing is saved before the user accepts.
 - What leaves the device: the design's layout and texts. Never links, saved counts, days or ids.
 - Without a key, the same request can be copied to another AI and its answer imported (ADR-023).
+
+## ADR-062: Editing what a widget remembers (2026-12-31)
+**Context:** a tracker's variables, limits, taps and rows could only be changed by editing the JSON or asking the AI again.
+**Decision:**
+- The rules are in `StateEditing` (Swift and Kotlin, shared cases in `Fixtures/WidgetState/editing.json`): add, change, remove, duplicate or reorder a variable with the layers that show it, and change what a tap does. The screens only call them. A result that the validator refuses is not applied.
+- Removing a variable something still uses says which layers and formulas use it first. A removed one goes to `SavedDesign.shelf` with its layers, so it can come back with its history; the shelf is never shared or exported.
+- The preview in the editor can be pressed. A trial has values of its own: it never changes the real record.
+- **Fix:** a plus or minus icon alone no longer means the volume to `AutoWire`. It put a hidden volume button under a water counter.
+
+## ADR-063: A widget's button outside the widget, and records that are linked or apart (2026-12-31)
+**Context:** the owner wants a counter to be one press away: Control Center, the Action Button, Shortcuts, Quick Settings.
+**Decision:**
+- `QuickActions` lists the `state.run` buttons of saved designs, without those that only turn a page. One is chosen in Settings. It holds the design's id and the command, never values, so a press outside and a press in the widget go through the same limits, the same lock and the same record. If the design or its button is gone, nothing runs and the control says so.
+- **iPhone:** a static control on iOS 18 and later (`QuickActionControl`; configurable ones have never rendered on the owner's install, ADR-013), and `RunWidgetButtonIntent` for Shortcuts and the Action Button from iOS 17. The control reads the App Group: without one it can't see the designs, and the settings page says that.
+- **Android:** a Quick Settings tile (`QuickActionTile`).
+- **Linked or apart:** widgets of one design share its record (`stateScope`); a duplicate starts its own, or stays linked when the user asks. On Android a placed widget can also be set to count on its own (`WidgetStore.scope`); widgets placed before stay linked, and removing the widget removes only its own record. On iPhone that choice needs a configurable widget, so there a separate record means duplicating the design.
+
+**Limits:** the system decides when a control or a tile redraws. A chosen button is the same for every control the user adds.

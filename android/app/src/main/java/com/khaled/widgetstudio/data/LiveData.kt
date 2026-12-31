@@ -202,7 +202,15 @@ class LiveRepository(private val context: Context) {
     fun runState(tap: StateTap) = synchronized(stateLock) {
         val saved = prefs.getString("widget-state", null)
         if (WidgetStates.parseOrNull(saved) == null && !prefs.contains("widget-state-unreadable")) prefs.edit().putString("widget-state-unreadable", saved).apply()
-        states = states.run(tap)
+        // Written before the tap is over: a process killed right after it loses nothing.
+        prefs.edit().putString("widget-state", states.run(tap).toJson()).commit()
+    }
+
+    /** The records of a removed widget that counted on its own; values this version can't read stay as they are. */
+    fun forgetStates(prefix: String) = synchronized(stateLock) {
+        val saved = WidgetStates.parseOrNull(prefs.getString("widget-state", null)) ?: return@synchronized
+        val kept = saved.forgetting(prefix)
+        if (kept != saved) prefs.edit().putString("widget-state", kept.toJson()).apply()
     }
 
     private var weatherJson: String?
