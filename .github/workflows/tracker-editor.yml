@@ -139,6 +139,6 @@ jobs:
             status=0
             run_test || status=$?
           fi
-          if [ "$status" -ne 0 ]; then tail -n 60 build/test.log | cut -c1-900; exit "$status"; fi
+          if [ "$status" -ne 0 ]; then grep -A150 -m1 'not in reach' build/test.log | cut -c1-260 || true; tail -n 40 build/test.log | cut -c1-600; exit "$status"; fi
           # A green run that ran nothing is not a pass.
           grep -qE "testATrackerFromWordsCanBeTriedAndEdited.*passed" build/test.log
