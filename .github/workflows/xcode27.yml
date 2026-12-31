@@ -16,14 +16,10 @@ on:
   workflow_dispatch:
     inputs:
       parts:
-        description: "all = build and every test; build = only the builds, the SDK check and the package tests; probe = how the simulator of this image behaves, no tests"
+        description: "all = build and every test; build = only the builds, the SDK check and the package tests"
         type: choice
-        options: [all, build, probe]
+        options: [all, build]
         default: all
-      products_run:
-        description: "probe: the run whose packed test build is used"
-        type: string
-        default: ""
 
 permissions:
   contents: read
@@ -33,58 +29,8 @@ defaults:
     working-directory: ios
 
 jobs:
-  # Why tests don't start on this image, with one short test of an earlier test build.
-  probe:
-    name: Simulator probe (${{ matrix.kind }})
-    if: inputs.parts == 'probe'
-    runs-on: xcode-27
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      actions: read
-    strategy:
-      fail-fast: false
-      matrix:
-        kind: [plain, calm]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: test-products-27
-          path: ios/build
-          run-id: ${{ inputs.products_run }}
-          github-token: ${{ github.token }}
-      - name: One short UI test
-        run: |
-          tar -xzf build/test-products.tgz -C build && rm build/test-products.tgz
-          sudo mdutil -a -i off > /dev/null 2>&1 || true
-          UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "27.0" "iPhone 17")
-          xcrun simctl boot "$UDID"; time xcrun simctl bootstatus "$UDID" | tail -1
-          if [ "${{ matrix.kind }}" = calm ]; then
-            for service in chronod triald duetexpertd suggestd searchd spotlightknowledged assistantd siriknowledged photoanalysisd mediaanalysisd healthd newsd weatherd tipsd remindd calaccessd; do
-              for domain in system user/501 "user/$(id -u)"; do
-                xcrun simctl spawn "$UDID" launchctl disable "$domain/com.apple.$service" 2>/dev/null || true
-                xcrun simctl spawn "$UDID" launchctl bootout "$domain/com.apple.$service" 2>/dev/null && echo "stopped $service in $domain" || true
-              done
-            done
-          fi
-          RUN=$(ls build/Products/*.xctestrun)
-          for try in 1 2 3; do
-            echo "== try $try, load $(sysctl -n vm.loadavg)"
-            xcrun simctl list devices | grep "$UDID" || echo "simctl doesn't list it"
-            status=0
-            time xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$UDID" -destination-timeout 300 -parallel-testing-enabled NO \
-              -only-testing:WidgetStudioUITests/SmokeUITests/testSettingsTabInArabic > "build/try-$try.log" 2>&1 || status=$?
-            echo "status $status"; tail -40 "build/try-$try.log" | cut -c1-260
-            [ "$status" = 0 ] && break
-          done
-          echo "== end, load $(sysctl -n vm.loadavg)"
-          ps -Ao pcpu,pmem,comm -r | head -12 | awk '{n=split($3,p,"/"); print $1, $2, p[n]}'
-          exit "$status"
-
   build:
     name: iOS 27 SDK build
-    if: inputs.parts != 'probe'
     runs-on: xcode-27
     timeout-minutes: 90
     steps:

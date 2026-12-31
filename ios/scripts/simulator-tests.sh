@@ -14,22 +14,16 @@ read -r -a REQUIRED <<< "${4:-}"
 
 UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "${SIMULATOR_OS:-}" "${SIMULATOR_NAME:-}")
 
-# A cold simulator on these machines can take longer to open an app than XCTest waits: boot it, open Files once, and give the
-# first boot of a new iOS time to finish its own work (indexing), which otherwise makes every wait in the tests too short.
+# A cold simulator on these machines can take longer to open an app than XCTest waits: boot it and open Files once first.
+# Waiting for the load to fall doesn't help on iOS 27: its own widgets and services keep three cores busy for good (run
+# 53022126070), and an app still opens in twenty seconds.
 warm_up() {
   xcrun simctl boot "$UDID" || true
   xcrun simctl bootstatus "$UDID"
   xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
   sleep 20
   xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
-  local cores load
-  cores=$(sysctl -n hw.ncpu)
-  for _ in $(seq 1 12); do
-    load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
-    echo "Load $load on $cores cores"
-    [ "$load" -le $((cores * 10)) ] && break
-    sleep 20
-  done
+  echo "Load $(sysctl -n vm.loadavg) on $(sysctl -n hw.ncpu) cores"
 }
 
 # The machines have three cores: macOS indexing the new files and the simulator would take one of them for the whole run.
@@ -39,7 +33,8 @@ PARALLEL=()
 if [[ "$PART" == ui* ]]; then PARALLEL=(-parallel-testing-enabled NO); fi
 RUN=$(ls build/Products/*.xctestrun)
 run_tests() {
-  xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$UDID" \
+  # The time to find the simulator: with the short default, a busy machine "has no such device" and runs nothing.
+  xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$UDID" -destination-timeout 300 \
     ${PARALLEL[@]+"${PARALLEL[@]}"} "${SELECTORS[@]}" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1500 \
     -resultBundlePath build/TestResults.xcresult 2>&1 | tee build/test.log |
@@ -52,9 +47,9 @@ status=0
 run_tests || status=$?
 # Once more only when the runner failed before any test case started. A failed test is never repeated.
 if [[ "$status" != 0 && "$PART" == ui* ]] &&
-   grep -qiE 'test runner failed to initialize.*(Accessibility|UI testing)|Timed out while loading Accessibility' build/test.log &&
+   grep -qiE 'test runner failed to initialize.*(Accessibility|UI testing)|Timed out while loading Accessibility|Unable to find a device matching' build/test.log &&
    ! grep -qE 'Test Case .* started' build/test.log; then
-  echo "::warning::Simulator accessibility failed before tests started; restarting once."
+  echo "::warning::The simulator failed before tests started; restarting once."
   mv build/test.log build/test-first-attempt.log
   if [ -d build/TestResults.xcresult ]; then mv build/TestResults.xcresult build/TestResults-first-attempt.xcresult; fi
   xcrun simctl shutdown "$UDID" || true
