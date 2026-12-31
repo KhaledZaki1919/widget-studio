@@ -386,6 +386,70 @@
      }
     }
    ]
+  },
+  {
+   "name": "a ring in the color of its track",
+   "layers": [
+    {
+     "type": "ring",
+     "color": "#1E3A30",
+     "trackColor": "#1e3a30"
+    },
+    {
+     "type": "ring",
+     "color": "@accent",
+     "trackColor": "@dim"
+    }
+   ],
+   "becomes": [
+    {
+     "type": "ring",
+     "color": "@accent",
+     "trackColor": "#1e3a30"
+    },
+    {
+     "type": "ring",
+     "color": "@accent",
+     "trackColor": "@dim"
+    }
+   ]
+  },
+  {
+   "name": "lit dots nobody can tell from the others",
+   "layers": [
+    {
+     "type": "dotGrid",
+     "onColor": "#2E5C49",
+     "offColor": "#1E3A30"
+    },
+    {
+     "type": "dotGrid",
+     "onColor": "#7DDC9A",
+     "offColor": "#1E3A30"
+    },
+    {
+     "type": "dotGrid",
+     "onColor": "#FFFFFF",
+     "offColor": "#FFFFFF20"
+    }
+   ],
+   "becomes": [
+    {
+     "type": "dotGrid",
+     "onColor": "@accent",
+     "offColor": "#1E3A30"
+    },
+    {
+     "type": "dotGrid",
+     "onColor": "#7DDC9A",
+     "offColor": "#1E3A30"
+    },
+    {
+     "type": "dotGrid",
+     "onColor": "#FFFFFF",
+     "offColor": "#FFFFFF20"
+    }
+   ]
   }
  ],
  "formulas": [
@@ -777,6 +841,178 @@
      {
       "type": "dotGrid",
       "values": "{{state.walk.history}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a count on a ring becomes a share",
+   "in": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     },
+     {
+      "key": "cups",
+      "goal": 8,
+      "max": 20
+     }
+    ],
+    "layers": [
+     {
+      "type": "ring",
+      "progress": "{{state.pending}}"
+     },
+     {
+      "type": "progressBar",
+      "progress": "{{state.cups}}"
+     },
+     {
+      "type": "ring",
+      "progress": "{{state.walk}}"
+     },
+     {
+      "type": "ring",
+      "progress": "{{state.cups.progress}}"
+     }
+    ]
+   },
+   "out": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     },
+     {
+      "key": "cups",
+      "goal": 8,
+      "max": 20
+     },
+     {
+      "key": "calc1",
+      "formula": "div (count water walk) 2"
+     }
+    ],
+    "layers": [
+     {
+      "type": "ring",
+      "progress": "{{state.calc1}}"
+     },
+     {
+      "type": "progressBar",
+      "progress": "{{state.cups.progress}}"
+     },
+     {
+      "type": "ring",
+      "progress": "{{state.walk}}"
+     },
+     {
+      "type": "ring",
+      "progress": "{{state.cups.progress}}"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the bare 0 or 1 of a habit goes",
+   "in": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     },
+     {
+      "key": "cups",
+      "goal": 8,
+      "max": 20
+     }
+    ],
+    "layers": [
+     {
+      "type": "stack",
+      "children": [
+       {
+        "type": "text",
+        "value": "{{state.walk}}"
+       },
+       {
+        "type": "text",
+        "value": "{{state.walk.streak}}"
+       },
+       {
+        "type": "text",
+        "value": "{{state.cups}}"
+       }
+      ]
+     }
+    ]
+   },
+   "out": {
+    "state": [
+     {
+      "key": "water",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "walk",
+      "type": "flag",
+      "reset": "daily"
+     },
+     {
+      "key": "pending",
+      "formula": "left water walk"
+     },
+     {
+      "key": "cups",
+      "goal": 8,
+      "max": 20
+     }
+    ],
+    "layers": [
+     {
+      "type": "stack",
+      "children": [
+       {
+        "type": "text",
+        "value": "{{state.walk.streak}}"
+       },
+       {
+        "type": "text",
+        "value": "{{state.cups}}"
+       }
+      ]
      }
     ]
    }

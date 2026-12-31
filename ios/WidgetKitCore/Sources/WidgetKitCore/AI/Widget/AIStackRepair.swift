@@ -34,6 +34,13 @@ enum AIStackRepair {
         }
     }
 
+    /// The same color, or two that differ by less than 1.8 : 1.
+    private static func isOneColor(_ first: String, _ second: String) -> Bool {
+        if first.lowercased() == second.lowercased() { return true }
+        guard first.count == 7, second.count == 7, let a = HexColor.parse(first), let b = HexColor.parse(second) else { return false }
+        return AIWidgetParser.contrast(a, b) < 1.8
+    }
+
     private static func written(_ value: Double) -> JSONValue { Int(exactly: value).map { .int($0) } ?? .number(value) }
 
     private struct Parent {
@@ -53,6 +60,10 @@ enum AIStackRepair {
                 } else if key == "width" || key == "height" {
                     fields[key] = nil   // "auto", "fill", "100%": the natural size
                 }
+            }
+            // What is on and what is off in (almost) one color shows nothing.
+            for (on, off) in [("color", "trackColor"), ("onColor", "offColor")] {
+                if let first = fields[on]?.stringValue, let second = fields[off]?.stringValue, first != "@accent", isOneColor(first, second) { fields[on] = "@accent" }
             }
             // A text on an arc stands alone; inside a stack an arc without a size bends plain words (eval 2026-12-31).
             if parent != nil, fields["type"] == "text", (number(fields["path"]?["arc"]) ?? 0) == 0 { fields["path"] = nil }

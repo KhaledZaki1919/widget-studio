@@ -1,5 +1,6 @@
 package com.khaled.widgetstudio.ai
 
+import com.khaled.widgetstudio.render.Drawing
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -37,6 +38,13 @@ internal object AIStackRepair {
 
     private fun text(value: JsonElement?): String? = (value as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
     private fun number(value: JsonElement?): Double? = (value as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
+    /** The same color, or two that differ by less than 1.8 : 1. */
+    private fun isOneColor(first: String, second: String): Boolean {
+        if (first.equals(second, ignoreCase = true)) return true
+        val (a, b) = listOf(first, second).map { if (it.length == 7) Drawing.parseHex(it) ?: return false else return false }
+        return AIWidgetParser.contrast(a, b) < 1.8
+    }
+
     private fun written(value: Double) = if (value == Math.rint(value) && Math.abs(value) < 1e9) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
 
     private fun repaired(layers: JsonElement, parent: Parent?): JsonElement {
@@ -48,6 +56,12 @@ internal object AIStackRepair {
                 val value = written.trim().toDoubleOrNull()?.takeIf { it.isFinite() }
                 if (value != null) fields[key] = written(value)
                 else if (key == "width" || key == "height") fields.remove(key)   // "auto", "fill", "100%": the natural size
+            }
+            // What is on and what is off in (almost) one color shows nothing.
+            for ((on, off) in listOf("color" to "trackColor", "onColor" to "offColor")) {
+                val first = text(fields[on]) ?: continue
+                val second = text(fields[off]) ?: continue
+                if (first != "@accent" && isOneColor(first, second)) fields[on] = JsonPrimitive("@accent")
             }
             // A text on an arc stands alone; inside a stack an arc without a size bends plain words (eval 2026-12-31).
             if (parent != null && text(fields["type"]) == "text" && (number((fields["path"] as? JsonObject)?.get("arc")) ?: 0.0) == 0.0) fields.remove("path")

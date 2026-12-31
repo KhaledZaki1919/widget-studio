@@ -55,6 +55,7 @@ struct ReplyRepairTests {
     /// they are, every button works, and what is left is counted.
     @Test func realFirstAnswersWork() throws {
         for (name, mode, size, language, taps) in [("image-ar-1", GenerationMode.recreate, SizeChoice.large, "ar", 4), ("image-ar-2", .recreate, .large, "ar", 4),
+                                                   ("image-ar-3", .recreate, .large, "ar", 4), ("image-ar-4", .recreate, .large, "ar", 4), ("words-ar-2", .describe, .large, "ar", 5),
                                                    ("words-ar", .describe, .large, "ar", 5), ("words-en", .describe, .medium, "en", 2)] {
             let reply = try String(contentsOf: Self.folder.appendingPathComponent("replies/\(name).json"), encoding: .utf8)
             let widget = try AIWidgetParser.parseWidget(reply, options: GenerationOptions(mode: mode, size: size), id: "t", enforceLayout: false)

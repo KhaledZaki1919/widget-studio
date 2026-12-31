@@ -3,6 +3,12 @@ import Foundation
 /// Bigger slips with one meaning (ADR-066, eval 2026-12-31): a calculation written where its result belongs, and a text that was left in
 /// English. Twin of `AIReplyRepair.kt`; both run `stack-repair.json`.
 enum AIReplyRepair {
+    /// The inventory only describes the image, and it is where small models break the JSON: `["Ring", \"المياه\" card, …]`, twice in
+    /// three first answers. An answer that can't be read is read again without it.
+    static func withoutInventory(_ text: String) -> String {
+        text.replacingOccurrences(of: #""inventory"\s*:\s*\[[\s\S]*?\]\s*,\s*(?="[A-Za-z]+"\s*:)"#, with: "\"inventory\": [], ", options: .regularExpression)
+    }
+
     // MARK: Calculations
 
     /// `"progress": "div (sub 4 pending) 4"` or `{{gte cups 8}}` → a variable of its own and `{{state.calc1}}`. The whole reply at once, so
@@ -30,10 +36,22 @@ enum AIReplyRepair {
         private var known: [String: String] = [:]
         private(set) var added: [JSONValue] = []
 
+        private var formulas: [String: String] = [:]
+        private var goals: Set<String> = []
+        private var flags: Set<String> = []
+
         init(_ entries: [JSONValue]) {
             keys = Set(entries.compactMap { $0["key"]?.stringValue })
             for entry in entries {
-                if let key = entry["key"]?.stringValue, let formula = entry["formula"]?.stringValue { known[AIStackRepair.names(formula)] = key }
+                guard let key = entry["key"]?.stringValue else { continue }
+                if let formula = entry["formula"]?.stringValue {
+                    formulas[key] = AIStackRepair.names(formula)
+                    known[AIStackRepair.names(formula)] = key
+                } else if entry["type"] == "flag" {
+                    flags.insert(key)
+                } else if let goal = entry["goal"], goal != .null {
+                    goals.insert(key)
+                }
             }
         }
 
@@ -41,8 +59,8 @@ enum AIReplyRepair {
             switch value {
             case .array(let items):
                 var changed: [JSONValue] = []
-                for item in items { changed.append(read(item)) }
-                return .array(changed)
+                for item in items where !isBareFlag(item) { changed.append(read(item)) }
+                return .array(changed.isEmpty ? items : changed)
             case .object(var fields):
                 for key in fields.keys.sorted() where key != "arg" {
                     guard let old = fields[key] else { continue }
@@ -50,6 +68,8 @@ enum AIReplyRepair {
                         // These two hold one value, with or without the braces.
                         if key == "progress" || key == "values", let variable = variable(for: text) {
                             fields[key] = .string("{{state.\(variable)}}")
+                        } else if key == "progress", let share = share(of: text) {
+                            fields[key] = .string(share)
                         } else if text.contains("{{") {
                             fields[key] = .string(inline(text))
                         }
@@ -61,6 +81,23 @@ enum AIReplyRepair {
             default:
                 return value
             }
+        }
+
+        /// The 0 or 1 of a habit written beside its own check mark says nothing.
+        private func isBareFlag(_ layer: JSONValue) -> Bool {
+            guard layer["type"] == "text", let text = layer["value"]?.stringValue ?? layer["value"]?["en"]?.stringValue else { return false }
+            return flags.contains { text.trimmingCharacters(in: .whitespaces) == "{{state.\($0)}}" }
+        }
+
+        /// A ring takes a share, so a count bound to it is full from the first one: 3 cups of 8 are `cups.progress`, and "2 of 4 left" is
+        /// two of four done.
+        private mutating func share(of text: String) -> String? {
+            guard let raw = Bindings.soleBinding(text), raw.hasPrefix("state.") else { return nil }
+            let key = String(raw.dropFirst(6))
+            if goals.contains(key) { return "{{state.\(key).progress}}" }
+            guard let words = formulas[key]?.split(separator: " ").map(String.init), words.count > 2, ["left", "count"].contains(words[0]),
+                  words.dropFirst().allSatisfy({ !$0.contains("(") }) else { return nil }
+            return variable(for: "div (count \(words.dropFirst().joined(separator: " "))) \(words.count - 1)").map { "{{state.\($0)}}" }
         }
 
         /// Each `{{…}}` of a text, counting the braces inside it.

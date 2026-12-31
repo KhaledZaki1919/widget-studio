@@ -224,8 +224,8 @@ object AIWidgetParser {
 
     /** [enforceLayout]: overlaps send the retry; false (the last attempt) repairs them locally. */
     fun parseWidget(text: String, options: GenerationOptions, id: String, enforceLayout: Boolean = true): Parsed {
-        val raw = extractJSON(text)?.let(::dayNames) ?: throw AIValidationError("no JSON object found")
-        var parsed = runCatching { json.parseToJsonElement(raw) }.getOrNull() as? JsonObject ?: throw AIValidationError("no JSON object found")
+        fun read(text: String) = extractJSON(text)?.let(::dayNames)?.let { runCatching { json.parseToJsonElement(it) }.getOrNull() } as? JsonObject
+        var parsed = read(text) ?: read(AIReplyRepair.withoutInventory(text)) ?: throw AIValidationError("no JSON object found")
         if (ReferenceFormat.matches(parsed)) parsed = ReferenceFormat.convert(parsed)
         parsed = AIReplyRepair.calculations(parsed)
         val sizes = (parsed["sizes"] as? JsonObject)?.takeIf { it.isNotEmpty() } ?: return parseLayout(parsed, options, id, enforceLayout)
@@ -736,7 +736,7 @@ object AIWidgetParser {
         return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
     }
 
-    private fun contrast(a: Int, b: Int): Double {
+    internal fun contrast(a: Int, b: Int): Double {
         val l1 = luminance(a)
         val l2 = luminance(b)
         return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
@@ -778,10 +778,18 @@ class WidgetGenerator(private val prompt: WidgetPrompt, private val settings: Ge
                 }
                 var attempts = 1
                 var limit = 2
+                var hasAsked = false
                 var parsed: AIWidgetParser.Parsed? = null
                 while (parsed == null) {
                     try {
-                        parsed = AIWidgetParser.parseWidget(reply, options, id, enforceLayout = attempts == 1)
+                        // What only a strict look refuses is asked for once; a tracker whose first answers couldn't be read is still asked (ADR-066).
+                        val isStrict = attempts == 1 || (attempts < 4 && !hasAsked && "state.run" in reply)
+                        parsed = try {
+                            AIWidgetParser.parseWidget(reply, options, id, enforceLayout = isStrict)
+                        } catch (problem: AIValidationError) {
+                            if (isStrict && runCatching { AIWidgetParser.parseWidget(reply, options, id, enforceLayout = false) }.isSuccess) hasAsked = true
+                            throw problem
+                        }
                     } catch (problem: AIValidationError) {
                         val reason = problem.message ?: "invalid reply"
                         // Interactive designs can need a sequence of independent repairs: three at most.

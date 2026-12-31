@@ -382,11 +382,15 @@ public enum AIWidgetParser {
         return (parsed.spec, parsed.colors)
     }
 
+    private static func object(in text: String) -> JSONValue? {
+        StructuredAI.extractJSON(text).flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }
+    }
+
     /// `autoWire` false shows what the model wired by itself (the eval's before column).
     public static func parseWidget(_ text: String, options: GenerationOptions, id: String,
                                    enforceLayout: Bool = true, autoWire: Bool = true) throws -> Parsed {
-        guard let data = StructuredAI.extractJSON(AIFrameRepair.dayNames(text)),
-              case .object(var root)? = try? JSONDecoder().decode(JSONValue.self, from: data) else {
+        let written = AIFrameRepair.dayNames(text)
+        guard case .object(var root)? = object(in: written) ?? object(in: AIReplyRepair.withoutInventory(written)) else {
             throw AIValidationError("no JSON object found")
         }
         if ReferenceFormat.matches(root) { root = try ReferenceFormat.convert(root) }
@@ -818,10 +822,9 @@ public struct WidgetGenerator: Sendable {
         let id = "ai." + UUID().uuidString.prefix(8).lowercased()
         onStep(.generating)
         let request = WidgetPrompt.request(options: options, image: image)
-        // The retry's answer is accepted with layout problems (overlaps); only the first is strict.
-        let firstRound = AttemptCounter()
+        let rounds = AnswerRounds()
         let result = try await service.run(request: request, feature: .generateWidget) { text in
-            try AIWidgetParser.parseWidget(text, options: options, id: id, enforceLayout: firstRound.next() == 1)
+            try rounds.parse(text, options: options, id: id)
         }
         let first = GeneratedWidget(spec: result.value.spec, colors: result.value.colors, model: result.model, attempts: result.attempts,
                                     layout: result.value.layout, autoWired: result.value.autoWired, reply: result.value.reply,
@@ -832,9 +835,9 @@ public struct WidgetGenerator: Sendable {
         onStep(.reviewing)
         let reviewRequest = WidgetPrompt.reviewRequest(options: options, image: image, render: render, spec: first.spec, colors: first.colors)
         do {
-            let reviewRound = AttemptCounter()
+            let reviewRounds = AnswerRounds()
             let reviewed = try await service.run(request: reviewRequest, feature: .reviewWidget) { text in
-                let parsed = try AIWidgetParser.parseWidget(text, options: options, id: id, enforceLayout: reviewRound.next() == 1)
+                let parsed = try reviewRounds.parse(text, options: options, id: id)
                 return (parsed, AIWidgetParser.differences(in: text))
             }
             // A review that still needs editing doesn't replace a first round that didn't.
@@ -851,15 +854,27 @@ public struct WidgetGenerator: Sendable {
     }
 }
 
-/// Counts the answers parsed in one round (1 = first answer, 2 = the retry).
-final class AttemptCounter: @unchecked Sendable {
+/// The answers of one request. What only a strict look refuses (overlaps, a missing function) is asked for once; the next answer is
+/// accepted with it and repaired here. A tracker whose first answers couldn't be read at all is still asked (ADR-066).
+final class AnswerRounds: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
+    private var hasAsked = false
 
-    func next() -> Int {
-        lock.withLock {
+    func parse(_ text: String, options: GenerationOptions, id: String) throws -> AIWidgetParser.Parsed {
+        let isStrict = lock.withLock {
             count += 1
-            return count
+            return count == 1 || (count < 4 && !hasAsked && text.contains("state.run"))
+        }
+        func read(_ strict: Bool) throws -> AIWidgetParser.Parsed {
+            try AIWidgetParser.parseWidget(text, options: options, id: id, enforceLayout: strict)
+        }
+        guard isStrict else { return try read(false) }
+        do {
+            return try read(true)
+        } catch {
+            if (try? read(false)) != nil { lock.withLock { hasAsked = true } }
+            throw error
         }
     }
 }

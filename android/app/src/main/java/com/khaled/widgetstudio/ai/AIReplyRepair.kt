@@ -1,8 +1,10 @@
 package com.khaled.widgetstudio.ai
 
+import com.khaled.widgetstudio.spec.Bindings
 import com.khaled.widgetstudio.spec.StateMath
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -13,6 +15,14 @@ import kotlinx.serialization.json.contentOrNull
  */
 internal object AIReplyRepair {
     private fun text(value: JsonElement?): String? = (value as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+
+    private val inventory = Regex("\"inventory\"\\s*:\\s*\\[[\\s\\S]*?\\]\\s*,\\s*(?=\"[A-Za-z]+\"\\s*:)")
+
+    /**
+     * The inventory only describes the image, and it is where small models break the JSON: `["Ring", \"المياه\" card, …]`, twice in
+     * three first answers. An answer that can't be read is read again without it.
+     */
+    fun withoutInventory(text: String): String = text.replace(inventory, "\"inventory\": [], ")
 
     // MARK: Calculations
 
@@ -42,16 +52,24 @@ internal object AIReplyRepair {
         private val keys = entries.mapNotNull { text((it as? JsonObject)?.get("key")) }.toSet()
         private val known = mutableMapOf<String, String>()
         val added = mutableListOf<JsonElement>()
+        private val formulas = mutableMapOf<String, String>()
+        private val goals = mutableSetOf<String>()
+        private val flags = mutableSetOf<String>()
 
         init {
             for (entry in entries.mapNotNull { it as? JsonObject }) {
                 val key = text(entry["key"]) ?: continue
-                text(entry["formula"])?.let { known[AIStackRepair.names(it)] = key }
+                val formula = text(entry["formula"])?.let(AIStackRepair::names)
+                if (formula != null) {
+                    formulas[key] = formula
+                    known[formula] = key
+                } else if (text(entry["type"]) == "flag") flags += key
+                else if (entry["goal"] != null && entry["goal"] !is JsonNull) goals += key
             }
         }
 
         fun read(value: JsonElement): JsonElement = when (value) {
-            is JsonArray -> JsonArray(value.map(::read))
+            is JsonArray -> JsonArray(value.filterNot(::isBareFlag).ifEmpty { return value }.map(::read))
             is JsonObject -> {
                 val fields = value.toMutableMap()
                 for (key in value.keys.sorted()) {
@@ -64,12 +82,35 @@ internal object AIReplyRepair {
                     }
                     // These two hold one value, with or without the braces.
                     val variable = if (key == "progress" || key == "values") variable(written) else null
+                    val share = if (variable == null && key == "progress") share(written) else null
                     if (variable != null) fields[key] = JsonPrimitive("{{state.$variable}}")
+                    else if (share != null) fields[key] = JsonPrimitive(share)
                     else if ("{{" in written) fields[key] = JsonPrimitive(inline(written))
                 }
                 JsonObject(fields)
             }
             else -> value
+        }
+
+        /** The 0 or 1 of a habit written beside its own check mark says nothing. */
+        private fun isBareFlag(layer: JsonElement): Boolean {
+            val fields = layer as? JsonObject ?: return false
+            if (text(fields["type"]) != "text") return false
+            val written = text(fields["value"]) ?: text((fields["value"] as? JsonObject)?.get("en")) ?: return false
+            return flags.any { written.trim() == "{{state.$it}}" }
+        }
+
+        /**
+         * A ring takes a share, so a count bound to it is full from the first one: 3 cups of 8 are `cups.progress`, and "2 of 4 left" is
+         * two of four done.
+         */
+        private fun share(text: String): String? {
+            val raw = Bindings.soleBinding(text)?.takeIf { it.startsWith("state.") } ?: return null
+            val key = raw.drop(6)
+            if (key in goals) return "{{state.$key.progress}}"
+            val words = formulas[key]?.split(' ')?.filter { it.isNotEmpty() } ?: return null
+            if (words.size <= 2 || words[0] !in listOf("left", "count") || words.drop(1).any { '(' in it }) return null
+            return variable("div (count ${words.drop(1).joinToString(" ")}) ${words.size - 1}")?.let { "{{state.$it}}" }
         }
 
         /** Each `{{…}}` of a text, counting the braces inside it. */

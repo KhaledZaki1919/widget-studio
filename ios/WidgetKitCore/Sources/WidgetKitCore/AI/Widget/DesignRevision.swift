@@ -97,9 +97,9 @@ extension WidgetGenerator {
     /// Changes `design` as the user asked. The design itself is untouched; the result is what to show and, if accepted, save.
     public func revise(_ design: SavedDesign, wish: String) async throws -> DesignRevision {
         let options = GenerationOptions(mode: .edit, size: SizeChoice(rawValue: design.spec.family.rawValue) ?? .auto, instructions: wish)
-        let round = AttemptCounter()
+        let rounds = AnswerRounds()
         let result = try await service.run(request: WidgetPrompt.revisionRequest(design: design, wish: wish), feature: .editWidget) { text in
-            let parsed = try AIWidgetParser.parseWidget(text, options: options, id: design.spec.id, enforceLayout: round.next() == 1)
+            let parsed = try rounds.parse(text, options: options, id: design.spec.id)
             return (parsed, AIWidgetParser.differences(in: text))
         }
         return design.revised(by: result.value.0, changes: result.value.1, model: result.model)
