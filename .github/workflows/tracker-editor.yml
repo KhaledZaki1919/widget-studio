@@ -97,7 +97,7 @@ jobs:
     name: A tracker from words, tried and edited (Simulator)
     needs: simulator
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
         with:
@@ -109,7 +109,7 @@ jobs:
       - name: Unpack the test build
         run: tar -xzf build/test-products.tgz -C build && rm build/test-products.tgz
       - name: UI test
-        timeout-minutes: 45
+        timeout-minutes: 65
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
           RUN=$(ls build/Products/*.xctestrun)
@@ -125,7 +125,7 @@ jobs:
           run_test() {
             xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$UDID" -parallel-testing-enabled NO \
               -only-testing:WidgetStudioUITests/TrackerUITests \
-              -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 -maximum-test-execution-time-allowance 1500 \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 1800 -maximum-test-execution-time-allowance 1800 \
               2>&1 | tee build/test.log \
               | { grep --line-buffered -E "Test [Cc]ase|error:|exceeded|t = +[0-9.]+s (Tap|Press|Swipe|Type|Open|Launch|Waiting)|TEST " || true; }
           }

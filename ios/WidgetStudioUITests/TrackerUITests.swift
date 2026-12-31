@@ -57,7 +57,7 @@ final class TrackerUITests: XCTestCase {
         let end = app.buttons["ax.editor.try.end"]
         scroll(to: end, in: app)
         end.tap()
-        XCTAssertTrue(trial.waitForExistence(timeout: 5), "the trial didn't end")
+        XCTAssertTrue(trial.waitForExistence(timeout: 20), "the trial didn't end")
 
         // The goal, in the variable's own page.
         let cups = app.descendants(matching: .any).matching(identifier: "ax.editor.var.cups").firstMatch
@@ -65,17 +65,23 @@ final class TrackerUITests: XCTestCase {
         cups.tap()
         let field = app.textFields["ax.editor.var.goal"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "no goal to change")
-        // At the end of the number, so that deleting takes it out.
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "10\n")
+        // A slow simulator can drop the first tap while the page is still sliding in.
+        func isFocused() -> Bool { field.value(forKey: "hasKeyboardFocus") as? Bool ?? false }
+        for _ in 0..<4 where !isFocused() {
+            field.tap()
+            let deadline = Date.now.addingTimeInterval(8)
+            while !isFocused(), Date.now < deadline { RunLoop.current.run(until: Date.now.addingTimeInterval(0.5)) }
+        }
+        // On whichever side of the number the tap put the cursor, both keys together take it out.
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + String(repeating: XCUIKeyboardKey.forwardDelete.rawValue, count: 3) + "10\n")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(save.waitForExistence(timeout: 10), "didn't return to the editor")
-        XCTAssertTrue(cups.waitForExistence(timeout: 5), "the variable's row is gone")
+        XCTAssertTrue(save.waitForExistence(timeout: 20), "didn't return to the editor")
+        XCTAssertTrue(cups.waitForExistence(timeout: 20), "the variable's row is gone")
         XCTAssertTrue(cups.label.split { !$0.isNumber }.contains("10"), "the new goal isn't on the row: \(cups.label)")
         save.tap()
 
         let row = app.descendants(matching: .any).matching(identifier: "ax.mywidgets.design").firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "the tracker isn't in My widgets")
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "the tracker isn't in My widgets")
         XCTAssertTrue(row.label.contains("Stub Water"), "row label is \(row.label)")
     }
 
