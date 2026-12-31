@@ -2,6 +2,7 @@ package com.khaled.widgetstudio
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.khaled.widgetstudio.ai.AIReplyRepair
 import com.khaled.widgetstudio.ai.AIValidationError
 import com.khaled.widgetstudio.ai.AIWidgetParser
 import com.khaled.widgetstudio.ai.BulkImport
@@ -119,6 +120,18 @@ class LiveWidgetsTest {
             }
             assertTrue(error.toString(), "nothing the wiring list names is drawn" in error.toString())
         }
+    }
+
+    /** A good battery widget with one bracket too many. */
+    @Test fun aBracketTooManyIsNoReasonToRefuse() {
+        for (name in listOf("live-battery-en-run2-1", "live-battery-en-run2-3")) {
+            val text = File("../../ios/WidgetKitCore/Tests/WidgetKitCoreTests/Fixtures/Refresh/replies/$name.txt").readText()
+            val spec = AIWidgetParser.parseWidget(text, GenerationOptions(mode = GenerationMode.DESCRIBE, size = "medium"), "t", enforceLayout = false).spec
+            for (language in listOf("en", "ar")) assertEquals("$name $language", emptyList<String>(), problems(spec, language))
+        }
+        assertEquals("""{"a": ["}", 1]}""", AIReplyRepair.withoutStrayBrackets("""{"a": ["}", 1]}]"""))
+        assertEquals("""{"a": [1]}""", AIReplyRepair.withoutStrayBrackets("""{"a": [1}]}"""))
+        for (refused in listOf("""{"a": [1, 2""", """{"a": 1}{"b": 2}""", "]", """{"a": [1}}}]}""")) assertEquals(refused, null, AIReplyRepair.withoutStrayBrackets(refused))
     }
 
     @Test fun sharingKeepsWhatIsLive() {

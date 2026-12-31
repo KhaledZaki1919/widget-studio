@@ -390,7 +390,8 @@ public enum AIWidgetParser {
     public static func parseWidget(_ text: String, options: GenerationOptions, id: String,
                                    enforceLayout: Bool = true, autoWire: Bool = true) throws -> Parsed {
         let written = AIFrameRepair.dayNames(text)
-        guard case .object(var root)? = object(in: written) ?? object(in: AIReplyRepair.withoutInventory(written)) else {
+        guard case .object(var root)? = object(in: written) ?? object(in: AIReplyRepair.withoutInventory(written))
+                ?? AIReplyRepair.withoutStrayBrackets(written).flatMap(object(in:)) else {
             throw AIValidationError("no JSON object found")
         }
         if ReferenceFormat.matches(root) { root = try ReferenceFormat.convert(root) }

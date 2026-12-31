@@ -20,6 +20,36 @@ internal object AIReplyRepair {
 
     private val inventory = Regex("\"inventory\"\\s*:\\s*\\[[\\s\\S]*?\\]\\s*,\\s*(?=\"[A-Za-z]+\"\\s*:)")
 
+    /** One closing bracket too many, in the middle or after the end (AIReplyRepair.swift). What is missing is never added, and two objects in a row stay two. */
+    fun withoutStrayBrackets(text: String): String? {
+        val start = text.indexOf('{')
+        if (start < 0) return null
+        val open = ArrayDeque<Char>()
+        val result = StringBuilder()
+        var dropped = 0
+        var inString = false
+        var escaped = false
+        for (index in start until text.length) {
+            val c = text[index]
+            if (inString) {
+                if (escaped) escaped = false else if (c == '\\') escaped = true else if (c == '"') inString = false
+            } else if (c == '"') {
+                inString = true
+            } else if (c == '{' || c == '[') {
+                open.addLast(if (c == '{') '}' else ']')
+            } else if (c == '}' || c == ']') {
+                if (open.lastOrNull() != c) {
+                    if (++dropped > 2) return null
+                    continue
+                }
+                open.removeLast()
+                if (open.isEmpty()) return if ('{' in text.substring(index + 1)) null else result.append(c).toString()
+            }
+            result.append(c)
+        }
+        return null
+    }
+
     /**
      * The inventory only describes the image, and it is where small models break the JSON: `["Ring", \"المياه\" card, …]`, twice in
      * three first answers. An answer that can't be read is read again without it.

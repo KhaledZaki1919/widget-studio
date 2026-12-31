@@ -3,6 +3,39 @@ import Foundation
 /// Bigger slips with one meaning (ADR-066, eval 2026-12-31): a calculation written where its result belongs, and a text that was left in
 /// English. Twin of `AIReplyRepair.kt`; both run `stack-repair.json`.
 enum AIReplyRepair {
+    /// One closing bracket too many, in the middle or after the end (ADR-068): the reply has one reading, and asking again gave the
+    /// same slip. What is missing is never added, because a reply that was cut off is not the widget that was asked for; and two
+    /// objects in a row stay two.
+    static func withoutStrayBrackets(_ text: String) -> String? {
+        guard let start = text.firstIndex(of: "{") else { return nil }
+        var open: [Character] = [], result = "", dropped = 0, inString = false, escaped = false
+        var index = start
+        while index < text.endIndex {
+            let character = text[index]
+            index = text.index(after: index)
+            if inString {
+                if escaped { escaped = false } else if character == "\\" { escaped = true } else if character == "\"" { inString = false }
+            } else if character == "\"" {
+                inString = true
+            } else if character == "{" || character == "[" {
+                open.append(character == "{" ? "}" : "]")
+            } else if character == "}" || character == "]" {
+                guard open.last == character else {
+                    dropped += 1
+                    if dropped > 2 { return nil }
+                    continue
+                }
+                open.removeLast()
+                if open.isEmpty {
+                    let rest = text[index...]
+                    return rest.contains("{") ? nil : result + String(character)
+                }
+            }
+            result.append(character)
+        }
+        return nil
+    }
+
     /// The inventory only describes the image, and it is where small models break the JSON: `["Ring", \"المياه\" card, …]`, twice in
     /// three first answers. An answer that can't be read is read again without it.
     static func withoutInventory(_ text: String) -> String {

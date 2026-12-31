@@ -122,6 +122,20 @@ struct LiveWidgetsTests {
         }
     }
 
+    /// The second run (53016194602): a good battery widget four times, each with one bracket too many.
+    @Test func aBracketTooManyIsNoReasonToRefuse() throws {
+        for name in ["live-battery-en-run2-1", "live-battery-en-run2-3"] {
+            let url = try #require(Bundle.module.url(forResource: name, withExtension: "txt", subdirectory: "Fixtures/Refresh/replies"))
+            let reply = try String(contentsOf: url, encoding: .utf8)
+            let widget = try AIWidgetParser.parseWidget(reply, options: GenerationOptions(mode: .describe, size: .medium), id: "t", enforceLayout: false)
+            for language in ["en", "ar"] { #expect(Self.problems(widget.spec, language: language) == [], "\(name) \(language)") }
+            #expect(Self.refreshButtons(widget.spec).isEmpty)
+        }
+        #expect(AIReplyRepair.withoutStrayBrackets(#"{"a": ["}", 1]}]"#) == #"{"a": ["}", 1]}"#)
+        #expect(AIReplyRepair.withoutStrayBrackets(#"{"a": [1}]}"#) == #"{"a": [1]}"#)
+        for refused in [#"{"a": [1, 2"#, #"{"a": 1}{"b": 2}"#, "]", #"{"a": [1}}}]}"#] { #expect(AIReplyRepair.withoutStrayBrackets(refused) == nil, "\(refused)") }
+    }
+
     /// AI-02, and what the app tells every model: one source for a battery card, and refresh only when asked for.
     @Test func thePromptTeachesIt() {
         for rule in ["A battery card has one source", "{{battery.charging}}", "widget.refresh", "{{data.lastUpdated}}", "never add a refresh button"] {

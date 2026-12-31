@@ -225,7 +225,7 @@ object AIWidgetParser {
     /** [enforceLayout]: overlaps send the retry; false (the last attempt) repairs them locally. */
     fun parseWidget(text: String, options: GenerationOptions, id: String, enforceLayout: Boolean = true): Parsed {
         fun read(text: String) = extractJSON(text)?.let(::dayNames)?.let { runCatching { json.parseToJsonElement(it) }.getOrNull() } as? JsonObject
-        var parsed = read(text) ?: read(AIReplyRepair.withoutInventory(text)) ?: throw AIValidationError("no JSON object found")
+        var parsed = read(text) ?: read(AIReplyRepair.withoutInventory(text)) ?: AIReplyRepair.withoutStrayBrackets(text)?.let(::read) ?: throw AIValidationError("no JSON object found")
         if (ReferenceFormat.matches(parsed)) parsed = ReferenceFormat.convert(parsed)
         parsed = AIReplyRepair.calculations(parsed)
         val sizes = (parsed["sizes"] as? JsonObject)?.takeIf { it.isNotEmpty() } ?: return parseLayout(parsed, options, id, enforceLayout)
