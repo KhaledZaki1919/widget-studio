@@ -56,15 +56,22 @@ final class LiveDataUITests: XCTestCase {
         let toggle = app.switches[identifier].firstMatch
         scrollEditor(to: toggle, in: app, down: 14)
         XCTAssertEqual(toggle.value as? String, "0", "\(identifier) is on before anyone asked")
-        // The switch itself; a tap on the middle of a row does nothing.
+        let place = toggle.frame.minY
+        // The switch itself, not its row, and moved as with a finger. GitHub's simulators are so loaded that a touch without
+        // length is lost: of 8 each, 2 taps, 6 presses and 7 drags arrived at this very switch (job 164294655233). Again
+        // only while it is still off; a second drag the same way never switches it off.
         let knob = toggle.switches.firstMatch
-        (knob.exists ? knob : toggle).tap()
-        // One look at the screen can take ten seconds on GitHub's machines.
-        let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
-        guard XCTWaiter().wait(for: [on], timeout: 40) != .completed else { return }
-        let notes = app.staticTexts.allElementsBoundByIndex.map { $0.label }.filter { $0.count > 30 }
-        XCTFail("\(identifier) didn't switch on: value \(toggle.value ?? "-"), row \(toggle.frame), switch \(knob.exists ? "\(knob.frame)" : "-"), "
-            + "screen \(app.windows.firstMatch.frame), notes \(notes)")
+        XCTAssertTrue(knob.exists, "\(identifier) has no switch")
+        for _ in 1...4 where toggle.value as? String != "1" {
+            let middle = knob.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let side: CGFloat = app.launchArguments.contains("(ar)") ? -1 : 1
+            middle.withOffset(CGVector(dx: -18 * side, dy: 0)).press(forDuration: 0.15, thenDragTo: middle.withOffset(CGVector(dx: 20 * side, dy: 0)))
+            let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
+            _ = XCTWaiter().wait(for: [on], timeout: 15)
+        }
+        XCTAssertEqual(toggle.value as? String, "1", "\(identifier) didn't switch on")
+        // What it adds to the design is listed below this section: the switch must not move away under the finger.
+        XCTAssertEqual(toggle.frame.minY, place, accuracy: 2, "\(identifier) moved when it was switched on")
     }
 
     @MainActor
@@ -124,51 +131,4 @@ final class LiveDataUITests: XCTestCase {
         XCTAssertTrue(app.collectionViews["ax.diag.performance"].waitForExistence(timeout: 10), "the performance screen didn't open")
         reach(app.buttons["ax.diag.performance.share"], in: app, "the report can't be shared")
     }
-
-    // PROBE: what a tap on the switch does, near the bottom of the screen and in the middle. Removed when that is known.
-    @MainActor
-    private func probeSwitch(_ language: String) {
-        let app = launch(language)
-        openBatteryDesign(app)
-        let toggle = app.switches["ax.editor.refresh.button"].firstMatch, undo = app.buttons["ax.editor.undo"]
-        let began = Date()
-        // An activity is written to the log at once, with the time.
-        func say(_ text: String) { XCTContext.runActivity(named: text) { _ in } }
-        func note(_ step: String) {
-            let seen = toggle.exists
-            say("PROBE \(language) \(Int(Date().timeIntervalSince(began)))s \(step): \(seen ? "value \(toggle.value ?? "-"), row \(toggle.frame)" : "gone"), undo \(undo.isEnabled)")
-        }
-        func rows() {
-            for line in app.debugDescription.split(separator: "\n") where line.contains("ax.editor.") || line.contains("Switch") || line.contains("Sheet") || line.contains("Alert") {
-                say("PROBE   \(line.trimmingCharacters(in: .whitespaces).prefix(170))")
-            }
-        }
-        scrollEditor(to: toggle, in: app, down: 14)
-        note("in reach")
-        let knob = toggle.switches.firstMatch
-        let ways: [(String, () -> Void)] = [
-            ("tap", { knob.tap() }),
-            ("press 0.15 s", { knob.press(forDuration: 0.15) }),
-            ("drag", {
-                let from = toggle.value as? String == "1" ? 0.8 : 0.2, to = 1 - from
-                let left = knob.coordinate(withNormalizedOffset: CGVector(dx: language == "ar" ? to : from, dy: 0.5))
-                left.press(forDuration: 0.1, thenDragTo: knob.coordinate(withNormalizedOffset: CGVector(dx: language == "ar" ? from : to, dy: 0.5)))
-            }),
-        ]
-        for round in 1...4 {
-            for (name, act) in ways {
-                let before = toggle.value as? String
-                act()
-                note("round \(round), \(name), was \(before ?? "-")")
-                if toggle.value as? String == before { sleep(8); note("  8 s later") }
-            }
-        }
-        rows()
-    }
-
-    @MainActor
-    func testProbeSwitchInArabic() { probeSwitch("ar") }
-
-    @MainActor
-    func testProbeSwitchInEnglish() { probeSwitch("en") }
 }
