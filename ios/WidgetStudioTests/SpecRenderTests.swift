@@ -105,6 +105,8 @@ final class SpecRenderTests: XCTestCase {
 
     /// One reference image per template and language, in its default theme (`Snapshots/<id>.<lang>.png`).
     func testTemplateSnapshots() throws {
+        // It draws every template in three sizes and two languages: 435 to 916 seconds on GitHub's Intel Macs, where 900 is the rule.
+        executionTimeAllowance = 1500
         try assertSnapshots(TemplateLibrary.all())
     }
 
