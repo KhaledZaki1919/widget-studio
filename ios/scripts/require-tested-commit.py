@@ -8,7 +8,9 @@ been run again alone ("repair", or a rerun). The last result of every build and 
 A change to the app since then, a test that never ran, or a part that ended without a list refuses the upload.
 
 The upload is made with the iOS 27 SDK (ADR-067), so the same app code must also have passed "iOS 27 SDK" (xcode27.yml, or
-as a part of ios.yml): its build and each of its test parts, in the last run of each.
+as a part of ios.yml): the build, and the same build on iOS 26.5 and 17.5. A failed test on iOS 27 itself refuses the upload
+too. GitHub's iOS 27 machines often freeze or never come: what ran on none of them is named in a warning, never counted as
+passed, and the owner reads it before approving.
 """
 import json
 import pathlib
@@ -21,7 +23,8 @@ PARTS = ("app", "ui-smoke", "ui-rest", "ui-editor", "ui-pro")
 TESTS = {f"App and UI tests ({part})" for part in PARTS}
 # The small parts that xcode27.yml runs.
 PARTS27 = [part["part"] for part in json.loads(pathlib.Path(__file__).with_name("ios27-parts.json").read_text(encoding="utf-8"))]
-SDK27 = {"iOS 27 SDK build"} | {f"Tests on iOS 27 ({part})" for part in PARTS27}
+SDK27 = {"iOS 27 SDK build"} | {f"The iOS 27 SDK build on iOS {version} (ui-smoke)" for version in ("26.5", "17.5")}
+ON27 = {f"Tests on iOS 27 ({part})" for part in PARTS27}
 GOOD = {"Passed", "Skipped", "Expected Failure"}
 # Everything under ios/ is the app, except the tests and the scripts that only run or judge them. The paths start at the top
 # of the repository: CI runs this inside ios/, where a plain "ios" matches nothing and every commit would look the same.
@@ -62,14 +65,25 @@ def open_points(runs):
 
 
 def sdk27_points(runs):
-    """`runs`, oldest first: {job name: conclusion}. A part GitHub had no machine for ("cancelled") is no result."""
-    points = []
-    for name in sorted(SDK27):
+    """What speaks against the upload, and what nobody could test. `runs`, oldest first: {"jobs": {name: conclusion}, "tests": {job: {test: result}}}.
+    The build and the older iOS versions must have passed. On iOS 27 itself a failed test speaks against it until it passes;
+    a part whose machine froze or never came is no pass: it is named for the owner, who decides."""
+    def ends(name):
         # As a part of ios.yml the names start with the name of the workflow.
-        ends = [jobs[key] for jobs in runs for key in (name, f"iOS 27 SDK / {name}") if jobs.get(key) not in (None, "skipped", "cancelled")]
-        if not ends or ends[-1] != "success":
-            points.append(f"{name}: {ends[-1] if ends else 'never finished'}")
-    return points
+        return [run["jobs"][key] for run in runs for key in (name, f"iOS 27 SDK / {name}") if run["jobs"].get(key) not in (None, "skipped", "cancelled")]
+    points, untested = [], []
+    for name in sorted(SDK27):
+        if not ends(name) or ends(name)[-1] != "success":
+            points.append(f"{name}: {ends(name)[-1] if ends(name) else 'never finished'}")
+    for name in sorted(ON27):
+        last = {}
+        for run in runs:
+            for key in (name, f"iOS 27 SDK / {name}"):
+                last.update(run["tests"].get(key, {}))
+        points += [f"{test} on iOS 27: {result}" for test, result in sorted(last.items()) if result not in GOOD]
+        if "success" not in ends(name):
+            untested.append(f"{name}: not completely tested ({sum(result in GOOD for result in last.values())} tests passed)")
+    return points, untested
 
 
 def api(path, *flags):
@@ -96,26 +110,39 @@ def jobs_of(repository, run):
     return json.loads(api(f"repos/{repository}/actions/runs/{run['id']}/jobs?per_page=100"))["jobs"]
 
 
+def entry_of(repository, run):
+    """A run with the conclusion of each job, and the tests of those that ran any."""
+    jobs = jobs_of(repository, run)
+    with_tests = [job for job in jobs if job["conclusion"] in ("success", "failure") and job["name"].removeprefix("iOS 27 SDK / ") in TESTS | ON27]
+    return {"number": run["run_number"], "jobs": {job["name"]: job["conclusion"] for job in jobs},
+            "tests": {job["name"]: listed(log_of(repository, job["id"])) for job in with_tests}}
+
+
+def tests_in(entry):
+    return ", ".join(f"{name.split('(')[1][:-1]} {len(found)} tests" for name, found in entry["tests"].items()) or "no tests"
+
+
 def main(repository, commit):
     runs, made27 = [], []
     for run in reversed(json.loads(api(f"repos/{repository}/actions/workflows/ios.yml/runs?per_page=40"))["workflow_runs"]):
         if run["status"] != "completed" or not same_app(run["head_sha"], commit):
             continue
-        jobs = jobs_of(repository, run)
-        made27.append((run["run_started_at"], {job["name"]: job["conclusion"] for job in jobs}))
-        tests = {job["name"]: listed(log_of(repository, job["id"]))
-                 for job in jobs if job["name"] in TESTS and job["conclusion"] in ("success", "failure")}
-        runs.append({"number": run["run_number"], "jobs": {job["name"]: job["conclusion"] for job in jobs}, "tests": tests})
-        print(f"Run {run['run_number']} ({run['head_sha'][:7]}), same app code: " +
-              (", ".join(f"{name.split('(')[1][:-1]} {len(found)} tests" for name, found in tests.items()) or "no tests"))
+        entry = entry_of(repository, run)
+        made27.append((run["run_started_at"], entry))
+        runs.append(entry)
+        print(f"Run {run['run_number']} ({run['head_sha'][:7]}), same app code: " + tests_in(entry))
     for run in json.loads(api(f"repos/{repository}/actions/workflows/xcode27.yml/runs?per_page=30"))["workflow_runs"]:
         if run["status"] == "completed" and same_app(run["head_sha"], commit):
-            made27.append((run["run_started_at"], {job["name"]: job["conclusion"] for job in jobs_of(repository, run)}))
-            print(f"iOS 27 SDK run {run['run_number']} ({run['head_sha'][:7]}), same app code")
-    points = open_points(runs) + sdk27_points([jobs for _, jobs in sorted(made27, key=lambda item: item[0])])
+            made27.append((run["run_started_at"], entry_of(repository, run)))
+            print(f"iOS 27 SDK run {run['run_number']} ({run['head_sha'][:7]}), same app code: " + tests_in(made27[-1][1]))
+    points27, untested = sdk27_points([entry for _, entry in sorted(made27, key=lambda item: item[0])])
+    points = open_points(runs) + points27
+    for name in untested:
+        print(f"::warning::{name}")
     for point in points:
         print(f"::error::{point}")
-    print(f"Not uploading {commit}." if points else f"Every build and test passed on the app code of {commit}.")
+    print(f"Not uploading {commit}." if points else f"Every build and test that had to pass did, on the app code of {commit}."
+          + (f" Not tested on iOS 27: {len(untested)} of {len(ON27)} parts." if untested else ""))
     return 1 if points else 0
 
 

@@ -20,7 +20,11 @@ def full(number=1, **changed):
 
 
 class Gate(unittest.TestCase):
-    sdk27 = {name: "success" for name in gate.SDK27}
+    @staticmethod
+    def made27(**changed):
+        jobs = {name: "success" for name in gate.SDK27 | gate.ON27}
+        jobs.update(changed)
+        return {"jobs": jobs, "tests": {name: {"a": "Passed"} for name in gate.ON27}}
 
     def test_a_green_full_run_passes(self):
         self.assertEqual(gate.open_points([full()]), [])
@@ -36,21 +40,34 @@ class Gate(unittest.TestCase):
         later = {"number": 2, "jobs": {name: "success"}, "tests": {name: {"b": "Passed"}}}
         self.assertEqual(gate.open_points([run, later]), [])
 
-    def test_the_ios_27_build_must_have_passed(self):
-        self.assertEqual(gate.sdk27_points([self.sdk27]), [])
-        self.assertEqual(len(gate.sdk27_points([])), len(gate.SDK27))
-        self.assertEqual(gate.sdk27_points([{**self.sdk27, "Tests on iOS 27 (app-suites)": "failure"}]), ["Tests on iOS 27 (app-suites): failure"])
+    def test_the_ios_27_build_and_the_older_versions_must_have_passed(self):
+        self.assertEqual(gate.sdk27_points([self.made27()]), ([], []))
+        self.assertEqual(len(gate.sdk27_points([])[0]), len(gate.SDK27))
+        older = "The iOS 27 SDK build on iOS 17.5 (ui-smoke)"
+        self.assertEqual(gate.sdk27_points([self.made27(**{older: "failure"})])[0], [f"{older}: failure"])
 
-    def test_a_part_without_a_machine_is_no_result(self):
-        waiting = {**self.sdk27, "Tests on iOS 27 (app-suites)": "cancelled"}
-        self.assertEqual(gate.sdk27_points([waiting]), ["Tests on iOS 27 (app-suites): never finished"])
-        self.assertEqual(gate.sdk27_points([self.sdk27, waiting]), [])
-        self.assertEqual(gate.sdk27_points([waiting, {"Tests on iOS 27 (app-suites)": "success"}]), [])
+    def test_a_failed_test_on_ios_27_counts_until_it_passes(self):
+        part = "Tests on iOS 27 (app-specs)"
+        bad = self.made27(**{part: "failure"})
+        bad["tests"][part] = {"a": "Passed", "b": "Failed"}
+        self.assertEqual(gate.sdk27_points([bad])[0], ["b on iOS 27: Failed"])
+        self.assertEqual(gate.sdk27_points([bad, {"jobs": {part: "success"}, "tests": {part: {"a": "Passed", "b": "Passed"}}}]), ([], []))
+
+    def test_a_frozen_or_missing_machine_is_named_and_is_no_pass(self):
+        part = "Tests on iOS 27 (ui-save)"
+        for end in ("cancelled", "failure"):
+            frozen = self.made27(**{part: end})
+            frozen["tests"].pop(part)
+            points, untested = gate.sdk27_points([frozen])
+            self.assertEqual(points, [])
+            self.assertEqual(untested, [f"{part}: not completely tested (0 tests passed)"])
+        self.assertEqual(gate.sdk27_points([frozen, {"jobs": {part: "success"}, "tests": {part: {"a": "Passed"}}}]), ([], []))
 
     def test_as_a_part_of_the_release_run(self):
-        inside = {f"iOS 27 SDK / {name}": "success" for name in gate.SDK27}
-        self.assertEqual(gate.sdk27_points([inside]), [])
-        self.assertEqual(gate.sdk27_points([inside, {"iOS 27 SDK build": "failure"}]), ["iOS 27 SDK build: failure"])
+        alone = self.made27()
+        inside = {kind: {f"iOS 27 SDK / {name}": value for name, value in alone[kind].items()} for kind in ("jobs", "tests")}
+        self.assertEqual(gate.sdk27_points([inside]), ([], []))
+        self.assertEqual(gate.sdk27_points([inside, {"jobs": {"iOS 27 SDK build": "failure"}, "tests": {}}])[0], ["iOS 27 SDK build: failure"])
 
     def test_each_part_names_what_must_pass(self):
         self.assertEqual(len({part["part"] for part in PARTS}), len(PARTS))

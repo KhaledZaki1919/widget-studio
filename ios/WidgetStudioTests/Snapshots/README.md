@@ -11,3 +11,6 @@ and frozen live text (ADR-010).
   references here.
 - **CI image or Xcode update:** small rendering differences are tolerated (0.2 % of pixels).
   If every snapshot fails after a runner update, re-record all of them the same way.
+- **Another look on a newer iOS:** never replace the reference for it. Look at both pictures, and if the change is the system's
+  and harmless, add `<name>.ios27.png`, which only iOS 27 and later use. Today four: the weather forecast and the large drawing,
+  in both languages (labels half a pixel lower or higher, one cloud symbol; run 53061920409, looked at on 2027-01-01).

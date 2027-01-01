@@ -7,6 +7,11 @@ public enum TimeWords {
     static let arabic = ["تمامًا", "وخمسة", "وعشرة", "والربع", "والثلث", "ونصف إلا خمسة", "والنصف", "ونصف وخمسة", "إلا ثلث", "إلا ربع",
                          "إلا عشرة", "إلا خمسة"]
 
+    /// iOS 27 shortens the Arabic day to one letter ("11 ي"); up to iOS 26 it was the word ("11يوم"), which everyone can read.
+    public static func wholeDays(_ text: String) -> String {
+        text.replacingOccurrences(of: "([0-9٠-٩])[\\s\u{200E}\u{200F}\u{061C}]*ي(?![\\p{L}\\p{M}])", with: "$1يوم", options: .regularExpression)
+    }
+
     /// "HALF PAST 12", "QUARTER TO 3", "12 O'CLOCK"; Arabic "12 والنصف". Five-minute steps, 12-hour digits.
     public static func words(hour: Int, minute: Int, arabic isArabic: Bool) -> String {
         let step = ((minute + 2) / 5) % 12

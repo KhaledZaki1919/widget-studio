@@ -24,7 +24,7 @@ on:
       parts:
         description: "all = build and every test; build = only the builds, the SDK check and the package tests"
         type: choice
-        options: [all, build, pictures]
+        options: [all, build]
         default: all
       only:
         description: "Only these parts of the iOS 27 tests, separated by spaces (names in ios/scripts/ios27-parts.json)"
@@ -43,31 +43,9 @@ defaults:
     working-directory: ios
 
 jobs:
-  # The pictures of an earlier run that differ from their reference, written to the log (temporary).
-  pictures:
-    if: inputs.parts == 'pictures'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: tests-27-app-specs
-          path: ${{ runner.temp }}/pictures
-          run-id: ${{ inputs.products_run }}
-          github-token: ${{ github.token }}
-      - working-directory: ${{ runner.temp }}/pictures
-        run: |
-          find . -name '*.diff.png' | sort | while read -r diff; do
-            for picture in "${diff%.diff.png}.png" "$diff"; do
-              echo "##[group]PICTURE $(basename "$picture")"; base64 -w 1000 "$picture" | sed 's/^/PNG /'; echo "##[endgroup]"
-            done
-          done
-
   build:
     name: iOS 27 SDK build
-    if: inputs.products_run == '' && inputs.parts != 'pictures'
+    if: inputs.products_run == ''
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
@@ -209,21 +187,22 @@ jobs:
 
   # In small parts. GitHub's Xcode 27 machines have three cores and 7 GB; the iOS 27 simulator starts more and more processes on
   # them (572 to 914 in eleven minutes), and after half an hour they freeze without leaving a log (runs 53029021428 and
-  # 53048651568). Two or three tests finish well before that (run 53058859908). Not here: the tests that skip themselves (the
+  # 53048651568). Two or three tests often finish before that (runs 53058859908 and 53061920409), not always: the upload gate
+  # names what never ran, and a failed test stops it. Not here: the tests that skip themselves (the
   # real file picker, live ads, store screenshots, templates without a reference picture) and the purchases (storekit.yml).
   test:
     name: Tests on iOS 27 (${{ matrix.part }})
     needs: [build, parts]
     if: "!cancelled() && needs.parts.result == 'success' && (needs.build.result == 'success' || inputs.products_run != '')"
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 35
     permissions:
       contents: read
       actions: read
     strategy:
       fail-fast: false
-      # A job that waits 15 minutes for a machine is cancelled, and GitHub has few: ask for three at a time.
-      max-parallel: 3
+      # A job that waits 15 minutes for a machine is cancelled, and GitHub has few: ask for two at a time.
+      max-parallel: 2
       matrix:
         include: ${{ fromJSON(needs.parts.outputs.list) }}
     steps:
@@ -244,7 +223,7 @@ jobs:
           # The image has iOS 27.0 to 27.2 with nine kinds of iPhone; one that never changes by itself.
           SIMULATOR_OS: "27.0"
           SIMULATOR_NAME: iPhone 17
-          STOP_AFTER: "1680"
+          STOP_AFTER: "1320"
         run: bash scripts/simulator-tests.sh "${{ matrix.part }}" "${{ matrix.tests }}" "$SELECT" "$REQUIRED"
       - uses: actions/upload-artifact@v4
         if: always()

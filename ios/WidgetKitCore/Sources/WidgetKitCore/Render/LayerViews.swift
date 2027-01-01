@@ -105,7 +105,7 @@ struct TextLayerView: View {
         formatter.allowedUnits = [.month, .day, .hour, .minute]
         formatter.maximumUnitCount = 2
         formatter.unitsStyle = .abbreviated
-        return formatter.string(from: min(now, target), to: max(now, target)) ?? BindingResolver.missing
+        return formatter.string(from: min(now, target), to: max(now, target)).map(TimeWords.wholeDays) ?? BindingResolver.missing
     }
 
     /// Doto has no good degree sign, so in `dot` text "°" is drawn in the system font.

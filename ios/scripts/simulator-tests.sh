@@ -45,7 +45,7 @@ bash scripts/warm-simulator.sh "$UDID"
 status=0
 run_tests || status=$?
 # Once more only when the runner failed before any test case started. A failed test is never repeated.
-if [[ "$status" != 0 && "$PART" == ui* ]] &&
+if [[ "$status" != 0 ]] &&
    grep -qiE 'test runner failed to initialize.*(Accessibility|UI testing)|Timed out while loading Accessibility|Unable to find a device matching' build/test.log &&
    ! grep -qE 'Test Case .* started' build/test.log; then
   echo "::warning::The simulator failed before tests started; restarting once."

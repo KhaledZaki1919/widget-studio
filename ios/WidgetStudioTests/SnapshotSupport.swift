@@ -48,9 +48,13 @@ enum Snapshot {
         try? data.write(to: directory.appendingPathComponent("\(name).png"))
     }
 
+    /// The picture to compare with. iOS 27 puts some labels half a pixel elsewhere and draws one cloud a little differently: those
+    /// pictures have a second reference, `<name>.ios27.png`, looked at next to the first before it was added.
     static func reference(named name: String) -> CGImage? {
         final class Marker {}
-        guard let url = Bundle(for: Marker.self).url(forResource: name, withExtension: "png"),
+        var newer: URL?
+        if #available(iOS 27, *) { newer = Bundle(for: Marker.self).url(forResource: "\(name).ios27", withExtension: "png") }
+        guard let url = newer ?? Bundle(for: Marker.self).url(forResource: name, withExtension: "png"),
               let image = UIImage(contentsOfFile: url.path) else { return nil }
         return image.cgImage
     }
