@@ -24,7 +24,7 @@ on:
       parts:
         description: "all = build and every test; build = only the builds, the SDK check and the package tests"
         type: choice
-        options: [all, build]
+        options: [all, build, pictures]
         default: all
       only:
         description: "Only these parts of the iOS 27 tests, separated by spaces (names in ios/scripts/ios27-parts.json)"
@@ -43,9 +43,31 @@ defaults:
     working-directory: ios
 
 jobs:
+  # The pictures of an earlier run that differ from their reference, written to the log (temporary).
+  pictures:
+    if: inputs.parts == 'pictures'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tests-27-app-specs
+          path: ${{ runner.temp }}/pictures
+          run-id: ${{ inputs.products_run }}
+          github-token: ${{ github.token }}
+      - working-directory: ${{ runner.temp }}/pictures
+        run: |
+          find . -name '*.diff.png' | sort | while read -r diff; do
+            for picture in "${diff%.diff.png}.png" "$diff"; do
+              echo "##[group]PICTURE $(basename "$picture")"; base64 -w 1000 "$picture" | sed 's/^/PNG /'; echo "##[endgroup]"
+            done
+          done
+
   build:
     name: iOS 27 SDK build
-    if: inputs.products_run == ''
+    if: inputs.products_run == '' && inputs.parts != 'pictures'
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
