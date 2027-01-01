@@ -5,6 +5,7 @@
 #
 # PART starting with "ui" runs on one simulator without clones. SIMULATOR_OS (17, 26.5…) and
 # SIMULATOR_NAME (iPhone 17) pick the simulator; empty: an iPhone on the newest iOS.
+# STOP_AFTER: seconds after which everything is stopped and the run fails, for machines that freeze and then leave no log.
 # Leaves build/test.log, build/TestResults.xcresult and build/tests.json. A failed test always fails this script.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,6 +17,15 @@ UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.p
 
 # The machines have three cores: macOS indexing the new files and the simulator would take one of them for the whole run.
 if [ -n "${CI:-}" ]; then sudo mdutil -a -i off > /dev/null 2>&1 || true; fi
+
+machine() {
+  echo "-- $(date +%T) load $(sysctl -n vm.loadavg), $(memory_pressure -Q | tail -1), $(ps -A | wc -l | tr -d ' ') processes"
+}
+if [ -n "${STOP_AFTER:-}" ]; then
+  (while sleep 120; do machine; done) & STATE=$!
+  (sleep "$STOP_AFTER"; echo "::error::Stopped after $STOP_AFTER seconds"; machine; pkill -9 xcodebuild; xcrun simctl shutdown all) & STOP=$!
+  trap 'kill "$STATE" "$STOP" 2>/dev/null || true' EXIT
+fi
 
 PARALLEL=()
 if [[ "$PART" == ui* ]]; then PARALLEL=(-parallel-testing-enabled NO); fi

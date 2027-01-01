@@ -2,11 +2,15 @@
 """Tests of the upload gate (require-tested-commit.py), without GitHub: python3 test-require-tested-commit.py"""
 import importlib.util
 import pathlib
+import re
 import unittest
 
 SPEC = importlib.util.spec_from_file_location("gate", pathlib.Path(__file__).with_name("require-tested-commit.py"))
 gate = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(gate)
+IOS = pathlib.Path(__file__).resolve().parent.parent
+WORKFLOW = (IOS.parent / ".github/workflows/xcode27.yml").read_text(encoding="utf-8")
+WORKFLOW = WORKFLOW[WORKFLOW.index("\n  test:\n"):WORKFLOW.index("\n  older:\n")]
 
 
 def full(number=1, **changed):
@@ -35,18 +39,34 @@ class Gate(unittest.TestCase):
     def test_the_ios_27_build_must_have_passed(self):
         self.assertEqual(gate.sdk27_points([self.sdk27]), [])
         self.assertEqual(len(gate.sdk27_points([])), len(gate.SDK27))
-        self.assertEqual(gate.sdk27_points([{**self.sdk27, "Tests on iOS 27 (app)": "failure"}]), ["Tests on iOS 27 (app): failure"])
+        self.assertEqual(gate.sdk27_points([{**self.sdk27, "Tests on iOS 27 (app-suites)": "failure"}]), ["Tests on iOS 27 (app-suites): failure"])
 
     def test_a_part_without_a_machine_is_no_result(self):
-        waiting = {**self.sdk27, "Tests on iOS 27 (app)": "cancelled"}
-        self.assertEqual(gate.sdk27_points([waiting]), ["Tests on iOS 27 (app): never finished"])
+        waiting = {**self.sdk27, "Tests on iOS 27 (app-suites)": "cancelled"}
+        self.assertEqual(gate.sdk27_points([waiting]), ["Tests on iOS 27 (app-suites): never finished"])
         self.assertEqual(gate.sdk27_points([self.sdk27, waiting]), [])
-        self.assertEqual(gate.sdk27_points([waiting, {"Tests on iOS 27 (app)": "success"}]), [])
+        self.assertEqual(gate.sdk27_points([waiting, {"Tests on iOS 27 (app-suites)": "success"}]), [])
 
     def test_as_a_part_of_the_release_run(self):
         inside = {f"iOS 27 SDK / {name}": "success" for name in gate.SDK27}
         self.assertEqual(gate.sdk27_points([inside]), [])
         self.assertEqual(gate.sdk27_points([inside, {"iOS 27 SDK build": "failure"}]), ["iOS 27 SDK build: failure"])
+
+    def test_the_gate_and_the_workflow_name_the_same_parts(self):
+        self.assertEqual(re.findall(r"- part: (\S+)", WORKFLOW), list(gate.PARTS27))
+
+    def test_no_test_is_forgotten_on_ios_27(self):
+        # These skip themselves, or need the purchases of storekit.yml.
+        elsewhere = {"testLiveTestAds", "testArabicScreenshots", "testEnglishScreenshots", "testTemplateSnapshots", "testPaywallInBothLanguages",
+                     "testSixthSaveUpgradesAndResumes", "testBuyingProTakesAdsAway", "testRealPickerMultiFromMyWidgets",
+                     "testRealPickerSingleFromMyWidgets", "testRealPickerMultiInTheSheet", "testRealPickerSingleInTheSheet", "testRealPickerZip"}
+        written = set()
+        for folder in ("WidgetStudioTests", "WidgetStudioUITests"):
+            for file in (IOS / folder).glob("*.swift"):
+                written |= set(re.findall(r"func (test\w+)\(", file.read_text(encoding="utf-8")))
+        selected = set(re.findall(r"-only-testing:\w+/\w+/(test\w+)", WORKFLOW))
+        self.assertEqual(written - selected, elsewhere)
+        self.assertEqual(selected - written, set())
 
 
 if __name__ == "__main__":

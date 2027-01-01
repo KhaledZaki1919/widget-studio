@@ -18,12 +18,8 @@ on:
       parts:
         description: "all = build and every test; build = only the builds, the SDK check and the package tests"
         type: choice
-        options: [all, build, probe]
+        options: [all, build]
         default: all
-      products_run:
-        description: "probe: the run whose packed test build is used"
-        type: string
-        default: ""
 
 permissions:
   contents: read
@@ -33,58 +29,8 @@ defaults:
     working-directory: ios
 
 jobs:
-  # Small parts of the tests with an earlier test build: which size this image survives, and what it runs out of. A minute-by-minute
-  # line of the machine's state, and everything is stopped after 20 minutes, so that the log still leaves the machine.
-  probe:
-    name: Small part on iOS 27 (${{ matrix.part }})
-    if: inputs.parts == 'probe'
-    runs-on: xcode-27
-    timeout-minutes: 40
-    permissions:
-      contents: read
-      actions: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - part: app-suites
-            select: "-only-testing:WidgetStudioTests/ShareAndRestoreTests -only-testing:WidgetStudioTests/AdsAppTests"
-          - part: app-specs
-            select: "-only-testing:WidgetStudioTests/SpecRenderTests/testBundledFontsAreAvailable -only-testing:WidgetStudioTests/SpecRenderTests/testMirrorOnlyMovesLayersAndSwapsOrder -only-testing:WidgetStudioTests/SpecRenderTests/testUnmirroredLayersAreIdenticalInArabic -only-testing:WidgetStudioTests/SpecRenderTests/testEverySpecRendersThroughTheWidgetView"
-          - part: ui-two
-            select: "-only-testing:WidgetStudioUITests/SmokeUITests/testCustomizeSaveShowsInMyWidgetsInArabic -only-testing:WidgetStudioUITests/SmokeUITests/testBrowsesLibraryInArabic"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: test-products-27
-          path: ios/build
-          run-id: ${{ inputs.products_run }}
-          github-token: ${{ github.token }}
-      - name: Tests
-        env:
-          SELECT: ${{ matrix.select }}
-          SIMULATOR_OS: "27.0"
-          SIMULATOR_NAME: iPhone 17
-        run: |
-          tar -xzf build/test-products.tgz -C build && rm build/test-products.tgz
-          echo "memory $(($(sysctl -n hw.memsize) / 1048576)) MB, $(sysctl -n hw.ncpu) cores"
-          state() {
-            echo "-- $(date +%T) load $(sysctl -n vm.loadavg) swap $(sysctl -n vm.swapusage | cut -c1-48) $(memory_pressure -Q | tail -1) $(ps -A | wc -l) processes"
-            ps -Axo pcpu=,rss=,command= -r | head -5 | sed -E 's#/[^ ]*/RuntimeRoot#SIM#' | cut -c1-120
-          }
-          (while sleep 60; do state; done) &
-          (sleep 1200; echo "stopped after 20 minutes"; state; ps -Axo rss=,command= -m | head -12 | sed -E 's#/[^ ]*/RuntimeRoot#SIM#' | cut -c1-120; pkill -9 xcodebuild; xcrun simctl shutdown all) &
-          status=0
-          bash scripts/simulator-tests.sh "${{ matrix.part }}" 1 "$SELECT" || status=$?
-          state
-          ps -Axo rss=,command= -m | head -12 | sed -E 's#/[^ ]*/RuntimeRoot#SIM#' | cut -c1-120
-          xcrun simctl shutdown all || true
-          exit "$status"
-
   build:
     name: iOS 27 SDK build
-    if: inputs.parts == 'all' || inputs.parts == 'build'
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
@@ -204,30 +150,90 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # In small parts. GitHub's Xcode 27 machines have three cores and 7 GB; the iOS 27 simulator starts more and more processes on
+  # them (572 to 914 in eleven minutes), and after half an hour they freeze without leaving a log (runs 53029021428 and
+  # 53048651568). Two or three tests finish well before that (run 53058859908). Not here: the tests that skip themselves (the
+  # real file picker, live ads, store screenshots, templates without a reference picture) and the purchases (storekit.yml).
   test:
     name: Tests on iOS 27 (${{ matrix.part }})
     needs: build
     if: inputs.parts == 'all'
     runs-on: xcode-27
-    timeout-minutes: 150
+    timeout-minutes: 45
     strategy:
       fail-fast: false
+      # A job that waits 15 minutes for a machine is cancelled, and GitHub has few: ask for three at a time.
+      max-parallel: 3
       matrix:
-        # The same parts as in ios.yml. Purchases run in storekit.yml.
         include:
-          - part: app
-            select: "-only-testing:WidgetStudioTests -skip-testing:WidgetStudioTests/ProStoreTests"
-            require: aLargeDesignTravelsInThePictureAlone
-          - part: ui-smoke
-            select: "-only-testing:WidgetStudioUITests/SmokeUITests"
-          - part: ui-rest
-            select: "-only-testing:WidgetStudioUITests -skip-testing:WidgetStudioUITests/SmokeUITests -skip-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/TrackerUITests -skip-testing:WidgetStudioUITests/LiveDataUITests"
-          - part: ui-editor
-            select: "-only-testing:WidgetStudioUITests/TrackerUITests -only-testing:WidgetStudioUITests/LiveDataUITests"
-            require: testATrackerFromWordsCanBeTriedAndEdited testLiveDataSectionInEnglish testLiveDataSectionInArabic testPerformanceScreenOpensAndCanBeShared
-          - part: ui-pro
-            select: "-only-testing:WidgetStudioUITests/ProUITests -skip-testing:WidgetStudioUITests/ProUITests/testPaywallInBothLanguages -skip-testing:WidgetStudioUITests/ProUITests/testSixthSaveUpgradesAndResumes -skip-testing:WidgetStudioUITests/ProUITests/testBuyingProTakesAdsAway"
-            require: testMembershipBoth testMembershipFree testShareSheetShowsTheCard
+          - part: app-suites
+            tests: 17
+            select: "-only-testing:WidgetStudioTests/ShareAndRestoreTests -only-testing:WidgetStudioTests/AdsAppTests"
+            require: aLargeDesignTravelsInThePictureAlone rewardLetsOneTemplateBeSaved
+          - part: app-specs
+            tests: 5
+            select: "-only-testing:WidgetStudioTests/SpecRenderTests/testBundledFontsAreAvailable -only-testing:WidgetStudioTests/SpecRenderTests/testMirrorOnlyMovesLayersAndSwapsOrder -only-testing:WidgetStudioTests/SpecRenderTests/testUnmirroredLayersAreIdenticalInArabic -only-testing:WidgetStudioTests/SpecRenderTests/testEverySpecRendersThroughTheWidgetView -only-testing:WidgetStudioTests/SpecRenderTests/testSpecSnapshots"
+            require: testBundledFontsAreAvailable testMirrorOnlyMovesLayersAndSwapsOrder testUnmirroredLayersAreIdenticalInArabic testEverySpecRendersThroughTheWidgetView testSpecSnapshots
+          - part: app-templates
+            tests: 1
+            select: "-only-testing:WidgetStudioTests/SpecRenderTests/testEveryTemplateRendersThroughTheWidgetView"
+            require: testEveryTemplateRendersThroughTheWidgetView
+          - part: ui-library
+            tests: 2
+            select: "-only-testing:WidgetStudioUITests/SmokeUITests/testBrowsesLibraryInArabic -only-testing:WidgetStudioUITests/SmokeUITests/testBrowsesLibraryInEnglish"
+            require: testBrowsesLibraryInArabic testBrowsesLibraryInEnglish
+          - part: ui-save
+            tests: 2
+            select: "-only-testing:WidgetStudioUITests/SmokeUITests/testCustomizeSaveShowsInMyWidgetsInArabic -only-testing:WidgetStudioUITests/SmokeUITests/testCustomizeSaveShowsInMyWidgetsInEnglish"
+            require: testCustomizeSaveShowsInMyWidgetsInArabic testCustomizeSaveShowsInMyWidgetsInEnglish
+          - part: ui-mywidgets
+            tests: 3
+            select: "-only-testing:WidgetStudioUITests/SmokeUITests/testShareSelectionAndBackup -only-testing:WidgetStudioUITests/SmokeUITests/testRepeatedBatchSelection -only-testing:WidgetStudioUITests/SmokeUITests/testEditorMovesADesignToTheLockScreen"
+            require: testShareSelectionAndBackup testRepeatedBatchSelection testEditorMovesADesignToTheLockScreen
+          - part: ui-settings
+            tests: 3
+            select: "-only-testing:WidgetStudioUITests/SmokeUITests/testSettingsTabInArabic -only-testing:WidgetStudioUITests/SmokeUITests/testOpensDiagnosticsInArabic -only-testing:WidgetStudioUITests/SmokeUITests/testOpensDiagnosticsInEnglish"
+            require: testSettingsTabInArabic testOpensDiagnosticsInArabic testOpensDiagnosticsInEnglish
+          - part: ui-start
+            tests: 3
+            select: "-only-testing:WidgetStudioUITests/OnboardingUITests/testPagesThroughToTheLibraryInArabic -only-testing:WidgetStudioUITests/OnboardingUITests/testSkipGoesToTheLibraryInEnglish -only-testing:WidgetStudioUITests/SmokeUITests/testTestDesignsRenderInBothLanguages"
+            require: testPagesThroughToTheLibraryInArabic testSkipGoesToTheLibraryInEnglish testTestDesignsRenderInBothLanguages
+          - part: ui-create
+            tests: 2
+            select: "-only-testing:WidgetStudioUITests/CreateFromImageUITests/testCreateFromImageSavesToMyWidgets -only-testing:WidgetStudioUITests/ImportPickerUITests/testImportingAJsonAndAZip"
+            require: testCreateFromImageSavesToMyWidgets testImportingAJsonAndAZip
+          - part: ui-live
+            tests: 2
+            select: "-only-testing:WidgetStudioUITests/LiveDataUITests/testLiveDataSectionInArabic -only-testing:WidgetStudioUITests/LiveDataUITests/testLiveDataSectionInEnglish"
+            require: testLiveDataSectionInArabic testLiveDataSectionInEnglish
+          - part: ui-tracker
+            tests: 2
+            select: "-only-testing:WidgetStudioUITests/TrackerUITests/testATrackerFromWordsCanBeTriedAndEdited -only-testing:WidgetStudioUITests/LiveDataUITests/testPerformanceScreenOpensAndCanBeShared"
+            require: testATrackerFromWordsCanBeTriedAndEdited testPerformanceScreenOpensAndCanBeShared
+          - part: ui-ads-gallery
+            tests: 1
+            select: "-only-testing:WidgetStudioUITests/AdsUITests/testGalleryShowsLabeledAdsToFreeUsersOnly"
+            require: testGalleryShowsLabeledAdsToFreeUsersOnly
+          - part: ui-ads-between
+            tests: 2
+            select: "-only-testing:WidgetStudioUITests/AdsUITests/testNoFillLeavesNoTrace -only-testing:WidgetStudioUITests/AdsUITests/testInterstitialComesOnTheWayBackOnly"
+            require: testNoFillLeavesNoTrace testInterstitialComesOnTheWayBackOnly
+          - part: ui-ads-reward
+            tests: 2
+            select: "-only-testing:WidgetStudioUITests/AdsUITests/testRewardOpensTheTemplateOnlyWhenEarned -only-testing:WidgetStudioUITests/AdsUITests/testAdsAreOffByDefault"
+            require: testRewardOpensTheTemplateOnlyWhenEarned testAdsAreOffByDefault
+          - part: ui-pro-plans
+            tests: 3
+            select: "-only-testing:WidgetStudioUITests/ProUITests/testMembershipFree -only-testing:WidgetStudioUITests/ProUITests/testMembershipYearly -only-testing:WidgetStudioUITests/ProUITests/testMembershipLifetime"
+            require: testMembershipFree testMembershipYearly testMembershipLifetime
+          - part: ui-pro-ends
+            tests: 3
+            select: "-only-testing:WidgetStudioUITests/ProUITests/testMembershipBoth -only-testing:WidgetStudioUITests/ProUITests/testMembershipExpired -only-testing:WidgetStudioUITests/ProUITests/testForeignCodesAndNoCamera"
+            require: testMembershipBoth testMembershipExpired testForeignCodesAndNoCamera
+          - part: ui-pro-share
+            tests: 2
+            select: "-only-testing:WidgetStudioUITests/ProUITests/testShareSheetShowsTheCard -only-testing:WidgetStudioUITests/ProUITests/testImportFromAQRPicture"
+            require: testShareSheetShowsTheCard testImportFromAQRPicture
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -244,7 +250,8 @@ jobs:
           # The image has iOS 27.0 to 27.2 with nine kinds of iPhone; one that never changes by itself.
           SIMULATOR_OS: "27.0"
           SIMULATOR_NAME: iPhone 17
-        run: bash scripts/simulator-tests.sh "${{ matrix.part }}" 4 "$SELECT" "$REQUIRED"
+          STOP_AFTER: "1680"
+        run: bash scripts/simulator-tests.sh "${{ matrix.part }}" "${{ matrix.tests }}" "$SELECT" "$REQUIRED"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

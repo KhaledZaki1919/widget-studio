@@ -18,7 +18,13 @@ import sys
 BUILDS = {"Compile (Simulator)", "Unit tests (WidgetKitCore)", "App Store build (device, unsigned)"}
 PARTS = ("app", "ui-smoke", "ui-rest", "ui-editor", "ui-pro")
 TESTS = {f"App and UI tests ({part})" for part in PARTS}
-SDK27 = {"iOS 27 SDK build"} | {f"Tests on iOS 27 ({part})" for part in PARTS}
+# The small parts of xcode27.yml; test-require-tested-commit.py compares the two lists.
+PARTS27 = (
+    "app-suites", "app-specs", "app-templates", "ui-library", "ui-save", "ui-mywidgets", "ui-settings",
+    "ui-start", "ui-create", "ui-live", "ui-tracker", "ui-ads-gallery", "ui-ads-between", "ui-ads-reward",
+    "ui-pro-plans", "ui-pro-ends", "ui-pro-share",
+)
+SDK27 = {"iOS 27 SDK build"} | {f"Tests on iOS 27 ({part})" for part in PARTS27}
 GOOD = {"Passed", "Skipped", "Expected Failure"}
 # Everything under ios/ is the app, except the tests and the scripts that only run or judge them. The paths start at the top
 # of the repository: CI runs this inside ios/, where a plain "ios" matches nothing and every commit would look the same.
