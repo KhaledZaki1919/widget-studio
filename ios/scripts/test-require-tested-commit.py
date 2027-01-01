@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests of the upload gate (require-tested-commit.py), without GitHub: python3 test-require-tested-commit.py"""
 import importlib.util
+import json
 import pathlib
 import re
 import unittest
@@ -9,8 +10,7 @@ SPEC = importlib.util.spec_from_file_location("gate", pathlib.Path(__file__).wit
 gate = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(gate)
 IOS = pathlib.Path(__file__).resolve().parent.parent
-WORKFLOW = (IOS.parent / ".github/workflows/xcode27.yml").read_text(encoding="utf-8")
-WORKFLOW = WORKFLOW[WORKFLOW.index("\n  test:\n"):WORKFLOW.index("\n  older:\n")]
+PARTS = json.loads((IOS / "scripts/ios27-parts.json").read_text(encoding="utf-8"))
 
 
 def full(number=1, **changed):
@@ -52,8 +52,14 @@ class Gate(unittest.TestCase):
         self.assertEqual(gate.sdk27_points([inside]), [])
         self.assertEqual(gate.sdk27_points([inside, {"iOS 27 SDK build": "failure"}]), ["iOS 27 SDK build: failure"])
 
-    def test_the_gate_and_the_workflow_name_the_same_parts(self):
-        self.assertEqual(re.findall(r"- part: (\S+)", WORKFLOW), list(gate.PARTS27))
+    def test_each_part_names_what_must_pass(self):
+        self.assertEqual(len({part["part"] for part in PARTS}), len(PARTS))
+        for part in PARTS:
+            chosen = re.findall(r"-only-testing:(\S+)", part["select"])
+            self.assertTrue(chosen and part["tests"] >= len(chosen) and part["require"], part["part"])
+            for test in chosen:
+                if test.count("/") == 2:
+                    self.assertIn(test.split("/")[-1], part["require"].split())
 
     def test_no_test_is_forgotten_on_ios_27(self):
         # These skip themselves, or need the purchases of storekit.yml.
@@ -64,7 +70,7 @@ class Gate(unittest.TestCase):
         for folder in ("WidgetStudioTests", "WidgetStudioUITests"):
             for file in (IOS / folder).glob("*.swift"):
                 written |= set(re.findall(r"func (test\w+)\(", file.read_text(encoding="utf-8")))
-        selected = set(re.findall(r"-only-testing:\w+/\w+/(test\w+)", WORKFLOW))
+        selected = set(re.findall(r"-only-testing:\w+/\w+/(test\w+)", " ".join(part["select"] for part in PARTS)))
         self.assertEqual(written - selected, elsewhere)
         self.assertEqual(selected - written, set())
 

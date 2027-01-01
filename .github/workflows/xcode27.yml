@@ -13,6 +13,12 @@ on:
       parts:
         type: string
         default: all
+      only:
+        type: string
+        default: ""
+      products_run:
+        type: string
+        default: ""
   workflow_dispatch:
     inputs:
       parts:
@@ -20,6 +26,14 @@ on:
         type: choice
         options: [all, build]
         default: all
+      only:
+        description: "Only these parts of the iOS 27 tests, separated by spaces (names in ios/scripts/ios27-parts.json)"
+        type: string
+        default: ""
+      products_run:
+        description: "Don't build: use the test build of this run of the same app code"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -31,6 +45,7 @@ defaults:
 jobs:
   build:
     name: iOS 27 SDK build
+    if: inputs.products_run == ''
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
@@ -150,96 +165,53 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  parts:
+    name: Parts of the iOS 27 tests
+    if: inputs.parts == 'all' || inputs.only != ''
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          only = os.environ["ONLY"].split()
+          parts = [part for part in json.load(open("scripts/ios27-parts.json")) if not only or part["part"] in only]
+          assert parts and len(parts) >= len(only), "no such part"
+          print("list=" + json.dumps(parts))
+          PY
+
   # In small parts. GitHub's Xcode 27 machines have three cores and 7 GB; the iOS 27 simulator starts more and more processes on
   # them (572 to 914 in eleven minutes), and after half an hour they freeze without leaving a log (runs 53029021428 and
   # 53048651568). Two or three tests finish well before that (run 53058859908). Not here: the tests that skip themselves (the
   # real file picker, live ads, store screenshots, templates without a reference picture) and the purchases (storekit.yml).
   test:
     name: Tests on iOS 27 (${{ matrix.part }})
-    needs: build
-    if: inputs.parts == 'all'
+    needs: [build, parts]
+    if: "!cancelled() && needs.parts.result == 'success' && (needs.build.result == 'success' || inputs.products_run != '')"
     runs-on: xcode-27
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       # A job that waits 15 minutes for a machine is cancelled, and GitHub has few: ask for three at a time.
       max-parallel: 3
       matrix:
-        include:
-          - part: app-suites
-            tests: 17
-            select: "-only-testing:WidgetStudioTests/ShareAndRestoreTests -only-testing:WidgetStudioTests/AdsAppTests"
-            require: aLargeDesignTravelsInThePictureAlone rewardLetsOneTemplateBeSaved
-          - part: app-specs
-            tests: 5
-            select: "-only-testing:WidgetStudioTests/SpecRenderTests/testBundledFontsAreAvailable -only-testing:WidgetStudioTests/SpecRenderTests/testMirrorOnlyMovesLayersAndSwapsOrder -only-testing:WidgetStudioTests/SpecRenderTests/testUnmirroredLayersAreIdenticalInArabic -only-testing:WidgetStudioTests/SpecRenderTests/testEverySpecRendersThroughTheWidgetView -only-testing:WidgetStudioTests/SpecRenderTests/testSpecSnapshots"
-            require: testBundledFontsAreAvailable testMirrorOnlyMovesLayersAndSwapsOrder testUnmirroredLayersAreIdenticalInArabic testEverySpecRendersThroughTheWidgetView testSpecSnapshots
-          - part: app-templates
-            tests: 1
-            select: "-only-testing:WidgetStudioTests/SpecRenderTests/testEveryTemplateRendersThroughTheWidgetView"
-            require: testEveryTemplateRendersThroughTheWidgetView
-          - part: ui-library
-            tests: 2
-            select: "-only-testing:WidgetStudioUITests/SmokeUITests/testBrowsesLibraryInArabic -only-testing:WidgetStudioUITests/SmokeUITests/testBrowsesLibraryInEnglish"
-            require: testBrowsesLibraryInArabic testBrowsesLibraryInEnglish
-          - part: ui-save
-            tests: 2
-            select: "-only-testing:WidgetStudioUITests/SmokeUITests/testCustomizeSaveShowsInMyWidgetsInArabic -only-testing:WidgetStudioUITests/SmokeUITests/testCustomizeSaveShowsInMyWidgetsInEnglish"
-            require: testCustomizeSaveShowsInMyWidgetsInArabic testCustomizeSaveShowsInMyWidgetsInEnglish
-          - part: ui-mywidgets
-            tests: 3
-            select: "-only-testing:WidgetStudioUITests/SmokeUITests/testShareSelectionAndBackup -only-testing:WidgetStudioUITests/SmokeUITests/testRepeatedBatchSelection -only-testing:WidgetStudioUITests/SmokeUITests/testEditorMovesADesignToTheLockScreen"
-            require: testShareSelectionAndBackup testRepeatedBatchSelection testEditorMovesADesignToTheLockScreen
-          - part: ui-settings
-            tests: 3
-            select: "-only-testing:WidgetStudioUITests/SmokeUITests/testSettingsTabInArabic -only-testing:WidgetStudioUITests/SmokeUITests/testOpensDiagnosticsInArabic -only-testing:WidgetStudioUITests/SmokeUITests/testOpensDiagnosticsInEnglish"
-            require: testSettingsTabInArabic testOpensDiagnosticsInArabic testOpensDiagnosticsInEnglish
-          - part: ui-start
-            tests: 3
-            select: "-only-testing:WidgetStudioUITests/OnboardingUITests/testPagesThroughToTheLibraryInArabic -only-testing:WidgetStudioUITests/OnboardingUITests/testSkipGoesToTheLibraryInEnglish -only-testing:WidgetStudioUITests/SmokeUITests/testTestDesignsRenderInBothLanguages"
-            require: testPagesThroughToTheLibraryInArabic testSkipGoesToTheLibraryInEnglish testTestDesignsRenderInBothLanguages
-          - part: ui-create
-            tests: 2
-            select: "-only-testing:WidgetStudioUITests/CreateFromImageUITests/testCreateFromImageSavesToMyWidgets -only-testing:WidgetStudioUITests/ImportPickerUITests/testImportingAJsonAndAZip"
-            require: testCreateFromImageSavesToMyWidgets testImportingAJsonAndAZip
-          - part: ui-live
-            tests: 2
-            select: "-only-testing:WidgetStudioUITests/LiveDataUITests/testLiveDataSectionInArabic -only-testing:WidgetStudioUITests/LiveDataUITests/testLiveDataSectionInEnglish"
-            require: testLiveDataSectionInArabic testLiveDataSectionInEnglish
-          - part: ui-tracker
-            tests: 2
-            select: "-only-testing:WidgetStudioUITests/TrackerUITests/testATrackerFromWordsCanBeTriedAndEdited -only-testing:WidgetStudioUITests/LiveDataUITests/testPerformanceScreenOpensAndCanBeShared"
-            require: testATrackerFromWordsCanBeTriedAndEdited testPerformanceScreenOpensAndCanBeShared
-          - part: ui-ads-gallery
-            tests: 1
-            select: "-only-testing:WidgetStudioUITests/AdsUITests/testGalleryShowsLabeledAdsToFreeUsersOnly"
-            require: testGalleryShowsLabeledAdsToFreeUsersOnly
-          - part: ui-ads-between
-            tests: 2
-            select: "-only-testing:WidgetStudioUITests/AdsUITests/testNoFillLeavesNoTrace -only-testing:WidgetStudioUITests/AdsUITests/testInterstitialComesOnTheWayBackOnly"
-            require: testNoFillLeavesNoTrace testInterstitialComesOnTheWayBackOnly
-          - part: ui-ads-reward
-            tests: 2
-            select: "-only-testing:WidgetStudioUITests/AdsUITests/testRewardOpensTheTemplateOnlyWhenEarned -only-testing:WidgetStudioUITests/AdsUITests/testAdsAreOffByDefault"
-            require: testRewardOpensTheTemplateOnlyWhenEarned testAdsAreOffByDefault
-          - part: ui-pro-plans
-            tests: 3
-            select: "-only-testing:WidgetStudioUITests/ProUITests/testMembershipFree -only-testing:WidgetStudioUITests/ProUITests/testMembershipYearly -only-testing:WidgetStudioUITests/ProUITests/testMembershipLifetime"
-            require: testMembershipFree testMembershipYearly testMembershipLifetime
-          - part: ui-pro-ends
-            tests: 3
-            select: "-only-testing:WidgetStudioUITests/ProUITests/testMembershipBoth -only-testing:WidgetStudioUITests/ProUITests/testMembershipExpired -only-testing:WidgetStudioUITests/ProUITests/testForeignCodesAndNoCamera"
-            require: testMembershipBoth testMembershipExpired testForeignCodesAndNoCamera
-          - part: ui-pro-share
-            tests: 2
-            select: "-only-testing:WidgetStudioUITests/ProUITests/testShareSheetShowsTheCard -only-testing:WidgetStudioUITests/ProUITests/testImportFromAQRPicture"
-            require: testShareSheetShowsTheCard testImportFromAQRPicture
+        include: ${{ fromJSON(needs.parts.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: test-products-27
           path: ios/build
+          run-id: ${{ inputs.products_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Unpack the test build
         run: tar -xzf build/test-products.tgz -C build && rm build/test-products.tgz
       - name: Tests
@@ -269,7 +241,7 @@ jobs:
   older:
     name: The iOS 27 SDK build on iOS ${{ matrix.os }} (${{ matrix.part }})
     needs: build
-    if: inputs.parts == 'all'
+    if: inputs.parts == 'all' && inputs.only == ''
     runs-on: macos-26-intel
     timeout-minutes: 120
     strategy:

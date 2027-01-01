@@ -28,7 +28,8 @@ if [ -n "${STOP_AFTER:-}" ]; then
 fi
 
 PARALLEL=()
-if [[ "$PART" == ui* ]]; then PARALLEL=(-parallel-testing-enabled NO); fi
+# A second simulator, as Xcode makes for app tests by itself, is more than the iOS 27 machines carry.
+if [[ "$PART" == ui* || -n "${STOP_AFTER:-}" ]]; then PARALLEL=(-parallel-testing-enabled NO); fi
 RUN=$(ls build/Products/*.xctestrun)
 run_tests() {
   # The time to find the simulator: with the short default, a busy machine "has no such device" and runs nothing.
@@ -63,6 +64,18 @@ if [[ "$status" != 0 && "$PART" == ui* ]]; then
   echo "::group::Steps before each failure"
   grep -B45 -E "error: -\[" build/test.log | grep -E "^ +t = |Membership UI state|error: -\[" | cut -c1-240 | tail -200 || true
   echo "::endgroup::"
+fi
+
+# The pictures that differ from their reference, as text: who reads only the log can look at them too.
+if [ -d build/snapshots ]; then
+  find build/snapshots -name '*.diff.png' | sort | head -8 | while read -r diff; do
+    for picture in "${diff%.diff.png}.png" "$diff"; do
+      [ -f "$picture" ] || continue
+      echo "::group::PICTURE $(basename "$picture")"
+      base64 < "$picture" | fold -w 1000 | sed 's/^/PNG /'
+      echo "::endgroup::"
+    done
+  done
 fi
 
 [ -d build/TestResults.xcresult ] || { tail -40 build/test.log; echo "::error::No test result"; exit 1; }

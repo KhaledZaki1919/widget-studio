@@ -11,6 +11,7 @@ The upload is made with the iOS 27 SDK (ADR-067), so the same app code must also
 as a part of ios.yml): its build and each of its test parts, in the last run of each.
 """
 import json
+import pathlib
 import re
 import subprocess
 import sys
@@ -18,19 +19,15 @@ import sys
 BUILDS = {"Compile (Simulator)", "Unit tests (WidgetKitCore)", "App Store build (device, unsigned)"}
 PARTS = ("app", "ui-smoke", "ui-rest", "ui-editor", "ui-pro")
 TESTS = {f"App and UI tests ({part})" for part in PARTS}
-# The small parts of xcode27.yml; test-require-tested-commit.py compares the two lists.
-PARTS27 = (
-    "app-suites", "app-specs", "app-templates", "ui-library", "ui-save", "ui-mywidgets", "ui-settings",
-    "ui-start", "ui-create", "ui-live", "ui-tracker", "ui-ads-gallery", "ui-ads-between", "ui-ads-reward",
-    "ui-pro-plans", "ui-pro-ends", "ui-pro-share",
-)
+# The small parts that xcode27.yml runs.
+PARTS27 = [part["part"] for part in json.loads(pathlib.Path(__file__).with_name("ios27-parts.json").read_text(encoding="utf-8"))]
 SDK27 = {"iOS 27 SDK build"} | {f"Tests on iOS 27 ({part})" for part in PARTS27}
 GOOD = {"Passed", "Skipped", "Expected Failure"}
 # Everything under ios/ is the app, except the tests and the scripts that only run or judge them. The paths start at the top
 # of the repository: CI runs this inside ios/, where a plain "ios" matches nothing and every commit would look the same.
 APP = [":(top)ios"] + [f":(top,exclude)ios/{path}" for path in (
     "WidgetStudioTests", "WidgetStudioUITests", "WidgetKitCore/Tests",
-    "scripts/check-test-results.py", "scripts/require-tested-commit.py", "scripts/check-sdk.py", "scripts/simulator-tests.sh", "scripts/warm-simulator.sh",
+    "scripts/check-test-results.py", "scripts/require-tested-commit.py", "scripts/check-sdk.py", "scripts/simulator-tests.sh", "scripts/warm-simulator.sh", "scripts/ios27-parts.json",
     "scripts/pick-simulator.py", "scripts/test-check-sdk.py", "scripts/test-require-tested-commit.py")]
 
 

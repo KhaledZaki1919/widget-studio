@@ -392,6 +392,10 @@ jobs:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.mode == 'ipa') ||
       (github.event_name == 'push' && (contains(github.event.head_commit.message, '[ipa]') || contains(github.event.head_commit.message, '[testflight]')))
+    # actions: read is for its test jobs, which can take the test build of an earlier run.
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/xcode27.yml
     with:
       parts: all
