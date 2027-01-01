@@ -119,15 +119,19 @@ Why and how: ADR-067 in [decisions.md](decisions.md). Workflows: `xcode27.yml` (
 | Part | State | Evidence |
 |---|---|---|
 | Toolchain on GitHub's free `xcode-27` machines | VERIFIED | Xcode 27.1 (27A9275), `iphoneos27.1`, `/Applications/Xcode_27.1.app` as the image's default; read in every run by `check-sdk.py toolchain` |
-| Archive of the App Store build, unsigned | VERIFIED | [run 52999692822](https://github.com/KhaledZaki1919/widget-studio/actions/runs/52999692822), commit a71e8df |
-| SDK of `WidgetStudio.app` and `WidgetStudioWidgets.appex` | VERIFIED | DTSDKName `iphoneos27.1`, DTXcode `2710`, the SDK in each binary 27.1, MinimumOSVersion 17.0 |
+| Archive of the App Store build, unsigned | VERIFIED | [run 53077335161](https://github.com/KhaledZaki1919/widget-studio/actions/runs/53077335161), commit cfcf417, the final app code |
+| SDK of `WidgetStudio.app` and `WidgetStudioWidgets.appex` | VERIFIED | same run: DTSDKName `iphoneos27.1`, DTXcode `2710`, the SDK in each binary 27.1, MinimumOSVersion 17.0 |
 | Store-mode app: entitlements, fonts, privacy manifests | VERIFIED | same run, `build-ipa.sh` |
-| Package tests with Swift 6.4 | VERIFIED | same run, 563 tests |
-| App and UI tests on iOS 27.0 | SDK27_TESTS |
-| The same build on iOS 26.5 and 17.5 | SDK27_OLDER |
-| Release refuses an old or beta SDK, before signing and in the archive | VERIFIED | `test-check-sdk.py` (13 cases), `test-require-tested-commit.py` (6 cases) |
+| Package tests with Swift 6.4 | VERIFIED | same run, 615 tests |
+| The same build on iOS 26.5 and 17.5 | VERIFIED | same run, all 11 UI smoke tests on each |
+| App tests on iOS 27.0 | **PARTLY** VERIFIED | same run: fonts, every design drawn, mirroring and the picture comparison, 5 of 5. Every template drawn, and the 17 tests of sharing, backup and ads: **NOT TESTED** |
+| UI tests on iOS 27.0 | **PARTLY** VERIFIED | 3 of 32 passed: settings ([run 53025508160](https://github.com/KhaledZaki1919/widget-studio/actions/runs/53025508160)), browsing the gallery, and customize, save and find it in My widgets, all in Arabic ([run 53058859908](https://github.com/KhaledZaki1919/widget-studio/actions/runs/53058859908)), on earlier commits of this branch. The other 29 are **NOT TESTED**: GitHub's machines froze or never came. None failed |
+| Release refuses an old or beta SDK, before signing and in the archive | VERIFIED | `test-check-sdk.py` (13 cases), `test-require-tested-commit.py` (9 cases); the gate itself accepted cfcf417 and named 16 of 17 iOS 27 parts as not tested |
 | Signing with Xcode 27 | **NOT TESTED** | `ios.yml` in `signcheck` mode: needs the owner's approval, uploads nothing |
 
+- **What looks different on iOS 27:** the system shortens the Arabic day in a countdown to one letter ("11 ي"); in the pictures the app makes it stays "11يوم". Labels in the forecast and hourly rows stand half a pixel lower or higher, and one cloud symbol is a little different: harmless. Those four pictures have a second reference for iOS 27; the old ones are unchanged.
+- **Found on iOS 17.5:** nothing wrong in the app. A test looked for the delete dialog as a "sheet", which iOS 17 doesn't call it.
+- **Why iOS 27 tests stop on GitHub:** three cores and 7 GB; the iOS 27 simulator keeps them at a load of 350 to 700, and some machines freeze without a log. The tests are in 17 small parts for that reason. Ways without cost to run them all: the owner's Mac with Xcode 27 (about half an hour), or "Re-run failed jobs" on another day.
 - Only two warnings came from our own code (an actor-isolated constant and an unused result); both are fixed. No dependency had to change.
 - Version, identifiers, certificates, profiles, entitlements, deployment protection, Firebase plan and ads are as they were. `main` still has the old workflow until this branch is merged.
 - GitHub is short of these machines: a job that gets none within 15 minutes is cancelled, and some lose their connection. "Re-run failed jobs" keeps the parts that passed.
