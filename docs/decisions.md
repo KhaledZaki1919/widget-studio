@@ -1086,6 +1086,7 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 **Context:** Apple's warning ITMS-90725 on build 202612311403: from April 2027 uploads must be made with the iOS 27 SDK or later. ADR-056 had moved every job to Xcode 26 on Intel, because GitHub is short of the free Apple Silicon `xcode-27` machines and cancels a job that got none within 15 minutes.
 **Decision:**
 - `xcode27.yml` ("iOS 27 SDK") archives the App Store build without signing, builds the store-mode app and the tests, and runs the package, app and UI tests with stable Xcode 27 on iOS 27. The same app also runs on iOS 26.5 and 17.5 on Intel (UI tests only: a test bundle loaded into the app needs the Swift Testing library of its own Xcode).
+- The iOS 27 tests run in 17 small parts, three machines at a time. With the iOS 27 simulator GitHub's three-core machines start more and more processes and freeze after about half an hour, without a log. `test-require-tested-commit.py` fails when the workflow and the gate name different parts, or when a new test is in none.
 - The IPA and the upload run on `xcode-27`. The daily checks stay on Intel, where a machine always starts.
 - `check-sdk.py` stands twice in the way of an old SDK: before anything is signed (Xcode and the SDK, no betas) and on the archive (DTSDKName, DTXcode, the SDK inside the binaries, MinimumOSVersion 17.0; the app and every extension). The Mac scripts do the same. Google's prebuilt frameworks are only listed: Apple's rule is about the app and its extensions.
 - An upload needs the same app code to have passed the iOS 27 runs as well (`require-tested-commit.py`). `signcheck` signs and exports with the owner's approval and uploads nothing.
@@ -1102,7 +1103,8 @@ A design can show the wallpaper "through" it: the user takes a screenshot of an 
 - **Taps:** each record is a file of its own, written before the action returns. The tapped widget's timeline then uses what is stored and prepares fewer entries; only other widgets that show the change are reloaded (`WidgetIndex`). No debounce: every tap counts.
 - **Tap areas:** small ones grow to 44 points or 48 dp into free room, up to half way to the next (`TapAreas`), and pictures drawn over a button let the finger through. This is done when drawing, so it helps old designs too.
 - **Refresh:** `widget.refresh` reads this widget's own sources again. `RefreshPieces` adds a button, the last update or an "old" sign when the user switches it on; neither the app nor the AI adds one unasked.
-- **AI:** prompt v13 (one source for a battery card, refresh only when asked). AutoWire gives a bolt or the word "Charging" its condition; DesignRules reports one without.
+- **AI:** prompt v13 (one source for a battery card, refresh only when asked). AutoWire gives a bolt or the word "Charging" its condition; DesignRules reports one without, and also a length of time in fixed words ("9 h left") and any value beside a watch on a battery card: no app can read either. A card is a timer's only when it shows, names or draws one.
+- **Editor:** Live Data & Refresh stands above the list of live and tappable parts, because a refresh piece adds a row there and its switch moved away under the finger.
 - **Diagnostics** show times, counts and technical names. The report never has a value, a text, a place, a health number, a link or a key; Android's tap log no longer stores what a tap was about.
 **Not done:** a Live Activity for charging. iOS doesn't wake the app when the charger is connected, so it could only start while the app is open.
 

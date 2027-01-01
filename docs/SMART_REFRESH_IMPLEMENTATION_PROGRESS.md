@@ -3,6 +3,7 @@
 Branch [`feature/advanced-interactive-widget-engine`](https://github.com/KhaledZaki1919/widget-studio/tree/feature/advanced-interactive-widget-engine), started at a71e8df. Release decision: **hold**. No merge, TestFlight, store upload, ad activation, paid service or change of signing material.
 
 - Why it is built this way: ADR-068 in [decisions.md](decisions.md)
+- Every source before and after, in Egyptian Arabic: [live-data/report-ar.md](live-data/report-ar.md)
 - Every source and action, with policy and evidence: [live-data/inventory.md](live-data/inventory.md), [inventory.json](live-data/inventory.json)
 - The iOS 27 SDK: ADR-067 and [WIDGET_IMPLEMENTATION_PROGRESS.md](WIDGET_IMPLEMENTATION_PROGRESS.md)
 
@@ -30,6 +31,10 @@ Status words: **VERIFIED** passed an automated check that reads the result · **
 1. 150 ms of waiting after every tap, then every widget was drawn again in any order, each with all data.
 2. One counter for all widgets redrew every live widget with each tap.
 3. Counter, timer and stopwatch were read, changed and written without a lock: fast taps could be lost.
+
+**Found while testing**
+1. Switching on the refresh button in the editor added a row above the switch, which moved 108 points down, away from under the finger. The section now stands above that list, and a UI test checks that the switch stays where it is.
+2. "9 hours left" on a battery card from a picture got a tap that started the timer, and a watch's battery showed the timer's progress. Fixed or reported on both platforms.
 
 **Other sources**
 1. Prices and custom data turned into "--" after 15 minutes offline, and were fetched one after the other.
